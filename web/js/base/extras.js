@@ -73,6 +73,7 @@ function dockTool(t) {                                           // dentro il me
   }
   t.slot.classList.remove('hole', 'hot', 'ghost');
   t.slot.appendChild(t.el);
+  if (window.LibreFinestre) LibreFinestre.riapri(t);              // spostato, la finestra aperta si chiude da sola: si rimostra
   if (!t.temp) settings.tools[t.id] = { docked: true };
 }
 function placeTool(t, x, y) {
@@ -82,6 +83,7 @@ function placeTool(t, x, y) {
 }
 function floatTool(t, x, y) {                                    // fuori dal menu: lascia un buco (o, se temporanea, la casella sparisce)
   t.docked = false; document.body.appendChild(t.el); placeTool(t, x, y);
+  if (window.LibreFinestre) LibreFinestre.riapri(t);
   if (t.temp) { if (t.slot) t.slot.remove(); t.slot = null; t.el.classList.remove('tool'); }
   else t.slot.classList.add('hole');
 }
@@ -101,6 +103,7 @@ addEventListener('pointermove', e => {
     drag.on = true; t.el.classList.add('dragging');
     t.docked = t.docked || (t.temp && !!t.slot && t.el.parentElement === t.slot);
     if (t.docked) floatTool(t, drag.ox, drag.oy);
+    if (window.LibreFinestre && !t.temp) LibreFinestre.solleva(t, true);   // sopra le finestre aperte, non sotto
   }
   placeTool(t, drag.ox + dx, drag.oy + dy);
   const hot = inDrawer(e.clientX, e.clientY);
@@ -127,6 +130,7 @@ function dragEnd(e) {
   if (t.slot) t.slot.classList.remove('hot');
   if (e.type === 'pointerup' && inDrawer(e.clientX, e.clientY)) dockTool(t);
   else if (t.ghost) { t.ghost.remove(); t.ghost = null; }
+  if (window.LibreFinestre && !t.temp) LibreFinestre.solleva(t, false);
   scheduleBoardSave();
   addEventListener('click', eat, { capture: true, once: true });
   setTimeout(() => removeEventListener('click', eat, true), 0);

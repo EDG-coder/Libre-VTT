@@ -72,6 +72,7 @@
   }
   function portaInCima(corpo) {                      // l'ultima finestra mostrata sta sopra le altre
     try { corpo.hidePopover(); corpo.showPopover(); ultima = corpo; } catch {}   // ricordarla: sopra(w) la scambia con una scheda
+    pulsantiSopra(corpo);
   }
 
   function aggancia(t, corpo) {
@@ -185,6 +186,8 @@
     corpo.setAttribute('popover', 'manual');
     try { corpo.showPopover(); } catch { chiudiTecnico(t); return; }
     ultima = corpo;
+    if (!t.docked) ordina(t);
+    pulsantiSopra(corpo);
     // altezza automatica: misurata ora, dentro la finestra vera (prima, dentro il pulsante, il testo andava a capo
     // in un altro modo), e la finestra si alza se non ci starebbe sotto
     if (g.auto) { alza(corpo); if (!corpo._alza) { corpo._alza = new MutationObserver(() => requestAnimationFrame(() => alza(corpo))); corpo._alza.observe(corpo, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } }
@@ -202,10 +205,45 @@
     if (!aperte.size) { R.classList.remove('finestre'); riportaGiu(); }
   }
 
+  // Spostare il pulsante nel documento (dal menu fuori, da fuori nel menu) fa chiudere la finestra aperta, che è un
+  // popover dentro di lui: il pannello restava allora dentro il cerchietto da 52 px, tagliato e senza più barra.
+  // riapri() la rimostra dopo ogni spostamento.
+  function riapri(t) {
+    const f = aperte.get(t);
+    if (!f || !permesso()) return;
+    if (!f.corpo.matches(':popover-open')) { try { f.corpo.showPopover(); ultima = f.corpo; } catch { chiudiTecnico(t); } }
+  }
+  // Un pulsante fuori dal menu sta nel livello superiore, sopra le finestre aperte (altrimenti, lasciato sotto la sua
+  // finestra o quella di un altro strumento, non si potrebbe più riprendere). Il pannello è dentro il pulsante, quindi per
+  // mettere il pulsante sopra bisogna prima rimostrare il pannello e poi il pulsante.
+  function ordina(t) {
+    if (!ok || !t || !t.el || t.docked || t.el.parentElement !== document.body) return;
+    const el = t.el, f = aperte.get(t);
+    try { if (el.matches(':popover-open')) el.hidePopover(); } catch {}
+    el.removeAttribute('popover');                    // un popover chiuso è display:none: il pannello dentro non si vedrebbe
+    if (f && permesso() && !f.corpo.matches(':popover-open')) { try { f.corpo.showPopover(); ultima = f.corpo; } catch { chiudiTecnico(t); } }
+    el.setAttribute('popover', 'manual');
+    try { el.showPopover(); } catch { el.removeAttribute('popover'); }
+  }
+  const fuori = new Set();                            // i pulsanti registrati (per riportare sopra quelli fuori dal menu)
+  const sovrappone = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  function pulsantiSopra(corpo) {                     // dopo aver portato una finestra in cima: i pulsanti che copre tornano sopra
+    const r = corpo.getBoundingClientRect();
+    for (const t of fuori) if (!t.docked && t.el.parentElement === document.body && sovrappone(r, t.el.getBoundingClientRect())) ordina(t);
+  }
+  // trascinamento: su = il pulsante prende il livello superiore; giù = lasciato nel menu torna normale, fuori resta sopra
+  function solleva(t, su) {
+    if (!ok || !t || !t.el) return;
+    if (su || !t.docked) { ordina(t); return; }
+    const el = t.el;
+    if (el.hasAttribute('popover')) { try { el.hidePopover(); } catch {} el.removeAttribute('popover'); }
+    riapri(t);
+  }
+
   const osservate = new WeakSet();
   function registra(t) {
     if (!ok || !t || !t.el || osservate.has(t.el)) return;
-    osservate.add(t.el);
+    osservate.add(t.el); fuori.add(t);
     const sync = () => {
       const open = t.el.classList.contains('open');
       if (open && !aperte.has(t)) apri(t);
@@ -236,5 +274,5 @@
     for (const [t, f] of aperte) if (f.corpo === a) { t.grip.click(); e.preventDefault(); break; }
   });
 
-  window.LibreFinestre = { registra, attivo, sopra, aperte: () => [...aperte.keys()].map(t => t.id), ripristina: () => { try { localStorage.removeItem(PREF); } catch {} } };
+  window.LibreFinestre = { registra, riapri, solleva, attivo, sopra, aperte: () => [...aperte.keys()].map(t => t.id), ripristina: () => { try { localStorage.removeItem(PREF); } catch {} } };
 })();
