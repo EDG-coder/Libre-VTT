@@ -1746,8 +1746,11 @@ function apriFuori(url) {
 }
 
 function apriFinestra(url) {
-  const b = trovaBrowser();
-  if (!b) {                                   // niente Chrome: si apre il browser normale
+  // LIBRE_FINESTRA=browser: niente finestra col profilo suo, ma una scheda nel browser di tutti i giorni
+  // (su Mac, se è lo stesso browser della finestra, Dock e icona si confondono e quello normale non si apre più)
+  const inScheda = amb('FINESTRA') === 'browser';
+  const b = inScheda ? null : trovaBrowser();
+  if (!b) {                                   // niente Chrome (o scelta della scheda): si apre il browser normale
     const cmd = WIN ? 'cmd' : MAC ? 'open' : 'xdg-open';
     const args = WIN ? ['/c', 'start', '', url] : [url];
     try {
@@ -1755,7 +1758,7 @@ function apriFinestra(url) {
       q.on('error', e => say('Non riesco ad aprire il browser: ' + e.message, 'warn'));
       q.unref();
     } catch (e) { say('Non riesco ad aprire il browser: ' + e.message, 'warn'); }
-    say(`Chrome (o Edge, Brave, Chromium) non trovato: ho aperto ${url} nel browser normale con «${cmd}».`, 'warn');
+    say(inScheda ? `Ho aperto ${url} in una scheda del browser normale con «${cmd}» (LIBRE_FINESTRA=browser).` : `Chrome (o Edge, Brave, Chromium) non trovato: ho aperto ${url} nel browser normale con «${cmd}».`, inScheda ? '' : 'warn');
     sorvegliaSenzaFinestra();
     return null;
   }
