@@ -109,7 +109,7 @@ let finestraVista = false;                // una pagina di LIBRE VTT si è colle
 function say(line, kind) {
   const e = { t: Date.now(), line: String(line).replace(/\s+$/, ''), kind: kind || '' };
   if (!e.line) return;
-  if (MOBILE) console.log(e.line);   // sul telefono finisce nel registro di sistema (logcat / console di Xcode)
+  if (MOBILE || process.stdout.isTTY) console.log(e.line);   // sul telefono finisce nel registro di sistema; lanciato da un terminale lo si legge lì (per capire perché la finestra non si apre)
   state.log.push(e);
   if (state.log.length > 400) state.log.shift();
   for (const r of listeners) { try { r.write('data: ' + JSON.stringify({ t: 'log', e }) + '\n\n'); } catch {} }
