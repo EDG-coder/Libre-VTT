@@ -109,7 +109,7 @@ let finestraVista = false;                // una pagina di LIBRE VTT si è colle
 function say(line, kind) {
   const e = { t: Date.now(), line: String(line).replace(/\s+$/, ''), kind: kind || '' };
   if (!e.line) return;
-  if (MOBILE) console.log(e.line);   // sul telefono finisce nel registro di sistema (logcat / console di Xcode)
+  if (MOBILE || process.stdout.isTTY) console.log(e.line);   // sul telefono finisce nel registro di sistema; lanciato da un terminale lo si legge lì (per capire perché la finestra non si apre)
   state.log.push(e);
   if (state.log.length > 400) state.log.shift();
   for (const r of listeners) { try { r.write('data: ' + JSON.stringify({ t: 'log', e }) + '\n\n'); } catch {} }
@@ -1736,7 +1736,13 @@ function apriFuori(url) {
     // ridarla alla nostra copia: si avvia il programma senza il nostro profilo, così va al profilo vero
     // (se quel browser è già aperto gli passa la pagina e si chiude da solo).
     if (pred && pred !== nostro) return lancia('open', url ? [url] : ['-b', pred]);
-    if (b) return lancia(b, url ? [url] : []);
+    if (b) {
+      // con «open -n» è macOS a far partire una copia nuova dell'app, col profilo di tutti i giorni (o a dargli la
+      // pagina se è già aperto): lanciando il programma a mano su alcuni Mac la finestra si apriva e chiudeva subito
+      const app = b.replace(/\/Contents\/MacOS\/[^/]+$/, '');
+      if (app !== b && fs.existsSync(app)) return lancia('open', ['-n', app, '--args', ...(url ? [url] : ['--new-window'])]);
+      return lancia(b, url ? [url] : []);
+    }
     if (url) lancia('open', [url]);
     return;
   }
@@ -1746,8 +1752,11 @@ function apriFuori(url) {
 }
 
 function apriFinestra(url) {
-  const b = trovaBrowser();
-  if (!b) {                                   // niente Chrome: si apre il browser normale
+  // LIBRE_FINESTRA=browser: niente finestra col profilo suo, ma una scheda nel browser di tutti i giorni
+  // (su Mac, se è lo stesso browser della finestra, Dock e icona si confondono e quello normale non si apre più)
+  const inScheda = amb('FINESTRA') === 'browser';
+  const b = inScheda ? null : trovaBrowser();
+  if (!b) {                                   // niente Chrome (o scelta della scheda): si apre il browser normale
     const cmd = WIN ? 'cmd' : MAC ? 'open' : 'xdg-open';
     const args = WIN ? ['/c', 'start', '', url] : [url];
     try {
@@ -1755,7 +1764,7 @@ function apriFinestra(url) {
       q.on('error', e => say('Non riesco ad aprire il browser: ' + e.message, 'warn'));
       q.unref();
     } catch (e) { say('Non riesco ad aprire il browser: ' + e.message, 'warn'); }
-    say(`Chrome (o Edge, Brave, Chromium) non trovato: ho aperto ${url} nel browser normale con «${cmd}».`, 'warn');
+    say(inScheda ? `Ho aperto ${url} in una scheda del browser normale con «${cmd}» (LIBRE_FINESTRA=browser).` : `Chrome (o Edge, Brave, Chromium) non trovato: ho aperto ${url} nel browser normale con «${cmd}».`, inScheda ? '' : 'warn');
     sorvegliaSenzaFinestra();
     return null;
   }
