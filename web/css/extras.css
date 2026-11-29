@@ -1480,3 +1480,8 @@ html:not(.ui-tel) body.menu-open #sceneWrap { min-width: 0; flex: 0 1 auto; max-
 html:not(.ui-tel) body.menu-open #dockZone:not(.collapsed) { bottom: calc(var(--dock-h, 44px) + 22px); }   /* la linguetta sopra la barra anche quando va su due righe */
 html:not(.ui-tel) body.menu-open #sceneBtn { max-width: calc(100vw - min(var(--side-w, 340px), 92vw) - 84px - 24px - 54px); min-width: 0; }
 html:not(.ui-tel) body.menu-open #sceneName { min-width: 0; }
+
+/* linguette del pannello: icone a linea, nel colore del testo */
+.tab .ic { display: inline-flex; vertical-align: middle; }
+.tab .tabIc { display: block; }
+.tab .ic + .lbl { vertical-align: middle; }
