@@ -154,6 +154,14 @@
 "Valgono per le campagne che apri da qui; ogni campagna le ricorda e puoi cambiarle anche dal tavolo.": "They apply to the campaigns you open from here; each campaign remembers them and you can change them from the table too.",
 "Sul computer il tavolo prende la nuova dimensione alla prossima apertura della finestra.": "On a computer the table uses the new size the next time the window opens.",
 "Chiudi": "Close",
+"Impostazioni di questo strumento": "Settings for this tool",
+"Ci arrivi anche dalla rotellina ⚙ della finestra «Visibilità».": "You also get here from the ⚙ gear of the «Visibility» window.",
+"Ci arrivi anche dalla rotellina ⚙ della finestra «Ordine dei turni».": "You also get here from the ⚙ gear of the «Turn order» window.",
+"Ci arrivi anche dalla rotellina ⚙ della finestra «Musica».": "You also get here from the ⚙ gear of the «Music» window.",
+"Ci arrivi anche dalla rotellina ⚙ della finestra «Soundboard».": "You also get here from the ⚙ gear of the «Soundboard» window.",
+"Ci arrivi anche dalla rotellina ⚙ della finestra «Righello».": "You also get here from the ⚙ gear of the «Ruler» window.",
+"Ci arrivi anche dalla rotellina ⚙ della finestra «Segnalini».": "You also get here from the ⚙ gear of the «Tokens» window.",
+"Ci arrivi anche dalla rotellina ⚙ della finestra «Cartella delle schede».": "You also get here from the ⚙ gear of the «Sheets folder» window.",
 "Fatto": "Done",
 
 // ---------- messaggi del programma (registro della home) ----------

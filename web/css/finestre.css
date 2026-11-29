@@ -25,7 +25,7 @@ html.finestre .finW:popover-open.finMuove { user-select: none; box-shadow: 0 14p
   font-size: 13px; font-weight: 600; letter-spacing: .02em; cursor: grab; user-select: none; touch-action: none;
 }
 .finMuove .finBar { cursor: grabbing; }
-.finTit { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.finTit { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :is(#dice, .tool.glass, .tool) .finBar .finX:not(#diceToggle) {
   flex: none; min-width: 0; width: 26px; height: 26px; padding: 0; display: grid; place-items: center;
   border: 0; border-radius: 50%; background: transparent; color: #fff; font-size: 13px; line-height: 1; cursor: pointer; box-shadow: none;
@@ -60,3 +60,5 @@ html.cursoreSemplice :is(#viewport.area-on, #viewport.pen-on, #viewport.ruler-on
 /* il pulsante trascinato passa nel livello superiore (finestre.js, solleva): via gli stili che il browser dà ai popover */
 .tool[popover] { inset: auto; margin: 0; padding: 0; overflow: visible; }
 .tool.glass[popover] { overflow: hidden; }
+
+.finImp { font-size: 15px !important; }

@@ -1607,7 +1607,7 @@ const sects = [...document.querySelectorAll('#tab-settings .sect')].map(sec => {
     const q = norm($('impCerca').value.trim());
     let n = 0;
     for (const sec of tutte()) {
-      const ok = !q || norm(sec.textContent).includes(q) || [...sec.querySelectorAll('option')].some(o => norm(o.textContent).includes(q));
+      const ok = !q || norm(sec.textContent).includes(q) || norm(sec.dataset.parole || '').includes(q) || [...sec.querySelectorAll('option')].some(o => norm(o.textContent).includes(q));
       sec.classList.toggle('impNascosta', !ok);
       if (ok && q) apri(sec, true);
       if (ok && visibile(sec)) n++;
@@ -1615,6 +1615,18 @@ const sects = [...document.querySelectorAll('#tab-settings .sect')].map(sec => {
     gruppi();
     $('impVuoto').hidden = !q || n > 0;
   }
+  // dalla rotellina ⚙ di uno strumento: apre il pannello laterale, la scheda Impostazioni e la sezione giusta
+  window.apriImpostazioni = sez => {
+    const side = $('sideToggle');
+    if (side && side.getAttribute('aria-expanded') !== 'true') side.click();
+    document.querySelector('.tab[data-tab="settings"]').click();
+    setTimeout(() => {
+      indice();
+      const sel = $('impIndice');
+      if (![...sel.options].some(o => o.value === sez)) return;
+      sel.value = sez; sel.dispatchEvent(new Event('change'));
+    }, 60);
+  };
   $('impCerca').addEventListener('input', filtra);
   $('impCerca').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { $('impCerca').value = ''; filtra(); } });
   // l'indice si rifà quando si apre la scheda (le sezioni del master non si vedono ai giocatori)
