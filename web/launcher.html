@@ -153,11 +153,12 @@
   .ctx small { color: var(--muted); font-size: .78rem; }
   .ctx .cpath { font-family: ui-monospace, Menlo, monospace; font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
   .cgo { color: var(--accent); font-size: .84rem; font-weight: 600; flex: none; }
-  .cact { display: flex; flex-direction: column; gap: 4px; }
+  .cact { display: grid; grid-template-columns: repeat(2, 30px); grid-auto-rows: 28px; align-content: center; gap: 4px; }
   .cact button {
-    flex: 1; width: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2);
-    color: var(--muted); cursor: pointer; font-size: .85rem;
+    padding: 0; line-height: 1; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2);
+    color: var(--muted); cursor: pointer; font-size: .8rem;
   }
+  .cact button:disabled { opacity: .45; cursor: default; }
   .cact button:hover { color: var(--text); border-color: var(--accent); }
   .tag { font-size: .68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); margin-left: 6px; vertical-align: 1px; }
   .note { color: var(--muted); font-size: .8rem; margin: 12px 0 0; line-height: 1.45; }
@@ -179,7 +180,8 @@
   .app .soloPc { display: none !important; }
   @media (pointer: coarse) {
     button.b { padding: 11px 16px; font-size: .95rem; }
-    .cact button { width: 42px; font-size: 1rem; }
+    .cact { grid-template-columns: repeat(2, 42px); }
+    .cact button { font-size: 1rem; }
     .cmain { padding: 13px 14px; }
     input[type=text] { font-size: 16px; padding: 11px 13px; }     /* sotto i 16px l'iPhone ingrandisce la pagina */
     * { -webkit-tap-highlight-color: transparent; }
