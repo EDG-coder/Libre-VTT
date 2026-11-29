@@ -137,8 +137,21 @@
     return out;
   }
 
+  // «Scheda roll20» è il titolo della stampa di Roll20, non un tratto: non va scritto nei riquadri
+  const segnaposto = v => /^\s*scheda\s+roll\s*20\s*$/i.test(String(v || ''));
+  const senzaSegnaposto = v => segnaposto(v) ? '' : v;
   function valoriDa(s, str) {
-    const f = s.f || {}, t = {}, c = {};
+    const f = { ...(s.f || {}) }, t = {}, c = {};
+    for (const k of ['racial', 'classf', 'feats']) f[k] = senzaSegnaposto(f[k]);
+    // un equipaggiamento scritto tutto in un campo (come arriva da Roll20) si mette nelle righe dell'inventario
+    if (f.equip && !str.inv.some((r, i) => f['iv' + i + 'n'])) {
+      const voci = String(f.equip).split(/\n+/).map(x => x.trim()).filter(Boolean);
+      voci.forEach((v, i) => { f['iv' + i + 'n'] = v; });
+      delete f.equip;
+    }
+    // i privilegi scritti in un campo solo (Roll20) vanno nei riquadri dei tratti e dei privilegi, non negli extra
+    let privilegi = f.features;
+    if (privilegi && !f.racial && !f.classf && privilegi.length < 4800) { f.classf = privilegi; privilegi = ''; }
     const put = (campo, v) => { if (v !== undefined && v !== null && String(v) !== '') t[campo] = String(v); };
     t.CharacterName = s.name || '';
     for (const [campo, k] of Object.entries(TESTO)) {
@@ -179,7 +192,7 @@
       }
       void n;
     }
-    const extra = [f.extra, f.xp && tr('Punti esperienza') + ': ' + f.xp, f.equip && tr('Equipaggiamento') + ':\n' + f.equip, f.features && f.features, f.notes && f.notes,
+    const extra = [f.extra, f.xp && tr('Punti esperienza') + ': ' + f.xp, f.equip && tr('Equipaggiamento') + ':\n' + f.equip, privilegi && privilegi, f.notes && f.notes,
       f.spells && f.spells, oltre.length && tr('Altri oggetti') + ':\n' + oltre.join('\n'), avanzi.length && tr('Altri incantesimi') + ':\n' + avanzi.join('\n')].filter(Boolean).join('\n\n');
     put('Testo6', extra);
     return { t, c };
@@ -262,7 +275,10 @@
       try {
         const r = e.campo.acroField.getWidgets()[0].getRectangle();
         e.campo.setText(testo);
-        e.campo.setFontSize(misuraLettere(font, testo, r.width, r.height, e.campo.isMultiline()));
+        let mis = misuraLettere(font, testo, r.width, r.height, e.campo.isMultiline());
+        // il nome sta in un nastro con le figure ai lati: lettere più piccole, con respiro dai bordi
+        if (nome === 'CharacterName') mis = Math.min(mis, 15, (r.width * 0.8) / (font.widthOfTextAtSize(testo || ' ', 1) || 1));
+        e.campo.setFontSize(mis);
         e.campo.updateAppearances(font);                       // solo i campi di testo: le caselle restano com'erano nel modello
         ex[nome] = testo;
       } catch {}
@@ -357,6 +373,7 @@
       const n = leggi(r.riga); if (n !== undefined && cambiato(r.riga, n)) mette('sp' + L + '_' + i, n);
       if (r.casella) { const p = leggi(r.casella); if (p !== undefined && cambiato(r.casella, p)) mette('spk_' + L + '_' + i, p); }
     });
+    for (const k of ['racial', 'classf', 'feats']) if (segnaposto(f[k])) delete f[k];
     if (!copia) {                                                    // un PDF senza la copia: i valori che mancano si mettono come in una scheda nuova
       for (const k of ['str', 'dex', 'con', 'int', 'wis', 'cha']) f[k] = String(parseInt(f[k], 10) || 10);
       if (!f.level) f.level = '1';
