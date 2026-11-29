@@ -1736,7 +1736,13 @@ function apriFuori(url) {
     // ridarla alla nostra copia: si avvia il programma senza il nostro profilo, così va al profilo vero
     // (se quel browser è già aperto gli passa la pagina e si chiude da solo).
     if (pred && pred !== nostro) return lancia('open', url ? [url] : ['-b', pred]);
-    if (b) return lancia(b, url ? [url] : []);
+    if (b) {
+      // con «open -n» è macOS a far partire una copia nuova dell'app, col profilo di tutti i giorni (o a dargli la
+      // pagina se è già aperto): lanciando il programma a mano su alcuni Mac la finestra si apriva e chiudeva subito
+      const app = b.replace(/\/Contents\/MacOS\/[^/]+$/, '');
+      if (app !== b && fs.existsSync(app)) return lancia('open', ['-n', app, '--args', ...(url ? [url] : ['--new-window'])]);
+      return lancia(b, url ? [url] : []);
+    }
     if (url) lancia('open', [url]);
     return;
   }
