@@ -1579,9 +1579,18 @@ const sects = [...document.querySelectorAll('#tab-settings .sect')].map(sec => {
   const visibile = sec => getComputedStyle(sec).display !== 'none' || sec.classList.contains('impNascosta');
   const titolo = sec => (sec.querySelector('.sectTitle') || sec).textContent.trim();
   const apri = (sec, si) => { if (sec.classList.contains('open') !== si) sec.querySelector('.sectHead').click(); };
+  // un'intestazione di gruppo si vede solo se almeno una sua sezione si vede (i giocatori non hanno quelle del master)
+  function gruppi() {
+    for (const h of pane.querySelectorAll(':scope > .impGruppo')) {
+      let n = h.nextElementSibling, vede = false;
+      while (n && !n.classList.contains('impGruppo')) { if (n.classList.contains('sect') && visibile(n) && !n.classList.contains('impNascosta')) vede = true; n = n.nextElementSibling; }
+      h.hidden = !vede;
+    }
+  }
   function indice() {
     const sel = $('impIndice'), vis = tutte().filter(visibile);
     const prima = document.createElement('option'); prima.value = ''; prima.textContent = 'Vai a una sezione…';
+    gruppi();
     sel.replaceChildren(prima, ...vis.map(sec => { const o = document.createElement('option'); o.value = sec.dataset.sect; o.textContent = titolo(sec); return o; }));
   }
   $('impIndice').addEventListener('change', e => {
@@ -1603,6 +1612,7 @@ const sects = [...document.querySelectorAll('#tab-settings .sect')].map(sec => {
       if (ok && q) apri(sec, true);
       if (ok && visibile(sec)) n++;
     }
+    gruppi();
     $('impVuoto').hidden = !q || n > 0;
   }
   $('impCerca').addEventListener('input', filtra);
