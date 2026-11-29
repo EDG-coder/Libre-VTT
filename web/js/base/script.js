@@ -257,7 +257,9 @@ if (TELA) {
 let vistaRaf = 0, fermaMovimento = 0;
 function richiediVista() { if (!vistaRaf) vistaRaf = requestAnimationFrame(() => { vistaRaf = 0; applyView(); }); }
 function inMovimento() {
-  document.body.classList.add('vistaMuove');
+  // solo se manca: anche un add() che non cambia niente fa scattare i MutationObserver che guardano la classe
+  // del body (mobile.js: dimensionaStrumenti, con letture di stile e di layout), cioè uno per ogni movimento
+  if (!document.body.classList.contains('vistaMuove')) document.body.classList.add('vistaMuove');
   clearTimeout(fermaMovimento);
   fermaMovimento = setTimeout(() => document.body.classList.remove('vistaMuove'), 180);
 }
