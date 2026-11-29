@@ -120,7 +120,7 @@
   function runBefore(step) {
     for (const b of step.before || []) {
       if (b.open) { const sec = document.querySelector(b.open); if (sec && !sec.classList.contains('open')) { const h = sec.querySelector('.sectHead'); if (h) h.click(); } continue; }
-      if (b.scroll) { const s = document.querySelector(b.scroll); if (s) s.scrollIntoView({ block: 'center' }); continue; }
+      if (b.scroll) { const s = document.querySelector(b.scroll); if (s) s.scrollIntoView({ block: s.classList.contains('sect') ? 'start' : 'center' }); continue; }
       if (b.show && !isVisible(b.show)) { const c = find(b.click) || document.querySelector(b.click); if (c) c.click(); }
       if (b.hide && isVisible(b.hide)) { const c = find(b.click) || document.querySelector(b.click); if (c) c.click(); }
     }
@@ -229,7 +229,18 @@
   }
   // un passo che aspetta un'azione il cui pulsante non c'è (un altro ruolo, il tavolo aperto senza la home…)
   // lascia andare avanti dopo un momento
-  const fallbackOk = () => tour && performance.now() - tour.enteredAt > 1600 && !find(tour.steps[tour.i].el);
+  // l'elemento c'è ma sta sotto un'altra cosa (per esempio il pannello zoom sotto la barra in basso su un telefono)
+  function coperto(el) {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!t && !(root && root.contains(t)) && t !== el && !el.contains(t) && !t.contains(el);
+  }
+  const fallbackOk = () => {
+    if (!tour || performance.now() - tour.enteredAt < 1600) return false;
+    const el = find(tour.steps[tour.i].el);
+    return !el || coperto(el);
+  };
 
   // ---------- le spiegazioni quando compare qualcosa (solo al tavolo) ----------
   function pendingSteps(view, all) {

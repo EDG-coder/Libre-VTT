@@ -56,11 +56,13 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     { id: 'i.dadiTira', covers: ['v.dadi.tipi'], around: '#dice', el: '#diceTypes button:nth-child(6)', before: [TOOL('#dice', '#diceToggle')], do: { click: '#diceTypes button' } },
     { id: 'i.dadiRisultato', covers: ['v.dadi.ultimo'], around: '#dice', el: '#diceLast', before: [TOOL('#dice', '#diceToggle')] },
     { id: 'i.dadiChiudi', el: '#diceToggle', before: [TOOL('#dice', '#diceToggle')], do: { hidden: '#dice.open' } },
+    { id: 'i.segnalino', el: '#toolDrawer button[aria-label="Crea segnalino"]', need: '#toolDrawer button[aria-label="Crea segnalino"]', place: 'right' },
     { id: 'i.trascina', el: '#toolDrawer', only: 'mouse', place: 'right' },
     { id: 'i.lato', el: '#sideToggle', do: { visible: '#side.open' } },
     { id: 'i.schede', around: '#side', el: '#side .tabs', before: [SIDE] },
     { id: 'i.chat', covers: ['v.chat', 'v.chat.log'], around: '#side', el: '#tab-chat', before: [SIDE, TAB('chat')] },
     { id: 'i.chatScrivi', covers: ['v.chat.scrivi'], around: '#side', el: '#side .chatForm', before: [SIDE, TAB('chat')] },
+    { id: 'i.schedaPers', around: '#side', el: '#side .tab[data-tab="sheets"]', before: [SIDE] },
     { id: 'i.impostazioni', el: '#side .tab[data-tab="settings"]', before: [SIDE], do: { visible: '#tab-settings.active' } },
     { id: 'i.impAspetto', covers: ['v.imp.aspetto'], around: '#side', el: '#tab-settings [data-sect="look"]', before: [SIDE, TAB('settings'), { scroll: '#tab-settings [data-sect="look"]' }] },
     { id: 'i.impGuida', around: '#side', el: '#helpOpen', before: [SIDE, TAB('settings'), { open: '#tab-settings [data-sect="tools"]' }, { scroll: '#helpOpen' }] },
@@ -75,6 +77,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     // con la home (l'app): si torna lì, dove c'è l'ultima parte; senza (il sito) la guida finisce qui
     { id: 'i.home', covers: ['v.scene.home'], around: '#sceneMenu', el: '#sceneHome', need: '#sceneHome', before: [SCENES] },
     { id: 'i.homeVai', around: '#sceneMenu', el: '#sceneHome', need: '#sceneHome', before: [SCENES], do: { click: '#sceneHome' }, hideNext: true },
+    { id: 'i.ruoli' },
     { id: 'i.fine' }
   ];
 
@@ -349,6 +352,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.zoom": "Con la **rotellina** del mouse (o due dita sul trackpad) ingrandisci e rimpicciolisci la mappa, nel punto dove sta il puntatore.",
     "i.zoom.touch": "**Pizzica** con due dita per ingrandire e rimpicciolire la mappa.",
     "i.zoom.do": "Prova: usa la rotellina per cambiare lo zoom.",
+    "i.zoom.do.touch": "Prova: pizzica con due dita per cambiare lo zoom.",
     "i.centra.t": "Rimettere la mappa a posto",
     "i.centra": "Se ti perdi, il pannello dello **zoom** (la lente nel menu a sinistra) ha tre pulsanti: ingrandisci, riduci e **centra la mappa intera**, che la rimette tutta sullo schermo.",
     "i.centra.do": "Premi il pulsante evidenziato per centrare la mappa.",
@@ -365,6 +369,12 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.dadiChiudi.t": "Chiudere un pannello",
     "i.dadiChiudi": "Ogni pannello si chiude premendo di nuovo la sua icona.",
     "i.dadiChiudi.do": "Premi di nuovo l'icona dei dadi per chiudere il pannello.",
+    "i.segnalino.t": "Muovere i segnalini",
+    "i.segnalino": "Il segnalino è il personaggio (o il mostro) sulla mappa. Con **Crea segnalino** (il bersaglio nel menu) scegli nome, colore o immagine e lo metti sulla mappa. Poi lo **trascini col tasto sinistro** (o con un dito) per muoverlo; il **clic destro** (o tenere premuto) apre le sue opzioni.",
+    "i.schedaPers.t": "La scheda del personaggio",
+    "i.schedaPers": "In **Schede** crei la scheda di un personaggio, anche leggendo un PDF già compilato. Poi trascini la scheda sulla mappa per farne il segnalino. Nella scheda basta un clic su un'abilità, un tiro salvezza o un'arma per tirare: il risultato va in chat.",
+    "i.ruoli.t": "Master e giocatore",
+    "i.ruoli": "Chi **conduce** (il master) vede e cambia tutto: nebbia, luci, scene, schede di tutti, i permessi dei giocatori. Un **giocatore** muove il proprio segnalino, tira i dadi e usa la propria scheda; alcune cose gli sono nascoste o bloccate, e il master può dargli più permessi dal pannello della sessione.",
     "i.trascina.t": "Gli strumenti si spostano",
     "i.trascina": "Puoi **trascinare** un'icona fuori dal menu per tenerla aperta dove vuoi sulla mappa, e riportarla nel menu quando non ti serve. Il **clic destro** su un'icona dà altre opzioni. L'ordine delle icone si cambia in Impostazioni.",
     "i.lato.t": "Il pannello di destra",
