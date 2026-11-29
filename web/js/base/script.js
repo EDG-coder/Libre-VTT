@@ -1642,6 +1642,12 @@ $('graficaLeggera').addEventListener('input', e => {
   if (typeof ridisegnaTela === 'function') ridisegnaTela();
   if (typeof placeGrid === 'function') placeGrid();
 });
+// per questo dispositivo: forza i cursori semplici (manina e freccia) quando il browser non disegna quelli speciali
+$('cursoreSempliceCk').checked = document.documentElement.classList.contains('cursoreSemplice');
+$('cursoreSempliceCk').addEventListener('input', e => {
+  try { localStorage.setItem('libre-cursore-semplice', e.target.checked ? '1' : '0'); } catch {}
+  document.documentElement.classList.toggle('cursoreSemplice', e.target.checked);
+});
 $('spareggioDes').addEventListener('input', e => { settings.spareggioDes = e.target.checked; settings.prefT = Date.now(); scheduleBoardSave(); if (typeof turniDisegna === 'function') turniDisegna(); });
 ['caselleG', 'caselleR', 'caselleB'].forEach((id, i) => $(id).addEventListener('input', e => {
   settings.boxLabels[i] = e.target.value.slice(0, 14); scheduleBoardSave(); if (typeof hudDisegna === 'function') hudDisegna();

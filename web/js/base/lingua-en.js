@@ -2047,6 +2047,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Sfondi animati in movimento": "Animated backgrounds in motion",
 "GIF e video delle scene. Spento, si vede il primo fotogramma: consuma meno batteria. Vale per questo dispositivo.": "GIFs and videos of the scenes. When off you see the first frame: it uses less battery. Applies to this device.",
 "Grafica leggera": "Light graphics",
+"Puntatore semplice (solo manina e freccia)": "Simple pointer (hand and arrow only)",
+"Se sul tuo browser o console (per esempio Xbox) il puntatore del mouse sparisce sopra finestre, strumenti o maniglie, accendilo. Vale per questo dispositivo.": "If the mouse pointer disappears over windows, tools or handles on your browser or console (for example Xbox), turn this on. Applies to this device.",
 "Per tablet e telefoni lenti: zoom e spostamenti più fluidi, senza sfocature dietro i pannelli né ombre sotto i segnalini. Si accende da sola sui dispositivi con poca memoria. Vale per questo dispositivo.": "For slow tablets and phones: smoother zoom and panning, without blur behind the panels or shadows under the tokens. It turns on by itself on devices with little memory. Applies to this device.",
 "Questo video non si apre in questo browser: prova un mp4 (H.264) o un webm.": "This video doesn't open in this browser: try an mp4 (H.264) or a webm.",
 "Video troppo grande (massimo 25 MB): accorcialo o abbassane la risoluzione.": "Video too large (25 MB at most): shorten it or lower its resolution.",

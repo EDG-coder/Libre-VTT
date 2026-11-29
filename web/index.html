@@ -8,6 +8,18 @@
 <script src="js/base/lingua-en.js"></script>
 <script src="js/strumenti/tutorial-en.js"></script>
 <script src="js/base/i18n.js"></script>
+<script>
+// Cursori «semplici» (solo manina e freccia): si accendono se il browser è una console Xbox o non riconosce
+// qualcuno dei cursori speciali usati (grab, grabbing, move, crosshair, cell, help, resize). Chi vuole può forzarli
+// con localStorage «libre-cursore-semplice» = «1» (sì) o «0» (no).
+try {
+  let f = /Xbox/i.test(navigator.userAgent) || !(window.CSS && CSS.supports);
+  if (!f) for (const c of ['grab', 'grabbing', 'move', 'crosshair', 'cell', 'help', 'ew-resize', 'ns-resize', 'nwse-resize', 'nesw-resize']) if (!CSS.supports('cursor', c)) { f = true; break; }
+  let v = null; try { v = localStorage.getItem('libre-cursore-semplice'); } catch (e) {}
+  if (v === '1') f = true; else if (v === '0') f = false;
+  if (f) document.documentElement.classList.add('cursoreSemplice');
+} catch (e) {}
+</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="theme-color" content="#12151c">
 <link rel="stylesheet" href="css/style.css">
@@ -203,6 +215,8 @@
         <p class="note">GIF e video delle scene. Spento, si vede il primo fotogramma: consuma meno batteria. Vale per questo dispositivo.</p>
         <label class="check"><input id="graficaLeggera" type="checkbox"> Grafica leggera</label>
         <p class="note">Per tablet e telefoni lenti: zoom e spostamenti più fluidi, senza sfocature dietro i pannelli né ombre sotto i segnalini. Si accende da sola sui dispositivi con poca memoria. Vale per questo dispositivo.</p>
+        <label class="check"><input id="cursoreSempliceCk" type="checkbox"> Puntatore semplice (solo manina e freccia)</label>
+        <p class="note">Se sul tuo browser o console (per esempio Xbox) il puntatore del mouse sparisce sopra finestre, strumenti o maniglie, accendilo. Vale per questo dispositivo.</p>
         <label class="check"><input id="mosseAnimate" type="checkbox"> Segnalini che scivolano quando si spostano</label>
         <p class="note">Quando un altro giocatore (o il master) sposta un segnalino, lo vedi andare fino al nuovo posto invece di saltarci. Vale per questo dispositivo.</p>
       </div>
