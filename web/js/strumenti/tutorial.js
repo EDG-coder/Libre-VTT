@@ -329,6 +329,10 @@
     if (!tour) return;
     const step = tour.steps[tour.i];
     if (!step) return finish(true);
+    // i dialoghi di primo avvio (lingua, ID, lettore dello schermo) hanno la precedenza: la guida aspetta che siano chiusi
+    const primo = document.querySelector('#voceScelta[open], #sceltaLingua[open], #sceltaId[open]');
+    root.style.display = primo ? 'none' : '';
+    if (primo) { tour.enteredAt = performance.now(); return; }
     const mp = mountPoint();
     if (root.parentNode !== mp) mp.appendChild(root);
     const now = performance.now();
