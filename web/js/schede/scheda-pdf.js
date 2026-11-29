@@ -175,6 +175,7 @@
     const f = {}, avanzi = [], incantesimi = [], dopo = { rimasti: {}, inc: {} };
     let nome = '';
     const metti = (k, v) => {
+      if (typeof v === 'string' && /^\s*scheda\s+roll\s*20\s*$/i.test(v)) return;       // il titolo della stampa di Roll20, non un tratto
       if (AREE.has(k) && f[k]) f[k] += '\n' + v; else f[k] = v;
     };
     for (const { nome: n, valore } of campi) {
