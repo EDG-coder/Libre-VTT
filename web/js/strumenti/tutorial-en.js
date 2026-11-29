@@ -142,7 +142,7 @@
     "Chi conduce apre la partita e dà il **codice** agli altri. Chi gioca sceglie **Mi unisco** nella home e lo scrive. Il resto funziona uguale.": "The GM opens the game and gives the **code** to the others. Players pick **Join** on the home screen and type it in. Everything else works the same.",
     "Premi l'icona del bersaglio.": "Press the target icon.",
     "Mettere e muovere un segnalino": "Placing and moving a token",
-    "Scegli un nome, un colore o un'immagine e premi **Aggiungi**: il segnalino compare sulla mappa. Poi lo **trascini col tasto sinistro** (o con un dito) per muoverlo. Il **clic destro** (o tenere premuto) apre le sue opzioni.": "Pick a name, a colour or an image and press **Add**: the token appears on the map. Then **drag it with the left button** (or a finger) to move it. **Right-click** (or press and hold) opens its options.",
+    "Scegli un nome, un colore o un'immagine e premi **Aggiungi al centro**: il segnalino compare sulla mappa. Poi lo **trascini col tasto sinistro** (o con un dito) per muoverlo. Il **clic destro** (o tenere premuto) apre le sue opzioni.": "Pick a name, a colour or an image and press **Add at the centre**: the token appears on the map. Then **drag it with the left button** (or a finger) to move it. **Right-click** (or press and hold) opens its options.",
     "Chiudere il pannello": "Closing the panel",
     "Come per i dadi, il pannello si chiude premendo di nuovo la sua icona.": "As with the dice, the panel closes by pressing its icon again.",
     "Premi di nuovo il bersaglio per chiudere.": "Press the target again to close it.",

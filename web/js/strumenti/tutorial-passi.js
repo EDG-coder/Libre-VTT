@@ -401,7 +401,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.rete": "Chi conduce apre la partita e dà il **codice** agli altri. Chi gioca sceglie **Mi unisco** nella home e lo scrive. Il resto funziona uguale.",
     "i.segnalino.do": "Premi l'icona del bersaglio.",
     "i.segnalinoMuovi.t": "Mettere e muovere un segnalino",
-    "i.segnalinoMuovi": "Scegli un nome, un colore o un'immagine e premi **Aggiungi**: il segnalino compare sulla mappa. Poi lo **trascini col tasto sinistro** (o con un dito) per muoverlo. Il **clic destro** (o tenere premuto) apre le sue opzioni.",
+    "i.segnalinoMuovi": "Scegli un nome, un colore o un'immagine e premi **Aggiungi al centro**: il segnalino compare sulla mappa. Poi lo **trascini col tasto sinistro** (o con un dito) per muoverlo. Il **clic destro** (o tenere premuto) apre le sue opzioni.",
     "i.segnalinoChiudi.t": "Chiudere il pannello",
     "i.segnalinoChiudi": "Come per i dadi, il pannello si chiude premendo di nuovo la sua icona.",
     "i.segnalinoChiudi.do": "Premi di nuovo il bersaglio per chiudere.",
