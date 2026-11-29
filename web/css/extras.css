@@ -1447,8 +1447,11 @@ dialog .dialogBtns .btn { white-space: nowrap; }
 #sheetForm .dialogBtns { flex-wrap: wrap; }
 #sheetForm .dialogBtns > span { flex: 1 0 100% !important; height: 0; }
 #sheetForm .dialogBtns > .btn.ghost:not(#sheetCancel) { flex: 1 1 0; min-width: 0; font-size: 13px; padding-inline: 8px; overflow: hidden; text-overflow: ellipsis; }
-/* Strumenti a sinistra su una finestra bassa (computer): più colonne invece di uscire dallo schermo (mobile.js) */
-html:not(.ui-tel) #toolDrawer.colonne .slots { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--righe, 20), 52px); grid-auto-columns: 52px; gap: 10px; }
+/* Strumenti a sinistra sul computer (mobile.js): una colonna, con i tasti più piccoli se la finestra è bassa (--k);
+   se non entrano tutti, anche su più file (--righe). Con i tasti a misura piena (--k assente) niente cambia. */
+html:not(.ui-tel) #toolDrawer .slots { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--righe, 20), calc(52px * var(--k, 1))); grid-auto-columns: calc(52px * var(--k, 1)); gap: 10px; }
+html:not(.ui-tel) #toolDrawer .slot { width: calc(52px * var(--k, 1)); height: calc(52px * var(--k, 1)); }
+html:not(.ui-tel) #toolDrawer.scalato .slot > .tool:is(:not(.open), .finAperta) { transform: scale(var(--k, 1)); transform-origin: 0 0; }
 /* Menu delle scene: un nome lunghissimo non lo allarga fino a metà schermo (si taglia con «…», il nome intero è nel title) */
 html:not(.ui-tel) #sceneMenu { max-width: min(380px, calc(100vw - 24px)); }
 /* Contrasto (WCAG AA, 4,5:1): testo scuro sul pulsante arancione degli Assets; nel tema chiaro arancione e rosso più scuri */

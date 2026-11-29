@@ -1648,6 +1648,9 @@ $('cursoreSempliceCk').addEventListener('input', e => {
   try { localStorage.setItem('libre-cursore-semplice', e.target.checked ? '1' : '0'); } catch {}
   document.documentElement.classList.toggle('cursoreSemplice', e.target.checked);
 });
+// per questo dispositivo: dimensione dei tasti degli strumenti a sinistra (mobile.js li ridimensiona)
+segmented($('tastiStrSeg'), () => { try { return localStorage.getItem('libre-tasti-strumenti') || 'auto'; } catch { return 'auto'; } },
+  v => { try { localStorage.setItem('libre-tasti-strumenti', v); } catch {} dispatchEvent(new Event('resize')); })();
 $('spareggioDes').addEventListener('input', e => { settings.spareggioDes = e.target.checked; settings.prefT = Date.now(); scheduleBoardSave(); if (typeof turniDisegna === 'function') turniDisegna(); });
 ['caselleG', 'caselleR', 'caselleB'].forEach((id, i) => $(id).addEventListener('input', e => {
   settings.boxLabels[i] = e.target.value.slice(0, 14); scheduleBoardSave(); if (typeof hudDisegna === 'function') hudDisegna();

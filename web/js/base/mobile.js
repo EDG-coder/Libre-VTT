@@ -89,16 +89,28 @@
     }
     if (!R.classList.contains('ui-tel')) {
       R.style.removeProperty('--dr-c');
-      // sul computer gli strumenti restano grandi; se la finestra è bassa (portatile con lo schermo da 768,
-      // finestra stretta in altezza) invece di uscire sotto lo schermo vanno su due o più colonne
+      // sul computer: una sola colonna, con i tasti rimpiccioliti (fino a 28 px) se la finestra è bassa. Chi vuole
+      // sceglie la dimensione dei tasti (Impostazioni › Aspetto): se non entrano tutti in una colonna vanno su più file
       dr.style.removeProperty('--k');
       const n = Math.max(1, [...sl.children].filter(c => getComputedStyle(c).display !== 'none').length);
-      const righe = Math.max(1, Math.floor((innerHeight - 24 - 20 + 10) / 62));
-      dr.classList.toggle('colonne', righe < n);
-      if (righe < n) dr.style.setProperty('--righe', Math.ceil(n / Math.ceil(n / righe))); else dr.style.removeProperty('--righe');
+      let pref = 'auto'; try { pref = localStorage.getItem('libre-tasti-strumenti') || 'auto'; } catch {}
+      const alto = innerHeight - 24 - 22;                              // sopra e sotto 12 px liberi, 22 il bordo e il padding del menu
+      const MIN = 28 / 52;
+      let k, righe = n;
+      if (pref === 'auto') {
+        k = Math.min(1, (alto - (n - 1) * 10) / (52 * n));
+        if (k < MIN) { k = MIN; righe = Math.max(1, Math.floor((alto + 10) / (52 * k + 10))); }
+      } else {
+        k = Math.max(MIN, Math.min(1, (parseFloat(pref) || 52) / 52));
+        righe = Math.max(1, Math.floor((alto + 10) / (52 * k + 10)));
+      }
+      righe = Math.min(n, righe);
+      dr.classList.toggle('scalato', k < 0.999);
+      dr.style.setProperty('--k', k.toFixed(3));
+      dr.style.setProperty('--righe', Math.ceil(n / Math.ceil(n / righe)));
       return;
     }
-    dr.classList.remove('colonne');
+    dr.classList.remove('colonne', 'scalato');
     const n = Math.max(1, [...sl.children].filter(c => getComputedStyle(c).display !== 'none').length);
     // Il menu sta al centro della parte di schermo libera: mai sotto la tacca o l'isola dinamica (sopra)
     // né sopra la barra della home (sotto). Sale sopra la barra in basso solo se questa, al centro,

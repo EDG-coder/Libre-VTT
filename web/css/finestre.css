@@ -56,3 +56,7 @@ html.cursoreSemplice body.side-resizing { cursor: default !important; }
 html.cursoreSemplice :is(#viewport.area-on, #viewport.pen-on, #viewport.ruler-on, #viewport.pen-erase, #viewport.fitGrid,
   #viewport.fog-on, #viewport.layer-luce, #viewport.area-on *, #viewport.pen-on *, #viewport.ruler-on *, #viewport.pen-erase *,
   #cropCanvas, .compManDubbio, .oInfo) { cursor: default !important; }
+
+/* il pulsante trascinato passa nel livello superiore (finestre.js, solleva): via gli stili che il browser dà ai popover */
+.tool[popover] { inset: auto; margin: 0; padding: 0; overflow: visible; }
+.tool.glass[popover] { overflow: hidden; }
