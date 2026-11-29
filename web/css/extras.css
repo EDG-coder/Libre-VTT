@@ -1091,6 +1091,12 @@ html.ui-tel #turniBarra .tbTesta span { max-width: 100%; }
 #impTesta #impIndice { flex: 1 1 auto; min-width: 0; width: auto; padding: 8px 10px; }
 #impVuoto { margin: 4px 2px; }
 .sect.impNascosta { display: none; }
+/* intestazioni dei 4 gruppi di impostazioni */
+.impGruppo { margin: 14px 2px 2px; padding: 0 0 4px; display: flex; flex-direction: column; gap: 1px; border-bottom: 1px solid var(--line); }
+.impGruppo:first-of-type { margin-top: 4px; }
+.impGruppo span { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.impGruppo small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.impGruppo[hidden] { display: none; }
 
 /* dentro le sezioni: stesse misure e colori per tutto */
 .sectContent { font-size: 14px; color: var(--text); line-height: 1.35; gap: 10px; }

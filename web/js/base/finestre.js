@@ -13,6 +13,8 @@
   const PREF = 'libre-finestre';
   const MIN_W = 200, MIN_H = 110, MARGINE = 6;
   const ok = typeof HTMLElement.prototype.showPopover === 'function';
+  // lo strumento -> la sezione del pannello Impostazioni dove si cambiano le sue opzioni
+  const SEZIONE_IMP = { luce: 'fog', turni: 'sceneMov', music: 'sceneMusic', sound: 'soundVol', ruler: 'tools', token: 'caselle', folder: 'sheets' };
   const aperte = new Map();                        // strumento -> { corpo, barra, maniglia }
 
   const leggi = () => { try { return JSON.parse(localStorage.getItem(PREF)) || {}; } catch { return {}; } };
@@ -81,7 +83,13 @@
     const titolo = document.createElement('span'); titolo.className = 'finTit'; titolo.textContent = t.name || '';
     const x = document.createElement('button');
     x.type = 'button'; x.className = 'finX'; x.textContent = '✕'; x.setAttribute('aria-label', 'Chiudi'); x.title = 'Chiudi';
-    barra.append(titolo, x);
+    const sez = SEZIONE_IMP[t.id];
+    if (sez) {                                       // la rotellina porta alle impostazioni di questo strumento
+      const imp = document.createElement('button');
+      imp.type = 'button'; imp.className = 'finX finImp'; imp.textContent = '⚙'; imp.setAttribute('aria-label', 'Impostazioni di questo strumento'); imp.title = 'Impostazioni di questo strumento';
+      imp.addEventListener('click', e => { e.stopPropagation(); if (window.apriImpostazioni) window.apriImpostazioni(sez); });
+      barra.append(titolo, imp, x);
+    } else barra.append(titolo, x);
     const maniglia = document.createElement('div');
     maniglia.className = 'finMan'; maniglia.setAttribute('aria-hidden', 'true'); maniglia.title = 'Trascina per ridimensionare'; maniglia.textContent = '◢';
     corpo.prepend(barra); corpo.append(maniglia);
@@ -91,7 +99,7 @@
     // sposta: si tiene la barra
     let mossa = null;
     barra.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || e.target === x) return;
+      if (e.button !== 0 || e.target.closest('button')) return;
       e.preventDefault();
       const g = leggiG(corpo);
       mossa = { id: e.pointerId, sx: e.clientX, sy: e.clientY, g };

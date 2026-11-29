@@ -201,7 +201,24 @@ try {
     </section>
 
     <section id="tab-settings" class="pane">
-      <div class="sect" data-sect="look">
+      <h3 class="impGruppo" data-gruppo="partita"><span>Partita</span><small>Il collegamento e il tuo nome al tavolo.</small></h3>
+      <div class="sect" data-parole="rete collegamento nome giocatori porta" data-sect="sessione">
+        <h4>Sessione</h4>
+        <p class="note" id="netState"></p>
+        <ul id="netGiocatori" class="netGiocatori" hidden></ul>
+        <label class="check" hidden title="Chi è scollegato può tirare lo stesso: il tiro lo fa il suo dispositivo e arriva in chat al ritorno, segnato «non verificato»"><input id="netDadiProv" type="checkbox"> Dadi provvisori da scollegati</label>
+        <label class="row" title="Ogni campagna ha il suo nome; il tuo ID (dalla rotellina della home) è uguale per tutte">Il tuo nome in questa campagna <input id="netNameIn" type="text" maxlength="40" placeholder="Come ti chiamano" autocomplete="off"></label>
+        <label class="row">Porta del server <input id="netPortIn" type="number" min="1" max="65535"></label>
+        <div class="row">
+          <button id="netReconnect" type="button" class="btn ghost">Collegati adesso</button>
+          <button id="netLeave" type="button" class="btn ghost" hidden>Scollegati</button>
+          <a class="btn ghost" id="netPanel" href="http://127.0.0.1:4000/" target="_blank" rel="noopener">Pannello della sessione</a>
+          <a class="btn ghost" id="netHome" href="http://127.0.0.1:4100/">Torna alla home</a>
+        </div>
+      </div>
+
+      <h3 class="impGruppo" data-gruppo="tuo"><span>Solo per te</span><small>Valgono per questo dispositivo: gli altri non li vedono cambiare.</small></h3>
+      <div class="sect" data-parole="tema scuro chiaro grafica cursore puntatore" data-sect="look">
         <h4>Aspetto</h4>
         <div class="row">Tema
           <div class="seg" id="themeSeg">
@@ -230,7 +247,89 @@ try {
         <p class="note">Quando un altro giocatore (o il master) sposta un segnalino, lo vedi andare fino al nuovo posto invece di saltarci. Vale per questo dispositivo.</p>
       </div>
 
-      <div class="sect" data-sect="fog" id="fogSect">
+      <div class="sect" data-parole="scheda schede stile carattere" data-sect="sheets">
+        <h4>Schede</h4>
+        <label class="row">Stile <select id="shPreset">
+          <option value="parchment">Pergamena</option><option value="dark">Scuro</option><option value="light">Chiaro</option><option value="night">Notte</option>
+        </select></label>
+        <label class="row">Carattere <select id="shFont"><option value="serif">Con grazie</option><option value="sans">Senza grazie</option></select></label>
+        <label class="row">Colore principale <input id="shAccent" type="color" value="#8b1e1e"> <button id="shAccentReset" type="button" class="btn ghost">Predefinito</button></label>
+        <label class="row">Dimensione del testo <input id="shScale" type="range" min="80" max="140" step="5"> <output id="shScaleOut"></output>%</label>
+        <label class="row">Chiusura <select id="shClose"><option value="x">X a destra</option><option value="dot">Pallino rosso a sinistra</option></select></label>
+        <p class="note">Nel testo delle schede (e in chat con /r) scrivi <b>[[1d20+5]]</b> o <b>[[2d6+3 | Spada]]</b> per un tiro rapido.</p>
+        <p class="note">Ci arrivi anche dalla rotellina ⚙ della finestra «Cartella delle schede».</p>
+      </div>
+
+      <div class="sect" data-parole="chat dadi tiri" data-sect="chat">
+        <h4>Chat</h4>
+        <label class="check"><input id="chTabRolls" type="checkbox"> Scheda separata solo per i tiri di dado</label>
+        <label class="check"><input id="chTabRules" type="checkbox"> Scheda separata per le regole dei personaggi (💬 sulle schede)</label>
+        <label class="check"><input id="chatSchedaMuta" type="checkbox"> Non scrivere in chat salute, consumabili e contatori della scheda</label>
+      </div>
+
+      <div class="sect" data-parole="voce lettore schermo accessibilità" data-sect="voce">
+        <h4>Voce e lettore dello schermo</h4>
+      </div>
+
+      <div class="sect" data-parole="soundboard suoni effetti volume audio" data-sect="soundVol" id="sndVolSect">
+        <h4>Volume della soundboard</h4>
+        <label class="row">Volume <input id="sndVolSet" type="range" min="0" max="100" step="1"> <output id="sndVolSetOut"></output></label>
+        <p class="note">I suoni della soundboard hanno il loro volume, separato da quello della musica. È solo tuo: non cambia quello degli altri. Anche con il clic destro sullo strumento.</p>
+        <p class="note">Ci arrivi anche dalla rotellina ⚙ della finestra «Soundboard».</p>
+      </div>
+
+      <div class="sect" data-parole="compendio lingua" data-sect="compendio">
+        <h4>Compendio</h4>
+        <label class="row">Lingua del compendio <select id="compLingua"><option value="">Come il gioco</option><option value="it">Italiano</option><option value="en">Inglese</option></select></label>
+        <p class="note">I nomi delle voci (e il testo, dove c'è la traduzione). La ricerca trova sempre la voce con tutti e due i nomi. Vale per questo dispositivo.</p>
+      </div>
+
+      <div class="sect" data-parole="righello misura diagonale" data-sect="tools">
+        <h4>Strumenti</h4>
+        <label class="check"><input id="rulerCenter" type="checkbox"> Righello: misura da centro a centro delle caselle</label>
+        <label class="check"><input id="misuraTrascina" type="checkbox"> Righello: mentre trascini un segnalino, misura quanto si è spostato</label>
+        <label class="check"><input id="diag5" type="checkbox"> Righello: ogni casella in diagonale vale una casella (5 ft), senza Pitagora</label>
+        <label class="row">Righello <select id="unitSel"><option value="ft">5 ft per casella</option><option value="m">1,5 m per casella</option><option value="mi">1 miglio per casella</option></select></label>
+        <button id="helpOpen" type="button" class="btn ghost">Mostra la guida dei comandi</button>
+        <p class="note">Ci arrivi anche dalla rotellina ⚙ della finestra «Righello».</p>
+      </div>
+
+      <div class="sect" data-parole="menu strumenti icone ordine" data-sect="ordineStrumenti">
+        <h4>Ordine degli strumenti</h4>
+        <p class="note">L'ordine delle icone nel menu a sinistra: spostale con le frecce o trascinandole.</p>
+        <ol id="ordineStrumenti" class="ordStr"></ol>
+        <button id="ordineRipristina" type="button" class="btn ghost">Ripristina l'ordine</button>
+      </div>
+
+      <h3 class="impGruppo" data-gruppo="campagna"><span>Campagna</span><small>Valgono per tutta la campagna, in ogni scena.</small></h3>
+      <div class="sect" data-parole="regole gioco sistema" data-sect="sistema" id="sistemaSect">
+        <h4>Sistema di gioco</h4>
+        <p class="note"><b id="sisNome">—</b> <span id="sisTipo"></span></p>
+        <p class="note">Le regole delle schede (formule, caratteristiche, abilità, condizioni…) vengono dal sistema della campagna. Si sceglie quando nasce la campagna.</p>
+        <div class="row soloMasterSis">
+          <button id="sisModifica" type="button" class="btn ghost">✎ Modifica…</button>
+          <button id="sisPersonalizza" type="button" class="btn ghost" title="Copia il sistema dentro la campagna, così puoi cambiarlo">Rendilo personalizzato</button>
+          <a id="sisEsporta" class="btn ghost" href="api/sistema/esporta" download>📤 Esporta (.libresistema)</a>
+        </div>
+      </div>
+
+      <div class="sect" data-parole="regole facoltative follia iniziativa caratteristiche" data-sect="regole">
+        <h4>Regole</h4>
+        <label class="check"><input id="caratLibere" type="checkbox"> Caratteristiche senza limite (normalmente vanno da 1 a 30)</label>
+        <label class="check"><input id="spareggioDes" type="checkbox"> Spareggio dell'iniziativa con la Destrezza</label>
+        <label class="check"><input id="follia" type="checkbox"> Livello di follia nelle schede (regola facoltativa)</label>
+      </div>
+
+      <div class="sect" data-parole="segnalini token pf punti ferita" data-sect="caselle" id="caselleSect">
+        <h4>Caselle dei segnalini</h4>
+        <p class="note">Quando selezioni un segnalino compaiono tre caselle sopra di lui. Scrivi un numero, oppure +5, -3, *2, /2 per cambiare il valore che c'era.</p>
+        <label class="row"><span class="cDot g"></span> Verde <input id="caselleG" type="text" maxlength="14" placeholder="Es. PF"></label>
+        <label class="row"><span class="cDot r"></span> Rossa <input id="caselleR" type="text" maxlength="14" placeholder="Es. PF temporanei"></label>
+        <label class="row"><span class="cDot b"></span> Blu <input id="caselleB" type="text" maxlength="14" placeholder="Es. Mana"></label>
+        <p class="note">Ci arrivi anche dalla rotellina ⚙ della finestra «Segnalini».</p>
+      </div>
+
+      <div class="sect" data-parole="luce luci visibilità finestra dinamica" data-sect="fog" id="fogSect">
         <h4>Nebbia di guerra</h4>
         <p class="note">Il colore lo vedono tutti i giocatori. La trasparenza vale solo per te che conduci: i giocatori la nebbia la vedono sempre piena.</p>
         <div class="row">Colore
@@ -242,54 +341,78 @@ try {
         </div>
         <p class="note" id="fogColorNota">Automatico: lo stesso colore dello sfondo della pagina.</p>
         <label class="row">Quanto copre (per te) <input type="range" id="fogVeilIn" min="10" max="100" step="5"><output id="fogVeilOut"></output></label>
+        <p class="note">Ci arrivi anche dalla rotellina ⚙ della finestra «Visibilità».</p>
       </div>
 
-      <div class="sect" data-sect="sistema" id="sistemaSect">
-        <h4>Sistema di gioco</h4>
-        <p class="note"><b id="sisNome">—</b> <span id="sisTipo"></span></p>
-        <p class="note">Le regole delle schede (formule, caratteristiche, abilità, condizioni…) vengono dal sistema della campagna. Si sceglie quando nasce la campagna.</p>
-        <div class="row soloMasterSis">
-          <button id="sisModifica" type="button" class="btn ghost">✎ Modifica…</button>
-          <button id="sisPersonalizza" type="button" class="btn ghost" title="Copia il sistema dentro la campagna, così puoi cambiarlo">Rendilo personalizzato</button>
-          <a id="sisEsporta" class="btn ghost" href="api/sistema/esporta" download>📤 Esporta (.libresistema)</a>
-        </div>
+      <div class="sect" data-parole="nascosto livello" data-sect="hidden">
+        <h4>Livello nascosto</h4>
+        <label class="check"><input id="hlShow" type="checkbox"> Mostra le immagini nascoste (anche negli altri livelli)</label>
+        <label class="row">Trasparenza <input id="hlOp" type="range" min="10" max="90" step="5"> <output id="hlOpOut"></output>%</label>
+        <p class="note">Le immagini nascoste si spostano solo nel livello «Nascosto». Clic destro su un segnalino per cambiarne il livello.</p>
       </div>
 
-      <div class="sect" data-sect="regole">
-        <h4>Regole</h4>
-        <label class="check"><input id="caratLibere" type="checkbox"> Caratteristiche senza limite (normalmente vanno da 1 a 30)</label>
-        <label class="check"><input id="spareggioDes" type="checkbox"> Spareggio dell'iniziativa con la Destrezza</label>
-        <label class="check"><input id="follia" type="checkbox"> Livello di follia nelle schede (regola facoltativa)</label>
+      <div class="sect" data-parole="segnala puntatore mappa" data-sect="ping">
+        <h4>Ping sulla mappa</h4>
+        <p class="note">Nel livello «Segnalini» tieni premuto su un punto libero della mappa.</p>
+        <div id="pingForm" class="gridForm"></div>
       </div>
 
-      <div class="sect" data-sect="caselle" id="caselleSect">
-        <h4>Caselle dei segnalini</h4>
-        <p class="note">Quando selezioni un segnalino compaiono tre caselle sopra di lui. Scrivi un numero, oppure +5, -3, *2, /2 per cambiare il valore che c'era.</p>
-        <label class="row"><span class="cDot g"></span> Verde <input id="caselleG" type="text" maxlength="14" placeholder="Es. PF"></label>
-        <label class="row"><span class="cDot r"></span> Rossa <input id="caselleR" type="text" maxlength="14" placeholder="Es. PF temporanei"></label>
-        <label class="row"><span class="cDot b"></span> Blu <input id="caselleB" type="text" maxlength="14" placeholder="Es. Mana"></label>
-      </div>
-
-      <div class="sect" data-sect="res">
+      <div class="sect" data-parole="risoluzione immagini qualità" data-sect="res">
         <h4>Risoluzione degli assets</h4>
         <p class="note">Vale per i file caricati da adesso in poi (lato corto dell'immagine).</p>
         <label class="row">Segnalini <select id="resToken"></select></label>
         <label class="row">Sfondi <select id="resBg"></select></label>
       </div>
 
-      <div class="sect" data-sect="grid">
+      <div class="sect" data-parole="griglia nuove scene" data-sect="gridDefault">
+        <h4>Griglia delle scene nuove</h4>
+        <p class="note">Si applica alle nuove scene.</p>
+        <div id="gridDefault" class="gridForm"></div>
+        <button id="applyDefault" type="button" class="btn ghost">Applica il predefinito a questa scena</button>
+      </div>
+
+      <div class="sect" data-parole="predefinite copia campagne" data-sect="livelli" id="livelliSect">
+        <h4>Predefinite e altre campagne</h4>
+        <p class="note">Le impostazioni dei gruppi «Campagna» e «Scena» valgono per questa campagna; quelle di «Solo per te» restano sul tuo dispositivo. Puoi salvare le impostazioni della campagna come predefinite per le campagne che creerai, o copiarle in altre campagne.</p>
+        <div class="row" style="flex-wrap:wrap">
+          <button id="predSalva" type="button" class="btn ghost">⭐ Usale per le prossime campagne</button>
+          <button id="predTogli" type="button" class="btn ghost" hidden>Torna a quelle di base</button>
+        </div>
+        <p class="note" id="predStato"></p>
+        <h5 class="livH">Applica a:</h5>
+        <div id="applicaLista" class="applicaLista"></div>
+        <button id="applicaVai" type="button" class="btn ghost">Copia nelle campagne spuntate</button>
+        <p class="note">Si copiano grafica, griglia, bordo, ping, righello, nebbia, schede, chat e modelli delle schede: non scene, schede, musica o chat.</p>
+      </div>
+
+      <h3 class="impGruppo" data-gruppo="scena"><span>Scena</span><small>Valgono per la scena aperta.</small></h3>
+      <div class="sect" data-parole="griglia quadretti esagoni" data-sect="grid">
         <h4>Griglia di <span id="gridSceneName">questa scena</span></h4>
         <div id="gridScene" class="gridForm"></div>
       </div>
 
-      <div class="sect" data-sect="sceneMov" id="scMovSect">
+      <div class="sect" data-parole="sfondo immagine rettangolo mappa" data-sect="map">
+        <h4>Rettangolo e sfondo di questa scena</h4>
+        <p class="note">Nel livello «Mappa» sposti e ridimensioni il rettangolo (la griglia vive al suo interno) o l'immagine; i bordi si agganciano tra loro.</p>
+        <button id="bgReset" type="button" class="btn ghost">Reimposta misura e posizione</button>
+        <button id="bgFit" type="button" class="btn ghost">Rettangolo grande come l'immagine</button>
+        <button id="bgRemove" type="button" class="btn ghost danger">Rimuovi l'immagine di sfondo</button>
+      </div>
+
+      <div class="sect" data-parole="bordo" data-sect="border">
+        <h4>Bordo del rettangolo</h4>
+        <div id="borderForm" class="gridForm"></div>
+      </div>
+
+      <div class="sect" data-parole="turni turno velocità movimento ordine iniziativa" data-sect="sceneMov" id="scMovSect">
         <h4>Movimento in <span id="scMovNome">questa scena</span></h4>
         <label class="check" id="scMovRiga"><input id="scMov" type="checkbox"> Conta la distanza percorsa dal party in un turno</label>
         <p class="note" id="scMovSpiega">Acceso: in un turno ogni giocatore sposta il suo segnalino al massimo della Velocità della sua scheda (il doppio con «Scatta»). Spento: si muovono quanto vogliono, per esempio in una mappa di viaggio o di guerra. I muri fermano i segnalini lo stesso. È la stessa opzione del pannello Turni.</p>
         <p class="note" id="scMovCin" hidden>Questa è una scena cinematografica: qui il movimento non si conta mai.</p>
+        <p class="note">Ci arrivi anche dalla rotellina ⚙ della finestra «Ordine dei turni».</p>
       </div>
 
-      <div class="sect" data-sect="sceneMusic" id="scMusSect">
+      <div class="sect" data-parole="musica canzone brano audio" data-sect="sceneMusic" id="scMusSect">
         <h4>Musica di <span id="scMusNome">questa scena</span></h4>
         <p class="note">Parte da sola quando mostri questa scena ai giocatori (📌).</p>
         <label class="row">Canzone <select id="scMusBrano"></select></label>
@@ -305,119 +428,7 @@ try {
         </div>
         <button id="scMusOra" type="button" class="btn ghost">▶ Fai partire adesso</button>
         <p class="note">Le canzoni dal computer si copiano nella cartella «musica» della campagna; in rete arrivano anche ai giocatori (al massimo 40 MB l'una).</p>
-      </div>
-
-      <div class="sect" data-sect="soundVol" id="sndVolSect">
-        <h4>Volume della soundboard</h4>
-        <label class="row">Volume <input id="sndVolSet" type="range" min="0" max="100" step="1"> <output id="sndVolSetOut"></output></label>
-        <p class="note">I suoni della soundboard hanno il loro volume, separato da quello della musica. È solo tuo: non cambia quello degli altri. Anche con il clic destro sullo strumento.</p>
-      </div>
-
-      <div class="sect" data-sect="gridDefault">
-        <h4>Griglia predefinita</h4>
-        <p class="note">Si applica alle nuove scene.</p>
-        <div id="gridDefault" class="gridForm"></div>
-        <button id="applyDefault" type="button" class="btn ghost">Applica il predefinito a questa scena</button>
-      </div>
-
-      <div class="sect" data-sect="map">
-        <h4>Rettangolo e sfondo di questa scena</h4>
-        <p class="note">Nel livello «Mappa» sposti e ridimensioni il rettangolo (la griglia vive al suo interno) o l'immagine; i bordi si agganciano tra loro.</p>
-        <button id="bgReset" type="button" class="btn ghost">Reimposta misura e posizione</button>
-        <button id="bgFit" type="button" class="btn ghost">Rettangolo grande come l'immagine</button>
-        <button id="bgRemove" type="button" class="btn ghost danger">Rimuovi l'immagine di sfondo</button>
-      </div>
-
-      <div class="sect" data-sect="border">
-        <h4>Bordo del rettangolo</h4>
-        <div id="borderForm" class="gridForm"></div>
-      </div>
-
-      <div class="sect" data-sect="sheets">
-        <h4>Schede</h4>
-        <label class="row">Stile <select id="shPreset">
-          <option value="parchment">Pergamena</option><option value="dark">Scuro</option><option value="light">Chiaro</option><option value="night">Notte</option>
-        </select></label>
-        <label class="row">Carattere <select id="shFont"><option value="serif">Con grazie</option><option value="sans">Senza grazie</option></select></label>
-        <label class="row">Colore principale <input id="shAccent" type="color" value="#8b1e1e"> <button id="shAccentReset" type="button" class="btn ghost">Predefinito</button></label>
-        <label class="row">Dimensione del testo <input id="shScale" type="range" min="80" max="140" step="5"> <output id="shScaleOut"></output>%</label>
-        <label class="row">Chiusura <select id="shClose"><option value="x">X a destra</option><option value="dot">Pallino rosso a sinistra</option></select></label>
-        <p class="note">Nel testo delle schede (e in chat con /r) scrivi <b>[[1d20+5]]</b> o <b>[[2d6+3 | Spada]]</b> per un tiro rapido.</p>
-      </div>
-
-      <div class="sect" data-sect="compendio">
-        <h4>Compendio</h4>
-        <label class="row">Lingua del compendio <select id="compLingua"><option value="">Come il gioco</option><option value="it">Italiano</option><option value="en">Inglese</option></select></label>
-        <p class="note">I nomi delle voci (e il testo, dove c'è la traduzione). La ricerca trova sempre la voce con tutti e due i nomi. Vale per questo dispositivo.</p>
-      </div>
-
-      <div class="sect" data-sect="tools">
-        <h4>Strumenti</h4>
-        <label class="check"><input id="rulerCenter" type="checkbox"> Righello: misura da centro a centro delle caselle</label>
-        <label class="check"><input id="misuraTrascina" type="checkbox"> Righello: mentre trascini un segnalino, misura quanto si è spostato</label>
-        <label class="check"><input id="chatSchedaMuta" type="checkbox"> Non scrivere in chat salute, consumabili e contatori della scheda</label>
-        <label class="check"><input id="diag5" type="checkbox"> Righello: ogni casella in diagonale vale una casella (5 ft), senza Pitagora</label>
-        <label class="row">Righello <select id="unitSel"><option value="ft">5 ft per casella</option><option value="m">1,5 m per casella</option><option value="mi">1 miglio per casella</option></select></label>
-        <button id="helpOpen" type="button" class="btn ghost">Mostra la guida dei comandi</button>
-      </div>
-
-      <div class="sect" data-sect="ordineStrumenti">
-        <h4>Ordine degli strumenti</h4>
-        <p class="note">L'ordine delle icone nel menu a sinistra: spostale con le frecce o trascinandole.</p>
-        <ol id="ordineStrumenti" class="ordStr"></ol>
-        <button id="ordineRipristina" type="button" class="btn ghost">Ripristina l'ordine</button>
-      </div>
-
-      <div class="sect" data-sect="hidden">
-        <h4>Livello nascosto</h4>
-        <label class="check"><input id="hlShow" type="checkbox"> Mostra le immagini nascoste (anche negli altri livelli)</label>
-        <label class="row">Trasparenza <input id="hlOp" type="range" min="10" max="90" step="5"> <output id="hlOpOut"></output>%</label>
-        <p class="note">Le immagini nascoste si spostano solo nel livello «Nascosto». Clic destro su un segnalino per cambiarne il livello.</p>
-      </div>
-
-      <div class="sect" data-sect="chat">
-        <h4>Chat</h4>
-        <label class="check"><input id="chTabRolls" type="checkbox"> Scheda separata solo per i tiri di dado</label>
-        <label class="check"><input id="chTabRules" type="checkbox"> Scheda separata per le regole dei personaggi (💬 sulle schede)</label>
-      </div>
-
-      <div class="sect" data-sect="voce">
-        <h4>Voce e lettore dello schermo</h4>
-      </div>
-
-      <div class="sect" data-sect="sessione">
-        <h4>Sessione</h4>
-        <p class="note" id="netState"></p>
-        <ul id="netGiocatori" class="netGiocatori" hidden></ul>
-        <label class="check" hidden title="Chi è scollegato può tirare lo stesso: il tiro lo fa il suo dispositivo e arriva in chat al ritorno, segnato «non verificato»"><input id="netDadiProv" type="checkbox"> Dadi provvisori da scollegati</label>
-        <label class="row" title="Ogni campagna ha il suo nome; il tuo ID (dalla rotellina della home) è uguale per tutte">Il tuo nome in questa campagna <input id="netNameIn" type="text" maxlength="40" placeholder="Come ti chiamano" autocomplete="off"></label>
-        <label class="row">Porta del server <input id="netPortIn" type="number" min="1" max="65535"></label>
-        <div class="row">
-          <button id="netReconnect" type="button" class="btn ghost">Collegati adesso</button>
-          <button id="netLeave" type="button" class="btn ghost" hidden>Scollegati</button>
-          <a class="btn ghost" id="netPanel" href="http://127.0.0.1:4000/" target="_blank" rel="noopener">Pannello della sessione</a>
-          <a class="btn ghost" id="netHome" href="http://127.0.0.1:4100/">Torna alla home</a>
-        </div>
-      </div>
-
-      <div class="sect" data-sect="ping">
-        <h4>Ping sulla mappa</h4>
-        <p class="note">Nel livello «Segnalini» tieni premuto su un punto libero della mappa.</p>
-        <div id="pingForm" class="gridForm"></div>
-      </div>
-
-      <div class="sect" data-sect="livelli" id="livelliSect">
-        <h4>Predefinite e altre campagne</h4>
-        <p class="note">Le impostazioni qui sopra valgono per questa campagna. Puoi salvarle come predefinite per le campagne che creerai, o copiarle in altre campagne.</p>
-        <div class="row" style="flex-wrap:wrap">
-          <button id="predSalva" type="button" class="btn ghost">⭐ Usale per le prossime campagne</button>
-          <button id="predTogli" type="button" class="btn ghost" hidden>Torna a quelle di base</button>
-        </div>
-        <p class="note" id="predStato"></p>
-        <h5 class="livH">Applica a:</h5>
-        <div id="applicaLista" class="applicaLista"></div>
-        <button id="applicaVai" type="button" class="btn ghost">Copia nelle campagne spuntate</button>
-        <p class="note">Si copiano grafica, griglia, bordo, ping, righello, nebbia, schede, chat e modelli delle schede: non scene, schede, musica o chat.</p>
+        <p class="note">Ci arrivi anche dalla rotellina ⚙ della finestra «Musica».</p>
       </div>
     </section>
 
