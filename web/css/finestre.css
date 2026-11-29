@@ -44,3 +44,15 @@ html.finestre .finW:popover-open.finMuove { user-select: none; box-shadow: 0 14p
 
 /* il menu del clic destro e le tendine portati nel livello superiore (finestre.js) restano dov'erano */
 :where(#ctx, #spellPop, .capPop)[popover] { inset: auto; margin: 0; }
+
+/* Console Xbox (browser della console con mouse): i cursori «speciali» (grab, grabbing, move, resize, crosshair,
+   cell, help) lì spesso non vengono disegnati e il puntatore sparisce. Su quel browser si usano solo manina e freccia,
+   che si vedono sempre. Su tutti gli altri dispositivi non cambia niente (la classe si mette solo con «Xbox» nell'user agent). */
+html.cursoreSemplice :is(.photo, .photo.dragging, .photo.rotating, .photo.rotating .handle, .handle, .asset, #diceToggle,
+  #dice.dragging, #dice.dragging *, .tool.dragging, .tgrip, .sheetWin .stitle, .sheetWin .stitle:active, .sheetWin.icon .stitle,
+  #tkPrev, .avGrip, .finBar, .finMuove .finBar, #sideGrip, .ordStr li, #viewport.layer-map, #viewport.panning,
+  #viewport.layer-map.panning, .finMan) { cursor: pointer !important; }
+html.cursoreSemplice body.side-resizing { cursor: default !important; }
+html.cursoreSemplice :is(#viewport.area-on, #viewport.pen-on, #viewport.ruler-on, #viewport.pen-erase, #viewport.fitGrid,
+  #viewport.fog-on, #viewport.layer-luce, #viewport.area-on *, #viewport.pen-on *, #viewport.ruler-on *, #viewport.pen-erase *,
+  #cropCanvas, .compManDubbio, .oInfo) { cursor: default !important; }
