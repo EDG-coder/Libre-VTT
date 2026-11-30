@@ -577,7 +577,7 @@ async function netEnsureAsset(url, name) {
     // solo indirizzi di questo stesso tavolo (le immagini del tavolo stanno qui): niente richieste verso altri siti
     let u; try { u = new URL(url, location.href); } catch { return null; }
     if (u.origin !== location.origin) return null;
-    const r = await fetch(u.href);
+    const r = await fetch(location.origin + u.pathname + u.search);      // l'indirizzo comincia sempre da questo tavolo
     if (!r.ok) return null;
     const buf = await r.arrayBuffer();
     // un video (sfondo animato) può arrivare a 25 MB, come nel deposito della partita
