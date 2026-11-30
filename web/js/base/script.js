@@ -459,6 +459,19 @@ const snapPoint = (x, y, w, h) => {
   const o = gridOrigin(), s = grid.size;
   return { x: o.x + Math.round((x - o.x) / s) * s, y: o.y + Math.round((y - o.y) / s) * s };
 };
+/** Spostando un segnalino con l'aggancio: con i quadrati va avanti di caselle intere e resta dove l'hai messo dentro la casella
+ *  (prima l'angolo veniva arrotondato all'incrocio: piccoli e grandi finivano sempre nello stesso angolo). Le altre forme: come snapPoint. */
+function snapSposta(ox, oy, x, y, w, h) {
+  if (!grid.snap || !GRIGLIA_FORME.semplice(grid)) return snapPoint(x, y, w, h);
+  const s = grid.size;
+  return { x: ox + Math.round((x - ox) / s) * s, y: oy + Math.round((y - oy) / s) * s };
+}
+/** Centra il segnalino nella casella dov'è il suo centro (voce «Centra nella casella» del menu). */
+function centraNellaCasella(el) {
+  const w = num(el, 'width'), h = num(el, 'height');
+  const p = cellFit(num(el, 'left') + w / 2, num(el, 'top') + h / 2, w, h);
+  el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+}
 let gridPreview = false;     // la griglia in colore acceso, sopra quella della mappa, mentre la si regola
 
 function paintBorder() {
@@ -654,7 +667,7 @@ viewport.addEventListener('pointermove', e => {
     applyView();
   } else if (mode === 'photo') {
     // le foto vivono nelle coordinate della mappa: dividi per lo zoom
-    const p = snapPoint(origX + dx / view.s, origY + dy / view.s, num(activeEl, 'width'), num(activeEl, 'height'));
+    const p = snapSposta(origX, origY, origX + dx / view.s, origY + dy / view.s, num(activeEl, 'width'), num(activeEl, 'height'));
     activeEl.style.left = p.x + 'px';
     activeEl.style.top  = p.y + 'px';
     if (Math.hypot(dx, dy) > 3) photoMoved = true;

@@ -730,7 +730,7 @@ addEventListener('keydown', e => {
   const step = grid.snap ? grid.size : (e.shiftKey ? 1 : 10) / view.s;      // con l'aggancio: una casella; Maiusc: spostamenti fini
   for (const p of selection) {
     let x = num(p, 'left') + d[0] * step, y = num(p, 'top') + d[1] * step;
-    if (grid.snap) { const q = snapPoint(x, y, num(p, 'width'), num(p, 'height')); x = q.x; y = q.y; }
+    if (grid.snap && !GRIGLIA_FORME.semplice(grid)) { const q = snapPoint(x, y, num(p, 'width'), num(p, 'height')); x = q.x; y = q.y; }
     p.style.left = x + 'px'; p.style.top = y + 'px';
   }
   scheduleBoardSave();

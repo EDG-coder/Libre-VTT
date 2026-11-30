@@ -404,6 +404,7 @@ function tokenMenu(el) {
   items.push(
     { label: many ? `Copia (${group.length})` : 'Copia', fn: () => copySel() },
     { label: many ? `Duplica (${group.length})` : 'Duplica', fn: () => setSelection(group.map(p => duplicatePhoto(p))) },
+    ...(+grid.size > 0 && lay !== 'map' ? [{ label: '⌖ Centra nella casella', fn: () => { for (const p of group) centraNellaCasella(p); scheduleBoardSave(); } }] : []),
     { label: 'Porta in primo piano', fn: () => { for (const p of group) if (p.dataset.layer !== 'map') p.style.zIndex = ++zTop; scheduleBoardSave(); } },
     { label: 'Cambia livello', items: [
       { label: (lay === 'tokens' ? '✓ ' : '') + 'Segnalini', fn: () => moveLayer(group, 'tokens') },
