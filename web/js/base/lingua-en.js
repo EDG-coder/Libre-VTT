@@ -3073,4 +3073,10 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Non riesco ad attivare il controllo in background su questo computer: ": "I can't turn on the background check on this computer: ",
 "L'aggiornamento di notte non è attivo su questo computer.": "The overnight update isn't active on this computer.",
 "Va bene: stanotte (dopo l'orario scelto nelle impostazioni) si aggiorna da solo, a LIBRE VTT chiuso. Se è aperto aspetta che lo chiudi.": "All right: tonight (after the time set in the settings) it updates by itself, with LIBRE VTT closed. If it is open it waits until you close it.",
+// mappe a pezzi
+"Con «Originale» una mappa enorme (oltre 8192 px di lato) si salva a pezzi: resta nitida anche molto ingrandita.": "With «Original» a huge map (over 8192 px per side) is saved in tiles: it stays sharp even when zoomed far in.",
+"Mappa a pezzi: {n} di {tot}": "Tiled map: {n} of {tot}",
+"Non riesco a preparare la mappa a pezzi in questo browser.": "This browser cannot prepare the tiled map.",
+"Questa immagine è troppo grande per questo browser: prova a ridurla o a usare l'app per computer.": "This image is too large for this browser: try shrinking it or use the desktop app.",
+"Non riesco a creare la cartella dei pezzi.": "Cannot create the folder for the tiles.",
 });

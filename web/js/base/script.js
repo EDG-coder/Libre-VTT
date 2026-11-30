@@ -188,8 +188,18 @@ const TELA = (() => {
 // gli SVG si lasciano all'immagine: il browser li ridisegna nitidi a ogni zoom (su canvas verrebbero sgranati)
 const sfondoSvg = () => /\.svg(?:[?#]|$)|^data:image\/svg/i.test(bgBox.dataset.url || '') || /^data:image\/svg|\.svg(?:[?#]|$)/i.test(map.currentSrc || map.src || '');
 const sfondoMosso = () => bgBox.dataset.anim === 'video' || (bgBox.dataset.anim === 'img' && SFONDO_ANIM.attivo);
+// sul computer (senza tela) i pezzi di una mappa enorme sono immagini sopra la mappa (js/mappa/mappa-pezzi.js)
+function pezziNellaPagina() {
+  if (!window.MAPPA_PEZZI) return;
+  if (!bgPezzi || bgBox.hidden) { MAPPA_PEZZI.dom(bgBox, { r: { w: 0, h: 0 } }); return; }
+  const r = rectOf(bgBox), W = innerWidth, H = innerHeight;
+  const l = Math.max(r.x, -view.x / view.s), t = Math.max(r.y, -view.y / view.s);
+  const rr = Math.min(r.x + r.w, (W - view.x) / view.s), bb = Math.min(r.y + r.h, (H - view.y) / view.s);
+  MAPPA_PEZZI.dom(bgBox, { r, l, t, rr, bb, k: view.s * (devicePixelRatio || 1), anteprimaW: map.naturalWidth, risolvi: resolveUrl });
+}
+map.addEventListener('load', () => { if (!TELA) pezziNellaPagina(); });
 function disegnaTela() {
-  if (!TELA) return;
+  if (!TELA) { pezziNellaPagina(); return; }
   const { c, ctx } = TELA, W = innerWidth, H = innerHeight, dpr = dprTela();
   // uno sfondo animato resta nella pagina (sul canvas si fermerebbe al fotogramma del disegno)
   const usa = !bgBox.hidden && map.complete && map.naturalWidth > 0 && !sfondoSvg() && !sfondoMosso();
@@ -219,6 +229,9 @@ function disegnaTela() {
     ctx.drawImage(map, (l - r.x) * kx, (t - r.y) * ky, (rr - l) * kx, (bb - t) * ky,
       (view.x + l * view.s) * dpr, (view.y + t * view.s) * dpr, (rr - l) * view.s * dpr, (bb - t) * view.s * dpr);
   } catch {}
+  // una mappa a pezzi (js/mappa/mappa-pezzi.js): ingrandita oltre l'anteprima, sopra vanno i pezzi a piena risoluzione
+  if (bgPezzi && window.MAPPA_PEZZI) MAPPA_PEZZI.disegna(ctx, { r, l, t, rr, bb, k: view.s * dpr, ox: view.x * dpr, oy: view.y * dpr,
+    anteprimaW: map.naturalWidth, risolvi: resolveUrl, ridisegna: ridisegnaTela, leggera: graficaLeggera() });
   tintaSuTela(ctx, dpr);
 }
 // Il colore delle luci dinamiche (#luceTinta, in luce.js) si fonde con la mappa in «soft-light».
@@ -940,7 +953,10 @@ async function importaMappeUvtt(files) {
 }
 
 // ---------- Sfondo della scena ----------
+let bgPezzi = null;           // i pezzi a piena risoluzione dello sfondo (mappa enorme), vedi js/mappa/mappa-pezzi.js
 function setBgBox(bg) {
+  bgPezzi = bg && !bg.anim && bg.pezzi && Array.isArray(bg.pezzi.t) && bg.pezzi.t.length ? bg.pezzi : null;
+  if (window.MAPPA_PEZZI) MAPPA_PEZZI.imposta(bgPezzi);
   if (!bg) {
     bgBox.hidden = true; bgBox.dataset.url = ''; bgBox.dataset.aid = ''; bgBox.dataset.anim = '';
     map.removeAttribute('src'); map.hidden = false; fermaVideo();
@@ -1020,7 +1036,7 @@ async function riduciSulTelefono(url) {
     map.src = copia.src;
   } catch {}
 }
-const misuraMappa = () => bgBox.dataset.anim === 'video' ? { w: mapVideo.videoWidth, h: mapVideo.videoHeight }
+const misuraMappa = () => bgPezzi ? { w: bgPezzi.w, h: bgPezzi.h } : bgBox.dataset.anim === 'video' ? { w: mapVideo.videoWidth, h: mapVideo.videoHeight }
   : { w: +map.dataset.nw || map.naturalWidth, h: +map.dataset.nh || map.naturalHeight };
 // legge le misure naturali dell'immagine (o del video): {url, aid, x, y, w, h, anim?} oppure null se non si carica
 const loadBg = (url, aid, anim) => anim === 'video'
@@ -1032,10 +1048,14 @@ const loadBg = (url, aid, anim) => anim === 'video'
     im.src = url;
   });
 // «anim» se lo si sa già (appena caricato); altrimenti si guarda il file («nome» aiuta a riconoscere i video)
-async function setBackground(url, aid, { anim, nome } = {}) {
+async function setBackground(url, aid, { anim, nome, pezzi } = {}) {
   if (anim === undefined) anim = await SFONDO_ANIM.tipoDaUrl(url, nome);
   const bg = await loadBg(url, aid, anim);
   if (!bg) { setStatus(anim === 'video' ? '❌ ' + tr('Questo video non si apre in questo browser: prova un mp4 (H.264) o un webm.') : '❌ Non riesco a leggere questa immagine come sfondo.'); return; }
+  // l'anteprima di una mappa a pezzi (scelta tra gli assets: i pezzi si ritrovano dalla loro cartella):
+  // il rettangolo prende le misure dell'originale
+  if (!anim && !pezzi && nome && window.MAPPA_PEZZI) pezzi = MAPPA_PEZZI.daAsset({ name: nome }, data);
+  if (!anim && pezzi) { bg.pezzi = pezzi; bg.w = pezzi.w; bg.h = pezzi.h; }
   setBgBox(bg);
   setBoard({ x: bg.x, y: bg.y, w: bg.w, h: bg.h });     // il rettangolo copre tutta la mappa
   fitView(false, 0.9);
@@ -1109,7 +1129,7 @@ function captureScene() {
   if (!cur) return;
   cur.view = { x: view.x, y: view.y, s: view.s, w: innerWidth, h: innerHeight };
   cur.board = rectOf(board);
-  cur.bg = bgBox.hidden ? null : { ...rectOf(bgBox), url: rifImmagine(bgBox.dataset.url, bgBox.dataset.gid), gid: bgBox.dataset.gid || undefined, aid: bgBox.dataset.aid === '' ? undefined : +bgBox.dataset.aid, anim: bgBox.dataset.anim || undefined };
+  cur.bg = bgBox.hidden ? null : { ...rectOf(bgBox), url: rifImmagine(bgBox.dataset.url, bgBox.dataset.gid), gid: bgBox.dataset.gid || undefined, aid: bgBox.dataset.aid === '' ? undefined : +bgBox.dataset.aid, anim: bgBox.dataset.anim || undefined, pezzi: bgPezzi || undefined };
   cur.photos = [...world.querySelectorAll('.photo')].map(p => ({
     id: p.dataset.pid && p.dataset.pid !== 'pending' ? p.dataset.pid : (p.dataset.pid = uid()),
     owner: p.dataset.owner || undefined, gid: p.dataset.gid || undefined,
@@ -2443,6 +2463,11 @@ async function uploadBackground(file) {
     const rec = await store.add(nome + '.' + ext, BG_FOLDER, new Blob([file], { type: 'image/' + ext }));
     return { ...rec, anim };
   }
+  // con la risoluzione «Originale» una mappa enorme si salva a pezzi (js/mappa/mappa-pezzi.js)
+  if (!settings.resBg && !eSvg(file) && window.MAPPA_PEZZI) {
+    const r = await MAPPA_PEZZI.carica(file, nome, t => setStatus('⏳ ' + t));
+    if (r) { setStatus(); return r; }
+  }
   const im = await preparaImmagine(file, settings.resBg);
   return store.add(im.nome, BG_FOLDER, im.blob);
 }
@@ -2461,7 +2486,7 @@ upload.addEventListener('change', async () => {
   }
   if (first) current = BG_FOLDER;
   await reload();
-  if (first) setBackground(first.url, first.id, { anim: first.anim || '' });      // il primo file diventa lo sfondo della scena attiva
+  if (first) setBackground(first.url, first.id, { anim: first.anim || '', pezzi: first.pezzi });      // il primo file diventa lo sfondo della scena attiva
 });
 
 // ---------- Stato della mappa: scene, impostazioni ----------

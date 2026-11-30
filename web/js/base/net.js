@@ -599,11 +599,39 @@ async function netEnsureWorldAssets(scenes2, sheets2) {
   };
   for (const sc of scenes2 || []) {
     mark(sc.bg, sc.name);
+    if (sc.bg && sc.bg.pezzi && !sc.bg.anim) netPezziMappa(sc.bg.pezzi);
     for (const ph of sc.photos || []) if (!ph.shape) mark(ph, ph.name || 'segnalino');
   }
   for (const sh of sheets2 || []) if (sh.icon) mark(sh.icon, sh.name);
   if (jobs.length) await Promise.all(jobs);
   await netCopieGiocatori(scenes2);
+}
+
+// ---------- I pezzi di una mappa enorme (js/mappa/mappa-pezzi.js) ----------
+// Non si aspettano (possono essere decine): partono uno alla volta verso il deposito della partita e, ogni tanto
+// e alla fine, il mondo si rimanda con i loro hash. Finché un pezzo non c'è, i giocatori vedono l'anteprima.
+NET.pezziCoda = []; NET.pezziVa = false;
+function netPezziMappa(p) {
+  if (!isMaster() || !Array.isArray(p.t)) return;
+  for (const t of p.t) {
+    if (!t || t.gid) continue;
+    const u = resolveUrl({ ...t, gid: undefined }), h = u && NET.assetHash.get(u);
+    if (h && NET.assetKnown.has(h)) t.gid = h;
+    else if (u && !NET.pezziCoda.includes(u)) NET.pezziCoda.push(u);
+  }
+  if (!NET.pezziVa && NET.pezziCoda.length) netPezziVai();
+}
+async function netPezziVai() {
+  NET.pezziVa = true;
+  let fatti = 0;
+  try {
+    while (NET.on && NET.pezziCoda.length) {
+      const u = NET.pezziCoda.shift();
+      if (await netEnsureAsset(u, 'pezzo-mappa')) fatti++;
+      if (fatti && fatti % 12 === 0) scheduleBoardSave();
+    }
+  } finally { NET.pezziVa = false; }
+  if (fatti) scheduleBoardSave();
 }
 
 // ---------- La copia della mappa per i giocatori ----------
