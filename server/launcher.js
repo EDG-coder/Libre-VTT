@@ -1415,10 +1415,18 @@ async function controllaAggiornamento(forza) {
   const repo = repoGitHub();
   if (!VERSIONE || !repo) return { attuale: VERSIONE, nuova: null };
   // le ultime 30 release, per mostrare le novità di tutte quelle uscite dopo la propria
-  let lista = null;
-  try { lista = JSON.parse(await scaricaTesto(amb('API_RILASCI') || `https://api.github.com/repos/${repo}/releases?per_page=30`) || 'null'); } catch {}
-  if (lista && !Array.isArray(lista)) lista = [lista];
-  const nuove = versioniNuove(lista, VERSIONE);
+  let lista = null, nuove = null;
+  // arrivati dal clic sulla notifica: la release l'ha già letta il controllo in background, quindi l'avviso
+  // compare subito, senza aspettare la rete (con «Controlla aggiornamenti» invece si legge sempre da GitHub)
+  if (!forza && AGGAUTO) {
+    const pr = AGGAUTO.leggiStato().proposta;
+    if (pr && pr.release && Date.now() - pr.quando < 24 * 3600e3) { const n = versioniNuove([pr.release], VERSIONE); if (n && n.versioni.length) { lista = [pr.release]; nuove = n; } }
+  }
+  if (!nuove) {
+    try { lista = JSON.parse(await scaricaTesto(amb('API_RILASCI') || `https://api.github.com/repos/${repo}/releases?per_page=30`) || 'null'); } catch {}
+    if (lista && !Array.isArray(lista)) lista = [lista];
+    nuove = versioniNuove(lista, VERSIONE);
+  }
   if (!nuove) {
     const motivo = ultimoErroreRete || 'risposta non valida';
     say(`Controllo degli aggiornamenti: GitHub non risponde (${motivo}).`, 'warn');

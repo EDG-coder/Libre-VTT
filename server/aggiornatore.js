@@ -137,7 +137,10 @@ async function ultimaRelease() {
     .map(j => ({ j, v: String(j.tag_name).replace(/^v/, '') })).sort((a, b) => confrontaVersioni(b.v, a.v));
   if (!buone.length) return null;
   const { j, v } = buone[0];
-  return { versione: v, assets: Array.isArray(j.assets) ? j.assets : [], pagina: j.html_url || `https://github.com/${repo}/releases/latest` };
+  // «raw»: la release com'è (ridotta), che l'app usa per mostrare subito le novità quando si clicca la notifica
+  const raw = { tag_name: j.tag_name, html_url: j.html_url, body: String(j.body || '').slice(0, 20000), draft: false, prerelease: false,
+    assets: (Array.isArray(j.assets) ? j.assets : []).map(x => ({ name: x.name, size: x.size, browser_download_url: x.browser_download_url })) };
+  return { versione: v, assets: raw.assets, pagina: j.html_url || `https://github.com/${repo}/releases/latest`, raw };
 }
 
 // ---------- quale file, e se è firmato ----------
@@ -343,7 +346,7 @@ async function giro({ ora = false } = {}) {
     // non è riuscito: si ricade sull'avviso, così non resta tutto fermo senza dirlo
   } else if (imp.modo === 'sempre') log('Manca la chiave per controllare la firma: invece di installare da solo, chiedo.');
   if (s.avvisata !== rel.versione) {
-    const s2 = leggiStato(); s2.avvisata = rel.versione; s2.proposta = { versione: rel.versione, quando: adesso }; salvaStato(s2);
+    const s2 = leggiStato(); s2.avvisata = rel.versione; s2.proposta = { versione: rel.versione, quando: adesso, release: rel.raw }; salvaStato(s2);
     await notifica(rel.versione);
   }
   return 'avvisata';

@@ -1521,9 +1521,10 @@ async function controlloDaApp() {
            tutte: `https://github.com/${repo}/releases`, file, mobile: st.mobile, novita: novitaDaTesto(j.body), novitaEn: novitaDaTesto(j.body, true),
            versioni: nuove.versioni, forseAltre: nuove.forseAltre };
 }
-const chiediAgg = () => NAT.disponibile ? controlloDaApp() : fetch('/api/aggiornamento?ora=1').then(r => r.json());
-async function controllaAgg() {
-  try { AGG = await chiediAgg(); } catch { return; }   // ogni volta, senza ricordi
+// rapido: alla prima apertura il programma può rispondere con quello che sa già (la notifica ha già letto la release)
+const chiediAgg = rapido => NAT.disponibile ? controlloDaApp() : fetch('/api/aggiornamento' + (rapido === true ? '' : '?ora=1')).then(r => r.json());
+async function controllaAgg(rapido) {
+  try { AGG = await chiediAgg(rapido); } catch { return; }   // ogni volta, senza ricordi
   ultimoAgg = Date.now();
   if (!AGG || !AGG.nuova || aggSaltata(AGG.nuova)) return;
   const ios = AGG.mobile === 'ios', android = AGG.mobile === 'android';
@@ -1605,7 +1606,7 @@ $('aggSi').onclick = async () => {
 // Nelle app per telefoni e tablet niente controllo su GitHub: le versioni nuove arrivano dallo store.
 const AGG_SPENTI = !!NAT.disponibile;
 if (AGG_SPENTI) $('aggRiga').classList.add('hide');
-else setTimeout(controllaAgg, 1500);
+else setTimeout(() => controllaAgg(true), 300);
 $('aggOra').addEventListener('click', e => controllaOra(e));
 // ogni volta che si torna nell'app (o nella finestra) si ricontrolla (al massimo una volta al minuto)
 let ultimoAgg = Date.now();
