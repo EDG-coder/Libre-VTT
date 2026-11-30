@@ -185,10 +185,10 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'v.vis.check', el: '#visCheck' },
       { id: 'v.vis.primi', el: '#visPrimi' },
       { id: 'v.vis.tab', el: '#luceBox .visTab' },
-      { id: 'v.vis.nebbia', el: '#visNebbia' },
-      { id: 'v.vis.luci', el: '#luceBox .visPane[data-pane="luci"]' },
-      { id: 'v.vis.muri', el: '#luceBox .visPane[data-pane="muri"]' },
-      { id: 'v.vis.party', el: '#luceBox .visPane[data-pane="party"]' }
+      { id: 'v.vis.nebbia', el: '#visNebbia', before: [{ show: '#visNebbia', click: '#luceBox .visTab [data-tab="nebbia"]' }] },
+      { id: 'v.vis.luci', el: '#luceBox .visPane[data-pane="luci"]', before: [{ show: '#luceBox .visPane[data-pane="luci"]', click: '#luceBox .visTab [data-tab="luci"]' }] },
+      { id: 'v.vis.muri', el: '#luceBox .visPane[data-pane="muri"]', before: [{ show: '#luceBox .visPane[data-pane="muri"]', click: '#luceBox .visTab [data-tab="muri"]' }] },
+      { id: 'v.vis.party', el: '#luceBox .visPane[data-pane="party"]', before: [{ show: '#luceBox .visPane[data-pane="party"]', click: '#luceBox .visTab [data-tab="party"]' }] }
     ] },
 
     // --- the side panel ---
