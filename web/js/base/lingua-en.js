@@ -452,6 +452,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "{nome} subisce {n} danni. Tiro salvezza su Costituzione per mantenere la concentrazione (CD {cd})?": "{nome} takes {n} damage. Constitution saving throw to keep concentration (DC {cd})?",
 "Sì, tira": "Yes, roll",
 "Quando subisci danni (e resti in piedi) il gioco chiede se tirare il tiro salvezza su Costituzione: CD 10 o metà del danno, il più alto.": "When you take damage (and stay up) the game asks whether to roll the Constitution saving throw: DC 10 or half the damage, whichever is higher.",
+"Se la casella «Concentrazione» della scheda è spuntata, quando subisci danni (e resti in piedi) il gioco chiede se tirare il tiro salvezza su Costituzione: CD 10 o metà del danno, il più alto. La casella si spunta da sola quando usi un incantesimo a concentrazione e si toglie a 0 PF.": "If the sheet's «Concentration» box is ticked, when you take damage (and stay up) the game asks whether to roll the Constitution saving throw: DC 10 or half the damage, whichever is higher. The box ticks itself when you use a concentration spell and clears at 0 HP.",
+"Si spunta da sola quando usi un incantesimo a concentrazione, un clic la toglie. Se è spuntata, dopo i danni ti chiede il tiro salvezza": "Ticks itself when you use a concentration spell, one click clears it. While ticked, after damage you are asked for the saving throw",
 "Non chiedere mai": "Never ask",
 "Vantaggio al tiro (es. War Caster)": "Advantage on the roll (e.g. War Caster)",
 "Bonus in più al tiro": "Extra bonus to the roll",
