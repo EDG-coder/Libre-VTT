@@ -86,3 +86,6 @@
 }
 .tutCard .tutCardNuovo[hidden] { display: none; }
 #tutImpSez #tutImpAvvia { margin-bottom: 8px; }
+
+/* il giro delle impostazioni porta la sezione sotto l'intestazione fissa (cerca / vai a sezione) */
+#tab-settings .sect { scroll-margin-top: 130px; }
