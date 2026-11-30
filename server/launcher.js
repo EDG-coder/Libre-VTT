@@ -1281,7 +1281,11 @@ function rilascio() {
 }
 async function scaricaPronto() {
   const base = rilascio();
-  if (!base) return false;
+  if (!base) {
+    say('Questa copia di LIBRE VTT è il codice sorgente (non un\'app installata): non sa dove scaricare il collegamento già pronto.', 'warn');
+    say('Lo costruisco io: servono Rust e Zig, che si scaricano nella cartella di LIBRE VTT (più di un giga di spazio e diversi minuti). Con l\'app installata dal sito questo passaggio non serve.', 'warn');
+    return false;
+  }
   say(`Cerco il collegamento già pronto per questo computer (${PIATTAFORMA})…`);
   state.busy = 'Cerco il collegamento già pronto…'; push();
   let LINK_ASSET = null, atteso = null;
