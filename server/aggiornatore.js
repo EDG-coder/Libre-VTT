@@ -352,7 +352,7 @@ async function giro({ ora = false } = {}) {
 // ---------- l'attività del sistema ----------
 const NOME_ATTIVITA = 'LIBRE VTT aggiornamenti';
 const SCRIPT = __filename;
-const virgolette = s => '"' + String(s).replace(/"/g, '\\"') + '"';
+const virgolette = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 function registraSistema() {
   fs.mkdirSync(USERDIR, { recursive: true });
   if (WIN) {
