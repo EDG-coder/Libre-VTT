@@ -11,6 +11,7 @@ LIBRE VTT.lnk
 uffa-link.id
 # …e quello che si costruisce
 /pacchetti/uffa-link/target/
+/pacchetti/uffa-link/target2/
 /installatori/
 # il collegamento compilato nella cartella di prima del riordino: l'avviatore lo cerca ancora lì
 # (chi aggiorna una cartella vecchia lo ritrova), quindi resta fuori da GitHub anche se oggi non si crea più
