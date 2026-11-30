@@ -1260,6 +1260,13 @@ async function scaricaTesto(url) {
   try { return await scarica(url, t) ? fs.readFileSync(t, 'utf8') : null; } finally { try { fs.unlinkSync(t); } catch {} }
 }
 const primaImpronta = t => { const m = String(t || '').match(/\b[a-f0-9]{64}\b/i); return m ? m[0].toLowerCase() : null; };
+/** L'impronta di un file della release: la riga di SHA256SUMS.txt (dalla 3.7.9), altrimenti il «.sha256»
+ *  accanto al file (release più vecchie, che li hanno ancora). */
+async function improntaPubblicata(base, nome) {
+  const riga = String(await scaricaTesto(`${base}/SHA256SUMS.txt`) || '').split(/\r?\n/)
+    .find(r => r.trim().endsWith(' ' + nome) || r.trim().endsWith('*' + nome));
+  return primaImpronta(riga) || primaImpronta(await scaricaTesto(`${base}/${nome}.sha256`));
+}
 class Ferma extends Error {}
 const ferma = msg => { throw new Ferma(msg); };
 
@@ -1279,7 +1286,7 @@ async function scaricaPronto() {
   state.busy = 'Cerco il collegamento già pronto…'; push();
   let LINK_ASSET = null, atteso = null;
   for (const nome of LINK_ASSETS) {
-    atteso = primaImpronta(await scaricaTesto(`${base}/${nome}.sha256`));
+    atteso = await improntaPubblicata(base, nome);
     if (atteso) { LINK_ASSET = nome; break; }
   }
   if (!atteso) { say('Non c\'è una versione già pronta per questo computer: la costruisco io.', 'warn'); return false; }
@@ -1427,21 +1434,32 @@ async function controllaAggiornamento(forza) {
  *  Solo quel file, riconosciuto dal percorso salvato: niente altro in Download. Se la versione in
  *  uso è ancora più vecchia l'aggiornamento non è riuscito, e il file resta. */
 function pulisciAggiornamento() {
+  if (MOBILE) {
+    // nelle app per telefoni e tablet niente scarica più gli aggiornamenti (li dà lo store), ma le versioni
+    // di prima mettevano l'APK qui: se è rimasto, si toglie
+    try { fs.rmSync(path.join(USERDIR, 'aggiornamenti'), { recursive: true, force: true }); } catch {}
+    return;
+  }
   const x = conf.aggiornamentoScaricato;
-  if (!x || MOBILE) return;
+  if (!x) return;
   if (!x.file || typeof x.file !== 'string' || !x.versione) { delete conf.aggiornamentoScaricato; return salvaConf(); }
   if (confrontaVersioni(VERSIONE, x.versione) < 0) {
     say(`L'aggiornamento alla ${x.versione} non sembra riuscito (questa è ancora la ${VERSIONE}): l'installatore è in ${x.file}.`, 'warn');
     state.aggiornamentoFallito = { versione: x.versione, file: x.file };
     return;
   }
+  let tentativi = 0;
   const togli = () => {
-    let resta = false;   // l'installatore può essere ancora aperto (Windows): si riprova la volta dopo
+    let resta = false;   // l'installatore può essere ancora aperto (Windows)
     for (const f of [x.file, x.file + '.part']) {
       try { fs.unlinkSync(f); say('Tolto l\'installatore dell\'aggiornamento: ' + f, 'ok'); }
       catch (e) { if (e.code !== 'ENOENT') resta = true; }
     }
-    if (!resta) { delete conf.aggiornamentoScaricato; salvaConf(); }
+    if (!resta) { delete conf.aggiornamentoScaricato; salvaConf(); return; }
+    // si riprova a intervalli mentre LIBRE VTT è aperto (il programma di installazione, o l'antivirus che lo
+    // sta controllando, di solito lo lascia dopo pochi secondi); se non basta, alla prossima partenza
+    const attese = [20, 60, 180, 600];
+    if (tentativi < attese.length) { const t = setTimeout(togli, attese[tentativi++] * 1000); if (t.unref) t.unref(); }
   };
   if (!MAC) return togli();
   // il disco montato da quel .dmg (non quello da cui gira l'app, se è partita dal disco)
