@@ -134,6 +134,13 @@
 @media (max-width: 599px) {
   .ui-tel body.menu-open #toolDrawer, .ui-tel body.menu-open #dock, .ui-tel body.menu-open #dockZone { visibility: hidden; }
 }
+/* telefono in orizzontale: il pannello laterale è largo meno dello schermo ma la barra dei livelli, centrata,
+   gli finiva sopra e copriva il campo della chat; col pannello aperto si nasconde anche lì. Il banner dei turni
+   (in alto, sopra le linguette del pannello) si nasconde allo stesso modo: l'icona dei turni resta nel menu */
+@media (min-width: 600px) {
+  .ui-tel body.menu-open #dock, .ui-tel body.menu-open #dockZone { visibility: hidden; }
+}
+.ui-tel body.menu-open #turniBarra { display: none; }
 /* uno strumento aperto sale dal basso, largo quanto lo schermo: solo se le finestre mobili (finestre.js) non
    ci sono (browser senza popover); con le finestre il pulsante resta nel menu e il pannello è una finestra */
 .ui-tel .tool.open:not(.finAperta), .ui-tel #dice.open:not(.finAperta), .ui-tel #toolDrawer .slot > .tool.open:not(.finAperta) {

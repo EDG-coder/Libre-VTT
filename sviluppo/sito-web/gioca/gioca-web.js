@@ -262,7 +262,7 @@
     e.preventDefault();
     const codice = interoDa($('weCodice').value), nome = $('weNome').value.trim().replace(/\s+/g, ' ').slice(0, 40);
     const acc = codiceAcc($('weAccCodice').value), pw = $('wePass').value;
-    if (!codice) { errore(tr('Il codice non va bene: è lungo 96 caratteri (64 quelli di prima), fatto di numeri e lettere da a a f.')); $('weCodice').focus(); return; }
+    if (!codice) { errore(tr('Il codice non va bene: un codice valido è lungo 96 caratteri (64 i vecchi), fatto di numeri e lettere da a a f; quello incollato ne ha {n}.', { n: ($('weCodice').value.match(/[a-f0-9]/gi) || []).length })); $('weCodice').focus(); return; }
     if (acc || pw) {
       $('weAcc').open = true;
       if (acc.length !== 12) { errore(tr('Il codice dell\'account è di 12 caratteri, lettere e numeri (i trattini non contano).')); $('weAccCodice').focus(); return; }

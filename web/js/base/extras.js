@@ -1107,6 +1107,9 @@ const GUIDA_VERSIONE = 1;
 const guidaNascosta = () => { try { return +localStorage.getItem('vtt-help-nascosta') || 0; } catch { return 0; } };
 async function maybeWelcome() {
   if (guidaNascosta() >= GUIDA_VERSIONE) return;
+  // se il tutorial del tavolo è in corso (ricarico la pagina a metà), il Benvenuto non gli si mette sopra:
+  // è una finestra modale e bloccava il tutorial e la mappa
+  try { const t = JSON.parse(localStorage.getItem('libre-tutorial-tavolo')); if (t && (t.stato === 'tavolo' || t.stato === 'ritorno') && !t.spento) return; } catch {}
   let ls = sessionStorage, stamp = '1';                          // senza server: una volta per sessione del browser
   try { const r = await fetch('api/boot'); if (r.ok) { stamp = String((await r.json()).boot); ls = localStorage; } } catch {}
   try { if (ls.getItem('vtt-help') === stamp) return; ls.setItem('vtt-help', stamp); } catch {}

@@ -352,7 +352,14 @@ viewport.addEventListener('wheel', e => {
   e.preventDefault();
   stopTween();
   const { minS, maxS } = limits();
-  const newS = clamp(view.s * (e.deltaY < 0 ? STEP : 1 / STEP), minS, maxS);
+  // La misura segue quanto gira davvero la rotellina: uno scatto di mouse (100 px) fa un passo (STEP); il
+  // touchpad manda tanti piccoli eventi e prima ognuno contava come un passo intero (zoom impazzito). Il pizzico
+  // (Ctrl) è più fine; lo scorrimento solo in orizzontale non zooma.
+  const px = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+  const dy = e.deltaY * px;
+  if (!dy || Math.abs(e.deltaX) > Math.abs(e.deltaY) * 2) return;
+  const k = e.ctrlKey ? 0.01 : Math.log(STEP) / 100;
+  const newS = clamp(view.s * Math.exp(-Math.max(-150, Math.min(150, dy)) * k), minS, maxS);
   const f = newS / view.s;
   view.x = e.clientX - (e.clientX - view.x) * f;
   view.y = e.clientY - (e.clientY - view.y) * f;
@@ -571,7 +578,7 @@ viewport.addEventListener('pointerdown', e => {
         origRot = +photo.dataset.rot || 0;
         mode = 'rotate'; photo.classList.add('dragging', 'rotating');
       }
-      else if (handle && photo.contains(handle)) { mode = 'resize'; dir = handle.dataset.d; }
+      else if (handle && photo.contains(handle) && !maniglieSottoIlDito(photo, handle, e)) { mode = 'resize'; dir = handle.dataset.d; }
       else { mode = 'photo'; photo.classList.add('dragging'); }
     }
   } else return;
@@ -610,6 +617,16 @@ function snapMove(v, size, cands) {          // aggancia il bordo iniziale o que
   return best;
 }
 
+// Le maniglie hanno una misura fissa sullo schermo (10-14 px): su un segnalino piccolo (rimpicciolito o con la
+// mappa molto lontana) coprivano tutto e il clic ridimensionava sempre, senza modo di spostarlo. Sotto i 48 px
+// sullo schermo le maniglie dei lati non contano e quelle degli angoli solo nella parte fuori dal segnalino:
+// dentro, il clic sposta.
+function maniglieSottoIlDito(photo, handle, e) {
+  const r = photo.getBoundingClientRect();
+  if (Math.min(r.width, r.height) >= 48) return false;
+  if (handle.dataset.d.length < 2) return true;
+  return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+}
 function resizeEl(el, dx, dy) {
   const min = MIN_PHOTO / view.s, sn = snapSource(el);
   const sx = v => sn ? snapTo(v, sn.xs) : v, sy = v => sn ? snapTo(v, sn.ys) : v;

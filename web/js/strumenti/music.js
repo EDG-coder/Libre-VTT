@@ -262,7 +262,17 @@ async function musicCondividi(it) {
 const musicAudio = new Audio();
 musicAudio.preload = 'auto';
 musicAudio.addEventListener('ended', () => { if (musicIsMaster() && settings.music.src === 'file') musicEnded(); musicRefresh(); });
-musicAudio.addEventListener('error', () => { if (settings.music.src === 'file' && settings.music.id && musicAudio.getAttribute('src')) musicWarn('Non riesco a suonare «' + (settings.music.title || '') + '».'); });
+// Un brano rotto non blocca la scaletta: il master passa al successivo (con un limite di brani rotti di fila,
+// così una scaletta tutta rovinata non gira all'infinito)
+let musicRotti = 0;
+musicAudio.addEventListener('error', () => {
+  if (settings.music.src === 'file' && settings.music.id && musicAudio.getAttribute('src')) {
+    musicWarn('Non riesco a suonare «' + (settings.music.title || '') + '».');
+    if (musicIsMaster() && settings.music.playing && settings.music.list.length > 1 && ++musicRotti < settings.music.list.length) setTimeout(() => musicNext(1, true), 600);
+    else if (musicIsMaster() && settings.music.playing) { musicRotti = 0; musicSet({ playing: false, at: 0 }); }
+  }
+});
+musicAudio.addEventListener('playing', () => { musicRotti = 0; });
 musicAudio.addEventListener('loadedmetadata', () => musicRefresh());
 function musicFileSrc(m) {
   if (musicIsMaster() && musLib.has(m.file)) return musLib.url(m.file);

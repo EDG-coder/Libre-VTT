@@ -73,7 +73,7 @@
   $('entra').addEventListener('submit', ev => {
     ev.preventDefault();
     const m = $('codice').value.toLowerCase().match(/[a-f0-9]{64}(?:[a-f0-9]{32})?/);
-    if (!m) { $('codiceErr').textContent = t('Il codice non va bene: è lungo 96 caratteri (64 quelli di prima), fatto di numeri e lettere da a a f.'); $('codice').focus(); return; }
+    if (!m) { $('codiceErr').textContent = t('Il codice non va bene: un codice valido è lungo 96 caratteri (64 i vecchi), fatto di numeri e lettere da a a f; quello incollato ne ha {n}.', { n: ($('codice').value.match(/[a-f0-9]/gi) || []).length }); $('codice').focus(); return; }
     const nome = $('nome').value.trim().replace(/\s+/g, ' ').slice(0, 40);
     if (nome.length >= 2) ls.set('uffa-name', nome);
     const intero = pulito(m[0]);

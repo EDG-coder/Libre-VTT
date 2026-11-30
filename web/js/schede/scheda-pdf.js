@@ -309,6 +309,12 @@
   function crea(c, avviso) {
     // un segnalino letto dal PDF fa anche da immagine dell'«Aspetto del personaggio»
     if (c.ritratto) { c.f.img_portrait = c.ritratto; delete c.f.img_portrait_aid; }
+    // il nome scritto nella finestra «Nuova scheda» (se non è quello proposto) e il formato scelto (Standard o Open,
+    // che usano gli stessi campi) valgono anche per la scheda importata: prima si ignoravano e veniva sempre Open
+    const inNome = $('sheetNameIn'), nomeScritto = inNome && inNome.value.trim().slice(0, 40);
+    if (nomeScritto && nomeScritto !== inNome.dataset.proposto) c.name = nomeScritto;
+    const scelto = $('sheetForm') && $('sheetForm').elements.tpl && $('sheetForm').elements.tpl.value;
+    if (c.tpl === 'dnd5e' && (scelto === 'standard' || scelto === 'dnd5e')) c.tpl = scelto;
     const s = { id: uid(), icon: c.icon || null, name: c.name, tpl: c.tpl, f: c.f };
     // «Aspetto del personaggio» mostra sempre il segnalino della scheda (se il PDF non ne aveva uno, quello di partenza)
     if (c.ritratto === null && typeof makeIcon === 'function') s.f.img_portrait = makeIcon(s);
