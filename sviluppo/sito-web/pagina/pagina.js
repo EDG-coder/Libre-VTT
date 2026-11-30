@@ -57,7 +57,7 @@
   $('entra').addEventListener('submit', e => {
     e.preventDefault();
     const m = $('codice').value.toLowerCase().match(/[a-f0-9]{64}(?:[a-f0-9]{32})?/);
-    if (!m) { $('codiceErr').textContent = t('Il codice non va bene: è lungo 96 caratteri (64 quelli di prima), fatto di numeri e lettere da a a f.'); $('codice').focus(); return; }
+    if (!m) { $('codiceErr').textContent = t('Il codice non va bene: un codice valido è lungo 96 caratteri (64 i vecchi), fatto di numeri e lettere da a a f; quello incollato ne ha {n}.').replace('{n}', ($('codice').value.match(/[a-f0-9]/gi) || []).length); $('codice').focus(); return; }
     // il codice rifatto carattere per carattere da un alfabeto fisso: nell'indirizzo finiscono solo cifre esadecimali
     const HEX = '0123456789abcdef', codice = Array.from(m[0], ch => HEX[HEX.indexOf(ch)]).join('');
     try { localStorage.setItem('libre-web-codice', codice); } catch {}

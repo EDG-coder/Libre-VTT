@@ -207,6 +207,7 @@ function newSheet(name, tpl) {
 }
 $('sheetNew').addEventListener('click', () => {
   $('sheetNameIn').value = tr('Personaggio') + ' ' + (sheets.length + 1);
+  $('sheetNameIn').dataset.proposto = $('sheetNameIn').value;       // per capire se chi importa un PDF ha scritto un nome suo
   $('sheetDialog').showModal(); $('sheetNameIn').select();
 });
 $('sheetForm').addEventListener('submit', e => {
@@ -662,7 +663,9 @@ const sgn = n => (n >= 0 ? '+' : '−') + Math.abs(n);        // per mostrarlo
 const sgnE = n => (n >= 0 ? '+' : '') + n;                  // per l'espressione del tiro
 // I calcoli delle regole passano da formule.json (formule.js); la riserva è lo stesso calcolo scritto qui.
 const regola = (nome, v, riserva) => typeof FORMULE !== 'undefined' ? FORMULE.usa(nome, v, riserva) : riserva();
-const abMod = (s, a) => regola('modificatore', { punteggio: iv(s.f[a]) }, () => Math.floor((iv(s.f[a]) - 10) / 2));
+// una caratteristica vuota (scheda importata da un PDF senza valori) vale 10, cioè modificatore 0: prima valeva 0 e dava −5
+const puntiCar = (s, a) => { const v = s.f[a]; return v === '' || v == null ? 10 : iv(v); };
+const abMod = (s, a) => regola('modificatore', { punteggio: puntiCar(s, a) }, () => Math.floor((puntiCar(s, a) - 10) / 2));
 const profB = s => {
   const scritta = s.f.profb !== undefined && s.f.profb !== '';
   return regola('competenza', { livello: iv(s.f.level), manuale: iv(s.f.profb), scritta: scritta ? 1 : 0 },

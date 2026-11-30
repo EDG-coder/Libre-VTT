@@ -25,7 +25,16 @@
   // la parte di schermo dove una finestra può stare: dentro i margini, e su telefono fuori da tacca, isola
   // dinamica, angoli arrotondati e barra della home (--sa-*, misurati da mobile.js)
   const sa = k => parseFloat(getComputedStyle(R).getPropertyValue('--sa-' + k)) || 0;
-  const bordi = () => ({ L: MARGINE + sa('left'), T: MARGINE + sa('top'), R: innerWidth - MARGINE - sa('right'), B: innerHeight - MARGINE - sa('bottom') });
+  // su telefono le finestre finiscono sopra la barra dei livelli in basso (se si vede): prima la maniglia di
+  // ridimensionamento cadeva sulla barra e non si poteva afferrare
+  const sopraLaBarra = () => {
+    if (!R.classList.contains('ui-tel')) return Infinity;
+    const d = document.getElementById('dock');
+    if (!d || d.classList.contains('collapsed') || getComputedStyle(d).visibility === 'hidden' || getComputedStyle(d).display === 'none') return Infinity;
+    const top = d.getBoundingClientRect().top;
+    return top > innerHeight * 0.4 ? top - MARGINE : Infinity;   // solo se la barra sta davvero in fondo
+  };
+  const bordi = () => ({ L: MARGINE + sa('left'), T: MARGINE + sa('top'), R: innerWidth - MARGINE - sa('right'), B: Math.min(innerHeight - MARGINE - sa('bottom'), sopraLaBarra()) });
   const attivo = () => permesso();
 
   const corpoDi = t => t.el.querySelector('.tbody') || t.el.querySelector('#diceBody');
@@ -60,6 +69,8 @@
     corpo.style.setProperty('--fx', g.x + 'px'); corpo.style.setProperty('--fy', g.y + 'px');
     corpo.style.setProperty('--fw', g.w + 'px'); corpo.style.setProperty('--fh', g.h + 'px');
     corpo.classList.toggle('finAuto', !!g.auto);
+    const b = bordi().B;                             // il fondo dove la finestra può arrivare (sopra la barra dei livelli su telefono)
+    if (isFinite(b)) corpo.style.setProperty('--fb', b + 'px'); else corpo.style.removeProperty('--fb');
   }
   const leggiG = corpo => ({ x: parseFloat(corpo.style.getPropertyValue('--fx')), y: parseFloat(corpo.style.getPropertyValue('--fy')),
     w: parseFloat(corpo.style.getPropertyValue('--fw')),

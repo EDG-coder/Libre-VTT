@@ -356,7 +356,8 @@
   window.LIBRE = window.LIBRE || {};
   if (new URLSearchParams(location.search).has('noplugins')) { window.LIBRE.plugins = { disabled: true }; return; }
   sync();
-  if (!window.LIBRE_WEB) setInterval(sync, 4000);
+  if (!window.LIBRE_WEB) setInterval(() => { if (!document.hidden) sync(); }, 4000);   // a scheda nascosta non si chiede niente
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   addEventListener('focus', sync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 

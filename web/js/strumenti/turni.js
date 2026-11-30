@@ -20,7 +20,13 @@
     return Number.isFinite(v) ? Math.floor((v - 10) / 2) : (Number.isFinite(r.des) ? r.des : 0);
   }
   // dall'iniziativa più alta alla più bassa; a parità decide la Destrezza (se la regola è accesa)
+  // Mentre il master scrive nella tabella (o passa da una casella all'altra con Tab) le righe non si riordinano:
+  // con l'ordine che cambia sotto le dita, il Tab finiva su un'altra riga. Si riordina quando il fuoco esce.
+  let daOrdinare = false;
+  const scrivendo = () => { const a = document.activeElement; return !!(a && a.closest && a.closest('#turniTab')); };
   function ordina(st) {
+    if (scrivendo()) { daOrdinare = true; return; }
+    daOrdinare = false;
     const chi = st.righe[st.cur] && st.righe[st.cur].id;
     const spareggio = settings.spareggioDes !== false;
     st.righe.forEach((r, i) => { r._i = i; r.des = desDi(r); });
@@ -155,6 +161,9 @@
     box.classList.toggle('toolOn', !!st.on);
     $('turniVuoto').hidden = st.righe.length > 0;
     const tb = $('turniTab').tBodies[0];
+    // il campo che si sta usando resta quello col fuoco (e col cursore al suo posto) dopo il ridisegno
+    const att = document.activeElement, fuoco = att && tb.contains(att) && att.closest('td')
+      ? { id: att.closest('tr').dataset.id, cella: att.closest('td').className, a: att.selectionStart, b: att.selectionEnd } : null;
     tb.replaceChildren(...st.righe.map((r, i) => {
       const riga = document.createElement('tr');
       riga.dataset.id = r.id;
@@ -165,7 +174,11 @@
         const inp = document.createElement('input');
         inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = r.ini == null ? '' : r.ini; inp.setAttribute('aria-label', tr('Iniziativa'));
         inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); });
-        inp.addEventListener('change', () => { r.ini = numero(inp.value.replace(',', '.')); salva(); });
+        // il valore si registra mentre si scrive: un tiro d'iniziativa in arrivo (o un altro aggiornamento) ridisegna
+        // la tabella e prima cancellava quello che stava scrivendo il master. Il riordino aspetta che il campo
+        // perda il fuoco, e passa da un ciclo dopo: con Tab il fuoco sta già andando al campo accanto
+        inp.addEventListener('input', () => { r.ini = numero(inp.value.replace(',', '.')); });
+        inp.addEventListener('change', () => { r.ini = numero(inp.value.replace(',', '.')); daOrdinare = true; scheduleBoardSave(); });
         v.append(inp);
       } else v.textContent = r.ini == null ? '—' : r.ini;
       const x = document.createElement('td'); x.className = 'tnX';
@@ -180,6 +193,10 @@
       riga.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') evidenzia(r, 2000); });
       return riga;
     }));
+    if (fuoco) {
+      const riga = [...tb.rows].find(x => x.dataset.id === fuoco.id), campo = riga && riga.querySelector('td.' + fuoco.cella + ' :is(input, button)');
+      if (campo) { campo.focus({ preventScroll: true }); try { campo.setSelectionRange(fuoco.a, fuoco.b); } catch {} }
+    }
     // la riga di chi gioca resta in vista nell'elenco. Solo l'elenco scorre: scrollIntoView spostava anche il
     // pannello (da chiuso l'icona finiva fuori dal suo cerchio e il pulsante «spariva») e la pagina sul telefono
     const ora = tb.querySelector('tr.ora'), lista = box.querySelector('.turniLista');
@@ -237,6 +254,7 @@
     if (!confirm('Svuotare l\'ordine dei turni?')) return;
     const st = stato(); st.righe = []; st.cur = 0; st.round = 1; st.iniziato = false; disegna(); scheduleBoardSave();
   });
+  $('turniTab').addEventListener('focusout', () => setTimeout(() => { if (daOrdinare && !scrivendo() && conduco()) salva(); }, 0));
   box.querySelector('.tgrip').addEventListener('click', () => { toggleOpen(box, !box.classList.contains('open')); disegna(); });
   const strumento = registerTool('turni', box, box.querySelector('.tgrip'), 'Ordine dei turni');
   if (slotsEl.children[1]) slotsEl.insertBefore(strumento.slot, slotsEl.children[1]);   // subito sotto i dadi: si apre in alto

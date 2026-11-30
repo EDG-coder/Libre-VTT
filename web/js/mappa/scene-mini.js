@@ -154,7 +154,7 @@
     if (inLinea()) {
       try {
         const r = await fetch('api/miniatura?id=' + encodeURIComponent(sc.id));
-        if (r.ok) u = URL.createObjectURL(await r.blob());
+        if (r.status === 200) u = URL.createObjectURL(await r.blob());   // 204: la miniatura non c'è ancora
       } catch {}
     } else {
       try { u = localStorage.getItem('uffa-mini-' + sc.id); } catch {}

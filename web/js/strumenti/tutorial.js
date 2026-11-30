@@ -141,7 +141,7 @@
       const a = tour.view0;
       if (!v || !a) return false;
       if (d.pan) return Math.hypot(v.x - a.x, v.y - a.y) > 12 && Math.abs(Math.log(v.s / a.s)) < 0.05;
-      return Math.abs(Math.log(v.s / a.s)) > 0.12;
+      return Math.abs(Math.log(v.s / a.s)) > 0.08;     // uno scatto della rotellina vale 0,095
     }
     return false;
   }
@@ -149,6 +149,8 @@
   // ---------- i giri ----------
   function startTour(t) {
     tour = { i: 0, done: new Set(), hist: [], ...t };
+    // riprendendo da un passo salvato la numerazione conta i passi già fatti (prima ripartiva da «1 / n»)
+    if (tour.from > 0) for (let k = 0; k < tour.from && k < tour.steps.length; k++) if (stepOk(tour.steps[k])) tour.hist.push(k);
     ensureRoot();
     enter(t.from || 0, 1);
     if (tour) loop();

@@ -201,6 +201,18 @@ function elencoMusica(res, cartella = MUSICA) {
   } catch {}
   json(res, 200, { brani });
 }
+/** Il file è davvero audio? Si guardano i primi byte (non si fida solo dell'estensione): un file finto o rovinato
+ *  entrava nella scaletta e il lettore si bloccava sul brano. Non è un controllo di sicurezza (c'è nosniff). */
+function sembraAudio(d, ext) {
+  if (!d || d.length < 12) return false;
+  const t4 = d.toString('latin1', 0, 4);
+  if (d.toString('latin1', 0, 3) === 'ID3') return true;                                                   // MP3 con etichetta
+  if (d[0] === 0xFF && (d[1] & 0xE0) === 0xE0) return true;                                                 // MP3 / AAC (ADTS)
+  if (t4 === 'OggS' || t4 === 'fLaC' || t4 === 'RIFF' || t4 === 'FORM' || t4 === 'caff') return true;       // Ogg, FLAC, WAV, AIFF
+  if (d.toString('latin1', 4, 8) === 'ftyp') return true;                                                   // M4A / MP4
+  if (d[0] === 0x1A && d[1] === 0x45 && d[2] === 0xDF && d[3] === 0xA3) return true;                        // WebM
+  return false;
+}
 function salvaBrano(req, res, q, cartella = MUSICA, massimo = MAX_MUSICA) {
   let base = clean(q.get('name')) || 'canzone';
   if (!AUDIO[path.extname(base).toLowerCase()]) {
@@ -219,6 +231,7 @@ function salvaBrano(req, res, q, cartella = MUSICA, massimo = MAX_MUSICA) {
     if (!size) return send(res, 400, 'File vuoto');
     try { fs.mkdirSync(cartella, { recursive: true }); } catch {}
     const dati = Buffer.concat(chunks);
+    if (!sembraAudio(dati, path.extname(base).toLowerCase())) return send(res, 415, 'Il file non è un audio valido');
     // la stessa canzone caricata di nuovo non si copia due volte
     const ext = path.extname(base), stem = path.basename(base, ext);
     for (let i = 0; ; i++) {
@@ -617,7 +630,7 @@ const MINI = path.join(DATA, 'miniature');
 const miniFile = q => { const id = String(q.get('id') || ''); return /^[\w-]{1,80}$/.test(id) ? path.join(MINI, id + '.webp') : null; };
 function getMini(res, q) {
   const f = miniFile(q); if (!f) return send(res, 400, 'Scena non valida');
-  fs.readFile(f, (e, d) => e ? send(res, 404, 'Non c\'è') : (res.writeHead(200, { 'Content-Type': tipoMini(d) || 'image/webp', 'Cache-Control': 'no-cache' }), res.end(d)));
+  fs.readFile(f, (e, d) => e ? (res.writeHead(204), res.end()) : (res.writeHead(200, { 'Content-Type': tipoMini(d) || 'image/webp', 'Cache-Control': 'no-cache' }), res.end(d)));
 }
 function saveMini(req, res, q) {
   const f = miniFile(q); if (!f) return send(res, 400, 'Scena non valida');

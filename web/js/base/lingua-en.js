@@ -2628,7 +2628,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Scarica l'app": "Download the app",
 "Questo sito non ha ancora un relay: per ora si gioca solo con l'app.": "This website has no relay yet: for now you can only play with the app.",
 "Questo browser non lascia arrivare le immagini della partita: prova con un altro (Chrome, Edge, Firefox o Safari aggiornati).": "This browser won't let the game's images through: try another one (an up-to-date Chrome, Edge, Firefox or Safari).",
-"Il codice non va bene: è lungo 96 caratteri (64 quelli di prima), fatto di numeri e lettere da a a f.": "That code isn't right: it is 96 characters long (64 for older codes), made of digits and the letters a to f.",
+"Il codice non va bene: un codice valido è lungo 96 caratteri (64 i vecchi), fatto di numeri e lettere da a a f; quello incollato ne ha {n}.": "That code isn't right: a valid code is 96 characters long (64 for older codes), made of digits and the letters a to f; the one you pasted has {n}.",
 "Scrivi un nome di almeno due lettere.": "Write a name of at least two letters.",
 "Il master ha cambiato il codice: passo a quello nuovo…": "The GM changed the code: switching to the new one…",
 "🌐 Partita pubblica": "🌐 Public game",
