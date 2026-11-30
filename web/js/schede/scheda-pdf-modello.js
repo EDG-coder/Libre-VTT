@@ -140,6 +140,14 @@
   // «Scheda roll20» è il titolo della stampa di Roll20, non un tratto: non va scritto nei riquadri
   const segnaposto = v => /^\s*scheda\s+roll\s*20\s*$/i.test(String(v || ''));
   const senzaSegnaposto = v => segnaposto(v) ? '' : v;
+  function dividiPrivilegi(testo) {
+    const t = String(testo).replace(/\r/g, '').trim();
+    const par = t.split(/\n\s*\n/);
+    if (par.length > 1) return { razza: par[0].trim(), classe: par.slice(1).join('\n\n').trim() };
+    const righe = t.split('\n');
+    if (righe.length > 1) return { razza: righe[0].trim(), classe: righe.slice(1).join('\n').trim() };
+    return { razza: '', classe: t };
+  }
   function valoriDa(s, str) {
     const f = { ...(s.f || {}) }, t = {}, c = {};
     for (const k of ['racial', 'classf', 'feats']) f[k] = senzaSegnaposto(f[k]);
@@ -151,7 +159,12 @@
     }
     // i privilegi scritti in un campo solo (Roll20) vanno nei riquadri dei tratti e dei privilegi, non negli extra
     let privilegi = f.features;
-    if (privilegi && !f.racial && !f.classf && privilegi.length < 4800) { f.classf = privilegi; privilegi = ''; }
+    if (privilegi && !f.racial && !f.classf && privilegi.length < 4800) {
+      // regola: la prima voce (il primo paragrafo, o la prima riga se è tutto di seguito) è della razza, il resto della classe
+      const { razza, classe } = dividiPrivilegi(privilegi);
+      if (razza) f.racial = razza;
+      f.classf = classe; privilegi = '';
+    }
     const put = (campo, v) => { if (v !== undefined && v !== null && String(v) !== '') t[campo] = String(v); };
     t.CharacterName = s.name || '';
     for (const [campo, k] of Object.entries(TESTO)) {
