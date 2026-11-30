@@ -738,6 +738,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Duplica ({n})": "Duplicate ({n})",
 "Duplica": "Duplicate",
 "Porta in primo piano": "Bring to front",
+"⌖ Centra nella casella": "⌖ Center in the cell",
 "Cambia livello": "Change layer",
 "Elimina i {n} oggetti": "Delete the {n} objects",
 "📜 Apri la scheda «{name}»": "📜 Open the sheet «{name}»",
