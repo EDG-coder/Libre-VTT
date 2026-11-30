@@ -258,6 +258,8 @@
   .plgCond label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   .plgCond input[type=checkbox] { width: 18px; height: 18px; margin: 0; }
   .plgCond .desc { flex-basis: 100%; margin: 0; }
+  #impAggBlocco select, #impAggBlocco input { min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; font: inherit; padding: 0 8px; }
+  #impAggBlocco h4 { margin: 14px 0 6px; }
   .plgCrea select { min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; font: inherit; padding: 0 8px; }
   /* gli avvisi per l'accesso completo: volutamente seri */
   dialog.avvisoPlg { width: min(480px, calc(100vw - 24px)); border: 2px solid #b3261e; border-radius: 16px; background: var(--panel); color: var(--text); padding: 20px; }
@@ -327,6 +329,25 @@
   <label class="spunta"><input type="checkbox" id="impCarat"> <span>Caratteristiche senza limite (normalmente vanno da 1 a 30)</span></label>
   <label class="spunta"><input type="checkbox" id="impSpareggio"> <span>Spareggio dell'iniziativa con la Destrezza</span></label>
   <p class="nota">Valgono per le campagne che apri da qui; ogni campagna le ricorda e puoi cambiarle anche dal tavolo.</p>
+  <div id="impAggBlocco">
+    <h3>Aggiornamenti</h3>
+    <div class="seg" id="impAggModo">
+      <button type="button" data-v="mai">Mai</button><button type="button" data-v="chiedi">Chiedi</button><button type="button" data-v="sempre">Sempre</button>
+    </div>
+    <p class="nota" id="impAggNota"></p>
+    <h4>Ogni quanto controllare</h4>
+    <select id="impAggFreq" aria-label="Ogni quanto controllare gli aggiornamenti">
+      <option value="1">Ogni ora</option><option value="6">Ogni 6 ore</option><option value="24">Ogni 24 ore (predefinito)</option>
+      <option value="168">Ogni 7 giorni</option><option value="custom">Personalizzata…</option>
+    </select>
+    <div class="row hide" id="impAggCustom" style="margin-top:8px">
+      <input type="number" id="impAggN" min="1" max="999" aria-label="Ogni quanti" style="max-width:90px">
+      <select id="impAggU" aria-label="Unità"><option value="1">ore</option><option value="24">giorni</option></select>
+    </div>
+    <h4>Aggiorna stanotte alle</h4>
+    <input type="time" id="impAggNotte" aria-label="Orario di «Aggiorna stanotte»">
+    <p class="nota" id="impAggEsito" role="status">Con «Chiedi» e «Sempre» un piccolo programma controlla in background, anche a LIBRE VTT chiuso (si toglie scegliendo «Mai»). Non interrompe mai una partita aperta.</p>
+  </div>
   <h3>Plugin</h3>
   <button class="b" type="button" id="impPlugin"><span>🧩 Gestisci i plugin</span><span id="impPluginConta" class="nota" data-noi18n></span></button>
   <p class="nota">Temi, regole e funzioni nuove fatti dalla community. Si applicano al tavolo subito, senza riavviare.</p>
@@ -431,6 +452,7 @@
     <div id="aggNovita2" class="hide"></div>
     <div class="row">
       <button class="b go" id="aggSi">Aggiorna</button>
+      <button class="b hide" id="aggStanotte">Aggiorna stanotte</button>
       <button class="b" id="aggNovita">Novità</button>
       <button class="b" id="aggNo">Più tardi</button>
     </div>
@@ -1231,7 +1253,7 @@ function disegnaPref() {
   $('impFollia').checked = !!PREF.follia;
 }
 bottoniLingua($('impLingua'), scegliLingua);
-$('ingranaggio').onclick = () => { disegnaPref(); $('impostazioni').showModal(); };
+$('ingranaggio').onclick = () => { disegnaPref(); $('impostazioni').showModal(); if (!NAT.disponibile) caricaAuto(); };
 $('impChiudi').onclick = () => $('impostazioni').close();
 $('impostazioni').addEventListener('click', e => { if (e.target === $('impostazioni')) $('impostazioni').close(); });   // tocco fuori
 $('impScala').oninput = () => { $('impScalaOut').value = $('impScala').value + '%'; };
@@ -1240,6 +1262,47 @@ $('impTema').onclick = e => { const b = e.target.closest('button'); if (b) { PRE
 $('impCarat').onchange = () => mandaPref({ caratLibere: $('impCarat').checked });
 $('impSpareggio').onchange = () => mandaPref({ spareggioDes: $('impSpareggio').checked });
 $('impFollia').onchange = () => mandaPref({ follia: $('impFollia').checked });
+// ---------- aggiornamenti automatici (⚙ › Aggiornamenti; vedi server/aggiornatore.js) ----------
+let AUTO = null;
+const trA = s => (window.tr || (x => x))(s);
+async function caricaAuto() {
+  try { AUTO = await fetch('/api/aggiornamento/auto').then(r => r.json()); } catch { AUTO = null; }
+  disegnaAuto();
+}
+function disegnaAuto() {
+  if (!AUTO || AUTO.errore) return;
+  premuto($('impAggModo'), AUTO.modo);
+  const noti = [1, 6, 24, 168];
+  $('impAggFreq').value = noti.includes(AUTO.ore) ? String(AUTO.ore) : 'custom';
+  $('impAggCustom').classList.toggle('hide', $('impAggFreq').value !== 'custom');
+  if ($('impAggFreq').value === 'custom') {
+    const giorni = AUTO.ore % 24 === 0;
+    $('impAggU').value = giorni ? '24' : '1';
+    if (!$('impAggN').matches(':focus')) $('impAggN').value = giorni ? AUTO.ore / 24 : AUTO.ore;
+  }
+  if (!$('impAggNotte').matches(':focus')) $('impAggNotte').value = AUTO.notte;
+  const nota = { mai: 'LIBRE VTT cerca gli aggiornamenti solo quando lo apri.',
+    chiedi: 'Anche a LIBRE VTT chiuso arriva una notifica: cliccala per scegliere come aggiornare (subito o stanotte).',
+    sempre: 'A LIBRE VTT chiuso scarica, controlla e installa da solo, senza avvisarti. Mai mentre è aperto.' }[AUTO.modo];
+  $('impAggNota').textContent = trA(nota) + (AUTO.modo === 'sempre' && !AUTO.firma ? ' ' + trA('⚠️ In questa versione manca ancora la chiave che controlla gli aggiornamenti: per ora ti chiede invece di installare da solo.') : '');
+}
+async function mandaAuto(m) {
+  $('impAggEsito').className = 'nota';
+  try {
+    const r = await post('/api/aggiornamento/auto', m);
+    if (r && r.errore) { $('impAggEsito').textContent = '⚠️ ' + trA(r.errore); $('impAggEsito').className = 'nota err'; }
+    else { AUTO = r; disegnaAuto(); $('impAggEsito').textContent = trA('Salvato.'); $('impAggEsito').className = 'nota ok'; }
+  } catch (e) { $('impAggEsito').textContent = '⚠️ ' + e.message; $('impAggEsito').className = 'nota err'; }
+}
+if (NAT.disponibile) $('impAggBlocco').classList.add('hide');    // sui telefoni gli aggiornamenti li dà lo store
+$('impAggModo').onclick = e => { const b = e.target.closest('button'); if (b) mandaAuto({ modo: b.dataset.v }); };
+$('impAggFreq').onchange = () => {
+  if ($('impAggFreq').value === 'custom') { $('impAggCustom').classList.remove('hide'); $('impAggN').focus(); return; }
+  mandaAuto({ ore: +$('impAggFreq').value });
+};
+const mandaCustom = () => { const n = Math.round(+$('impAggN').value); if (n >= 1) mandaAuto({ ore: n * +$('impAggU').value }); };
+$('impAggN').onchange = mandaCustom; $('impAggU').onchange = mandaCustom;
+$('impAggNotte').onchange = () => { if ($('impAggNotte').value) mandaAuto({ notte: $('impAggNotte').value }); };
 addEventListener('lingua', () => carica());     // i testi composti qui si rifanno nella lingua nuova
 
 // ---------- plugin (⚙ › Plugin) ----------
@@ -1489,9 +1552,24 @@ async function controllaAgg() {
   lista.classList.toggle('hide', !lista.children.length);
   $('aggNovita').textContent = lista.children.length ? 'Pagina della versione' : 'Novità';
   $('boxAgg').classList.remove('hide');
+  // «Aggiorna stanotte»: solo dove l'installazione di nascosto è possibile (attività di sistema attiva e chiave di controllo)
+  $('aggStanotte').classList.add('hide');
+  if (!ios && !android && AGG.file) {
+    if (!AUTO) await caricaAuto();
+    if (AUTO && AUTO.registrato && AUTO.modo !== 'mai' && AUTO.firma) $('aggStanotte').classList.remove('hide');
+  }
 }
 function apriPagina(url) { if (NAT.disponibile) NAT.apriEsterno(url); else window.open(url, '_blank'); }
 $('aggNovita').onclick = () => AGG && apriPagina(AGG.pagina);
+$('aggStanotte').onclick = async () => {
+  if (!AGG) return;
+  try {
+    const r = await post('/api/aggiornamento/stanotte', { versione: AGG.nuova });
+    if (r && r.errore) { $('aggErr').textContent = r.errore; $('aggErr').classList.remove('hide'); return; }
+    $('aggTesto').textContent = trA('Va bene: stanotte (dopo l\'orario scelto nelle impostazioni) si aggiorna da solo, a LIBRE VTT chiuso. Se è aperto aspetta che lo chiudi.');
+    $('aggSi').classList.add('hide'); $('aggStanotte').classList.add('hide');
+  } catch (e) { $('aggErr').textContent = e.message; $('aggErr').classList.remove('hide'); }
+};
 $('aggNo').onclick = () => { try { localStorage.setItem('libre_agg_saltata', AGG.nuova); } catch {} $('boxAgg').classList.add('hide'); };
 $('aggSi').onclick = async () => {
   if (!AGG) return;

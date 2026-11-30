@@ -259,6 +259,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.versione && format('v{0}', inputs.versione) || github.ref_name }}
+          AGGIORNAMENTI_CHIAVE: ${{ secrets.AGGIORNAMENTI_CHIAVE }}
         run: |
           mkdir file
           # le note: prima le novità di questa versione (le mostra anche l'avviso di aggiornamento dell'app), poi quale file scaricare
@@ -268,6 +269,13 @@ jobs:
           # sia il collegamento): niente più un «.sha256» accanto a ogni uffa-link
           rm -f file/*.sha256
           (cd file && sha256sum $(ls) > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          # la firma dell'elenco: con questa l'app può installare da sola («Sempre»). Il segreto si crea una volta
+          # con sviluppo/strumenti/aggiornamenti/chiavi.js; senza, la release esce senza firma e l'app chiede.
+          if [ -n "${AGGIORNAMENTI_CHIAVE:-}" ]; then
+            node sviluppo/strumenti/aggiornamenti/chiavi.js firma file/SHA256SUMS.txt > file/SHA256SUMS.txt.sig
+          else
+            echo "::warning::Manca il segreto AGGIORNAMENTI_CHIAVE: la release esce senza firma degli aggiornamenti."
+          fi
           ls -la file
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" file/* --clobber --repo "$GITHUB_REPOSITORY"

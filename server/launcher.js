@@ -1399,6 +1399,13 @@ function versioniNuove(lista, attuale) {
     forseAltre: lista.length >= 30 && nuove.length === buone.length
   };
 }
+// Gli aggiornamenti anche a LIBRE VTT chiuso: un piccolo programma che il sistema lancia ogni ora (vedi
+// aggiornatore.js). Sui telefoni no: lì gli aggiornamenti li dà lo store.
+const AGGAUTO = MOBILE ? null : require('./aggiornatore');
+function statoAggAuto() {
+  const a = AGGAUTO.leggiImpostazioni(), st = AGGAUTO.leggiStato();
+  return { ...a, firma: AGGAUTO.firmaPossibile(), stanotte: st.stanotte || null, proposta: st.proposta || null };
+}
 let ultimoControllo = null;
 async function controllaAggiornamento(forza) {
   // nelle app per telefoni e tablet niente controllo su GitHub: gli aggiornamenti arrivano dallo store
@@ -2221,6 +2228,26 @@ const server = http.createServer(async (req, res) => {
   }
   if (u.pathname === '/api/pref' && req.method === 'POST') return corpo(m => ok(salvaPref(m || {})));
   if (u.pathname === '/api/id' && req.method === 'POST') return corpo(m => ok(salvaIdUtente(m || {})));
+  // aggiornamenti anche a LIBRE VTT chiuso (⚙ › Aggiornamenti): vedi server/aggiornatore.js
+  if (AGGAUTO && u.pathname === '/api/aggiornamento/auto') {
+    if (req.method !== 'POST') return ok(statoAggAuto());
+    return corpo(m => {
+      const prima = AGGAUTO.leggiImpostazioni(), nuovo = AGGAUTO.normalizza({ ...prima, ...m, registrato: prima.registrato });
+      try {
+        if (nuovo.modo !== 'mai') { AGGAUTO.registraSistema(); nuovo.registrato = true; }
+        else { AGGAUTO.togliSistema(); AGGAUTO.annullaStanotte(); nuovo.registrato = false; }
+      } catch (e) { say('Aggiornamenti in background: ' + e.message, 'warn'); return ok({ errore: 'Non riesco ad attivare il controllo in background su questo computer: ' + e.message }); }
+      conf.aggiornamentoAuto = nuovo; salvaConf();
+      ok(statoAggAuto());
+    });
+  }
+  if (AGGAUTO && u.pathname === '/api/aggiornamento/stanotte' && req.method === 'POST') {
+    return corpo(m => {
+      const a = AGGAUTO.leggiImpostazioni();
+      if (!a.registrato || a.modo === 'mai' || !AGGAUTO.firmaPossibile()) return ok({ errore: 'L\'aggiornamento di notte non è attivo su questo computer.' });
+      ok({ stanotte: AGGAUTO.programmaStanotte(String(m.versione || '')) });
+    });
+  }
   if (u.pathname === '/api/aggiornamento') return ok(await controllaAggiornamento(u.searchParams.has('ora')));
   if (u.pathname === '/api/aggiornamento/installa' && req.method === 'POST') {
     return corpo(async () => ok(await installaAggiornamento()));
@@ -2304,6 +2331,10 @@ function segnalaPronto() {
 (async () => {
   conf.porte = conf.porte || {};
   try { pulisciAggiornamento(); } catch (e) { say('Pulizia dopo l\'aggiornamento: ' + e.message, 'warn'); }
+  // se il controllo in background è attivo lo si rimette a posto a ogni apertura (il programma può essere stato spostato o aggiornato)
+  if (AGGAUTO) setTimeout(() => {
+    try { const a = AGGAUTO.leggiImpostazioni(); if (a.registrato && a.modo !== 'mai') AGGAUTO.registraSistema(); } catch (e) { say('Aggiornamenti in background: ' + e.message, 'warn'); }
+  }, 8000).unref();
   const pref = +(process.env.UI_PORT || conf.porte.ui || PREF.ui);
   if (!MOBILE && await èMyVtt(pref)) return mostraFinestraEsistente(pref);
   UI_PORT = await portaLibera(pref);
