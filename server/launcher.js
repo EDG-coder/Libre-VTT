@@ -1260,6 +1260,13 @@ async function scaricaTesto(url) {
   try { return await scarica(url, t) ? fs.readFileSync(t, 'utf8') : null; } finally { try { fs.unlinkSync(t); } catch {} }
 }
 const primaImpronta = t => { const m = String(t || '').match(/\b[a-f0-9]{64}\b/i); return m ? m[0].toLowerCase() : null; };
+/** L'impronta di un file della release: la riga di SHA256SUMS.txt (dalla 3.7.9), altrimenti il «.sha256»
+ *  accanto al file (release più vecchie, che li hanno ancora). */
+async function improntaPubblicata(base, nome) {
+  const riga = String(await scaricaTesto(`${base}/SHA256SUMS.txt`) || '').split(/\r?\n/)
+    .find(r => r.trim().endsWith(' ' + nome) || r.trim().endsWith('*' + nome));
+  return primaImpronta(riga) || primaImpronta(await scaricaTesto(`${base}/${nome}.sha256`));
+}
 class Ferma extends Error {}
 const ferma = msg => { throw new Ferma(msg); };
 
@@ -1279,7 +1286,7 @@ async function scaricaPronto() {
   state.busy = 'Cerco il collegamento già pronto…'; push();
   let LINK_ASSET = null, atteso = null;
   for (const nome of LINK_ASSETS) {
-    atteso = primaImpronta(await scaricaTesto(`${base}/${nome}.sha256`));
+    atteso = await improntaPubblicata(base, nome);
     if (atteso) { LINK_ASSET = nome; break; }
   }
   if (!atteso) { say('Non c\'è una versione già pronta per questo computer: la costruisco io.', 'warn'); return false; }
@@ -1392,6 +1399,13 @@ function versioniNuove(lista, attuale) {
     forseAltre: lista.length >= 30 && nuove.length === buone.length
   };
 }
+// Gli aggiornamenti anche a LIBRE VTT chiuso: un piccolo programma che il sistema lancia ogni ora (vedi
+// aggiornatore.js). Sui telefoni no: lì gli aggiornamenti li dà lo store.
+const AGGAUTO = MOBILE ? null : require('./aggiornatore');
+function statoAggAuto() {
+  const a = AGGAUTO.leggiImpostazioni(), st = AGGAUTO.leggiStato();
+  return { ...a, firma: AGGAUTO.firmaPossibile(), stanotte: st.stanotte || null, proposta: st.proposta || null };
+}
 let ultimoControllo = null;
 async function controllaAggiornamento(forza) {
   // nelle app per telefoni e tablet niente controllo su GitHub: gli aggiornamenti arrivano dallo store
@@ -1401,10 +1415,18 @@ async function controllaAggiornamento(forza) {
   const repo = repoGitHub();
   if (!VERSIONE || !repo) return { attuale: VERSIONE, nuova: null };
   // le ultime 30 release, per mostrare le novità di tutte quelle uscite dopo la propria
-  let lista = null;
-  try { lista = JSON.parse(await scaricaTesto(amb('API_RILASCI') || `https://api.github.com/repos/${repo}/releases?per_page=30`) || 'null'); } catch {}
-  if (lista && !Array.isArray(lista)) lista = [lista];
-  const nuove = versioniNuove(lista, VERSIONE);
+  let lista = null, nuove = null;
+  // arrivati dal clic sulla notifica: la release l'ha già letta il controllo in background, quindi l'avviso
+  // compare subito, senza aspettare la rete (con «Controlla aggiornamenti» invece si legge sempre da GitHub)
+  if (!forza && AGGAUTO) {
+    const pr = AGGAUTO.leggiStato().proposta;
+    if (pr && pr.release && Date.now() - pr.quando < 24 * 3600e3) { const n = versioniNuove([pr.release], VERSIONE); if (n && n.versioni.length) { lista = [pr.release]; nuove = n; } }
+  }
+  if (!nuove) {
+    try { lista = JSON.parse(await scaricaTesto(amb('API_RILASCI') || `https://api.github.com/repos/${repo}/releases?per_page=30`) || 'null'); } catch {}
+    if (lista && !Array.isArray(lista)) lista = [lista];
+    nuove = versioniNuove(lista, VERSIONE);
+  }
   if (!nuove) {
     const motivo = ultimoErroreRete || 'risposta non valida';
     say(`Controllo degli aggiornamenti: GitHub non risponde (${motivo}).`, 'warn');
@@ -1427,21 +1449,32 @@ async function controllaAggiornamento(forza) {
  *  Solo quel file, riconosciuto dal percorso salvato: niente altro in Download. Se la versione in
  *  uso è ancora più vecchia l'aggiornamento non è riuscito, e il file resta. */
 function pulisciAggiornamento() {
+  if (MOBILE) {
+    // nelle app per telefoni e tablet niente scarica più gli aggiornamenti (li dà lo store), ma le versioni
+    // di prima mettevano l'APK qui: se è rimasto, si toglie
+    try { fs.rmSync(path.join(USERDIR, 'aggiornamenti'), { recursive: true, force: true }); } catch {}
+    return;
+  }
   const x = conf.aggiornamentoScaricato;
-  if (!x || MOBILE) return;
+  if (!x) return;
   if (!x.file || typeof x.file !== 'string' || !x.versione) { delete conf.aggiornamentoScaricato; return salvaConf(); }
   if (confrontaVersioni(VERSIONE, x.versione) < 0) {
     say(`L'aggiornamento alla ${x.versione} non sembra riuscito (questa è ancora la ${VERSIONE}): l'installatore è in ${x.file}.`, 'warn');
     state.aggiornamentoFallito = { versione: x.versione, file: x.file };
     return;
   }
+  let tentativi = 0;
   const togli = () => {
-    let resta = false;   // l'installatore può essere ancora aperto (Windows): si riprova la volta dopo
+    let resta = false;   // l'installatore può essere ancora aperto (Windows)
     for (const f of [x.file, x.file + '.part']) {
       try { fs.unlinkSync(f); say('Tolto l\'installatore dell\'aggiornamento: ' + f, 'ok'); }
       catch (e) { if (e.code !== 'ENOENT') resta = true; }
     }
-    if (!resta) { delete conf.aggiornamentoScaricato; salvaConf(); }
+    if (!resta) { delete conf.aggiornamentoScaricato; salvaConf(); return; }
+    // si riprova a intervalli mentre LIBRE VTT è aperto (il programma di installazione, o l'antivirus che lo
+    // sta controllando, di solito lo lascia dopo pochi secondi); se non basta, alla prossima partenza
+    const attese = [20, 60, 180, 600];
+    if (tentativi < attese.length) { const t = setTimeout(togli, attese[tentativi++] * 1000); if (t.unref) t.unref(); }
   };
   if (!MAC) return togli();
   // il disco montato da quel .dmg (non quello da cui gira l'app, se è partita dal disco)
@@ -2203,6 +2236,26 @@ const server = http.createServer(async (req, res) => {
   }
   if (u.pathname === '/api/pref' && req.method === 'POST') return corpo(m => ok(salvaPref(m || {})));
   if (u.pathname === '/api/id' && req.method === 'POST') return corpo(m => ok(salvaIdUtente(m || {})));
+  // aggiornamenti anche a LIBRE VTT chiuso (⚙ › Aggiornamenti): vedi server/aggiornatore.js
+  if (AGGAUTO && u.pathname === '/api/aggiornamento/auto') {
+    if (req.method !== 'POST') return ok(statoAggAuto());
+    return corpo(m => {
+      const prima = AGGAUTO.leggiImpostazioni(), nuovo = AGGAUTO.normalizza({ ...prima, ...m, registrato: prima.registrato });
+      try {
+        if (nuovo.modo !== 'mai') { AGGAUTO.registraSistema(); nuovo.registrato = true; }
+        else { AGGAUTO.togliSistema(); AGGAUTO.annullaStanotte(); nuovo.registrato = false; }
+      } catch (e) { say('Aggiornamenti in background: ' + e.message, 'warn'); return ok({ errore: 'Non riesco ad attivare il controllo in background su questo computer: ' + e.message }); }
+      conf.aggiornamentoAuto = nuovo; salvaConf();
+      ok(statoAggAuto());
+    });
+  }
+  if (AGGAUTO && u.pathname === '/api/aggiornamento/stanotte' && req.method === 'POST') {
+    return corpo(m => {
+      const a = AGGAUTO.leggiImpostazioni();
+      if (!a.registrato || a.modo === 'mai' || !AGGAUTO.firmaPossibile()) return ok({ errore: 'L\'aggiornamento di notte non è attivo su questo computer.' });
+      ok({ stanotte: AGGAUTO.programmaStanotte(String(m.versione || '')) });
+    });
+  }
   if (u.pathname === '/api/aggiornamento') return ok(await controllaAggiornamento(u.searchParams.has('ora')));
   if (u.pathname === '/api/aggiornamento/installa' && req.method === 'POST') {
     return corpo(async () => ok(await installaAggiornamento()));
@@ -2286,6 +2339,10 @@ function segnalaPronto() {
 (async () => {
   conf.porte = conf.porte || {};
   try { pulisciAggiornamento(); } catch (e) { say('Pulizia dopo l\'aggiornamento: ' + e.message, 'warn'); }
+  // se il controllo in background è attivo lo si rimette a posto a ogni apertura (il programma può essere stato spostato o aggiornato)
+  if (AGGAUTO) setTimeout(() => {
+    try { const a = AGGAUTO.leggiImpostazioni(); if (a.registrato && a.modo !== 'mai') AGGAUTO.registraSistema(); } catch (e) { say('Aggiornamenti in background: ' + e.message, 'warn'); }
+  }, 8000).unref();
   const pref = +(process.env.UI_PORT || conf.porte.ui || PREF.ui);
   if (!MOBILE && await èMyVtt(pref)) return mostraFinestraEsistente(pref);
   UI_PORT = await portaLibera(pref);

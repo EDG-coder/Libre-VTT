@@ -152,7 +152,13 @@ async function scaricaCollegamento() {
   for (const p of piattaforma()) {
     const nome = 'uffa-link-' + p;
     let atteso;
-    try { atteso = (/\b([a-f0-9]{64})\b/i.exec((await prendi(`${base}/${nome}.sha256`)).toString('utf8')) || [])[1]; } catch { continue; }
+    // l'impronta: la riga di SHA256SUMS.txt della release, oppure (release vecchie) il «.sha256» accanto al file
+    try {
+      const somme = String(await prendi(`${base}/SHA256SUMS.txt`).catch(() => '')).split(/\r?\n/)
+        .find(r => r.trim().endsWith(' ' + nome) || r.trim().endsWith('*' + nome));
+      atteso = (/\b([a-f0-9]{64})\b/i.exec(somme || '') || [])[1]
+        || (/\b([a-f0-9]{64})\b/i.exec((await prendi(`${base}/${nome}.sha256`)).toString('utf8')) || [])[1];
+    } catch { continue; }
     if (!atteso) continue;
     say(`Scarico il collegamento a distanza (${nome})…`);
     const buf = await prendi(`${base}/${nome}`);

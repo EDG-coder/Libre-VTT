@@ -24,7 +24,7 @@ Un clic su un pulsante scarica quel file dall'ultima versione. Il numero dice qu
 Non sai quale? Su Windows quasi tutti i PC sono **x64** (ARM64 è per i PC Snapdragon). Sul Mac, menu Mela ›
 *Informazioni su questo Mac*: «Chip» vuol dire **Apple Silicon**, «Processore» vuol dire **Intel**. Su Linux te lo
 dice `uname -m`. Quasi tutti i telefoni di oggi sono **arm64**. Gli altri file della release (`uffa-link-…`,
-`.sha256`, `SHA256SUMS.txt`) li usa l'app da sola: non serve mai scaricarli.
+`SHA256SUMS.txt`) li usa l'app da sola: non serve mai scaricarli.
 
 Tavolo da gioco virtuale che gira sul tuo computer.
 

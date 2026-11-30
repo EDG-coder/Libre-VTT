@@ -34,7 +34,7 @@ Players can join from the website https://libre-vtt.pages.dev when the master sw
 <details>
 <summary>The other files (you don't need to download them)</summary>
 
-- `uffa-link-…` and `uffa-link-….sha256`: the remote link, which the app downloads by itself when needed.
+- `uffa-link-…`: the remote link, which the app downloads by itself when needed.
 - `SHA256SUMS.txt`: the fingerprints of every file; the app uses it to check an update before opening it.
 - «Source code (zip / tar.gz)»: the source code.
 

@@ -24,7 +24,7 @@ downloaded.
 
 Not sure which one? On Windows almost every PC is **x64** (ARM64 is for Snapdragon PCs). On a Mac, Apple menu ›
 *About This Mac*: «Chip» means **Apple Silicon**, «Processor» means **Intel**. On Linux, `uname -m` tells you.
-Almost every phone today is **arm64**. The other release files (`uffa-link-…`, `.sha256`, `SHA256SUMS.txt`)
+Almost every phone today is **arm64**. The other release files (`uffa-link-…`, `SHA256SUMS.txt`)
 are used by the app on its own: you never need to download them.
 
 A virtual tabletop that runs on your own computer.
