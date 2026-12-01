@@ -2084,6 +2084,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Lenta": "Slow",
 "Veloce": "Fast",
 "Collegato: {nome}": "Connected: {nome}",
+"Collegati: {nomi}": "Connected: {nomi}",
 "Nessun controller collegato. Premi un tasto del controller se è già acceso.": "No controller connected. Press a button on the controller if it's already on.",
 "🎮 Controller collegato: croce e A per i pulsanti, levette per segnalino e vista.": "🎮 Controller connected: D-pad and A for buttons, sticks for token and view.",
 "Nessun segnalino da scegliere in questa scena.": "No token to pick in this scene.",

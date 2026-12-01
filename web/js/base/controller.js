@@ -4,6 +4,7 @@
 //   levetta sinistra   sposta il segnalino scelto di un passo: una casella con l'aggancio, come le frecce (il server controlla muri e Velocità)
 //   levetta destra     sposta la vista            LT / RT   zoom indietro / avanti
 //   LB / RB            segnalino precedente / successivo (il giocatore solo i suoi, il master tutti)
+//   (con due controller valgono tutti e due: i tasti si sommano)
 //   croce              si muove tra pulsanti e caselle (prima nella finestra aperta), A preme, B torna indietro
 //   X  dadi            Y  scheda del segnalino (o la propria)      Menu  impostazioni      Visualizza  chat
 // Sul computer si può spegnere da Impostazioni › Controller (vale per questo dispositivo).
@@ -14,26 +15,50 @@
   const leggi = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
   const acceso = () => leggi(CHIAVE, '1') !== '0';
   const velocita = () => ({ lenta: 0.6, normale: 1, veloce: 1.6 }[leggi(CHIAVE_VEL, 'normale')] || 1);
-  const MORTA = 0.25;                                   // zona morta delle levette
+  const MORTA = 0.25;                                   // zona morta delle levette (rotonda: in diagonale non corre di più)
   const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, LT = 6, RT = 7, VIS = 8, MENU = 9, SU = 12, GIU = 13, SX = 14, DX = 15;
 
   // Edge della Xbox (e il vecchio Edge) di base fa del controller un puntatore del mouse: si chiede di lasciarci i tasti.
+  // Spento da Impostazioni › Controller, gli si ridà il puntatore, se no sulla Xbox il controller non farebbe più niente.
   function chiediTasti() {
-    try { if (acceso() && 'gamepadInputEmulation' in navigator) navigator.gamepadInputEmulation = 'gamepad'; } catch {}
+    try { if ('gamepadInputEmulation' in navigator) navigator.gamepadInputEmulation = acceso() ? 'gamepad' : 'mouse'; } catch {}
   }
   chiediTasti();
 
   let raf = 0, ultimo = 0;
-  const premuti = new Map();                            // tasto o direzione → { da, prossimo }
-  const collegati = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected);
+  let seminando = true;                                 // al prossimo giro i tasti già giù non contano (vedi colpo)
+  const premuti = new Map();                            // tasto o direzione → { prossimo }
+  const collegati = () => { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected); } catch { return []; } };
+  /** I controller da leggere: quelli con la disposizione «standard». Gli altri (mapping vuoto: Firefox con certi
+   *  controller, cuffie o volanti che il sistema presenta come controller) hanno i tasti e gli assi in un altro
+   *  ordine, e spesso un grilletto fermo a -1 che farebbe scorrere la vista da sola: si usano solo se non c'è altro. */
+  function daLeggere() {
+    const tutti = collegati(), std = tutti.filter(p => p.mapping === 'standard');
+    return std.length ? std : tutti;
+  }
+  // Un asse conta solo dopo che lo si è visto a riposo almeno una volta: un grilletto fermo a -1, una levetta
+  // storta o un dispositivo che non è un controller non spostano niente da soli.
+  const riposo = new Map();                             // controller → per ogni asse: già visto a riposo?
+  function asseVero(p, i) {
+    const v = +p.axes[i] || 0, k = p.index + '|' + p.id;
+    let r = riposo.get(k);
+    if (!r) riposo.set(k, r = []);
+    if (Math.abs(v) < MORTA) r[i] = true;
+    return r[i] ? v : 0;
+  }
 
   addEventListener('gamepadconnected', e => {
     if (!acceso()) return;
     if (typeof setStatus === 'function') setStatus(tr('🎮 Controller collegato: croce e A per i pulsanti, levette per segnalino e vista.'));
     avvia();
   });
-  addEventListener('gamepaddisconnected', () => { if (!collegati().length) ferma(); });
-  function avvia() { if (!raf && acceso()) { ultimo = performance.now(); raf = requestAnimationFrame(giro); } }
+  addEventListener('gamepaddisconnected', e => {
+    if (e.gamepad) riposo.delete(e.gamepad.index + '|' + e.gamepad.id);
+    if (!collegati().length) ferma();
+  });
+  // Chrome annuncia il controller alla prima pressione di un tasto: quel tasto sveglia il controller e basta,
+  // non deve anche premere il pulsante scelto (vale anche quando lo si riaccende dalle impostazioni).
+  function avvia() { if (!raf && acceso()) { seminando = true; ultimo = performance.now(); raf = requestAnimationFrame(giro); } }
   function ferma() { cancelAnimationFrame(raf); raf = 0; premuti.clear(); document.body.classList.remove('pad'); }
 
   // ---------- Il giro a ogni fotogramma ----------
@@ -43,11 +68,15 @@
     if (!pads.length || !acceso()) { ferma(); return; }
     raf = requestAnimationFrame(giro);
     const dt = Math.min(0.05, (ora - ultimo) / 1000); ultimo = ora;
-    if (document.visibilityState !== 'visible') return;
-    const g = pads.find(p => p.mapping === 'standard') || pads[0];
-    const b = i => { const t = g.buttons[i]; return t ? (typeof t === 'object' ? t.pressed || t.value > 0.5 : t > 0.5) : false; };
-    const val = i => { const t = g.buttons[i]; return t ? (typeof t === 'object' ? t.value : +t) : 0; };
-    const asse = i => { const v = g.axes[i] || 0; return Math.abs(v) < MORTA ? 0 : (v - Math.sign(v) * MORTA) / (1 - MORTA); };
+    // Pagina nascosta o un'altra finestra davanti (per esempio master e giocatore aperti sullo stesso computer):
+    // il controller lo usa l'altra. Al ritorno i tasti tenuti giù non scattano.
+    if (document.visibilityState !== 'visible' || !document.hasFocus()) { seminando = true; return; }
+    const usati = daLeggere();
+    const tasto = (g, i) => { const t = g.buttons[i]; return t ? (typeof t === 'object' ? { giu: !!t.pressed || t.value > 0.5, v: +t.value || 0 } : { giu: t > 0.5, v: +t }) : { giu: false, v: 0 }; };
+    const b = i => usati.some(g => tasto(g, i).giu);
+    const val = i => Math.max(0, ...usati.map(g => tasto(g, i).v));
+    // con più controller, per ogni asse vale quello spinto di più
+    const assi = i => usati.reduce((m, g) => { const v = asseVero(g, i); return Math.abs(v) > Math.abs(m) ? v : m; }, 0);
 
     // tasti: un colpo alla pressione, la croce ripete se la tieni giù
     colpo('A', b(A), premiA);
@@ -63,22 +92,38 @@
     colpo('SX', b(SX), () => croce(-1, 0), true);
     colpo('DX', b(DX), () => croce(1, 0), true);
 
-    // levetta sinistra: un passo alla volta (una casella con l'aggancio), nella direzione più forte (anche in diagonale se tutte e due)
-    const lx = asse(0), ly = asse(1);
-    const dx = Math.abs(lx) > 0.5 ? Math.sign(lx) : 0, dy = Math.abs(ly) > 0.5 ? Math.sign(ly) : 0;
+    // levetta sinistra: un passo alla volta (una casella con l'aggancio) in 8 direzioni. La diagonale vale solo
+    // tra 30° e 60°: spingendo «quasi a destra» si va a destra, non di sbieco.
+    const [dx, dy] = otto(assi(0), assi(1));
     colpo('LS', !!(dx || dy), () => muovi(dx, dy), true, 260, 170);
-    if (!dx && !dy) premuti.delete('LS');
 
     // levetta destra: vista; grilletti: zoom intorno al centro dello schermo
-    const rx = asse(2), ry = asse(3), zoom = val(RT) - val(LT);
+    const [rx, ry] = levetta(assi(2), assi(3)), zoom = val(RT) - val(LT);
     if (rx || ry) sposta(-rx * 900 * velocita() * dt, -ry * 900 * velocita() * dt);
     if (Math.abs(zoom) > 0.1) ingrandisci(Math.exp(zoom * 1.6 * velocita() * dt));
+    seminando = false;
+  }
+  /** Zona morta rotonda: sotto MORTA niente, poi da 0 a 1 senza scatti, e in diagonale non più veloce. */
+  function levetta(x, y) {
+    const m = Math.hypot(x, y);
+    if (m < MORTA) return [0, 0];
+    const k = Math.min(1, (m - MORTA) / (1 - MORTA)) / m;
+    return [x * k, y * k];
+  }
+  function otto(x, y) {
+    if (Math.hypot(x, y) < 0.5) return [0, 0];
+    const ax = Math.abs(x), ay = Math.abs(y), t = Math.tan(Math.PI / 6);   // 30°
+    if (ay < ax * t) return [Math.sign(x), 0];
+    if (ax < ay * t) return [0, Math.sign(y)];
+    return [Math.sign(x), Math.sign(y)];
   }
 
-  /** Chiama fn quando il tasto passa da su a giù; con ripeti, anche ogni tanto mentre resta giù. */
+  /** Chiama fn quando il tasto passa da su a giù; con ripeti, anche ogni tanto mentre resta giù.
+   *  Un tasto già giù quando il controller si sveglia (o la pagina torna davanti) aspetta di essere lasciato. */
   function colpo(nome, giu, fn, ripeti, primo = 380, poi = 120) {
     const ora = performance.now(), s = premuti.get(nome);
     if (!giu) { premuti.delete(nome); return; }
+    if (!s && seminando) { premuti.set(nome, { prossimo: Infinity }); return; }
     if (!s) { premuti.set(nome, { prossimo: ora + primo }); usa(); fn(); return; }
     if (ripeti && ora >= s.prossimo) { s.prossimo = ora + poi; fn(); }
   }
@@ -152,7 +197,7 @@
     // la finestra dei dadi si apre al fotogramma dopo: la scelta va sul primo pulsante, non sulla ✕ del titolo
     if (t.getAttribute('aria-expanded') === 'true') setTimeout(() => {
       const d = document.getElementById('dice');
-      if (d) entra(d.querySelector('.finW') || d.closest('.finW') || d);
+      if (d) entra(d.querySelector('.finW') || d.closest('.finW') || d, t);   // chiusa con B, la croce torna sul pulsante dei dadi
     }, 100);
     else t.focus();
   }
@@ -204,9 +249,10 @@
   const aperta = f => !!f.open || f.getClientRects().length > 0;   // le finestre sono «popover» fissi: offsetParent è sempre null
   /** Porta la scelta della croce nella finestra: sul primo pulsante del contenuto, non sulla barra del titolo. */
   let ritorno = null;                                                // dove torna la croce quando B chiude la finestra
-  function entra(fin) {
+  function entra(fin, da) {
     const a = document.activeElement;
     if (a && a !== document.body && !fin.contains(a)) ritorno = a;
+    else if (da) ritorno = da;
     const tutti = focusabili(fin);
     const f = tutti.find(x => !x.closest('.finBar')) || tutti[0];
     if (f) vai(f);
@@ -304,9 +350,15 @@
     }
     return meglio;
     };
-    // a destra e a sinistra, se sulla riga non c'è niente, si passa solo a un'altra finestra o alla barra
-    const casa = da && da.closest('.finW, .win, dialog');
-    const meglio = scelta(true) || (dy ? scelta(false) : (tutti = tutti.filter(x => !casa || !casa.contains(x)), scelta(false)));
+    let meglio = scelta(true) || (dy ? scelta(false) : null);
+    // a destra e a sinistra, se sulla riga non c'è niente, si esce dalla finestra (o dal pannello) verso quello
+    // che c'è accanto: un'altra finestra, la barra degli strumenti, il pannello. Su e giù restano dentro, e da una
+    // finestra di dialogo non si esce (si chiude con B).
+    if (!meglio && dx && !finestraModale()) {
+      const casa = (da && da.closest('.finW, .win, #side, .ctxMenu, #ctx, .menu')) || (qui !== document.body ? qui : null);
+      tutti = focusabili(document.body).filter(x => !casa || !casa.contains(x));
+      meglio = scelta(true) || scelta(false);
+    }
     if (meglio) vai(meglio);
   }
   function vai(el) {
@@ -322,12 +374,18 @@
       ck.checked = acceso();
       ck.addEventListener('input', () => {
         try { localStorage.setItem(CHIAVE, ck.checked ? '1' : '0'); } catch {}
-        if (ck.checked) { chiediTasti(); if (collegati().length) avvia(); } else ferma();
+        chiediTasti();
+        if (ck.checked) { if (collegati().length) avvia(); } else ferma();
       });
     }
     if (seg && typeof segmented === 'function') segmented(seg, () => leggi(CHIAVE_VEL, 'normale'), v => { try { localStorage.setItem(CHIAVE_VEL, v); } catch {} })();
     const stato = document.getElementById('controllerStato');
-    const scrivi = () => { if (stato) { const p = collegati()[0]; stato.textContent = p ? tr('Collegato: {nome}', { nome: p.id.replace(/\s*\(.*$/, '') || 'controller' }) : tr('Nessun controller collegato. Premi un tasto del controller se è già acceso.'); } };
+    const scrivi = () => {
+      if (!stato) return;
+      const nomi = collegati().map(p => p.id.replace(/\s*\(.*$/, '').trim() || 'controller');
+      stato.textContent = !nomi.length ? tr('Nessun controller collegato. Premi un tasto del controller se è già acceso.')
+        : nomi.length === 1 ? tr('Collegato: {nome}', { nome: nomi[0] }) : tr('Collegati: {nomi}', { nomi: nomi.join(', ') });
+    };
     scrivi();
     addEventListener('gamepadconnected', scrivi); addEventListener('gamepaddisconnected', scrivi);
   }

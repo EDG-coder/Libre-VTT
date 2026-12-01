@@ -630,7 +630,7 @@ html.graficaLeggera .photo:not(.selected) img { filter: none; }
 
 /* Controller (controller.js): mentre lo si usa, il pulsante scelto con la croce ha un riquadro spesso, che si vede
    anche a tre metri dalla TV. Il mouse lo spegne. */
-body.pad :is(button, a[href], input, select, textarea, summary, [tabindex], [contenteditable="true"]):focus {
+body.pad :is(button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]):focus {
   outline: 3px solid var(--accent, #7c5cff) !important; outline-offset: 2px !important;
   box-shadow: 0 0 0 6px rgba(0, 0, 0, .55) !important;
 }
