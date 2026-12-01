@@ -237,6 +237,9 @@
   window.libreWebChiuso = (codice, motivo) => {
     if (!entrato) return true;
     if (codice === 4001 || codice === 4008) return false;            // il master si è ricollegato / troppa fretta: si rientra da soli
+    // il master ha appena cambiato codice: per qualche secondo la stanza nuova può essere ancora vuota (il master ci
+    // arriva dopo aver avvisato tutti), e la vecchia si chiude. Si insiste, senza tornare alla schermata d'ingresso.
+    if (dentro && Date.now() - cambioCodice < 30000) return false;
     let msg = '';
     if (codice === 4004) msg = dentro ? tr('Il master si è scollegato: la partita è chiusa. Potrai rientrare quando la riapre.')
       : tr('Il master non ha aperto la partita (o non ha acceso «Partita pubblica»). Riprova quando ti dice che è pronta.');
@@ -341,7 +344,9 @@
   });
 
   // Il master ha cambiato codice: si passa alla stanza nuova (il codice vecchio non vale più).
+  let cambioCodice = 0;
   window.libreWebNuovoCodice = async codice => {
+    cambioCodice = Date.now();
     const vecchio = ls.get(K_CODICE).slice(0, 64), unite = leggiUnite();    // l'elenco di «Gioca ora» passa al codice nuovo
     if (unite[vecchio] && vecchio !== codice) { unite[codice] = { ...unite[vecchio], codice, intero: codice }; delete unite[vecchio]; ls.set(K_UNITE, JSON.stringify(unite)); }
     ls.set(K_CODICE, codice); NET.parolaInvito = '';      // (chi è dentro è già conosciuto: la parola non gli serve più)

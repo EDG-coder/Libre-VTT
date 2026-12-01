@@ -317,7 +317,9 @@
     const r = motore.apiPannello(p, corpo || {}, null);
     if (p === '/api/state' && r.dati) {
       // il codice da mandare è quello «web-…»; e il master (il collegamento di questa pagina) gioca dal sito, non dall'app
-      r.dati = { ...r.dati, web: true, players: (r.dati.players || []).map(x => x.kind === 'ws' ? { ...x, dispositivo: { ...(x.dispositivo || {}), via: 'sito' } } : x) };
+      // e chi arriva da fuori passa per forza dal relay
+      const giusto = x => !x ? x : x.kind === 'ws' ? { ...x, dispositivo: { ...(x.dispositivo || {}), via: 'sito' } } : x.kind === 'link' ? { ...x, percorso: 'relay' } : x;
+      r.dati = { ...r.dati, web: true, players: (r.dati.players || []).map(giusto), roster: (r.dati.roster || []).map(x => ({ ...x, live: giusto(x.live) })) };
       if (r.dati.invito) Object.assign(r.dati, { invito: codiceIntero(), sessionId: PREFISSO + r.dati.sessionId });
     }
     return JSON.parse(JSON.stringify(r));               // una copia: la finestra del pannello non tocca gli oggetti del motore
