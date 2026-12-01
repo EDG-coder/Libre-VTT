@@ -86,6 +86,12 @@
     }
     const comeZip = (o, nome) => { if (!nome) return null; const r = { ...o, url: 'zip:' + nome }; delete r.gid; delete r.aid; return r; };
     if (copia.bg) copia.bg = comeZip(copia.bg, await immagine(copia.bg, 'sfondo')) || null;
+    // una mappa a pezzi (js/mappa/mappa-pezzi.js): anche i pezzi; se ne manca uno resta l'anteprima
+    if (copia.bg && copia.bg.pezzi && Array.isArray(copia.bg.pezzi.t)) {
+      const t = [];
+      for (const pz of copia.bg.pezzi.t) { const n = await immagine(pz, 'pezzo'); if (!n) break; t.push(comeZip(pz, n)); }
+      if (t.length === copia.bg.pezzi.t.length) copia.bg.pezzi = { ...copia.bg.pezzi, t }; else delete copia.bg.pezzi;
+    }
     const foto = [];
     for (const p of copia.photos || []) {
       if (p.shape) { foto.push(p); continue; }
@@ -177,6 +183,10 @@
     sc.name = String(sc.name || file.name.replace(/\.libre-scena\.zip$|\.zip$/i, '')).slice(0, 40);
     if (scenes.some(s => s.name === sc.name)) sc.name = (sc.name.slice(0, 34) + ' (2)');
     sc.bg = sc.bg ? await rifDa(sc.bg) : null;
+    if (sc.bg && sc.bg.pezzi) {
+      const t = Array.isArray(sc.bg.pezzi.t) ? await Promise.all(sc.bg.pezzi.t.map(pz => String(pz && pz.url || '').startsWith('zip:') ? rifDa(pz) : null)) : [];
+      if (t.length && t.every(Boolean)) sc.bg.pezzi = { w: +sc.bg.pezzi.w, h: +sc.bg.pezzi.h, lato: +sc.bg.pezzi.lato || 2048, t }; else delete sc.bg.pezzi;
+    }
     const foto = [];
     for (const p of sc.photos || []) {
       const q = p.shape ? { ...p } : await rifDa(p);

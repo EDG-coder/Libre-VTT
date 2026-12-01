@@ -754,8 +754,29 @@ function bonusAttacco(s, v) {
 }
 // i danni con il bonus dei modificatori (es. Ira +2): «1d8+3» → «1d8+3+2»
 const conBonusDanni = (s, expr) => { const b = avB(s, 'dmg'); return b ? `${expr}${sgnE(b)}` : expr; };
+// ---------- Concentrazione: la casella si spunta da sola usando un incantesimo a concentrazione ----------
+// Un incantesimo è a concentrazione se le prime righe della descrizione (o il nome) lo dicono nella durata:
+// «Concentrazione, fino a 1 minuto» (dal compendio) o «Concentration, up to 1 minute». Togliere la spunta resta a mano.
+function spellAConcentrazione(s, k) {
+  // solo l'intestazione (nome e prime righe, dove stanno tempo, gittata e durata): nel testo «perde la concentrazione» non conta
+  const t = String(s.f[k] || '') + '\n' + String(s.f[k + '_d'] || '').split('\n').slice(0, 4).join('\n');
+  return /\bconcentra(?:zione|tion)\b\s*(?:,|\(|:|$)/im.test(t) || /\bdurata\s*:?\s*concentrazione|\bduration\s*:?\s*concentration/i.test(t);
+}
+function segnaConcentrazione(s, k) {
+  if (!s || !k || s.f.conc || !spellAConcentrazione(s, k)) return;
+  s.f.conc = '1';
+  const w = typeof wins !== 'undefined' && wins.get(s.id);
+  if (w) w.querySelectorAll('[data-f="conc"]').forEach(el => { el.checked = true; });
+  if (typeof schedaCambiata === 'function') schedaCambiata(s); else scheduleSheets();
+}
+// la riga degli attacchi collegata a un incantesimo (spunta «tiro per colpire»): la chiave dell'incantesimo
+function spellDiAttacco(s, a) {
+  for (const f of Object.keys(s.f)) if (f.endsWith('_atk') && s.f[f] === String(a) && s.f[f.slice(0, -4) + '_att']) return f.slice(0, -4);
+  return null;
+}
 function doRoll(s, key) {
   const [t, a] = key.split(':');
+  if (t === 'atk') segnaConcentrazione(s, spellDiAttacco(s, a));
   let expr, label;
   if (t === 'spatk') { expr = '1d20' + sgnE(atkIncantesimi(s) ?? 0); label = `${s.name} · Attacco con incantesimo`; }
   else if (t === 'atk') {
@@ -890,7 +911,7 @@ function standardHtml() {
   <div class="spage" data-pg="1"><div class="sgrid">
     <div class="box full"><div class="hdr">${fld('Classe', 'class')}${fld('Livello', 'level', 'number')}${fld('Nome giocatore', 'player')}${fld('Razza', 'race')}${fld('Background', 'bg')}${fld('Allineamento / sesso', 'align')}</div></div>
     <div class="box"><h5>Caratteristiche</h5><div class="abil">${abil}</div>
-      <div class="hdr" style="margin-top:8px"><label class="rl2">${ck('insp')}<span>Ispirazione</span></label><label class="rl2" title="Spunta: hai la reazione. Si toglie e si rimette a mano">${ck('reaz')}<span>Reazione</span></label>
+      <div class="hdr" style="margin-top:8px"><label class="rl2">${ck('insp')}<span>Ispirazione</span></label><label class="rl2" title="Spunta: hai la reazione. Si toglie e si rimette a mano">${ck('reaz')}<span>Reazione</span></label><label class="rl2" title="Si spunta da sola quando usi un incantesimo a concentrazione, un clic la toglie. Se è spuntata, dopo i danni ti chiede il tiro salvezza">${ck('conc')}<span>Concentrazione</span></label>
         <div class="stat"><span class="lab">Bonus di competenza</span><output data-c="prof"></output></div>${fld('Competenza (manuale)', 'profb', 'number')}</div></div>
     <div class="box"><h5>Tiri salvezza</h5>${saves}</div>
     <div class="box"><h5>Abilità</h5>${skills}<div class="stat" style="margin-top:6px"><span class="lab">Saggezza (Percezione) passiva</span><output data-c="pp"></output></div></div>

@@ -37,6 +37,7 @@ function openPagBase() {
         <div class="hdr oHdr3" style="margin-top:8px">
           <div class="stat"><span class="lab">Ispirazione</span><span class="oInsp">${rows(4, i => ck('insp' + (i + 1), 'Ispirazione'))}</span></div>
           <div class="stat"><span class="lab">Reazione</span>${ck('reaz', 'Spunta: hai la reazione. Si toglie e si rimette a mano')}</div>
+          <div class="stat"><span class="lab">Concentrazione</span>${ck('conc', 'Si spunta da sola quando usi un incantesimo a concentrazione, un clic la toglie. Se è spuntata, dopo i danni ti chiede il tiro salvezza')}</div>
           ${oStat('Bonus di competenza', '<output data-c="prof"></output>')}
           <label class="lab">Competenza a mano<input type="number" data-f="profb" placeholder="dal livello"></label></div>`),
       oBox('Tiri salvezza', saves),

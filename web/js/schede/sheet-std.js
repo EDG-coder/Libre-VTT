@@ -71,7 +71,7 @@ function stdPagBase() {
 
   const colA = `<div class="zsCol">
     <div class="zsAbs">${ZS_AB.map(([k, t]) => `<div class="zsAb">${zsLab(t)}${zsNum(k, 'zsScore')}${zsVal('mod:' + k, 'mod:' + k, 'zsMod')}</div>`).join('')}</div>
-    <div class="zsDue">${zsBox('Ispirazione', `<span class="zsInsp">${rep(4, i => zsChk('insp' + (i + 1), '', 'Ispirazione'))}</span>`)}${zsBox('Reazione', zsChk('reaz', '', 'Spunta: hai la reazione. Si toglie e si rimette a mano'))}${zsBox('Bonus competenza', `<input class="zsF zsScore" type="number" data-f="profb" data-ph="prof" title="Lascialo vuoto per calcolarlo dal livello" autocomplete="off">`)}</div>
+    <div class="zsDue">${zsBox('Ispirazione', `<span class="zsInsp">${rep(4, i => zsChk('insp' + (i + 1), '', 'Ispirazione'))}</span>`)}${zsBox('Reazione', zsChk('reaz', '', 'Spunta: hai la reazione. Si toglie e si rimette a mano'))}${zsBox('Concentrazione', zsChk('conc', '', 'Si spunta da sola quando usi un incantesimo a concentrazione, un clic la toglie. Se è spuntata, dopo i danni ti chiede il tiro salvezza'))}${zsBox('Bonus competenza', `<input class="zsF zsScore" type="number" data-f="profb" data-ph="prof" title="Lascialo vuoto per calcolarlo dal livello" autocomplete="off">`)}</div>
     ${zsCard('Tiri salvezza', ZS_AB.map(([k, t]) => `<div class="zsLine">${zsChk('sp_' + k, '', 'Competenza')}${zsVal('save:' + k, 'save:' + k)}<span>${t}</span></div>`).join(''))}
     ${zsCard('Abilità', STD_SK.map(([k, t, a]) => `<div class="zsLine">${zsChk('ke_' + k, 'zsMini', 'Maestria (competenza doppia)')}${zsChk('kp_' + k, '', 'Competenza')}${zsVal('skill:' + k, 'skill:' + k)}<span>${t} <i>(${a})</i></span></div>`).join('') +
       `<div class="zsLine zsPass">${zsVal('pp', null)}<span>Saggezza (Percezione) passiva</span></div>`)}
@@ -317,6 +317,7 @@ function spellAtkSet(top, s, k, on) {
 
 /** Tira tutte le [[espressioni]] del titolo e della descrizione; se non ce ne sono, manda in chat. */
 function stdFire(s, k) {
+  if (typeof segnaConcentrazione === 'function') segnaConcentrazione(s, k);
   const title = String(s.f[k] || '').trim();
   const body = String(s.f[bodyKey(k)] || '').trim();
   const all = (title + '\n' + body);
@@ -328,6 +329,7 @@ function stdFire(s, k) {
 }
 /** Manda titolo e descrizione in chat, come una regola. */
 function stdSend(s, k) {
+  if (typeof segnaConcentrazione === 'function') segnaConcentrazione(s, k);
   const title = String(s.f[k] || '').trim(), body = String(s.f[bodyKey(k)] || '').trim();
   if (!title && !body) return;
   // in chat le [[2d6 | Danni]] si leggono come «Danni (2d6)»: il tiro resta sul pulsante

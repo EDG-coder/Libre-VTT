@@ -9,6 +9,7 @@
 //   avRiq   { cats: [{ id, nome, chiusa }], items: [{ id, cat, tipo, nome, val, formula, max, desc, chat }] }
 //   avPunti { on, cur }                       punti incantatore (variante della Guida del DM)
 //   avConc  { mai, vant, bonus }              concentrazione dopo i danni: mai = non chiedere, vant = vantaggio (War Caster), bonus = numero in più
+//   conc    '1' | ''                          casella «Concentrazione» della scheda: la domanda dopo i danni arriva solo se è spuntata
 //   avChat  'nome' | 'desc' | 'nulla'         cosa va in chat usando una capacità (predefinito della scheda)
 //   vNuoto vVolo vScalata vScavo vLibrarsi, sCieca sTremore sPura   velocità e sensi (testo)
 // Le caselle incantesimo usano i campi che c'erano già: sl1t…sl9t (totali) e sl1u…sl9u (spese).
@@ -333,7 +334,7 @@
           <button type="button" class="btn ghost" data-dallaclasse="1">✨ ${esc(tr('Riempi dalla classe e dal livello'))}</button>
           <label class="check"><input type="checkbox" data-punti="1" ${p.on ? 'checked' : ''}> <b>${esc(tr('Punti incantatore'))}</b> <small>${esc(tr('{n} punti al livello {l}; costo per livello d\'incantesimo: 2, 3, 5, 6, 7 (fino al 5°)', { n: puntiMax(s), l: iv(s.f.level) || 1 }))}</small></label>
           <h4>${esc(tr('Concentrazione'))}</h4>
-          <p class="note">${esc(tr('Quando subisci danni (e resti in piedi) il gioco chiede se tirare il tiro salvezza su Costituzione: CD 10 o metà del danno, il più alto.'))}</p>
+          <p class="note">${esc(tr('Se la casella «Concentrazione» della scheda è spuntata, quando subisci danni (e resti in piedi) il gioco chiede se tirare il tiro salvezza su Costituzione: CD 10 o metà del danno, il più alto. La casella si spunta da sola quando usi un incantesimo a concentrazione e si toglie a 0 PF.'))}</p>
           <label class="check"><input type="checkbox" data-conc="mai" ${cn.mai ? 'checked' : ''}> ${esc(tr('Non chiedere mai'))}</label>
           <label class="check"><input type="checkbox" data-conc="vant" ${cn.vant ? 'checked' : ''}> ${esc(tr('Vantaggio al tiro (es. War Caster)'))}</label>
           <label>${esc(tr('Bonus in più al tiro'))} <input type="number" class="avCorto" data-conc="bonus" value="${esc(cn.bonus ?? '')}"></label>`;
@@ -483,12 +484,15 @@
     if (!chatSchedaMuta()) addChat({ kind: 'rule', soloMaster: true, title: `🩸 ${s.name}`, text: tr('Subisce {n} danni{t}{note} → {pf}/{max} PF', { n, t: nomeT ? ' ' + tr('da {t}', { t: nomeT }) : '', note: note.length ? ' (' + note.join(', ') + ')' : '', pf: s.f.hp, max: iv(s.f.hpmax) }) });
     chiediConcentrazione(s, n);
   }
-  // Dopo un danno che non ti manda a 0 PF il gioco chiede se tirare il tiro salvezza su Costituzione per la
+  // Dopo un danno che non ti manda a 0 PF, se la casella «Concentrazione» è spuntata, il gioco chiede se tirare il tiro salvezza su Costituzione per la
   // concentrazione (CD 10 o metà del danno, il più alto). ⚙ Avanzate › Incantesimi: non chiedere mai, vantaggio
   // (War Caster) e bonus in più (es. Resilient: Constitution si somma da sola con la competenza).
   function chiediConcentrazione(s, danno) {
     const c = J(s, 'avConc', {});
-    if (c.mai || !(danno > 0) || iv(s.f.hp) <= 0 || document.querySelector('#concDlg')) return;
+    // a 0 PF la concentrazione si perde: la casella «Concentrazione» si toglie da sola
+    if (iv(s.f.hp) <= 0 && s.f.conc) { s.f.conc = ''; cambiata(s); }
+    // la domanda arriva solo se la casella «Concentrazione» della scheda è spuntata
+    if (c.mai || !s.f.conc || !(danno > 0) || iv(s.f.hp) <= 0 || document.querySelector('#concDlg')) return;
     const cd = Math.max(10, Math.floor(danno / 2));
     const d = document.createElement('dialog'); d.id = 'concDlg'; d.className = 'compDlg temaScheda';
     d.innerHTML = `<h3>${esc(tr('Concentrazione'))}</h3><p>${esc(tr('{nome} subisce {n} danni. Tiro salvezza su Costituzione per mantenere la concentrazione (CD {cd})?', { nome: s.name, n: danno, cd }))}</p>

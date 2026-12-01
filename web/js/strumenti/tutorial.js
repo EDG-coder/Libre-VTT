@@ -121,7 +121,14 @@
     for (const b of step.before || []) {
       if (b.open) { const sec = document.querySelector(b.open); if (sec && !sec.classList.contains('open')) { const h = sec.querySelector('.sectHead'); if (h) h.click(); } continue; }
       if (b.scroll) { const s = document.querySelector(b.scroll); if (s) s.scrollIntoView({ block: s.classList.contains('sect') ? 'start' : 'center' }); continue; }
-      if (b.show && !isVisible(b.show)) { const c = find(b.click) || document.querySelector(b.click); if (c) c.click(); }
+      if (b.show && !isVisible(b.show)) {
+        const c = find(b.click) || document.querySelector(b.click);
+        if (!c) continue;
+        // in una spiegazione, una linguetta (Nebbia, Luci, Muri, Party) premuta per mostrarla: a fine giro si torna a quella di prima
+        const lista = c.closest('[role="tablist"]');
+        if (tour && tour.kind === 'view' && lista && !tour.linguetta) tour.linguetta = lista.querySelector('[aria-selected="true"], .on');
+        c.click();
+      }
       if (b.hide && isVisible(b.hide)) { const c = find(b.click) || document.querySelector(b.click); if (c) c.click(); }
     }
   }
@@ -214,6 +221,7 @@
       }
     } else if (t.kind === 'view') {
       markSeen(t.steps.map(x => x.id).filter(Boolean));  // chiuso a metà: in questa sessione non si rispiega
+      if (t.linguetta && t.linguetta.isConnected && t.linguetta.getAttribute('aria-selected') !== 'true') t.linguetta.click();
     }
     if (!HOME_PAGINA) setTimeout(checkViews, 400);
   }
@@ -247,7 +255,10 @@
   // ---------- le spiegazioni quando compare qualcosa (solo al tavolo) ----------
   function pendingSteps(view, all) {
     const seen = seenSession(), told = st.spiegati;
-    return view.steps.filter(s => s.id && stepOk(s) && (all || (!seen.has(s.id) && !told.has(s.id))) && (!s.el || find(s.el) || ((s.before || []).some(b => b.scroll) && document.querySelector([].concat(s.el)[0]))));
+    // un passo la cui zona compare solo dopo la preparazione (scorrere, o premere una linguetta come Nebbia, Luci,
+    // Muri e Party nella visibilità) conta anche se adesso non si vede: basta che ci sia nella pagina
+    const pronto = s => (s.before || []).some(b => b.scroll || (b.show && b.click && find(b.click))) && document.querySelector([].concat(s.el)[0]);
+    return view.steps.filter(s => s.id && stepOk(s) && (all || (!seen.has(s.id) && !told.has(s.id))) && (!s.el || find(s.el) || pronto(s)));
   }
   function checkViews() {
     if (HOME_PAGINA || tour || st.spento || introAttiva()) return;

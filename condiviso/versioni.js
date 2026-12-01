@@ -100,9 +100,20 @@
       // i percorsi arrivano dalla rete: uno che punta al prototipo degli oggetti cambierebbe tutti gli oggetti della pagina
       const vietato = pp => !Array.isArray(pp) || pp.some(x => x === '__proto__' || x === 'constructor' || x === 'prototype');
       if ((t.v || []).some(vietato) || (t.p || []).some(x => !Array.isArray(x) || vietato(x[0]))) continue;
-      for (const pp of t.v || []) { if (pp.length === 2) { if (o[pp[0]]) delete o[pp[0]][pp[1]]; } else delete o[pp[0]]; }
+      const proibita = x => x === '__proto__' || x === 'constructor' || x === 'prototype';
+      for (const pp of t.v || []) {
+        // (lo stesso controllo di sopra, ripetuto accanto a ogni cancellazione)
+        const a0 = String(pp[0]);
+        if (proibita(a0)) continue;
+        if (pp.length === 2) {
+          const a1 = String(pp[1]);
+          if (proibita(a1)) continue;
+          const sotto = Object.prototype.hasOwnProperty.call(o, a0) ? o[a0] : null;
+          if (sotto && typeof sotto === 'object' && Object.prototype.hasOwnProperty.call(sotto, a1)) delete sotto[a1];
+        } else if (Object.prototype.hasOwnProperty.call(o, a0)) delete o[a0];
+      }
       for (const [pp, val] of t.p || []) {
-        const a0 = pp[0], a1 = pp[1];
+        const a0 = String(pp[0]), a1 = String(pp[1]);
         // (lo stesso controllo di sopra, scritto qui accanto alle assegnazioni)
         if (a0 === '__proto__' || a0 === 'constructor' || a0 === 'prototype') continue;
         if (pp.length === 2) {

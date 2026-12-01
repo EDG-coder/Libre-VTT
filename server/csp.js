@@ -13,7 +13,7 @@ function cspPagina(html, { youtube = false } = {}) {
   const chiave = (youtube ? 'y' : 'n') + testo;
   if (cache.has(chiave)) return cache.get(chiave);
   const hash = [];
-  for (const m of testo.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)) {
+  for (const m of testo.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)) {
     hash.push(`'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
   }
   const yt = youtube ? ' https://www.youtube.com https://s.ytimg.com' : '';
