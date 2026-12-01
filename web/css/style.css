@@ -629,8 +629,62 @@ html.graficaLeggera .photo:not(.selected) img { filter: none; }
 #dice .dOpz { flex-direction: column; align-items: flex-start; gap: 4px; }
 
 /* Controller (controller.js): mentre lo si usa, il pulsante scelto con la croce ha un riquadro spesso, che si vede
-   anche a tre metri dalla TV. Il mouse lo spegne. */
+   anche a tre metri dalla TV. Il mouse lo spegne. Il riquadro sta DENTRO il pulsante: fuori lo tagliavano le barre
+   e i gruppi di pulsanti attaccati (strumenti a sinistra, Scuro/Chiaro, linguette), e lì non si vedeva niente.
+   Colore + riga bianca: si vede anche sui pulsanti già colorati (quello attivo) e col tema chiaro. */
 body.pad :is(button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]):focus {
-  outline: 3px solid var(--accent, #7c5cff) !important; outline-offset: 2px !important;
-  box-shadow: 0 0 0 6px rgba(0, 0, 0, .55) !important;
+  outline: 3px solid var(--accent, #7c5cff) !important; outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 5px #fff, 0 0 14px 2px var(--accent, #7c5cff) !important;
+  filter: brightness(1.15);
 }
+/* caselle, scelte e cursori sono piccoli e non attaccati a niente: lì il riquadro resta fuori */
+body.pad input:is([type="checkbox"], [type="radio"], [type="range"], [type="color"]):focus {
+  outline-offset: 3px !important; box-shadow: 0 0 0 7px rgba(0, 0, 0, .55) !important;
+}
+body.pad .tool:not(.open) > .tgrip:is(:focus, .padSopra) { border-radius: inherit; }   /* il pulsante tondo della barra: riquadro tondo */
+
+/* Tastiera sullo schermo (tastiera.js): vetro sfocato come la barra delle scene, tasti grandi per la TV */
+#tastieraSchermo {
+  position: fixed; inset: auto auto 12px 50%; margin: 0; transform: translateX(-50%); z-index: 2147483000; overflow: visible;
+  width: min(940px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px 8px; border-radius: 18px;
+  display: flex; flex-direction: column; gap: 6px; user-select: none; -webkit-user-select: none;
+}
+#tastieraSchermo[hidden] { display: none; }
+#tastieraSchermo:not(:popover-open) { display: none; }   /* regola a parte: dove :popover-open non esiste si ignora solo questa */
+#tastieraSchermo .tsTesta { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 4px 4px; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+#tastieraSchermo .tsNome { font-size: 12px; opacity: .7; white-space: nowrap; max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
+#tastieraSchermo .tsTesto { flex: 1; font-size: 17px; white-space: pre; overflow: hidden; text-overflow: ellipsis; direction: ltr; }
+#tastieraSchermo .tsTesto::after { content: '▏'; color: var(--accent, #7c5cff); animation: tsCursore 1s steps(1) infinite; }
+@keyframes tsCursore { 50% { opacity: 0; } }
+#tastieraSchermo .tsChiudi { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .06); color: inherit; font: inherit; cursor: pointer; }
+#tastieraSchermo .tsTasti { display: flex; flex-direction: column; gap: 6px; }
+#tastieraSchermo .tsRiga { display: flex; gap: 6px; }
+#tastieraSchermo .tsTasto {
+  flex: 1 1 0; min-width: 0; height: clamp(38px, 6.2vh, 54px); border-radius: 10px; font: inherit; font-size: clamp(15px, 2.2vh, 20px);
+  color: #fff; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); cursor: pointer; padding: 0;
+  transition: background .08s, transform .08s;
+}
+#tastieraSchermo .tsTasto[data-azione] { background: rgba(255, 255, 255, .03); font-size: clamp(13px, 1.8vh, 16px); }
+#tastieraSchermo .tsTasto.attivo { background: var(--btn, #6a4cf0); }
+#tastieraSchermo .tsTasto:hover { background: rgba(255, 255, 255, .16); }
+#tastieraSchermo .tsTasto.su { background: var(--accent, #7c5cff); outline: 3px solid #fff; outline-offset: -3px; box-shadow: 0 0 14px 2px var(--accent, #7c5cff); }
+#tastieraSchermo .tsTasto.premuto { transform: scale(.94); }
+#tastieraSchermo .tsAiuto { margin: 2px 0 0; font-size: 11px; opacity: .65; text-align: center; }
+body:not(.pad) #tastieraSchermo .tsAiuto { display: none; }
+html.graficaLeggera #tastieraSchermo { background: rgba(18, 21, 28, .94); }
+
+/* Modalità cursore del controller (controller.js): la freccia e il pulsante che ha sotto */
+#padCursore {
+  position: fixed; inset: 0 auto auto 0; margin: 0; padding: 0; border: 0; background: none; overflow: visible;
+  z-index: 2147483001; pointer-events: none; width: 30px; height: 30px;
+  filter: drop-shadow(0 0 6px var(--accent, #7c5cff)) drop-shadow(0 1px 2px rgba(0, 0, 0, .8));
+  transition: transform .02s linear;
+}
+#padCursore[hidden] { display: none; }
+#padCursore:not(:popover-open) { display: none; }
+#padCursore.giu svg { transform: scale(.85); transform-origin: 0 0; }
+body.pad .padSopra:not(:focus) {
+  outline: 3px solid var(--accent, #7c5cff) !important; outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 5px rgba(255, 255, 255, .85) !important;
+}
+body.pad .photo.padSopra:not(:focus) { outline-offset: 2px !important; box-shadow: none !important; }
