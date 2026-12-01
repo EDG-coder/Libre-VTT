@@ -37,23 +37,60 @@
         <button id="docEsporta" type="button" class="btn ghost" title="Salva una copia (.html)" aria-label="Salva una copia">${IC('<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/>')}</button>
       </div>
       <div id="docBarra" role="toolbar" aria-label="Formato del testo">
-        <select id="docStile" aria-label="Stile del paragrafo"><option value="p">Testo</option><option value="1">Titolo 1</option><option value="2">Titolo 2</option><option value="3">Titolo 3</option></select>
-        <select id="docFont" aria-label="Font">${FONT.map(([v, n]) => `<option value="${esc(v)}">${tr(n)}</option>`).join('')}</select>
-        <select id="docDim" aria-label="Dimensione"><option value="">Dim.</option>${DIM.map(n => `<option value="${n}px">${n}</option>`).join('')}</select>
-        <button type="button" data-c="bold" title="Grassetto (Ctrl+B)" aria-label="Grassetto"><b>B</b></button>
-        <button type="button" data-c="italic" title="Corsivo (Ctrl+I)" aria-label="Corsivo"><i>I</i></button>
-        <button type="button" data-c="underline" title="Sottolineato (Ctrl+U)" aria-label="Sottolineato"><u>U</u></button>
-        <button type="button" data-c="bulletList" title="Elenco puntato" aria-label="Elenco puntato">${IC('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>')}</button>
-        <button type="button" data-c="orderedList" title="Elenco numerato" aria-label="Elenco numerato">${IC('<path d="M10 6h10M10 12h10M10 18h10M4 5l1-1v4M4 14c0-1 2-1 2 0s-2 2-2 3h2"/>')}</button>
-        <button type="button" data-c="sezione" title="Sezione: un titolo con sotto il testo, che si può chiudere" aria-label="Crea una sezione">${IC('<path d="M9 6l6 6-6 6"/><path d="M4 4h3M4 20h3"/>')}<span class="docEt">Sezione</span></button>
-        <button type="button" data-c="sciogli" title="Toglie la sezione e tiene il testo" aria-label="Sciogli la sezione">${IC('<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>')}</button>
-        <button type="button" data-c="undo" title="Annulla (Ctrl+Z)" aria-label="Annulla">${IC('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}</button>
-        <button type="button" data-c="redo" title="Ripeti (Ctrl+Maiusc+Z)" aria-label="Ripeti">${IC('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>')}</button>
+        <div class="docRiga1">
+          <select id="docStile" aria-label="Stile del paragrafo" title="Stile del paragrafo"><option value="p">Testo</option><option value="1">Titolo 1</option><option value="2">Titolo 2</option><option value="3">Titolo 3</option></select>
+          <select id="docFont" aria-label="Font" title="Font">${FONT.map(([v, n]) => `<option value="${esc(v)}">${tr(n)}</option>`).join('')}</select>
+          <select id="docDim" aria-label="Dimensione" title="Dimensione del testo"><option value="">Dim.</option>${DIM.map(n => `<option value="${n}px">${n}</option>`).join('')}</select>
+        </div>
+        <div class="docRiga2">
+          <div class="docGruppo" role="group" aria-label="Carattere">
+            <button type="button" data-c="bold" title="Grassetto (Ctrl+B)" aria-label="Grassetto"><b>B</b></button>
+            <button type="button" data-c="italic" title="Corsivo (Ctrl+I)" aria-label="Corsivo"><i>I</i></button>
+            <button type="button" data-c="underline" title="Sottolineato (Ctrl+U)" aria-label="Sottolineato"><u>U</u></button>
+          </div>
+          <div class="docGruppo" role="group" aria-label="Elenchi">
+            <button type="button" data-c="bulletList" title="Elenco puntato" aria-label="Elenco puntato">${IC('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>')}</button>
+            <button type="button" data-c="orderedList" title="Elenco numerato" aria-label="Elenco numerato">${IC('<path d="M10 6h10M10 12h10M10 18h10M4 5l1-1v4M4 14c0-1 2-1 2 0s-2 2-2 3h2"/>')}</button>
+          </div>
+          <div class="docGruppo" role="group" aria-label="Rientro">
+            <button type="button" data-c="riduci" title="Togli il rientro (Maiusc+Tab)" aria-label="Togli il rientro">${IC('<path d="M3 5h18M13 10h8M13 15h8M3 20h18M8 9l-4 3 4 3"/>')}</button>
+            <button type="button" data-c="rientra" title="Rientra di 3 spazi (Tab): la riga diventa parte di quella sopra" aria-label="Rientra la riga">${IC('<path d="M3 5h18M13 10h8M13 15h8M3 20h18M4 9l4 3-4 3"/>')}</button>
+          </div>
+          <div class="docGruppo" role="group" aria-label="Righe rientrate">
+            <button type="button" data-c="chiudiTutto" title="Chiudi tutte le parti con le righe rientrate" aria-label="Chiudi tutto">${IC('<path d="M7 4l5 5 5-5M7 20l5-5 5 5"/>')}</button>
+            <button type="button" data-c="apriTutto" title="Apri tutte le parti" aria-label="Apri tutto">${IC('<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>')}</button>
+          </div>
+          <div class="docGruppo" role="group" aria-label="Cronologia">
+            <button type="button" data-c="undo" title="Annulla (Ctrl+Z)" aria-label="Annulla">${IC('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}</button>
+            <button type="button" data-c="redo" title="Ripeti (Ctrl+Maiusc+Z)" aria-label="Ripeti">${IC('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>')}</button>
+          </div>
+        </div>
       </div>
+      <p class="note docAiuto">Premi Tab a inizio riga per rientrarla: le righe rientrate stanno sotto quella sopra e si chiudono con la freccia a sinistra. Esc, poi Tab per uscire dal testo.</p>
       <div id="docPagina" data-noi18n></div>
       <p class="note" id="docStato" aria-live="polite"></p>
     </div>`;
   const lista = $('docLista'), cerca = $('docCerca'), vElenco = $('docElenco'), vEditor = $('docEditor'), pagina = $('docPagina'), titolo = $('docTitolo'), stato = $('docStato');
+
+  // i documenti fatti con la prima versione avevano blocchi «sezione»: diventano righe rientrate
+  function migra(json) {
+    if (!json || typeof json !== 'object') return json;
+    const righe = (nodi, lv) => {
+      const out = [];
+      for (const n of nodi || []) {
+        if (n.type === 'sezione') {
+          const [t, c] = n.content || [];
+          const tit = { type: 'paragraph', content: [{ type: 'text', text: ' '.repeat(3 * lv) }, ...((t && t.content) || [])] };
+          if (!tit.content[0].text) tit.content.shift();
+          out.push(tit, ...righe((c && c.content) || [], lv + 1));
+        } else if (lv && n.type === 'paragraph') {
+          out.push({ ...n, attrs: undefined, content: [{ type: 'text', text: ' '.repeat(3 * lv) }, ...(n.content || [])] });
+        } else out.push(n);
+      }
+      return out;
+    };
+    return JSON.stringify(json).includes('"sezione"') ? { ...json, content: righe(json.content, 0) } : json;
+  }
 
   // ---- salvataggio ----
   const salva = (flush) => {
@@ -123,8 +160,6 @@
       if (['bold', 'italic', 'underline', 'bulletList', 'orderedList'].includes(c)) { const on = attivo(c); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
       if (c === 'undo') b.disabled = !e.can().undo();
       if (c === 'redo') b.disabled = !e.can().redo();
-      if (c === 'sezione') b.disabled = !e.can().creaSezione();
-      if (c === 'sciogli') b.disabled = !e.can().sciogliSezione();
     });
     const lv = [1, 2, 3].find(n => e.isActive('heading', { level: n }));
     if (document.activeElement !== $('docStile')) $('docStile').value = lv ? String(lv) : 'p';
@@ -141,7 +176,7 @@
     pagina.innerHTML = '';
     if (!window.LibreEditorDoc) return;
     ed = LibreEditorDoc.crea(pagina, {
-      json: d.json || undefined, chiuse: d.chiuse || [], editabile: true, segnaposto: tr('Documento'), etichettaFreccia: tr('Apri o chiudi la sezione'),
+      json: migra(d.json) || undefined, chiuse: d.chiuse || [], editabile: true, segnaposto: tr('Documento'), etichettaFreccia: tr('Apri o chiudi le righe rientrate sotto'),
       alCambio: () => { programma(); aggiornaBarra(); },
       alCambioChiuse: programma
     });
@@ -174,8 +209,10 @@
       case 'underline': c.toggleUnderline().run(); break;
       case 'bulletList': c.toggleBulletList().run(); break;
       case 'orderedList': c.toggleOrderedList().run(); break;
-      case 'sezione': c.creaSezione().run(); break;
-      case 'sciogli': c.sciogliSezione().run(); break;
+      case 'rientra': c.rientra().run(); break;
+      case 'riduci': c.riduci().run(); break;
+      case 'chiudiTutto': c.chiudiTutto().run(); break;
+      case 'apriTutto': c.apriTutto().run(); break;
       case 'undo': c.undo().run(); break;
       case 'redo': c.redo().run(); break;
     }
