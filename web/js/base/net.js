@@ -482,7 +482,7 @@ function netHandle(m) {
       return;
     case 'asset.ok': {
       const res = NET.assetWait.get(m.id);
-      if (res) { NET.assetWait.delete(m.id); res(m.hash || true); }
+      if (typeof res === 'function') { NET.assetWait.delete(m.id); res(m.hash || true); }
       if (m.hash) NET.assetKnown.add(m.hash);
       return;
     }
@@ -574,7 +574,10 @@ async function netEnsureAsset(url, name) {
   if (url.startsWith('data:') || url.startsWith('blob:')) return null;   // le prime le gestisce il server
   if (NET.assetHash.has(url)) return NET.assetHash.get(url);
   try {
-    const r = await fetch(url);
+    // solo indirizzi di questo stesso tavolo (le immagini del tavolo stanno qui): niente richieste verso altri siti
+    let u; try { u = new URL(url, location.href); } catch { return null; }
+    if (u.origin !== location.origin) return null;
+    const r = await fetch(location.origin + u.pathname + u.search);      // l'indirizzo comincia sempre da questo tavolo
     if (!r.ok) return null;
     const buf = await r.arrayBuffer();
     // un video (sfondo animato) può arrivare a 25 MB, come nel deposito della partita
