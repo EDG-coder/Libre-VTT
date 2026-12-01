@@ -36,7 +36,7 @@ const MIME = {
 };
 
 const DATA = path.join(CAMP, 'data');           // chat e stato della mappa (restano anche se spegni il server)
-const STATE_KEYS = new Set(['board', 'chat', 'sheets', 'chats', 'notes']);
+const STATE_KEYS = new Set(['board', 'chat', 'sheets', 'chats', 'notes', 'docs']);
 // I plugin (Documenti › LIBRE VTT › Plugins): quali applicare lo decide la rotellina della home (vedi server/plugins.js)
 const PLUGINS = process.env.LIBRE_PLUGINS_DIR && process.env.LIBRE_PLUGINS_STATE
   ? require('./plugins.js').createPlugins({ dir: path.resolve(process.env.LIBRE_PLUGINS_DIR), stateFile: path.resolve(process.env.LIBRE_PLUGINS_STATE),

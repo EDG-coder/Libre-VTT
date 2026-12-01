@@ -21,7 +21,7 @@
   const AUDIO_TYPE_EXT = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/ogg': '.ogg', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/wave': '.wav', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/aac': '.aac', 'audio/flac': '.flac', 'audio/x-flac': '.flac', 'audio/webm': '.weba' };
   const ASSET_MIME = new Set([...Object.keys(TYPE_EXT), 'application/json', ...new Set(Object.values(AUDIO))]);
   const MAP_FILE = 'foto.webp', MAX_BYTES = 30 * 1024 * 1024, MAX_MUSICA = 40 * 1024 * 1024, MAX_SUONO = 10 * 1024 * 1024;
-  const STATE_KEYS = new Set(['board', 'chat', 'sheets', 'chats', 'notes']);
+  const STATE_KEYS = new Set(['board', 'chat', 'sheets', 'chats', 'notes', 'docs']);
   const CSP_SVG = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
   const BOOT = Date.now();
   const ID_PACK = /^[\w.-]{1,60}$/;

@@ -131,7 +131,7 @@
     togli(f) { f = pulito(f); testi.delete(f); noti.delete(f); pendenti.set(f, null); programma(); }
   };
   // i file del tavolo (li legge e li scrive tavolo-locale.js, non il motore): qui non servono
-  const DEL_TAVOLO = /^(board|chat|chats|sheets|notes|predefinite)\.json$/;
+  const DEL_TAVOLO = /^(board|chat|chats|sheets|notes|docs|predefinite)\.json$/;
   async function caricaDati() {
     testi.clear(); noti.clear(); pendenti.clear();
     for (const x of await C.elenca('data')) {

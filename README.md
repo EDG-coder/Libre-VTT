@@ -302,7 +302,7 @@ the run's page, without publishing.
 | `web/js/strumenti/` | music, notes, turn order |
 | `web/js/schede/` | character sheets, PDFs, Roll20, guided creation, rolls |
 | `web/js/regole/` | the game systems and the compendium |
-| `web/lib/` | third-party libraries (pdf-lib, pdf.js) |
+| `web/lib/` | third-party libraries (pdf-lib, pdf.js, the Documents editor: see `THIRD-PARTY.md`) |
 | `sistemi/` | the ready game systems (5e SRD 5.1 and 5.2, empty) with their compendium |
 | `examples/plugins/` | the plugin templates (empty, theme, sandbox, full access) used by «＋ Create» |
 | `plugins-inclusi/` | the plugins built into the phone apps (empty for now) |
