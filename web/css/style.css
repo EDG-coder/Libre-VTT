@@ -54,6 +54,10 @@ body.vistaMuove #world, body.vistaMuove #stage { will-change: transform; }
 /* touch: mappa e riempimento li disegna #mappaTela, sotto la scena (vedi disegnaTela in script.js); l'immagine resta per misure e maniglie */
 #mappaTela { position: absolute; left: 0; top: 0; pointer-events: none; }
 html.mappaSuTela #map, html.mappaSuTela #boardFill { visibility: hidden; }
+/* i pezzi a piena risoluzione di una mappa enorme (js/mappa/mappa-pezzi.js), sopra l'anteprima */
+#bgBox .mapPezzi { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#bgBox .mapPezzi[hidden], html.mappaSuTela #bgBox .mapPezzi { display: none; }
+#bgBox .mapPezzi img { position: absolute; display: block; pointer-events: none; user-select: none; }
 #grid { position: absolute; z-index: 1; display: none; pointer-events: none; }   /* posizione e misura: da script, dentro il rettangolo */
 #grid.on { display: block; }
 #world { z-index: 2; }
