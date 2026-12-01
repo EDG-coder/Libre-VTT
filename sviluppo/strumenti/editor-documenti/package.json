@@ -2,11 +2,20 @@
   "name": "editor-documenti",
   "private": true,
   "description": "Costruisce web/lib/editor-documenti.min.js (l'editor dei Documenti). Non serve per far girare il programma: solo per rifare quel file.",
-  "scripts": { "build": "node costruisci.mjs" },
+  "scripts": {
+    "build": "node costruisci.mjs"
+  },
   "dependencies": {
     "@tiptap/core": "3.31.4",
+    "@tiptap/extension-collaboration": "3.31.4",
+    "@tiptap/extension-collaboration-caret": "3.31.4",
+    "@tiptap/extension-text-style": "3.31.4",
     "@tiptap/starter-kit": "3.31.4",
-    "@tiptap/extension-text-style": "3.31.4"
+    "@tiptap/y-tiptap": "3.3.1",
+    "y-protocols": "1.0.7",
+    "yjs": "13.6.33"
   },
-  "devDependencies": { "esbuild": "0.25.12" }
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
 }

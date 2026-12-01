@@ -173,7 +173,7 @@ function importaImmaginiCampagna() {
   };
   for (const sc of world.scenes || []) { prendi(sc.bg); for (const ph of sc.photos || []) if (!ph.shape) prendi(ph); }
   for (const sh of world.sheets || []) prendi(sh.icon);
-  if (n) { writeJson('world.json', world); console.log(`  Immagini della campagna messe nel deposito: ${n}.`); }
+  if (n) { scriviMondo(); console.log(`  Immagini della campagna messe nel deposito: ${n}.`); }
 }
 if (DEDICATO) importaImmaginiCampagna();
 const newId = pre => pre + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
@@ -314,12 +314,13 @@ let session = Object.assign({ locked: false, approval: !DEDICATO, maxPlayers: 0,
 
 // Le cose che cambiano il mondo: chi è congelato o in pausa non le può fare.
 const MUTATING = new Set(['board', 'token.move', 'scatta', 'token.add', 'token.del', 'fog.set', 'luce.dimentica', 'luce.porta', 'scene.show',
-  'sheet.add', 'sheet.save', 'sheet.del', 'music', 'sound', 'soundboard', 'asset.put', 'notes.save', 'notes.edit']);
+  'sheet.add', 'sheet.save', 'sheet.del', 'music', 'sound', 'soundboard', 'asset.put', 'notes.save', 'notes.edit', 'doc.create', 'doc.update', 'doc.meta', 'doc.del']);
 
 let saveTimer = 0;
+const scriviMondo = () => { docsFlush(); writeJson('world.json', world); };
 function scheduleSave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { writeJson('world.json', world); writeJson('players.json', roster); writeJson('session.json', session); }, 500);
+  saveTimer = setTimeout(() => { scriviMondo(); writeJson('players.json', roster); writeJson('session.json', session); }, 500);
 }
 
 // ======================= Clienti collegati =======================
@@ -725,12 +726,77 @@ function viewFor(c) {
     scenes: scenes.map(s => sceneFor(c, s)),
     sheets, chat: (world.chat || []).slice(-250).map(m => chatFor(c, m)).filter(Boolean), music: world.music, suoni: suoniFor(c, p),
     notes: world.notes || { text: '', editable: false },
+    docs: docsPer(c),
     sistema: world.sistema || null,
     schedeTolte: p.editAnySheet ? (world.schedeTolte || []).slice(-200) : undefined,
     compendio: world.compendio || null,
     turni: turniPerChi(c)
   };
 }
+// ======================= Documenti condivisi =======================
+// Un documento condiviso è un documento Yjs (modifica insieme, in tempo reale): il server non ne legge il testo, tiene
+// solo lo stato unito (world.docs[].u, in base64) e gira gli aggiornamenti a chi lo ha aperto. Chi può vederlo e chi può
+// scriverlo lo decide chi lo crea: il master (e chi l'ha creato) può sempre tutto. Il testo dei documenti non va mai
+// nel mondo che arriva a tutti: ai giocatori arriva solo l'elenco di quelli che possono vedere.
+const Yjs = () => { try { return amb.yjs ? amb.yjs() : null; } catch { return null; } };
+const DOC_ID = /^[a-z0-9]{6,32}$/;
+const MAX_DOC_STATO = 1000000, MAX_DOC_AGG = 250000, MAX_DOCS = 200, MAX_DOCS_PER = 40;
+if (!Array.isArray(world.docs)) world.docs = [];
+world.docs = world.docs.filter(d => d && typeof d.id === 'string' && DOC_ID.test(d.id) && typeof d.owner === 'string')
+  .map(d => ({ id: d.id, title: String(d.title == null ? '' : d.title).slice(0, 120), owner: d.owner, vedi: d.vedi === 'tutti' ? 'tutti' : (Array.isArray(d.vedi) ? d.vedi.filter(t => typeof t === 'string').slice(0, 100) : []),
+    modifica: d.modifica === 'tutti' ? 'tutti' : (Array.isArray(d.modifica) ? d.modifica.filter(t => typeof t === 'string').slice(0, 100) : []),
+    at: +d.at || Date.now(), u: typeof d.u === 'string' ? d.u : '' }));
+const docs = () => world.docs;
+const docDi = id => docs().find(d => d.id === id);
+const docBin = new Map();            // id → l'ultimo stato (byte): si riscrive in world.docs[].u solo quando si salva
+const docSporchi = new Set();
+const dalB64 = t => Buffer.from(String(t), 'base64');
+const aB64 = u => Buffer.from(u).toString('base64');
+function docStato(d) {
+  if (!docBin.has(d.id)) docBin.set(d.id, d.u ? new Uint8Array(dalB64(d.u)) : null);
+  return docBin.get(d.id);
+}
+function docsFlush() { for (const id of docSporchi) { const d = docDi(id), b = docBin.get(id); if (d && b) d.u = aB64(b); } docSporchi.clear(); }
+/** 'o': master o chi l'ha creato (tutto) · 'rw': può scrivere · 'r': solo leggere · null: non lo vede. */
+function docPuo(c, d) {
+  if (c.role === 'master' || d.owner === c.token) return 'o';
+  const lista = v => v === 'tutti' || (Array.isArray(v) && v.includes(c.token));
+  const scrive = c.role !== 'spectator' && lista(d.modifica);
+  if (scrive) return 'rw';
+  return lista(d.vedi) || lista(d.modifica) ? 'r' : null;
+}
+function aclPulita(v, predefinito) {
+  if (v === 'tutti') return 'tutti';
+  if (!Array.isArray(v)) return predefinito;
+  return [...new Set(v.filter(t => typeof t === 'string' && /^[a-f0-9]{24}$/.test(t) && roster[t] && !roster[t].banned))].slice(0, 100);
+}
+/** L'elenco dei documenti che c ha il diritto di vedere (senza il testo). */
+function docsPer(c) {
+  const lista = [];
+  for (const d of docs()) {
+    const pu = docPuo(c, d);
+    if (!pu) continue;
+    const riassunto = v => v === 'tutti' ? 'tutti' : (Array.isArray(v) && v.length ? 'alcuni' : 'nessuno');
+    lista.push({
+      id: d.id, title: d.title, owner: d.owner, ownerName: (roster[d.owner] && roster[d.owner].name) || '', puoi: pu,
+      at: Math.floor(d.at / 60000) * 60000,                 // al minuto: scrivere non fa ripartire l'elenco a ogni lettera
+      vedi: pu === 'o' ? d.vedi : riassunto(d.vedi), modifica: pu === 'o' ? d.modifica : riassunto(d.modifica)
+    });
+  }
+  // chi si può scegliere (nome e gettone): serve a chi crea un documento per decidere chi lo vede
+  const persone = c.role === 'spectator' ? [] : Object.entries(roster).filter(([t, r]) => r && !r.banned && r.role !== 'master' && r.name).map(([t, r]) => ({ t, n: r.name })).slice(0, 200);
+  return { lista, persone, ok: !!Yjs() };
+}
+function docRevoca(c, id, motivo) { if (c.docAperti) c.docAperti.delete(id); if (c.docAw) delete c.docAw[id]; c.send({ t: 'doc', op: 'revoca', id, motivo }); }
+function docsEsce(c, solo) {
+  if (!c.docAperti) return;
+  for (const id of [...c.docAperti]) {
+    if (solo && id !== solo) continue;
+    c.docAperti.delete(id); if (c.docAw) delete c.docAw[id];
+    for (const k of clients) if (k !== c && k.docAperti && k.docAperti.has(id)) k.send({ t: 'doc', op: 'gone', id, from: c.id });
+  }
+}
+
 // ======================= Versioni e differenze =======================
 // Ogni giocatore ha il suo mondo filtrato. Il server si ricorda, per gettone, l'ultimo mondo che gli ha
 // mandato (a pezzi: condiviso/versioni.js) e il suo numero; poi gli manda solo i pezzi cambiati
@@ -1417,6 +1483,90 @@ function handleIntent(c, m) {
       return;
     }
 
+    // --- documenti condivisi (scritti insieme, in tempo reale) ---
+    case 'doc.create': {
+      const Y = Yjs(); if (!Y) return deny(c, m.op, 'questo server non gestisce i documenti condivisi');
+      if (c.role === 'spectator') return deny(c, m.op, 'chi guarda non può creare documenti');
+      const id = str(m.id, 32);
+      if (!DOC_ID.test(id) || docDi(id)) return deny(c, m.op, 'documento non valido');
+      if (docs().length >= MAX_DOCS || (c.role !== 'master' && docs().filter(d => d.owner === c.token).length >= MAX_DOCS_PER)) return deny(c, m.op, 'troppi documenti: eliminane qualcuno');
+      let u = '';
+      if (typeof m.u === 'string' && m.u) {
+        if (m.u.length > MAX_DOC_STATO) return deny(c, m.op, 'documento troppo grande');
+        try { u = aB64(Y.mergeUpdates([new Uint8Array(dalB64(m.u))])); } catch { return deny(c, m.op, 'contenuto del documento non valido'); }
+      }
+      const d = { id, title: str(m.title, 120).trim() || 'Senza titolo', owner: c.token, vedi: aclPulita(m.vedi, 'tutti'), modifica: aclPulita(m.modifica, []), at: Date.now(), u };
+      docs().push(d);
+      changed();
+      return;
+    }
+    case 'doc.open': {
+      const Y = Yjs(), id = str(m.id, 32), d = Y && docDi(id), pu = d && docPuo(c, d);
+      if (!pu) { c.send({ t: 'doc', op: 'revoca', id, motivo: 'non c\'è o non puoi vederlo' }); return; }
+      (c.docAperti ||= new Set()).add(id);
+      let sv = null; try { if (typeof m.sv === 'string' && m.sv) sv = new Uint8Array(dalB64(m.sv)); } catch {}
+      const stato = docStato(d);
+      let u = '', svS = '';
+      try { if (stato) { u = aB64(sv ? Y.diffUpdate(stato, sv) : stato); svS = aB64(Y.encodeStateVectorFromUpdate(stato)); } } catch (e) { console.error('doc.open', e.message); }
+      c.send({ t: 'doc', op: 'state', id, u, sv: svS, puoi: pu });
+      for (const k of clients) if (k !== c && k.docAperti && k.docAperti.has(id) && k.docAw && k.docAw[id]) c.send({ t: 'doc', op: 'aw', id, a: k.docAw[id], from: k.id });
+      return;
+    }
+    case 'doc.close': { docsEsce(c, str(m.id, 32)); return; }
+    case 'doc.update': {
+      const Y = Yjs(), id = str(m.id, 32), d = Y && docDi(id), pu = d && docPuo(c, d);
+      if (!pu) { c.send({ t: 'doc', op: 'revoca', id, motivo: 'non puoi più vederlo' }); return; }
+      if (pu === 'r') { c.send({ t: 'doc', op: 'puoi', id, puoi: pu }); return; }
+      if (typeof m.u !== 'string' || !m.u || m.u.length > MAX_DOC_AGG) { c.send({ t: 'doc', op: 'resync', id }); return; }
+      if (c.role !== 'master' && !consuma(c, 'docs', 80, 40)) { c.send({ t: 'doc', op: 'resync', id }); return; }
+      let nuovo;
+      try {
+        const agg = new Uint8Array(dalB64(m.u)), vecchio = docStato(d);
+        nuovo = vecchio ? Y.mergeUpdates([vecchio, agg]) : Y.mergeUpdates([agg]);
+      } catch { c.send({ t: 'doc', op: 'resync', id }); return; }
+      if (nuovo.length * 4 / 3 > MAX_DOC_STATO) return deny(c, m.op, 'il documento è troppo grande: non ci sta più niente');
+      docBin.set(id, nuovo); docSporchi.add(id);
+      const minuto = Math.floor(d.at / 60000); d.at = Date.now();
+      scheduleSave();
+      if (Math.floor(d.at / 60000) !== minuto) schedulePush();
+      for (const k of clients) if (k !== c && k.docAperti && k.docAperti.has(id)) { if (docPuo(k, d)) k.send({ t: 'doc', op: 'u', id, u: m.u, from: c.id }); }
+      return;
+    }
+    case 'doc.aw': {
+      const id = str(m.id, 32), d = docDi(id);
+      if (!d || !docPuo(c, d) || !c.docAperti || !c.docAperti.has(id)) return;
+      if (c.role !== 'master' && !consuma(c, 'docaw', 40, 20)) return;
+      const a = str(m.a, 4000);
+      (c.docAw ||= {})[id] = a;
+      for (const k of clients) if (k !== c && k.docAperti && k.docAperti.has(id)) k.send({ t: 'doc', op: 'aw', id, a, from: c.id });
+      return;
+    }
+    case 'doc.meta': {
+      const d = docDi(str(m.id, 32));
+      if (!d) return deny(c, m.op, 'il documento non c\'è più');
+      if (docPuo(c, d) !== 'o') return deny(c, m.op, 'solo chi l\'ha creato e il master cambiano titolo e condivisione');
+      if (typeof m.title === 'string') d.title = str(m.title, 120).trim() || d.title;
+      if (m.vedi !== undefined) d.vedi = aclPulita(m.vedi, d.vedi);
+      if (m.modifica !== undefined) d.modifica = aclPulita(m.modifica, d.modifica);
+      changed();
+      for (const k of clients) {
+        if (!k.docAperti || !k.docAperti.has(d.id)) continue;
+        const pu = docPuo(k, d);
+        if (!pu) docRevoca(k, d.id, 'chi l\'ha creato non lo condivide più con te');
+        else k.send({ t: 'doc', op: 'puoi', id: d.id, puoi: pu });
+      }
+      return;
+    }
+    case 'doc.del': {
+      const d = docDi(str(m.id, 32));
+      if (!d) return;
+      if (docPuo(c, d) !== 'o') return deny(c, m.op, 'solo chi l\'ha creato e il master eliminano un documento');
+      world.docs = docs().filter(x => x !== d); docBin.delete(d.id); docSporchi.delete(d.id);
+      for (const k of clients) if (k.docAperti && k.docAperti.has(d.id)) docRevoca(k, d.id, 'il documento è stato eliminato');
+      changed();
+      return;
+    }
+
     // --- musica ---
     case 'music': {
       if (!p.controlMusic) return deny(c, m.op, 'la musica la sceglie chi conduce');
@@ -1677,6 +1827,7 @@ function detach(c) {
   if (c.token) uscite.set(c.token, Date.now());
   c.codaC = []; clearTimeout(c.timerC); clearTimeout(c.timerB);
   console.log(`- ${c.kind} #${c.id} se n'è andato`);
+  docsEsce(c);
   broadcast({ t: 'righello', id: c.id, fine: true });          // il suo righello, se stava misurando, sparisce
   if (areeAperte.delete(c.id)) broadcast({ t: 'area', id: c.id, fine: true });   // e così la sua area
   sendPlayers();
@@ -2458,6 +2609,6 @@ return {
   nuovoId: () => nextId++, attach, detach, onMessage, battito, broadcast, sendPlayers, playerList, aggiornaQualita, str, logAction,
   // il pannello
   API_PANNELLO, NON_HOST, apiPannello, statoPannello, panelPush,
-  importaImmaginiCampagna, salvaOra: () => { clearTimeout(saveTimer); writeJson('world.json', world); writeJson('players.json', roster); writeJson('session.json', session); }
+  importaImmaginiCampagna, salvaOra: () => { clearTimeout(saveTimer); scriviMondo(); writeJson('players.json', roster); writeJson('session.json', session); }
 };
 });

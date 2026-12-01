@@ -2,8 +2,9 @@
 // Una scheda del menu destro per scrivere: titoli, grassetto, corsivo, font, dimensione, elenchi e le
 // SEZIONI: un titolo con sotto il testo, che si chiude con la freccia a sinistra e si indenta da solo.
 // L'editor è TipTap (web/lib/editor-documenti.min.js, sorgente in sviluppo/strumenti/editor-documenti/).
-// Per ora i documenti sono di chi li scrive: stanno nello stato della campagna (persist 'docs') e non
-// si condividono in rete.
+// Due tipi di documento: PRIVATI (di chi li scrive, nello stato della campagna: persist 'docs') e CONDIVISI
+// (in una partita: li crea chi vuole, sceglie chi li vede e chi li modifica; il master vede e modifica tutto; si scrive
+// insieme in tempo reale con i cursori colorati; la parte di rete è in documenti-rete.js e nel motore di partita).
 (function () {
   const tr = window.tr || (s => s);
   const $ = id => document.getElementById(id);
@@ -16,7 +17,7 @@
     ['"Brush Script MT", "Segoe Script", "Apple Chancery", cursive', 'Calligrafico']];
   const DIM = [12, 14, 16, 18, 20, 24, 28, 32, 40];
 
-  let D = { v: 1, docs: [] }, pronto = false, aperto = null, ed = null, timer = 0, sporco = false, caricamento = null;
+  let sessione = null, apertoRete = null, D = { v: 1, docs: [] }, pronto = false, aperto = null, ed = null, timer = 0, sporco = false, caricamento = null;
 
   const nuovoId = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -27,13 +28,37 @@
     <div id="docElenco">
       <div class="row"><button id="docNuovo" type="button" class="btn">＋ Nuovo documento</button></div>
       <input id="docCerca" type="search" placeholder="Cerca nei documenti…" autocomplete="off" aria-label="Cerca nei documenti">
-      <p class="note"><span class="soloMouse">Clic per aprire un documento.</span><span class="soloTocco">Tocca un documento per aprirlo.</span> I documenti sono tuoi e restano nella campagna: per ora non si condividono con gli altri.</p>
+      <p class="note" id="docNotaElenco"></p>
       <div id="docLista" role="list"></div>
+    </div>
+    <div id="docForm" hidden>
+      <h3 id="docFormTit"></h3>
+      <label class="docCampo">Titolo<input id="docFTitolo" type="text" maxlength="120" autocomplete="off" placeholder="Senza titolo"></label>
+      <fieldset class="docCampo" id="docFTipo"><legend>Dove sta</legend>
+        <label class="docScelta"><input type="radio" name="docTipo" value="p"> Solo per me, su questo dispositivo</label>
+        <label class="docScelta"><input type="radio" name="docTipo" value="c" checked> Condiviso nella partita</label>
+      </fieldset>
+      <div id="docFCond">
+        <fieldset class="docCampo"><legend>Chi può vedere</legend>
+          <label class="docScelta"><input type="radio" name="docVedi" value="tutti" checked> Tutti</label>
+          <label class="docScelta"><input type="radio" name="docVedi" value="alcuni"> Solo alcuni</label>
+          <div class="docPersone" id="docVediP"></div>
+        </fieldset>
+        <fieldset class="docCampo"><legend>Chi può modificare</legend>
+          <label class="docScelta"><input type="radio" name="docMod" value="nessuno" checked> Solo io</label>
+          <label class="docScelta"><input type="radio" name="docMod" value="alcuni"> Solo alcuni</label>
+          <label class="docScelta"><input type="radio" name="docMod" value="tutti"> Tutti</label>
+          <div class="docPersone" id="docModP"></div>
+        </fieldset>
+        <p class="note">Il master vede e modifica sempre tutto, e può cambiare la condivisione di ogni documento come chi l'ha creato.</p>
+      </div>
+      <div class="row"><button id="docFOk" type="button" class="btn"></button><button id="docFAnnulla" type="button" class="btn ghost">Indietro</button></div>
     </div>
     <div id="docEditor" hidden>
       <div class="docTesta">
         <button id="docIndietro" type="button" class="btn ghost" title="Torna all'elenco" aria-label="Torna all'elenco">${IC('<path d="M15 6l-6 6 6 6"/>')}</button>
         <input id="docTitolo" type="text" maxlength="120" placeholder="Senza titolo" aria-label="Titolo del documento" autocomplete="off">
+        <button id="docCondividi" type="button" class="btn ghost" title="Chi può vedere e modificare" aria-label="Condivisione" hidden>${IC('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 1 3 3 3 5"/>')}</button>
         <button id="docEsporta" type="button" class="btn ghost" title="Salva una copia (.html)" aria-label="Salva una copia">${IC('<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/>')}</button>
       </div>
       <div id="docBarra" role="toolbar" aria-label="Formato del testo">
@@ -66,11 +91,14 @@
           </div>
         </div>
       </div>
+      <p class="note docInfo" id="docInfo" aria-live="polite" hidden></p>
       <p class="note docAiuto">Premi Tab a inizio riga per rientrarla: le righe rientrate stanno sotto quella sopra e si chiudono con la freccia a sinistra. Esc, poi Tab per uscire dal testo.</p>
       <div id="docPagina" data-noi18n></div>
       <p class="note" id="docStato" aria-live="polite"></p>
     </div>`;
-  const lista = $('docLista'), cerca = $('docCerca'), vElenco = $('docElenco'), vEditor = $('docEditor'), pagina = $('docPagina'), titolo = $('docTitolo'), stato = $('docStato');
+  const lista = $('docLista'), cerca = $('docCerca'), vElenco = $('docElenco'), vEditor = $('docEditor'), pagina = $('docPagina'), titolo = $('docTitolo'), stato = $('docStato'), info = $('docInfo'), vForm = $('docForm');
+  const DR = () => window.DocumentiRete || null;
+  const retePronta = () => !!(DR() && DR().attivo());
 
   // i documenti fatti con la prima versione avevano blocchi «sezione»: diventano righe rientrate
   function migra(json) {
@@ -96,13 +124,13 @@
   const salva = (flush) => {
     clearTimeout(timer); timer = 0;
     if (!pronto) return;
-    if (aperto && ed) catturaAperto();
+    if (aperto && ed && !sessione) catturaAperto();
     persist.save('docs', D, flush);
     sporco = false; stato.textContent = tr('Salvato');
   };
   const programma = () => { sporco = true; stato.textContent = tr('Salvo…'); clearTimeout(timer); timer = setTimeout(() => salva(false), 700); };
   function catturaAperto() {
-    const d = aperto; if (!d || !ed) return;
+    const d = aperto; if (!d || !ed || sessione) return;
     d.json = ed.json(); d.chiuse = ed.chiuse(); d.testo = ed.testo().slice(0, 300); d.at = Date.now();
     d.titolo = titolo.value.trim().slice(0, 120);
   }
@@ -111,32 +139,61 @@
 
   // ---- elenco ----
   const quando = t => { try { return new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+  const mini = (svg, tit, f) => { const b = el('button', 'docMini', svg); b.type = 'button'; b.title = tr(tit); b.setAttribute('aria-label', tr(tit)); b.addEventListener('click', f); return b; };
+  const ICONA_DUP = IC('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>');
+  const ICONA_DEL = IC('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>');
+  const ICONA_CON = IC('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 1 3 3 3 5"/>');
+  const chiTesto = d => {
+    const f = v => v === 'tutti' ? tr('tutti') : (Array.isArray(v) ? (v.length ? tr('alcuni') : tr('nessuno')) : tr(v));
+    return tr('Vede: {v} · Modifica: {m}').replace('{v}', f(d.vedi)).replace('{m}', f(d.modifica));
+  };
   function disegnaElenco() {
     const q = cerca.value.trim().toLowerCase();
-    const v = D.docs.slice().sort((a, b) => (b.at || 0) - (a.at || 0))
-      .filter(d => !q || (d.titolo || '').toLowerCase().includes(q) || (d.testo || '').toLowerCase().includes(q));
+    const rete = retePronta();
+    $('docNotaElenco').innerHTML = tr('<span class="soloMouse">Clic per aprire un documento.</span><span class="soloTocco">Tocca un documento per aprirlo.</span>') + ' ' +
+      (rete ? tr('I documenti condivisi si scrivono insieme agli altri, in tempo reale; quelli privati restano su questo dispositivo.') : tr('I documenti sono tuoi e restano nella campagna. In una partita puoi anche scriverli insieme agli altri.'));
+    const filtra = (t, x) => !q || (t || '').toLowerCase().includes(q) || (x || '').toLowerCase().includes(q);
     lista.innerHTML = '';
-    if (!v.length) { lista.appendChild(el('p', 'empty', q ? tr('Nessun documento trovato.') : tr('Ancora nessun documento: crea il primo con «Nuovo documento».'))); return; }
-    for (const d of v) {
+    const condivisi = rete ? DR().lista().filter(d => filtra(d.title, '')).sort((a, b) => (b.at || 0) - (a.at || 0)) : [];
+    const privati = D.docs.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).filter(d => filtra(d.titolo, d.testo));
+    if (condivisi.length) {
+      lista.appendChild(el('h4', 'docGruppoTit', tr('Condivisi nella partita')));
+      for (const d of condivisi) {
+        const r = el('div', 'docRiga'); r.setAttribute('role', 'listitem');
+        const chi = d.puoi === 'o' ? (d.owner === DR().io() ? tr('tuo') : tr('di {n}').replace('{n}', d.ownerName || '?')) : tr('di {n}').replace('{n}', d.ownerName || '?');
+        const b = el('button', 'docApri', `<span class="nm" data-noi18n>👥 ${esc(d.title || tr('Senza titolo'))}</span><small data-noi18n>${esc(chi)} · ${esc(d.puoi === 'r' ? tr('solo lettura') : d.puoi === 'rw' ? tr('puoi modificare') : tr('controllo totale'))}${d.puoi === 'o' ? ' · ' + esc(chiTesto(d)) : ''}</small>`);
+        b.type = 'button'; b.addEventListener('click', () => apriRete(d.id));
+        r.appendChild(b);
+        if (d.puoi === 'o') {
+          r.appendChild(mini(ICONA_CON, 'Chi può vedere e modificare', () => apriForm({ rete: d })));
+          r.appendChild(mini(ICONA_DEL, 'Elimina', () => { if (confirm(tr('Eliminare «{n}» per tutti?').replace('{n}', d.title || tr('Senza titolo')))) DR().elimina(d.id); }));
+        }
+        lista.appendChild(r);
+      }
+    }
+    if (rete && (condivisi.length || privati.length)) lista.appendChild(el('h4', 'docGruppoTit', tr('Privati, solo su questo dispositivo')));
+    for (const d of privati) {
       const r = el('div', 'docRiga'); r.setAttribute('role', 'listitem');
       const b = el('button', 'docApri', `<span class="nm" data-noi18n>${esc(d.titolo || tr('Senza titolo'))}</span><small data-noi18n>${esc(quando(d.at))}${d.testo ? ' · ' + esc(d.testo.replace(/\s+/g, ' ').slice(0, 60)) : ''}</small>`);
       b.type = 'button'; b.addEventListener('click', () => apri(d.id));
-      const dup = el('button', 'docMini', IC('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>'));
-      dup.type = 'button'; dup.title = tr('Duplica'); dup.setAttribute('aria-label', tr('Duplica'));
-      dup.addEventListener('click', () => duplica(d));
-      const del = el('button', 'docMini', IC('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'));
-      del.type = 'button'; del.title = tr('Elimina'); del.setAttribute('aria-label', tr('Elimina'));
-      del.addEventListener('click', () => elimina(d));
-      r.append(b, dup, del); lista.appendChild(r);
+      r.appendChild(b);
+      if (rete) r.appendChild(mini(ICONA_CON, 'Condividi nella partita', () => apriForm({ privato: d })));
+      r.append(mini(ICONA_DUP, 'Duplica', () => duplica(d)), mini(ICONA_DEL, 'Elimina', () => elimina(d)));
+      lista.appendChild(r);
     }
+    if (!condivisi.length && !privati.length) lista.appendChild(el('p', 'empty', q ? tr('Nessun documento trovato.') : tr('Ancora nessun documento: crea il primo con «Nuovo documento».')));
   }
   cerca.addEventListener('input', disegnaElenco);
   cerca.addEventListener('keydown', e => e.stopPropagation());
 
+  function nuovoPrivato(titoloIniziale) {
+    if (D.docs.length >= MAX_DOCS) { alert(tr('Troppi documenti: eliminane qualcuno.')); return null; }
+    const d = { id: nuovoId(), titolo: titoloIniziale || '', json: null, chiuse: [], testo: '', at: Date.now() };
+    D.docs.push(d); salva(false); return d;
+  }
   function nuovo() {
-    if (D.docs.length >= MAX_DOCS) { alert(tr('Troppi documenti: eliminane qualcuno.')); return; }
-    const d = { id: nuovoId(), titolo: '', json: null, chiuse: [], testo: '', at: Date.now() };
-    D.docs.push(d); salva(false); apri(d.id, true);
+    if (retePronta()) { apriForm({}); return; }
+    const d = nuovoPrivato(); if (d) apri(d.id, true);
   }
   function duplica(d) {
     if (D.docs.length >= MAX_DOCS) return;
@@ -149,6 +206,80 @@
     D.docs = D.docs.filter(x => x !== d); salva(false); disegnaElenco();
   }
   $('docNuovo').addEventListener('click', nuovo);
+  if (window.DocumentiRete) DocumentiRete.ascolta(() => { if (!vElenco.hidden) disegnaElenco(); if (!vForm.hidden) ridisegnaPersone(); });
+
+  // ---- modulo: nuovo documento / condivisione ----
+  // ctx: {} nuovo · {privato: d} condividi un documento privato · {rete: d} cambia la condivisione di uno condiviso
+  let ctxForm = null;
+  const radio = n => (pane.querySelector(`input[name="${n}"]:checked`) || {}).value;
+  const impostaRadio = (n, v) => { const r = pane.querySelector(`input[name="${n}"][value="${v}"]`); if (r) r.checked = true; };
+  function disegnaPersone(box, scelte) {
+    box.innerHTML = '';
+    const io = DR().io(), v = DR().persone().filter(p => p.t !== io);
+    if (!v.length) { box.appendChild(el('p', 'note', esc(tr('Non c\'è nessun altro giocatore nella partita: potrai cambiarlo dopo.')))); return; }
+    for (const p of v) {
+      const l = el('label', 'docScelta'), c = el('input'); c.type = 'checkbox'; c.value = p.t; c.checked = scelte.has(p.t);
+      l.append(c, document.createTextNode(' ' + p.n)); l.querySelector('input').dataset.noi18n = '1'; box.appendChild(l);
+    }
+  }
+  const spunte = box => new Set([...box.querySelectorAll('input:checked')].map(i => i.value));
+  let scVedi = new Set(), scMod = new Set();
+  function ridisegnaPersone() {
+    if (!retePronta()) return;
+    const aggiorna = () => {
+      $('docVediP').hidden = radio('docVedi') !== 'alcuni'; $('docModP').hidden = radio('docMod') !== 'alcuni';
+      $('docFCond').hidden = radio('docTipo') !== 'c';
+    };
+    disegnaPersone($('docVediP'), scVedi); disegnaPersone($('docModP'), scMod); aggiorna();
+  }
+  function apriForm(ctx) {
+    ctxForm = ctx; chiudiEditor(); aperto = null; apertoRete = null;
+    vElenco.hidden = true; vEditor.hidden = true; vForm.hidden = false;
+    const rete = ctx.rete, priv = ctx.privato;
+    $('docFormTit').textContent = rete ? tr('Chi può vedere e modificare') : priv ? tr('Condividi nella partita') : tr('Nuovo documento');
+    $('docFOk').textContent = rete ? tr('Salva') : tr('Crea');
+    $('docFTitolo').value = rete ? rete.title : priv ? (priv.titolo || '') : '';
+    $('docFTipo').hidden = !!rete || !!priv;
+    impostaRadio('docTipo', rete || priv ? 'c' : 'c');
+    const dVedi = rete ? rete.vedi : 'tutti', dMod = rete ? rete.modifica : [];
+    impostaRadio('docVedi', dVedi === 'tutti' ? 'tutti' : 'alcuni');
+    impostaRadio('docMod', dMod === 'tutti' ? 'tutti' : (dMod.length ? 'alcuni' : 'nessuno'));
+    scVedi = new Set(Array.isArray(dVedi) ? dVedi : []); scMod = new Set(Array.isArray(dMod) ? dMod : []);
+    $('docVediP').innerHTML = ''; $('docModP').innerHTML = '';
+    ridisegnaPersone();
+    $('docFTitolo').focus();
+  }
+  pane.addEventListener('change', e => { if (e.target.name === 'docVedi' || e.target.name === 'docMod' || e.target.name === 'docTipo') { scVedi = spunte($('docVediP')); scMod = spunte($('docModP')); ridisegnaPersone(); } });
+  function chiudiForm() { vForm.hidden = true; vElenco.hidden = false; ctxForm = null; disegnaElenco(); }
+  $('docFAnnulla').addEventListener('click', chiudiForm);
+  $('docFTitolo').addEventListener('keydown', e => e.stopPropagation());
+  $('docFOk').addEventListener('click', () => {
+    const ctx = ctxForm || {}, t = $('docFTitolo').value.trim().slice(0, 120);
+    const privato = !ctx.rete && !ctx.privato && radio('docTipo') === 'p';
+    if (privato) { const d = nuovoPrivato(t); vForm.hidden = true; if (d) apri(d.id, true); return; }
+    const vedi = radio('docVedi') === 'tutti' ? 'tutti' : [...spunte($('docVediP'))];
+    // «Solo alcuni» non vale più di «solo io» se non ne scegli nessuno: chi modifica vede comunque
+    const modifica = radio('docMod') === 'tutti' ? 'tutti' : radio('docMod') === 'alcuni' ? [...spunte($('docModP'))] : [];
+    if (ctx.rete) { DR().meta(ctx.rete.id, { title: t || ctx.rete.title, vedi, modifica }); chiudiForm(); return; }
+    const id = DR().nuovoId();
+    const x = { id, title: t, vedi, modifica };
+    if (ctx.privato) {
+      // il contenuto del documento privato diventa il documento condiviso (e il privato sparisce)
+      try {
+        const tmp = el('div'); tmp.style.display = 'none'; document.body.appendChild(tmp);
+        const e2 = LibreEditorDoc.crea(tmp, { json: migra(ctx.privato.json) || undefined, editabile: false });
+        x.u = e2.comeCondiviso(); e2.distruggi(); tmp.remove();
+        if (!x.title) x.title = ctx.privato.titolo || '';
+      } catch (er) { console.error(er); }
+      D.docs = D.docs.filter(d => d !== ctx.privato); salva(false);
+    }
+    DR().crea(x);
+    vForm.hidden = true; apertoPendente = id;
+    // quando il server lo conferma compare nell'elenco: allora si apre
+    const f = DR().ascolta(() => { if (DR().doc(id)) { f(); if (apertoPendente === id) { apertoPendente = null; apriRete(id); } } });
+    setTimeout(() => { f(); if (apertoPendente === id) { apertoPendente = null; if (vEditor.hidden) { vForm.hidden = true; vElenco.hidden = false; disegnaElenco(); } } }, 8000);
+  });
+  let apertoPendente = null;
 
   // ---- editor ----
   const barra = $('docBarra');
@@ -187,16 +318,68 @@
     if (nuovoDoc) titolo.focus(); else setTimeout(inizio, 0);
   }
   function chiudiEditor() {
-    if (ed) { if (sporco || aperto) { catturaAperto(); } ed.distruggi(); ed = null; }
+    if (ed) { if (!sessione && (sporco || aperto)) { catturaAperto(); } ed.distruggi(); ed = null; }
+    if (sessione) { try { sessione.chiudi(); } catch {} sessione = null; }
+    apertoRete = null; info.hidden = true; info.textContent = ''; $('docCondividi').hidden = true;
+    titolo.readOnly = false; pagina.classList.remove('soloLettura');
     pagina.innerHTML = '';
   }
   function indietro() {
-    if (ed) { catturaAperto(); salva(false); }
-    chiudiEditor(); aperto = null; vEditor.hidden = true; vElenco.hidden = false; disegnaElenco();
+    if (ed && !sessione) { catturaAperto(); salva(false); }
+    chiudiEditor(); aperto = null; vEditor.hidden = true; vForm.hidden = true; vElenco.hidden = false; disegnaElenco();
   }
+
+  // ---- documento condiviso: si scrive insieme, con i cursori degli altri ----
+  function apriRete(id) {
+    if (!retePronta()) return;
+    const meta = DR().doc(id); if (!meta) return;
+    chiudiEditor(); aperto = null;
+    vElenco.hidden = true; vForm.hidden = true; vEditor.hidden = false;
+    apertoRete = meta; titolo.value = meta.title || ''; pagina.innerHTML = ''; stato.textContent = tr('Mi collego…');
+    let puoi = meta.puoi, presenti = [];
+    const mostraInfo = () => {
+      const parti = [];
+      if (puoi === 'r') parti.push(tr('Sola lettura: puoi guardare ma non modificare.'));
+      if (presenti.length) parti.push(tr('Con te: {n}').replace('{n}', [...new Set(presenti.map(x => x.nome))].join(', ')));
+      info.textContent = parti.join(' · '); info.hidden = !parti.length;
+    };
+    const applicaPuoi = () => {
+      const m = DR().doc(id) || apertoRete;
+      titolo.readOnly = puoi !== 'o'; pagina.classList.toggle('soloLettura', puoi === 'r');
+      $('docCondividi').hidden = puoi !== 'o'; barra.classList.toggle('spenta', puoi === 'r');
+      if (ed) ed.editabile(puoi !== 'r');
+      mostraInfo(); void m;
+    };
+    const s = DR().apri(id, {
+      stato: p => { puoi = p; stato.textContent = tr('Collegato: le modifiche arrivano subito'); applicaPuoi(); },
+      puoi: p => { puoi = p; applicaPuoi(); },
+      presenti: v => { presenti = v; mostraInfo(); },
+      revoca: motivo => {
+        sessione = null; ed && ed.distruggi(); ed = null; pagina.innerHTML = '';
+        alert(tr('Il documento si è chiuso: {m}').replace('{m}', motivo ? tr(motivo) : ''));
+        indietro();
+      }
+    });
+    if (!s || !window.LibreEditorDoc) { stato.textContent = tr('L\'editor non si è caricato: riapri la pagina.'); return; }
+    sessione = s;
+    const io = (typeof NET !== 'undefined' && NET.me && NET.me.name) || tr('Giocatore');
+    ed = LibreEditorDoc.crea(pagina, {
+      editabile: puoi !== 'r', chiuse: [], segnaposto: tr('Documento'), etichettaFreccia: tr('Apri o chiudi le righe rientrate sotto'),
+      collab: { ydoc: s.ydoc, awareness: s.awareness, utente: { name: io, color: DR().colore(io) } },
+      alCambio: () => { aggiornaBarra(); },
+      alCambioChiuse: () => {}
+    });
+    ed.editor.on('selectionUpdate', aggiornaBarra);
+    ed.editor.on('transaction', aggiornaBarra);
+    pagina.addEventListener('keydown', e => e.stopPropagation());
+    applicaPuoi(); aggiornaBarra();
+  }
+  $('docCondividi').addEventListener('click', () => { const m = apertoRete && DR().doc(apertoRete.id); if (m) apriForm({ rete: m }); });
+  // il titolo di un documento condiviso lo cambia chi lo ha creato (o il master)
+  titolo.addEventListener('change', () => { if (sessione && apertoRete && !titolo.readOnly) DR().meta(apertoRete.id, { title: titolo.value.trim() || apertoRete.title }); });
   $('docIndietro').addEventListener('click', indietro);
   const inizio = () => { if (!ed) return; ed.editor.view.dom.focus(); ed.editor.commands.focus('start'); };
-  titolo.addEventListener('input', () => { if (aperto) { aperto.titolo = titolo.value.slice(0, 120); programma(); } });
+  titolo.addEventListener('input', () => { if (aperto && !sessione) { aperto.titolo = titolo.value.slice(0, 120); programma(); } });
   titolo.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); inizio(); } });
 
   barra.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });   // il testo non perde il cursore
@@ -225,9 +408,10 @@
   $('docDim').addEventListener('change', e => { if (!ed) return; const c = ed.editor.chain().focus(); if (e.target.value) c.setFontSize(e.target.value).run(); else c.unsetFontSize().run(); });
 
   $('docEsporta').addEventListener('click', () => {
-    if (!ed || !aperto) return; catturaAperto();
-    const nome = (aperto.titolo || 'documento').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 80) || 'documento';
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(aperto.titolo || '')}</title></head><body>${ed.html()}</body></html>`;
+    const nomeDoc = sessione ? titolo.value : (aperto && aperto.titolo);
+    if (!ed || !(aperto || sessione)) return; if (!sessione) catturaAperto();
+    const nome = (nomeDoc || 'documento').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 80) || 'documento';
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(nomeDoc || '')}</title></head><body>${ed.html()}</body></html>`;
     const a = el('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = nome + '.html';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   });
@@ -242,5 +426,5 @@
     });
   }
   disegnaElenco();
-  window.Documenti = { apri, nuovo, elenco: () => D.docs.slice() };
+  window.Documenti = { apri, apriRete, nuovo, elenco: () => D.docs.slice() };
 })();

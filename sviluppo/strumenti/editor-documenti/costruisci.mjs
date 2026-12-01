@@ -10,3 +10,10 @@ await build({
   banner: { js: '/* Editor dei Documenti: TipTap + ProseMirror (MIT). Le note di copyright sono in THIRD-PARTY.md. Sorgente: sviluppo/strumenti/editor-documenti/ */' }
 });
 console.log('scritto', fuori);
+const server = path.join(aqui, '..', '..', '..', 'condiviso', 'yjs-server.js');
+await build({
+  entryPoints: [path.join(aqui, 'entrata-server.js')], bundle: true, minify: true, format: 'cjs', platform: 'node', target: 'es2019',
+  outfile: server, legalComments: 'none',
+  banner: { js: '/* Yjs (MIT, Kevin Jahns) ridotto alle funzioni che servono al server dei documenti condivisi. Note di copyright in THIRD-PARTY.md. Sorgente: sviluppo/strumenti/editor-documenti/ */' }
+});
+console.log('scritto', server);

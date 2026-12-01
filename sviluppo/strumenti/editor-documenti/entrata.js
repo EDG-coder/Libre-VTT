@@ -6,9 +6,39 @@
 // mostrano una freccia a sinistra: cliccandola si nascondono quelle di sotto.
 import { Editor, Extension } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
-import { TextStyleKit } from '@tiptap/extension-text-style';
+import { TextStyle } from '@tiptap/extension-text-style';
+import Collaboration from '@tiptap/extension-collaboration';
+import CollaborationCaret from '@tiptap/extension-collaboration-caret';
+import { prosemirrorJSONToYDoc } from '@tiptap/y-tiptap';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import * as Y from 'yjs';
+import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness';
+import * as encoding from 'lib0/encoding';
+import * as decoding from 'lib0/decoding';
+
+// Font e dimensioni ammessi: quello che arriva da altri (documenti condivisi, incolla) non può mettere CSS qualunque nel testo.
+const FONT = ['Georgia, "Times New Roman", serif', 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', 'ui-monospace, Menlo, Consolas, monospace',
+  '"Palatino Linotype", Palatino, "Book Antiqua", serif', '"Brush Script MT", "Segoe Script", "Apple Chancery", cursive'];
+const fontOk = v => FONT.includes(String(v || '').replace(/\s+/g, ' ').trim()) ? String(v).replace(/\s+/g, ' ').trim() : null;
+const dimOk = v => { const m = /^(\d{1,3})px$/.exec(String(v || '').trim()); return m && +m[1] >= 6 && +m[1] <= 120 ? m[1] + 'px' : null; };
+const Carattere = Extension.create({
+  name: 'carattere',
+  addGlobalAttributes() {
+    return [{ types: ['textStyle'], attributes: {
+      fontFamily: { default: null, parseHTML: el => fontOk(el.style.fontFamily), renderHTML: a => fontOk(a.fontFamily) ? { style: 'font-family: ' + fontOk(a.fontFamily) } : {} },
+      fontSize: { default: null, parseHTML: el => dimOk(el.style.fontSize), renderHTML: a => dimOk(a.fontSize) ? { style: 'font-size: ' + dimOk(a.fontSize) } : {} }
+    } }];
+  },
+  addCommands() {
+    return {
+      setFontFamily: f => ({ chain }) => fontOk(f) ? chain().setMark('textStyle', { fontFamily: fontOk(f) }).run() : false,
+      unsetFontFamily: () => ({ chain }) => chain().setMark('textStyle', { fontFamily: null }).removeEmptyTextStyle().run(),
+      setFontSize: d => ({ chain }) => dimOk(d) ? chain().setMark('textStyle', { fontSize: dimOk(d) }).run() : false,
+      unsetFontSize: () => ({ chain }) => chain().setMark('textStyle', { fontSize: null }).removeEmptyTextStyle().run()
+    };
+  }
+});
 
 const SPAZIO_PX = 9, RIENTRO = 3, SPAZI = ' '.repeat(RIENTRO);
 const nuovoId = () => 'f' + Math.random().toString(36).slice(2, 9);
@@ -202,6 +232,7 @@ const Piegatura = Extension.create({
       // ogni riga di primo livello ha un id suo (serve per ricordare quali sono chiuse); i doppioni prendono un id nuovo
       appendTransaction(trs, vecchio, nuovo) {
         if (!trs.some(t => t.docChanged)) return null;
+        if (trs.some(t => { const y = t.getMeta('y-sync$'); return y && y.isChangeOrigin; })) return null;   // modifica arrivata da un altro: ci pensa chi l'ha fatta
         const visti = new Set(); let tr = null;
         nuovo.doc.forEach((n, pos) => {
           if (!BLOCCHI.includes(n.type.name)) return;
@@ -214,21 +245,63 @@ const Piegatura = Extension.create({
   }
 });
 
+// ---- collaborazione ----
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+
+/** Una sessione di scrittura insieme: il documento condiviso (Y.Doc) e chi c'è con i suoi cursori. */
+function creaSessione() {
+  const ydoc = new Y.Doc();
+  const awareness = new Awareness(ydoc);
+  awareness.setLocalState(null);          // lo stato (nome e cursore) lo mette l'editor quando si apre
+  return { ydoc, awareness };
+}
+/** I cursori degli altri arrivano dal server con il nome e il colore di chi li ha mandati: qui si riscrivono, così nessuno si finge un altro. */
+function sanificaAwareness(bytes, nome, colore) {
+  const dec = decoding.createDecoder(bytes), enc = encoding.createEncoder();
+  const n = decoding.readVarUint(dec);
+  if (n > 4) return null;
+  encoding.writeVarUint(enc, n);
+  for (let i = 0; i < n; i++) {
+    const cid = decoding.readVarUint(dec), clock = decoding.readVarUint(dec);
+    let st = JSON.parse(decoding.readVarString(dec));
+    if (st && typeof st === 'object') st = { user: { name: String(nome || '').slice(0, 40), color: colore }, cursor: st.cursor && typeof st.cursor === 'object' ? st.cursor : null };
+    encoding.writeVarUint(enc, cid); encoding.writeVarUint(enc, clock); encoding.writeVarString(enc, JSON.stringify(st));
+  }
+  return encoding.toUint8Array(enc);
+}
+const yjs = {
+  Doc: Y.Doc, applyUpdate: Y.applyUpdate, encodeStateAsUpdate: Y.encodeStateAsUpdate, encodeStateVector: Y.encodeStateVector,
+  mergeUpdates: Y.mergeUpdates, diffUpdate: Y.diffUpdate, encodeStateVectorFromUpdate: Y.encodeStateVectorFromUpdate,
+  applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates, creaSessione, sanificaAwareness, b64, unb64
+};
+
 // ---- l'editor ----
-function crea(el, { json, html, editabile = true, chiuse = [], alCambio = null, alCambioChiuse = null, segnaposto = '', etichettaFreccia } = {}) {
+function crea(el, { json, html, editabile = true, chiuse = [], alCambio = null, alCambioChiuse = null, segnaposto = '', etichettaFreccia, collab = null } = {}) {
   const set = new Set(chiuse);
   const editor = new Editor({
     element: el,
     editable: editabile,
     extensions: [
       StarterKit.configure({
+        ...(collab ? { undoRedo: false } : {}),                    // insieme agli altri annulla/ripeti li fa Yjs, solo per le tue modifiche
         heading: { levels: [1, 2, 3] },
         link: { openOnClick: false, autolink: true, protocols: ['http', 'https'], HTMLAttributes: { rel: 'noopener noreferrer nofollow', target: '_blank' } }
       }),
-      TextStyleKit.configure({ color: false, backgroundColor: false, lineHeight: false }),
+      TextStyle, Carattere,
+      ...(collab ? [
+        Collaboration.configure({ document: collab.ydoc, field: 'default' }),
+        CollaborationCaret.configure({ provider: { awareness: collab.awareness }, user: collab.utente,
+          render: u => {
+            const c = document.createElement('span'); c.className = 'collaboration-carets__caret'; c.style.borderColor = u.color;
+            const l = document.createElement('div'); l.className = 'collaboration-carets__label'; l.style.backgroundColor = u.color; l.textContent = String(u.name || '');
+            c.appendChild(l); return c;
+          },
+          selectionRender: u => ({ nodeName: 'span', class: 'collaboration-carets__selection', style: `background-color:${String(u.color || '').replace(/[^#0-9a-z(),.% ]/gi, '')}33` }) })
+      ] : []),
       Piegatura.configure({ chiuse: set, alCambio: alCambioChiuse, ...(etichettaFreccia ? { etichetta: etichettaFreccia } : {}) })
     ],
-    content: json || html || '',
+    ...(collab ? {} : { content: json || html || '' }),
     editorProps: {
       attributes: { class: 'docTesto', spellcheck: 'true', 'aria-label': segnaposto || 'Documento', role: 'textbox', 'aria-multiline': 'true' },
       transformPastedText: t => t.replace(/\t/g, SPAZI)
@@ -241,8 +314,11 @@ function crea(el, { json, html, editabile = true, chiuse = [], alCambio = null, 
     html: () => editor.getHTML(),
     testo: () => editor.getText({ blockSeparator: '\n' }),
     chiuse: () => [...set],
+    /** il contenuto di adesso come documento condiviso (per «Condividi»): un aggiornamento Yjs in base64 */
+    comeCondiviso: () => b64(Y.encodeStateAsUpdate(prosemirrorJSONToYDoc(editor.schema, editor.getJSON(), 'default'))),
+    editabile: v => editor.setEditable(!!v),
     distruggi: () => editor.destroy()
   };
 }
 
-window.LibreEditorDoc = { crea };
+window.LibreEditorDoc = { crea, yjs, FONT };

@@ -11,6 +11,7 @@ Built from `sviluppo/strumenti/editor-documenti/` (`npm install && npm run build
 | Tiptap (`@tiptap/*`) | 3.31.4 | Copyright (c) 2025, Tiptap GmbH |
 | ProseMirror (`prosemirror-*`, `orderedmap`, `rope-sequence`, `w3c-keyname`) | see `package-lock.json` | Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | linkifyjs | 4.4.0 | Copyright (c) 2024 Nick Frasser |
+| Yjs (`yjs`), `lib0`, `y-protocols`, `y-prosemirror` / `@tiptap/y-tiptap` (shared editing); also `condiviso/yjs-server.js` (Yjs built for the server) | 13.6.33 / 0.2.120 / 1.0.7 / 3.3.1 | Copyright (c) 2019 Kevin Jahns |
 
 MIT License
 

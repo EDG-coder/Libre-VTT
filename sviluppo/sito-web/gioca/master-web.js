@@ -557,6 +557,7 @@
       LUCE: window.LUCE_CALCOLO, VERS: window.VERSIONI, CALCOLO: window.CALCOLO, SVG: window.SVG_PULITO,
       dimensioniImmagine: window.DimensioniImmagine, jsonConManuale: ManualiVoci.jsonConManuale, èManuale: ManualiVoci.èManuale,
       file: FILE,
+      yjs: () => (window.LibreEditorDoc && window.LibreEditorDoc.yjs) || null,      // i documenti condivisi: le funzioni di Yjs dell'editor (già nella pagina)
       env: { CAMPAGNA_NOME: nomeCampagna },
       pannello: alPannello,
       avviatore: cosa => { if (cosa === 'cambia-codice') cambiaCodice(); },
