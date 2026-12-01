@@ -22,6 +22,33 @@
   const MORTA = 0.25;                                   // zona morta delle levette (rotonda: in diagonale non corre di più)
   const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, LT = 6, RT = 7, VIS = 8, MENU = 9, L3 = 10, SU = 12, GIU = 13, SX = 14, DX = 15;
   const tastiera = () => window.LibreTastiera || null;
+  const CHIAVE_VIBRA = 'libre-controller-vibra';
+  const vibraAcceso = () => leggi(CHIAVE_VIBRA, '1') !== '0';
+
+  // ---------- Nomi dei tasti: si scrivono come sono stampati sul controller che si ha in mano ----------
+  // (la disposizione «standard» dice dove sta un tasto, non come si chiama: quello in basso è A su Xbox, ✕ su
+  // PlayStation, B su Nintendo)
+  const NOMI = {
+    xbox: { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: '⧉', 9: '☰', 10: 'LS', 11: 'RS', ls: 'L', rs: 'R', croce: '✜' },
+    ps: { 0: '✕', 1: '○', 2: '□', 3: '△', 4: 'L1', 5: 'R1', 6: 'L2', 7: 'R2', 8: 'Create', 9: 'Options', 10: 'L3', 11: 'R3', ls: 'L', rs: 'R', croce: '✜' },
+    nintendo: { 0: 'B', 1: 'A', 2: 'Y', 3: 'X', 4: 'L', 5: 'R', 6: 'ZL', 7: 'ZR', 8: '−', 9: '+', 10: 'L🕹', 11: 'R🕹', ls: 'L', rs: 'R', croce: '✜' },
+  };
+  function famiglia() {
+    const p = daLeggere()[0], id = p ? p.id : '';
+    if (/054c|playstation|dualsense|dualshock/i.test(id)) return 'ps';
+    if (/057e|nintendo|pro controller|joy-con/i.test(id)) return 'nintendo';
+    return 'xbox';
+  }
+  const nomeTasto = i => NOMI[famiglia()][i];
+
+  /** Una vibrazione breve, dove il controller la sa fare (Chrome, Edge; non Safari né Firefox). */
+  function vibra(forte = 0.3, ms = 40) {
+    if (!vibraAcceso()) return;
+    for (const p of daLeggere()) {
+      const v = p.vibrationActuator;
+      try { if (v && typeof v.playEffect === 'function') v.playEffect('dual-rumble', { duration: ms, strongMagnitude: forte, weakMagnitude: Math.min(1, forte + 0.2) }).catch(() => {}); } catch {}
+    }
+  }
 
   // Edge della Xbox (e il vecchio Edge) di base fa del controller un puntatore del mouse: si chiede di lasciarci i tasti.
   // Spento da Impostazioni › Controller, gli si ridà il puntatore, se no sulla Xbox il controller non farebbe più niente.
@@ -59,12 +86,15 @@
   });
   addEventListener('gamepaddisconnected', e => {
     if (e.gamepad) riposo.delete(e.gamepad.index + '|' + e.gamepad.id);
-    if (!collegati().length) ferma();
+    if (!collegati().length) {
+      ferma();
+      if (acceso() && typeof setStatus === 'function') setStatus(tr('🎮 Controller scollegato.'));
+    }
   });
   // Chrome annuncia il controller alla prima pressione di un tasto: quel tasto sveglia il controller e basta,
   // non deve anche premere il pulsante scelto (vale anche quando lo si riaccende dalle impostazioni).
   function avvia() { if (!raf && acceso()) { seminando = true; ultimo = performance.now(); raf = requestAnimationFrame(giro); } }
-  function ferma() { cancelAnimationFrame(raf); raf = 0; premuti.clear(); spegniCursore(); document.body.classList.remove('pad'); }
+  function ferma() { cancelAnimationFrame(raf); raf = 0; premuti.clear(); spegniCursore(); chiudiTendina(); document.body.classList.remove('pad'); aggiornaAiuti(); }
 
   // ---------- Il giro a ogni fotogramma ----------
   function giro(ora) {
@@ -83,7 +113,22 @@
     // con più controller, per ogni asse vale quello spinto di più
     const assi = i => usati.reduce((m, g) => { const v = asseVero(g, i); return Math.abs(v) > Math.abs(m) ? v : m; }, 0);
 
-    colpo('L3', b(L3), () => cursore ? spegniCursore(true) : accendiCursore());
+    colpo('L3', b(L3), () => { vibra(0.35, 50); cursore ? spegniCursore(true) : accendiCursore(); });
+    if (ora - aiutiOra > 200) { aiutiOra = ora; aggiornaAiuti(); }
+
+    // menu a tendina aperto (la lista del controller): su e giù, A sceglie, B annulla
+    if (tendina) {
+      colpo('A', b(A), () => chiudiTendina(true));
+      colpo('B', b(B), () => chiudiTendina(false));
+      colpo('SU', b(SU), () => muoviTendina(-1), true);
+      colpo('GIU', b(GIU), () => muoviTendina(1), true);
+      colpo('SX', b(SX), () => muoviTendina(-5), true);
+      colpo('DX', b(DX), () => muoviTendina(5), true);
+      const [, ty] = otto(assi(0), assi(1));
+      colpo('LS', !!ty, () => muoviTendina(ty), true, 260, 140);
+      seminando = false;
+      return;
+    }
 
     // tastiera sullo schermo aperta: i tasti scrivono
     const ts = tastiera();
@@ -128,9 +173,14 @@
     const [dx, dy] = otto(assi(0), assi(1));
     colpo('LS', !!(dx || dy), () => muovi(dx, dy), true, 260, 170);
 
-    // levetta destra: vista; grilletti: zoom intorno al centro dello schermo
+    // levetta destra: scorre il pannello o la finestra in cui si è (impostazioni lunghe, chat, schede),
+    // altrimenti sposta la vista; grilletti: zoom intorno al centro dello schermo
     const [rx, ry] = levetta(assi(2), assi(3)), zoom = val(RT) - val(LT);
-    if (rx || ry) sposta(-rx * 900 * velocita() * dt, -ry * 900 * velocita() * dt);
+    if (rx || ry) {
+      const a = document.activeElement, sc = a && a !== document.body && !a.closest('#viewport') ? scorribile(a) : null;
+      if (sc) { sc.scrollLeft += rx * 900 * dt; sc.scrollTop += ry * 900 * dt; }
+      else sposta(-rx * 900 * velocita() * dt, -ry * 900 * velocita() * dt);
+    }
     if (Math.abs(zoom) > 0.1) ingrandisci(Math.exp(zoom * 1.6 * velocita() * dt));
     seminando = false;
   }
@@ -149,18 +199,30 @@
     return [Math.sign(x), Math.sign(y)];
   }
 
-  /** Chiama fn quando il tasto passa da su a giù; con ripeti, anche ogni tanto mentre resta giù.
+  /** Chiama fn quando il tasto passa da su a giù; con ripeti, anche ogni tanto mentre resta giù (e, tenuto a
+   *  lungo, più spesso: le liste lunghe si scorrono in fretta).
    *  Un tasto già giù quando il controller si sveglia (o la pagina torna davanti) aspetta di essere lasciato. */
   function colpo(nome, giu, fn, ripeti, primo = 380, poi = 120) {
     const ora = performance.now(), s = premuti.get(nome);
     if (!giu) { premuti.delete(nome); return; }
     if (!s && seminando) { premuti.set(nome, { prossimo: Infinity }); return; }
-    if (!s) { premuti.set(nome, { prossimo: ora + primo }); usa(); fn(); return; }
-    if (ripeti && ora >= s.prossimo) { s.prossimo = ora + poi; fn(); }
+    if (!s) { premuti.set(nome, { prossimo: ora + primo, da: ora }); usa(); fn(); return; }
+    if (ripeti && ora >= s.prossimo) { s.prossimo = ora + (ora - s.da > 1500 ? Math.min(poi, 55) : poi); fn(); }
   }
-  // il riquadro spesso intorno al pulsante scelto si vede solo mentre si usa il controller; il mouse lo spegne
-  function usa() { document.body.classList.add('pad'); }
-  addEventListener('pointerdown', e => { if (e.isTrusted && e.pointerType === 'mouse') document.body.classList.remove('pad'); }, true);
+  // il riquadro spesso intorno al pulsante scelto si vede solo mentre si usa il controller, e la freccia del mouse
+  // sparisce (come nei giochi); il mouse vero, appena si muove davvero, riprende tutto
+  function usa() { if (!document.body.classList.contains('pad')) { document.body.classList.add('pad'); aggiornaAiuti(); } }
+  function lasciaAlMouse() {
+    if (!document.body.classList.contains('pad')) return;
+    document.body.classList.remove('pad'); spegniCursore(); aggiornaAiuti();
+  }
+  addEventListener('pointerdown', e => { if (e.isTrusted && e.pointerType === 'mouse') lasciaAlMouse(); }, true);
+  let mossa = 0;
+  addEventListener('mousemove', e => {
+    if (!e.isTrusted || !document.body.classList.contains('pad')) return;
+    mossa += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0);     // qualche pixel per sbaglio non conta
+    if (mossa > 24) { mossa = 0; lasciaAlMouse(); }
+  }, true);
 
   // ---------- Mappa ----------
   const mappaPronta = () => typeof view !== 'undefined' && typeof world !== 'undefined' && typeof boardReady !== 'undefined' && boardReady;
@@ -193,6 +255,7 @@
   }
   function scegli(p) {
     if (!p) return;
+    vibra(0.15, 20);
     setSelection([p]);
     mostra(p);
   }
@@ -205,7 +268,7 @@
   }
   function cambiaSegnalino(verso) {
     const tutti = segnalini();
-    if (!tutti.length) { if (typeof setStatus === 'function') setStatus(tr('Nessun segnalino da scegliere in questa scena.')); return; }
+    if (!tutti.length) { vibra(0.5, 90); if (typeof setStatus === 'function') setStatus(tr('Nessun segnalino da scegliere in questa scena.')); return; }
     const i = tutti.indexOf(selected);
     scegli(tutti[i < 0 ? (verso > 0 ? 0 : tutti.length - 1) : (i + verso + tutti.length) % tutti.length]);
   }
@@ -218,6 +281,20 @@
     }
     spostaSelezione(dx, dy);
     if (selected) mostra(selected);
+  }
+
+  /** A col segnalino scelto e nessun pulsante: il suo menu (quello del tasto destro), con la croce sulla prima voce. */
+  function menuSegnalino() {
+    if (!mappaPronta() || !selected || !selected.isConnected || finestraModale()) return false;
+    const r = selected.getBoundingClientRect();
+    if (r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) return false;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    tastoDestro(selected, x, y);
+    const m = document.getElementById('ctx');
+    if (!m || m.hidden) return false;
+    const f = focusabili(m)[0];
+    if (f) { ritorno = null; vai(f); }
+    return true;
   }
 
   // ---------- Pulsanti ----------
@@ -256,8 +333,16 @@
 
   function premiA() {
     const a = document.activeElement;
-    if (!a || a === document.body || !visibile(a)) { croce(0, 0); return; }        // niente di scelto: si sceglie il primo
-    if (a.tagName === 'SELECT') { voceDopo(a); return; }
+    if (!a || a === document.body || !visibile(a)) {
+      if (menuSegnalino()) return;                                                 // un segnalino scelto (LB/RB): il suo menu
+      croce(0, 0); return;                                                         // niente di scelto: si sceglie il primo
+    }
+    if (a.tagName === 'SELECT') { apriTendina(a); return; }
+    if (a.closest('#ctx')) {                                                       // menu del tasto destro: i sottomenu si ridisegnano
+      a.click();
+      setTimeout(() => { const m = document.getElementById('ctx'); if (m && !m.hidden && !m.contains(document.activeElement)) { const f = focusabili(m)[0]; if (f) vai(f); } }, 30);
+      return;
+    }
     if (tastieraAuto(a)) return;                                                   // un campo di testo: la tastiera sullo schermo
     if (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|color|file|range)$/.test(a.type))) {
       if (a.tagName === 'TEXTAREA' || a.type === 'text' || a.type === 'search') {   // nella chat, A manda il messaggio
@@ -273,12 +358,6 @@
       const nuova = [...document.querySelectorAll('.finW, dialog[open]')].find(f => !prima.has(f) && aperta(f));
       if (nuova) entra(nuova);
     }, 150);
-  }
-  /** Il menu a tendina non si apre col controller: A (o un clic del cursore) passa alla voce dopo. */
-  function voceDopo(a) {
-    const o = [...a.options], i = o.findIndex(x => x.selected);
-    for (let k = 1; k <= o.length; k++) { const n = o[(i + k) % o.length]; if (!n.disabled) { a.value = n.value; break; } }
-    a.dispatchEvent(new Event('input', { bubbles: true })); a.dispatchEvent(new Event('change', { bubbles: true }));
   }
   /** Apre la tastiera sullo schermo sul campo, se è un campo di testo e in Impostazioni › Controller è accesa. */
   function tastieraAuto(el) {
@@ -298,6 +377,12 @@
   }
   function premiB() {
     const a = document.activeElement;
+    // nel menu del tasto destro, da un sottomenu si torna su di uno
+    const ctx = document.getElementById('ctx');
+    if (ctx && !ctx.hidden && a && ctx.contains(a)) {
+      const su = ctx.querySelector('button');
+      if (su && /←/.test(su.textContent)) { su.click(); setTimeout(() => { const f = focusabili(ctx)[0]; if (f) vai(f); }, 30); return; }
+    }
     if (scrivendo() && a.tagName !== 'SELECT') {                                   // prima esce dal campo, restando lì vicino
       // nel pannello laterale: la sua linguetta; in una finestra: il primo pulsante della finestra (B dopo la chiude)
       const fin = a.closest('.finW, .win');
@@ -406,6 +491,122 @@
     try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch {}
   }
 
+  // ---------- Menu a tendina col controller ----------
+  // Il menu a tendina del browser non si apre da programma: al suo posto una lista grande, nello stile del tavolo,
+  // che si scorre con la croce. Si usa anche col mouse.
+  let tendina = null;                 // { sel, el, i }
+  function apriTendina(sel) {
+    chiudiTendina();
+    const opz = [...sel.options];
+    if (!opz.length) return;
+    const el = document.createElement('div');
+    el.id = 'padTendina'; el.className = 'glass'; el.setAttribute('popover', 'manual'); el.setAttribute('role', 'listbox');
+    const casa = sel.closest('dialog[open]') || document.body;
+    for (const [i, o] of opz.entries()) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.tabIndex = -1; b.textContent = o.textContent; b.disabled = o.disabled; b.dataset.i = i;
+      b.setAttribute('data-noi18n', '');
+      if (o.selected) b.classList.add('scelta');
+      b.addEventListener('pointerdown', e => e.preventDefault());
+      b.addEventListener('click', () => { if (!tendina) return; tendina.i = i; chiudiTendina(true); });
+      el.append(b);
+    }
+    casa.append(el);
+    try { el.showPopover(); } catch {}
+    // sotto (o sopra) il menu, largo almeno quanto lui
+    const r = sel.getBoundingClientRect();
+    el.style.minWidth = Math.max(180, r.width) + 'px';
+    const h = el.offsetHeight, sotto = innerHeight - r.bottom - 8;
+    el.style.left = Math.max(8, Math.min(r.left, innerWidth - el.offsetWidth - 8)) + 'px';
+    el.style.top = (h <= sotto || sotto > r.top ? Math.min(r.bottom + 4, innerHeight - h - 8) : Math.max(8, r.top - h - 4)) + 'px';
+    tendina = { sel, el, i: Math.max(0, sel.selectedIndex) };
+    segnaTendina();
+    vibra(0.2, 25);
+  }
+  function segnaTendina() {
+    const bs = tendina.el.children;
+    for (const b of bs) b.classList.toggle('su', +b.dataset.i === tendina.i);
+    const b = bs[tendina.i];
+    if (b) try { b.scrollIntoView({ block: 'nearest' }); } catch {}
+  }
+  function muoviTendina(d) {
+    const o = tendina.sel.options, n = o.length;
+    let i = tendina.i;
+    for (let k = 0; k < Math.abs(d); k++) {
+      let j = i + Math.sign(d);
+      while (j >= 0 && j < n && o[j].disabled) j += Math.sign(d);
+      if (j < 0 || j >= n) break;
+      i = j;
+    }
+    tendina.i = i; segnaTendina();
+  }
+  function chiudiTendina(scegli) {
+    if (!tendina) return;
+    const { sel, el, i } = tendina;
+    tendina = null;
+    try { el.hidePopover(); } catch {}
+    el.remove();
+    if (scegli && sel.selectedIndex !== i && !sel.options[i].disabled) {
+      sel.selectedIndex = i;
+      sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (sel.isConnected && document.activeElement !== sel) sel.focus({ preventScroll: true });
+  }
+  addEventListener('pointerdown', e => { if (tendina && e.isTrusted && !tendina.el.contains(e.target)) chiudiTendina(false); }, true);
+
+  // ---------- Barra degli aiuti: cosa fanno i tasti adesso ----------
+  // Come nei giochi: in basso, solo mentre si usa il controller, i tasti utili in quel momento con i nomi stampati
+  // sul controller (Xbox, PlayStation, Nintendo). Con la tastiera sullo schermo aperta gli aiuti sono i suoi.
+  let aiutiEl = null, aiutiOra = 0, aiutiPrima = '';
+  function aiutiDiAdesso() {
+    const ts = tastiera();
+    if (ts && ts.aperta()) return [[[0], 'Scrivi'], [[1], 'Chiudi'], [[2], 'Cancella'], [[3], 'Spazio'], [[4, 5], 'Sposta'], [[6], 'Maiuscole'], [[7], 'Simboli'], [[9], 'Invio']];
+    if (tendina) return [['croce', 'Scorri'], [[0], 'Scegli'], [[1], 'Annulla']];
+    if (cursore) return [['ls', 'Freccia'], [[0], 'Clic'], [[1], 'Tasto destro'], ['rs', 'Scorri'], [[6, 7], 'Zoom'], [[10], 'Croce']];
+    const a = document.activeElement, nulla = !a || a === document.body;
+    const conSegnalino = mappaPronta() && selected && selected.isConnected;
+    const out = [];
+    if (nulla && conSegnalino) out.push([[0], 'Azioni']);
+    else if (a && a.tagName === 'SELECT') out.push([[0], 'Apri']);
+    else if (a && ts && ts.scrivibile(a)) out.push([[0], 'Scrivi']);
+    else out.push([[0], 'Premi']);
+    out.push([[1], 'Indietro']);
+    if (a && a.closest && a.closest('.finW, #side') && scorribile(a)) out.push(['rs', 'Scorri']);
+    out.push([[4, 5], 'Segnalino']);
+    if (conSegnalino) out.push(['ls', 'Muovi']);
+    out.push([[2], 'Dadi'], [[3], 'Scheda'], [[10], 'Cursore']);
+    return out;
+  }
+  function aggiornaAiuti() {
+    const vedi = document.body.classList.contains('pad') && !!raf && leggi('libre-controller-aiuti', '1') !== '0';
+    if (!vedi) { if (aiutiEl) aiutiEl.hidden = true; aiutiPrima = ''; return; }
+    const ts = tastiera(), fam = famiglia();
+    const voci = aiutiDiAdesso(), chiave = fam + JSON.stringify(voci) + (ts && ts.aperta() ? 'T' : '');
+    if (!aiutiEl) {
+      aiutiEl = document.createElement('div');
+      aiutiEl.id = 'padAiuti'; aiutiEl.className = 'glass'; aiutiEl.setAttribute('aria-hidden', 'true');
+      document.body.append(aiutiEl);
+    }
+    aiutiEl.hidden = false;
+    const tsEl = ts && ts.aperta() && document.getElementById('tastieraSchermo');
+    aiutiEl.style.bottom = tsEl ? (innerHeight - tsEl.getBoundingClientRect().top + 8) + 'px' : '';
+    if (chiave === aiutiPrima) return;
+    aiutiPrima = chiave;
+    const N = NOMI[fam];
+    const tasto = k => {
+      const t = document.createElement('span');
+      t.className = 'padT ' + (typeof k === 'number' ? 'b' + k + ' ' + fam : 'stick');
+      t.textContent = typeof k === 'number' ? N[k] : N[k];
+      return t;
+    };
+    aiutiEl.replaceChildren(...voci.map(([ks, testo]) => {
+      const v = document.createElement('span'); v.className = 'padV';
+      for (const k of (Array.isArray(ks) ? ks : [ks])) v.append(tasto(k));
+      const l = document.createElement('span'); l.textContent = tr(testo); v.append(l);
+      return v;
+    }));
+  }
+
   // ---------- Modalità cursore (L3) ----------
   // Una freccia mossa dalla levetta, che fa quello che farebbe il mouse: passa sopra (e illumina quello che ha sotto),
   // fa clic, trascina, tasto destro. Gli eventi sono finti (il browser non li segna come veri), ma i gestori del
@@ -441,8 +642,6 @@
     cursore.alzato = performance.now();
     try { if (cursore.el.matches(':popover-open')) cursore.el.hidePopover(); cursore.el.showPopover(); } catch {}
   }
-  // il mouse vero si riprende la scena
-  addEventListener('pointerdown', e => { if (e.isTrusted && cursore && e.pointerType !== 'touch') spegniCursore(); }, true);
 
   function giroCursore(dt, b, val, assi) {
     if (performance.now() - cursore.alzato > 400) alza();
@@ -547,7 +746,7 @@
     while (su && !su.contains(t)) su = su.parentElement;
     if (!su || !su.isConnected) return;
     const ora = performance.now(), doppio = c.clic && ora - c.clic.t < 450 && Math.hypot(c.x - c.clic.x, c.y - c.clic.y) < 12;
-    if (su.tagName === 'SELECT' || su.closest('select')) { voceDopo(su.closest('select')); c.clic = null; return; }
+    if (su.tagName === 'SELECT' || su.closest('select')) { apriTendina(su.closest('select')); c.clic = null; return; }
     manda('click', su, c.x, c.y, 0, 0, { detail: doppio ? 2 : 1 });
     if (doppio) { manda('dblclick', su, c.x, c.y, 0, 0, { detail: 2 }); c.clic = null; }
     else c.clic = { t: ora, x: c.x, y: c.y };
@@ -557,10 +756,13 @@
   }
   function cursoreDestro() {
     const c = cursore, t = sottoA(c.x, c.y);
-    if (!t) return;
-    manda('pointerdown', t, c.x, c.y, 2, 2); manda('mousedown', t, c.x, c.y, 2, 2, { detail: 1 });
-    manda('pointerup', t, c.x, c.y, 2, 0); manda('mouseup', t, c.x, c.y, 2, 0, { detail: 1 });
-    manda('contextmenu', t, c.x, c.y, 2, 0, { detail: 1 });
+    if (t) tastoDestro(t, c.x, c.y);
+  }
+  /** Un clic col tasto destro finto: il tavolo apre il menu del segnalino quando il tasto si alza senza trascinare. */
+  function tastoDestro(t, x, y) {
+    manda('pointerdown', t, x, y, 2, 2); manda('mousedown', t, x, y, 2, 2, { detail: 1 });
+    manda('pointerup', t, x, y, 2, 0); manda('mouseup', t, x, y, 2, 0, { detail: 1 });
+    manda('contextmenu', t, x, y, 2, 0, { detail: 1 });
   }
 
   // ---------- Impostazioni › Controller ----------
@@ -573,6 +775,12 @@
         chiediTasti();
         if (ck.checked) { if (collegati().length) avvia(); } else ferma();
       });
+    }
+    for (const [id, k] of [['controllerVibraCk', CHIAVE_VIBRA], ['controllerAiutiCk', 'libre-controller-aiuti']]) {
+      const c = document.getElementById(id);
+      if (!c) continue;
+      c.checked = leggi(k, '1') !== '0';
+      c.addEventListener('change', () => { try { localStorage.setItem(k, c.checked ? '1' : '0'); } catch {} aggiornaAiuti(); if (c.checked && k === CHIAVE_VIBRA) vibra(0.4, 120); });
     }
     if (seg && typeof segmented === 'function') segmented(seg, () => leggi(CHIAVE_VEL, 'normale'), v => { try { localStorage.setItem(CHIAVE_VEL, v); } catch {} })();
     const stato = document.getElementById('controllerStato');
@@ -588,5 +796,5 @@
   impostazioni();
   if (collegati().length) avvia();                          // già collegato prima che la pagina finisse di caricare
 
-  window.LibreController = { attivo: () => !!raf, avvia, ferma, cursore: () => !!cursore, accendiCursore, spegniCursore };
+  window.LibreController = { attivo: () => !!raf, avvia, ferma, cursore: () => !!cursore, accendiCursore, spegniCursore, nomeTasto, vibra };
 })();

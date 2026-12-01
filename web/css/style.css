@@ -673,8 +673,6 @@ body.pad .tool:not(.open) > .tgrip:is(:focus, .padSopra) { border-radius: inheri
 #tastieraSchermo .tsTasto:hover { background: rgba(255, 255, 255, .16); }
 #tastieraSchermo .tsTasto.su { background: var(--accent, #7c5cff); outline: 3px solid #fff; outline-offset: -3px; box-shadow: 0 0 14px 2px var(--accent, #7c5cff); }
 #tastieraSchermo .tsTasto.premuto { transform: scale(.94); }
-#tastieraSchermo .tsAiuto { margin: 2px 0 0; font-size: 11px; opacity: .65; text-align: center; }
-body:not(.pad) #tastieraSchermo .tsAiuto { display: none; }
 html.graficaLeggera #tastieraSchermo { background: rgba(18, 21, 28, .94); }
 
 /* Modalità cursore del controller (controller.js): la freccia e il pulsante che ha sotto */
@@ -692,3 +690,44 @@ body.pad .padSopra:not(:focus) {
   box-shadow: inset 0 0 0 5px rgba(255, 255, 255, .85) !important;
 }
 body.pad .photo.padSopra:not(:focus) { outline-offset: 2px !important; box-shadow: none !important; }
+
+/* Controller: mentre lo si usa la freccia del mouse sparisce, come nei giochi (il mouse vero, mosso, la riporta) */
+body.pad, body.pad * { cursor: none !important; }
+
+/* Barra degli aiuti del controller (controller.js): i tasti utili adesso, coi nomi del controller in mano */
+#padAiuti {
+  position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 100004; pointer-events: none;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; padding: 6px 14px; border-radius: 999px;
+  max-width: calc(100vw - 32px); box-sizing: border-box; font-size: 13px; color: #fff;
+}
+#padAiuti[hidden] { display: none; }
+#padAiuti .padV { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+#padAiuti .padT {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 11px;
+  font-size: 11px; font-weight: 700; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .3); color: #fff;
+}
+#padAiuti .padT.stick { border-radius: 50%; padding: 0; width: 22px; }
+#padAiuti .padT.b0.xbox { background: #2ea043; border-color: #2ea043; }
+#padAiuti .padT.b1.xbox { background: #da3633; border-color: #da3633; }
+#padAiuti .padT.b2.xbox { background: #1f6feb; border-color: #1f6feb; }
+#padAiuti .padT.b3.xbox { background: #bf8700; border-color: #bf8700; }
+#padAiuti .padT.b0.ps { color: #8ab4ff; } #padAiuti .padT.b1.ps { color: #ff7b7b; }
+#padAiuti .padT.b2.ps { color: #f7a8e0; } #padAiuti .padT.b3.ps { color: #6fe0b0; }
+#padAiuti .padT.b4, #padAiuti .padT.b5, #padAiuti .padT.b6, #padAiuti .padT.b7 { border-radius: 6px; }
+html.graficaLeggera #padAiuti { background: rgba(18, 21, 28, .94); }
+
+/* Menu a tendina aperto col controller (controller.js): una lista grande nello stile del tavolo */
+#padTendina {
+  position: fixed; inset: auto; margin: 0; padding: 6px; border-radius: 14px; max-height: min(60vh, 520px); overflow: auto;
+  display: flex; flex-direction: column; gap: 3px; box-sizing: border-box; color: #fff;
+}
+#padTendina:not(:popover-open) { display: none; }
+#padTendina button {
+  font: inherit; font-size: 15px; text-align: left; padding: 9px 14px; border-radius: 9px; border: 0; color: inherit;
+  background: transparent; cursor: pointer; white-space: nowrap;
+}
+#padTendina button.scelta::before { content: '✓ '; color: var(--accent, #7c5cff); }
+#padTendina button:hover { background: rgba(255, 255, 255, .1); }
+#padTendina button.su { background: var(--accent, #7c5cff); outline: 3px solid #fff; outline-offset: -3px; }
+#padTendina button.su.scelta::before { color: #fff; }
+#padTendina button:disabled { opacity: .4; }

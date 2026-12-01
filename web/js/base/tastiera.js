@@ -38,8 +38,7 @@
     box.setAttribute('aria-label', tr('Tastiera sullo schermo'));
     box.innerHTML = '<div class="tsTesta"><span class="tsNome" data-noi18n></span><span class="tsTesto" data-noi18n></span>'
       + '<button type="button" tabindex="-1" class="tsChiudi" data-azione="chiudi" aria-label="' + tr('Chiudi la tastiera') + '">✕</button></div>'
-      + '<div class="tsTasti"></div>'
-      + '<p class="tsAiuto">' + tr('A scrive · B chiude · X cancella · Y spazio · LB RB spostano · LT maiuscole · RT simboli · Menu invio') + '</p>';
+      + '<div class="tsTasti"></div>';   // cosa fanno i tasti del controller lo dice la barra degli aiuti (controller.js)
     // mouse e dita: il campo non deve perdere il fuoco
     box.addEventListener('pointerdown', e => e.preventDefault());
     box.addEventListener('mousedown', e => e.preventDefault());
