@@ -1,7 +1,7 @@
 // ---------- Controller (Xbox, PlayStation, Steam Deck…) per giocatore e master ----------
 // Gamepad API del browser: lo stato si legge a ogni fotogramma solo mentre un controller è collegato, quindi a
 // controller staccato non costa niente. Mappa dei tasti (disposizione «standard» dei browser):
-//   levetta sinistra   sposta il segnalino scelto di una casella alla volta (il server controlla muri e Velocità)
+//   levetta sinistra   sposta il segnalino scelto di un passo: una casella con l'aggancio, come le frecce (il server controlla muri e Velocità)
 //   levetta destra     sposta la vista            LT / RT   zoom indietro / avanti
 //   LB / RB            segnalino precedente / successivo (il giocatore solo i suoi, il master tutti)
 //   croce              si muove tra pulsanti e caselle (prima nella finestra aperta), A preme, B torna indietro
@@ -63,7 +63,7 @@
     colpo('SX', b(SX), () => croce(-1, 0), true);
     colpo('DX', b(DX), () => croce(1, 0), true);
 
-    // levetta sinistra: una casella alla volta, nella direzione più forte (anche in diagonale se tutte e due)
+    // levetta sinistra: un passo alla volta (una casella con l'aggancio), nella direzione più forte (anche in diagonale se tutte e due)
     const lx = asse(0), ly = asse(1);
     const dx = Math.abs(lx) > 0.5 ? Math.sign(lx) : 0, dy = Math.abs(ly) > 0.5 ? Math.sign(ly) : 0;
     colpo('LS', !!(dx || dy), () => muovi(dx, dy), true, 260, 170);
@@ -149,10 +149,12 @@
     const t = document.getElementById('diceToggle');
     if (!t || !t.getClientRects().length) return;
     t.click();
-    if (t.getAttribute('aria-expanded') === 'true') {
-      const primo = document.querySelector('#dice button:not(#diceToggle)');
-      if (primo) primo.focus();
-    } else t.focus();
+    // la finestra dei dadi si apre al fotogramma dopo: la scelta va sul primo pulsante, non sulla ✕ del titolo
+    if (t.getAttribute('aria-expanded') === 'true') setTimeout(() => {
+      const d = document.getElementById('dice');
+      if (d) entra(d.querySelector('.finW') || d.closest('.finW') || d);
+    }, 100);
+    else t.focus();
   }
   function apriScheda() {
     if (typeof openSheet !== 'function' || typeof sheets === 'undefined') return;
@@ -212,8 +214,12 @@
   function premiB() {
     const a = document.activeElement;
     if (scrivendo() && a.tagName !== 'SELECT') {                                   // prima esce dal campo, restando lì vicino
-      const fuori = a.closest('#side') ? document.querySelector('.tab.active') : null;
-      a.blur(); if (fuori) fuori.focus();
+      // nel pannello laterale: la sua linguetta; in una finestra: il primo pulsante della finestra (B dopo la chiude)
+      const fin = a.closest('.finW, .win');
+      const fuori = a.closest('#side') ? document.querySelector('.tab.active')
+        : fin ? (focusabili(fin).find(x => x !== a && !x.closest('.finBar') && !/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && !x.isContentEditable)
+                 || fin.querySelector('.finBar .finX:not(.finImp)')) : null;
+      a.blur(); if (fuori) vai(fuori);
       return;
     }
     const d = finestraModale();
@@ -282,6 +288,8 @@
     }
     const r0 = da ? da.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
     const c0 = { x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 };
+    // prima tra quelli sulla stessa riga (o colonna): dall'ultimo di una riga la croce non salta alla ✕ in alto
+    const scelta = soloAllineati => {
     let meglio = null, punti = Infinity;
     for (const el of tutti) {
       if (el === da) continue;
@@ -290,9 +298,15 @@
       const avanti = dx > 0 ? r.left - r0.right + r0.width / 2 : dx < 0 ? r0.left - r.right + r0.width / 2 : dy > 0 ? r.top - r0.bottom + r0.height / 2 : r0.top - r.bottom + r0.height / 2;
       if (avanti < 0 && !(dx ? Math.sign(c.x - c0.x) === dx && Math.abs(c.x - c0.x) > 4 : Math.sign(c.y - c0.y) === dy && Math.abs(c.y - c0.y) > 4)) continue;
       const lato = dx ? Math.max(0, Math.max(r.top, r0.top) - Math.min(r.bottom, r0.bottom)) : Math.max(0, Math.max(r.left, r0.left) - Math.min(r.right, r0.right));
+      if (soloAllineati && lato > 0) continue;
       const p = Math.max(0, avanti) + lato * 3 + (dx ? Math.abs(c.y - c0.y) : Math.abs(c.x - c0.x)) * 0.3;
       if (p < punti) { punti = p; meglio = el; }
     }
+    return meglio;
+    };
+    // a destra e a sinistra, se sulla riga non c'è niente, si passa solo a un'altra finestra o alla barra
+    const casa = da && da.closest('.finW, .win, dialog');
+    const meglio = scelta(true) || (dy ? scelta(false) : (tutti = tutti.filter(x => !casa || !casa.contains(x)), scelta(false)));
     if (meglio) vai(meglio);
   }
   function vai(el) {

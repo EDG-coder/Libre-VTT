@@ -2067,7 +2067,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Usa il controller": "Use the controller",
 "Quanto corrono vista e zoom con levetta destra e grilletti.": "How fast the view and zoom move with the right stick and triggers.",
 "Levetta sinistra": "Left stick",
-": sposta il segnalino scelto di una casella.": ": moves the chosen token one square.",
+": sposta il segnalino scelto di un passo (una casella con l'aggancio alla griglia).": ": moves the chosen token one step (one square with grid snapping).",
 "Levetta destra": "Right stick",
 ": sposta la vista.": ": moves the view.",
 ": segnalino precedente e successivo (il master li sceglie tutti, il giocatore solo i suoi).": ": previous and next token (the GM can pick any, a player only their own).",
