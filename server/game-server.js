@@ -628,11 +628,13 @@ function httpHandler(req, res) {
     const hash = url.pathname.slice(7);
     if (!isHash(hash)) return sendHttp(res, 400, 'Richiesta non valida');
     const serve = () => {
-      fs.readFile(assetFile(hash), (e, d) => {
+      fs.readFile(nelDATA(assetFile(hash)), (e, d) => {
         if (e) return sendHttp(res, 404, 'Immagine non trovata');
         // un tipo registrato prima di questo controllo e non ammesso si dà come byte qualsiasi
         const tipo = mimeAmmesso(assetIndex[hash] && assetIndex[hash].mime) || 'application/octet-stream';
-        const testa = { 'Content-Type': tipo, 'Cache-Control': 'public, max-age=31536000, immutable', 'Accept-Ranges': 'bytes', ...ASSET_HEADERS };
+        // Vary: la stessa immagine la chiedono un <img> semplice (senza Origin) e il tavolo con CORS: la copia in cache dell'uno
+        // non deve servire all'altro (senza Access-Control-Allow-Origin il browser la rifiuterebbe)
+        const testa = { 'Content-Type': tipo, 'Cache-Control': 'public, max-age=31536000, immutable', 'Accept-Ranges': 'bytes', Vary: 'Origin', ...ASSET_HEADERS };
         // le canzoni si chiedono a pezzi (Range): Safari e iPhone senza non le suonano
         const r = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
         if (r && (r[1] || r[2])) {

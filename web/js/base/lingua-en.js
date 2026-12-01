@@ -3118,4 +3118,5 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Conduci la partita dal browser": "Run the game from the browser",
 "scarica l'app": "download the app",
 "il master conduce dal sito": "the GM runs it from the website",
+"La partita è stata aperta da un'altra parte (un'altra scheda, un altro computer o l'app): i giocatori ora sono lì. Ricarica questa pagina per riprenderla qui.": "The game was opened somewhere else (another tab, another computer or the app): the players are there now. Reload this page to take it back here.",
 });

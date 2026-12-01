@@ -30,6 +30,10 @@
   let relayHost = null;
   let rispondiMotore;
   const motorePronto = new Promise(r => { rispondiMotore = r; });
+  // il tavolo del master entra nella partita quando lascia la schermata d'ingresso («Al tavolo»): prima le sue
+  // finestre (il nome, il benvenuto) finirebbero sopra la schermata col codice
+  let rispondiTavolo;
+  const alTavolo = new Promise(r => { rispondiTavolo = r; });
 
   // ======================= il collegamento finto del tavolo del master =======================
   // net.js apre new WebSocket(NET.relay): con l'indirizzo «libre-locale://» il collegamento resta qui, verso il motore.
@@ -38,7 +42,7 @@
       super();
       this.url = URL_LOCALE; this.readyState = 0; this.bufferedAmount = 0; this.protocol = ''; this.extensions = ''; this.binaryType = 'blob';
       this.onopen = this.onmessage = this.onclose = this.onerror = null;
-      motorePronto.then(m => {
+      Promise.all([motorePronto, alTavolo]).then(([m]) => {
         if (this.readyState !== 0) return;
         this.readyState = 1;
         this._c = {
@@ -238,6 +242,9 @@
         chiudiGiocatori();
         const eraSu = stato.collegato;
         stato.collegato = false;
+        // la stessa campagna aperta in un'altra scheda (o su un altro computer, o nell'app) ha preso il posto di questa:
+        // non si insiste, altrimenti le due si ruberebbero la stanza a vicenda
+        if (e && e.code === 4002) { fermo = true; stato = { attivo: false, collegato: false, errore: 'La partita è stata aperta da un\'altra parte (un\'altra scheda, un altro computer o l\'app): i giocatori ora sono lì. Ricarica questa pagina per riprenderla qui.', codice: null }; dici(); return; }
         if (e && e.code === 4003) stato.errore = e.reason || stato.errore || 'Il relay non ti riconosce come master.';
         else if (!stato.errore || eraSu) stato.errore = eraSu ? 'Collegamento col relay caduto: riprovo…' : 'Il relay non risponde: riprovo…';
         dici();
@@ -587,7 +594,7 @@
   };
   $('mwCopia').onclick = () => copia(codiceIntero(), $('mwCopia'));
   $('mwCopiaLink').onclick = () => copia(new URL('./#' + codiceIntero(), location.href).href.replace(/\?[^#]*/, ''), $('mwCopiaLink'));
-  $('mwTavolo').onclick = () => { box.hidden = true; };
+  $('mwTavolo').onclick = () => { box.hidden = true; rispondiTavolo(); };
 
   // ---------- salvare (.zip) e uscire ----------
   let salvataInMemoria = 0;
