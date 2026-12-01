@@ -808,6 +808,7 @@ async function disegnaUnite() {
     const st = document.createElement('div'), s = uniteStato[e.codice];
     st.className = 'stato' + (s && s.online ? (s.sessioneDa ? ' sessione' : ' online') : '');
     st.textContent = !s ? trp('controllo…') : s.qui ? trp('ci sei dentro adesso')
+      : s.web ? trp('il master conduce dal sito')
       : !s.online ? trp('offline')
       : s.sessioneDa ? trp('in sessione da {m} min', { m: Math.max(30, Math.round((Date.now() - s.sessioneDa) / 60000)) })
       : s.membriOnline != null ? (s.membriOnline === 1 ? trp('online · 1 giocatore dentro') : trp('online · {n} giocatori dentro', { n: s.membriOnline })) : trp('online');
@@ -815,7 +816,7 @@ async function disegnaUnite() {
     const via = document.createElement('button'); via.type = 'button'; via.className = 'via'; via.textContent = '✕'; via.title = trp('Togli dall\'elenco');
     via.onclick = async ev => { ev.stopPropagation(); if (!confirm(trp('Togliere «{n}» dall\'elenco? Per rientrare servirà di nuovo il codice.', { n: nome.textContent }))) return; await post('/api/unite/dimentica', { codice: e.codice }); disegnaUnite(); };
     b.append(foto, nome, st, via);
-    b.onclick = () => { $('codice').value = e.codice; $('entra').click(); };
+    b.onclick = () => { $('codice').value = (e.web ? 'web-' : '') + e.codice; $('entra').click(); };   // web-: il master conduce dal sito
     return b;
   }));
 }
@@ -824,7 +825,8 @@ $('entra').onclick = () => {
   const id = $('codice').value.trim();
   if (!id) { $('codice').focus(); return; }
   const chiaveMaster = $('chiaveMaster').value.trim();
-  if (!S.link) { codiceInSospeso = id; chiaveInSospeso = chiaveMaster; $('boxJoin').classList.add('hide'); chiediPreparazione('join'); return; }
+  // (un codice «web-…» passa solo dal relay: il collegamento diretto non serve)
+  if (!S.link && !/^(?:https?:\/\/\S*#)?web-/i.test(id)) { codiceInSospeso = id; chiaveInSospeso = chiaveMaster; $('boxJoin').classList.add('hide'); chiediPreparazione('join'); return; }
   azione({ what: 'join', id, chiaveMaster });
   $('chiaveMaster').value = '';
   $('boxJoin').classList.add('hide');

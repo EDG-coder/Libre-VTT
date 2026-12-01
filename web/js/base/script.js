@@ -2428,8 +2428,11 @@ async function toWebp(file, res) {
   c.getContext('2d').drawImage(bmp.img, 0, 0, c.width, c.height);
   bmp.close();
   const blob = await new Promise(res => c.toBlob(res, 'image/webp', 0.82));
-  if (!blob || blob.type !== 'image/webp') throw new Error('questo browser non sa creare WebP');
-  return blob;
+  if (blob && blob.type === 'image/webp') return blob;
+  // Safari (iPhone/iPad/Mac) non sa creare WebP e darebbe un PNG: si usa il PNG, che tiene la trasparenza, con l'estensione giusta
+  const png = blob && blob.type === 'image/png' ? blob : await new Promise(res => c.toBlob(res, 'image/png'));
+  if (!png) throw new Error(tr('Non riesco a leggere questa immagine.'));
+  return png;
 }
 
 // Un SVG resta vettoriale (si ingrandisce senza sgranare): si ripulisce e si tiene così com'è.
@@ -2443,7 +2446,9 @@ async function comeSvg(file) {
 // l'immagine pronta da salvare: { nome, blob } (WebP alla risoluzione scelta, o l'SVG ripulito)
 async function preparaImmagine(file, res) {
   const nome = file.name.replace(/\.[^.]+$/, '');
-  return eSvg(file) ? { nome: nome + '.svg', blob: await comeSvg(file) } : { nome: nome + '.webp', blob: await toWebp(file, res) };
+  if (eSvg(file)) return { nome: nome + '.svg', blob: await comeSvg(file) };
+  const blob = await toWebp(file, res);
+  return { nome: nome + (blob.type === 'image/png' ? '.png' : '.webp'), blob };
 }
 // salva l'immagine nella cartella degli sfondi (creandola se serve) e restituisce l'asset
 // Uno sfondo animato (video, GIF, WebP o PNG animati) si tiene così com'è: rifatto in WebP perderebbe il movimento.

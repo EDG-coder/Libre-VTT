@@ -821,7 +821,8 @@
     return true;
   }
   window.compendioSalvaPacchetto = async (pacchetto, voci) => {
-    if (nelBrowser()) {                                 // sul sito: solo i manuali, e solo in questo browser
+    // sul sito: i manuali solo in questo browser; gli altri pacchetti solo chi conduce dal sito (nella cartella della campagna)
+    if (nelBrowser() && (!window.LIBRE_WEB_MASTER || (pacchetto && pacchetto.privato))) {
       if (!pacchetto || !pacchetto.privato) throw new Error(tr('Dal sito si possono importare solo i tuoi manuali.'));
       const id = await salvaNelBrowser({ pacchetto, voci });
       await ricaricaCompendio();

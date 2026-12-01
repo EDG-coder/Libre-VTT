@@ -56,11 +56,13 @@ NET.giocatore = false;
 const netAs = () => NET.on || (NET.retrying && !!NET.me) || NET.giocatore;
 // NET.adotta: un master entrato da fuori (server dedicato) sta prendendo il mondo dal server, come farebbe un
 // giocatore: per quel momento non comanda (altrimenti il suo mondo locale, vuoto, prenderebbe il posto di quello vero).
-// Sul sito (window.LIBRE_WEB) si gioca solo da giocatore: mai il master, neanche da scollegati.
-function isMaster() { if (window.LIBRE_WEB) return false; return !netAs() || !!(!NET.adotta && NET.me && NET.me.role === 'master'); }
+// Sul sito (window.LIBRE_WEB) si entra da giocatore: mai il master, neanche da scollegati. Tranne chi conduce
+// proprio dal sito (/gioca/?master, window.LIBRE_WEB_MASTER): lì la partita gira nella sua pagina, come nell'app.
+const netSoloGiocatore = () => !!window.LIBRE_WEB && !window.LIBRE_WEB_MASTER;
+function isMaster() { if (netSoloGiocatore()) return false; return !netAs() || !!(!NET.adotta && NET.me && NET.me.role === 'master'); }
 /** Sei il master ma l'host è un'altra macchina (server dedicato): il mondo vero sta lì, non qui. */
 function masterRemoto() { return !!(NET.remoto && NET.me && NET.me.role === 'master'); }
-function can(p) { if (window.LIBRE_WEB && !NET.me) return false; return !netAs() ? true : NET.me ? !!(NET.me.perms && NET.me.perms[p]) : !NET.giocatore; }
+function can(p) { if (netSoloGiocatore() && !NET.me) return false; return !netAs() ? true : NET.me ? !!(NET.me.perms && NET.me.perms[p]) : !NET.giocatore; }
 
 function netSend(o) { try { NET.ws && NET.ws.readyState === 1 && NET.ws.send(JSON.stringify(o)); } catch {} }   // una funzione (non una costante): i plugin la possono agganciare (net.send)
 // ---------- La coda: quello che si fa senza collegamento non si perde ----------
@@ -482,7 +484,7 @@ function netHandle(m) {
       return;
     case 'asset.ok': {
       const res = NET.assetWait.get(m.id);
-      if (res) { NET.assetWait.delete(m.id); res(m.hash || true); }
+      if (typeof res === 'function') { NET.assetWait.delete(m.id); res(m.hash || true); }
       if (m.hash) NET.assetKnown.add(m.hash);
       return;
     }
@@ -574,7 +576,10 @@ async function netEnsureAsset(url, name) {
   if (url.startsWith('data:') || url.startsWith('blob:')) return null;   // le prime le gestisce il server
   if (NET.assetHash.has(url)) return NET.assetHash.get(url);
   try {
-    const r = await fetch(url);
+    // solo indirizzi di questo stesso tavolo (le immagini del tavolo stanno qui): niente richieste verso altri siti
+    let u; try { u = new URL(url, location.href); } catch { return null; }
+    if (u.origin !== location.origin) return null;
+    const r = await fetch(location.origin + u.pathname + u.search);      // l'indirizzo comincia sempre da questo tavolo
     if (!r.ok) return null;
     const buf = await r.arrayBuffer();
     // un video (sfondo animato) può arrivare a 25 MB, come nel deposito della partita
@@ -1310,9 +1315,11 @@ async function netCaricaIcona(sorgente, nome) {
     const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
     c.getContext('2d').drawImage(bmp.img, 0, 0, c.width, c.height); bmp.close();
     const out = await new Promise(r => c.toBlob(r, 'image/webp', 0.86));
+    if (!out) return null;
+    const mime = out.type === 'image/png' ? 'image/png' : 'image/webp';     // Safari non sa fare WebP e dà un PNG
     const buf = new Uint8Array(await out.arrayBuffer());
     const hash = toHex(await crypto.subtle.digest('SHA-256', buf));
-    if (!NET.assetKnown.has(hash) && !await netPutAsset(hash, buf, 'image/webp', (nome || 'segnalino') + '.webp')) return null;
+    if (!NET.assetKnown.has(hash) && !await netPutAsset(hash, buf, mime, (nome || 'segnalino') + (mime === 'image/png' ? '.png' : '.webp'))) return null;
     NET.assetKnown.add(hash);
     return hash;
   } catch (e) { console.warn('icona', e); return null; }

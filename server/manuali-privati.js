@@ -10,22 +10,8 @@
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');
 
-// la licenza che il lettore dei manuali scrive nel pacchetto, in italiano o in inglese
-const LICENZA_MANUALE = /^\s*(Copiato da un manuale che possiedi|Copied from a book you own|Copied from a manual you own)/i;
-
-/** Il pacchetto (il suo pacchetto.json, o la testa che il master manda) viene da un manuale importato? */
-function èManuale(j) {
-  if (!j || typeof j !== 'object') return false;
-  if (j.privato === true) return true;
-  if (LICENZA_MANUALE.test(String(j.licenza || ''))) return true;
-  return !!(j.usoPersonale && /^manuale-/.test(String(j.id || '')));
-}
-
-/** Un JSON del deposito (il file di un pacchetto che il master manda ai giocatori) contiene un manuale? */
-function jsonConManuale(testo) {
-  let j; try { j = JSON.parse(testo); } catch { return false; }
-  return !!(j && typeof j === 'object' && j.pacchetto && èManuale(j.pacchetto));
-}
+// riconoscere le voci di un manuale: uguale qui e nel browser (condiviso/manuali-voci.js)
+const { LICENZA_MANUALE, èManuale, jsonConManuale } = require('../condiviso/manuali-voci.js');
 
 /** La cartella del catalogo privato. */
 function cartellaManuali() {

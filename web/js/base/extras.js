@@ -727,14 +727,20 @@ addEventListener('keydown', e => {
   if (!d || !selection.length || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   e.preventDefault();
-  const step = grid.snap ? grid.size : (e.shiftKey ? 1 : 10) / view.s;      // con l'aggancio: una casella; Maiusc: spostamenti fini
+  spostaSelezione(d[0], d[1], e.shiftKey);
+});
+/** Sposta i segnalini selezionati di un passo (dx, dy: -1, 0 o 1): con l'aggancio una casella, senza 10 punti
+ *  dello schermo (fine: 1). Lo usano le frecce e il controller (controller.js). */
+function spostaSelezione(dx, dy, fine) {
+  if (!selection.length) return;
+  const step = grid.snap ? grid.size : (fine ? 1 : 10) / view.s;
   for (const p of selection) {
-    let x = num(p, 'left') + d[0] * step, y = num(p, 'top') + d[1] * step;
+    let x = num(p, 'left') + dx * step, y = num(p, 'top') + dy * step;
     if (grid.snap && !GRIGLIA_FORME.semplice(grid)) { const q = snapPoint(x, y, num(p, 'width'), num(p, 'height')); x = q.x; y = q.y; }
     p.style.left = x + 'px'; p.style.top = y + 'px';
   }
   scheduleBoardSave();
-});
+}
 
 // ======================= Calcolatrice =======================
 const KEYS = ['C', '⌫', '(', ')', '7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '%', '+'];

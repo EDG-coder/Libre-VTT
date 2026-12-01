@@ -527,6 +527,8 @@ function dalServerDiGioco(cosa, d) {
     for (const x of ['.snap.json', '.log.json']) { try { fs.renameSync(path.join(OFFLINE_DIR, codice + x), path.join(OFFLINE_DIR, d.codice + x)); } catch {} }
     salvaConf();
     say('Il master ha cambiato il codice: mi ricollego con quello nuovo.', 'ok');
+    // dal relay: la stanza è quella del codice, e la sceglie il server di gioco all'avvio; si riparte da capo
+    if (state.viaRelay) { const web = !!(u[d.codice] || {}).web; setTimeout(() => avvia('join', (web ? 'web-' : '') + d.codice), 0); return; }
     state.joinCodice = d.codice;
     const p = state.procs.sessione;
     if (p) { p.sostituito = true; try { p.kill(); } catch {} delete state.procs.sessione; }
@@ -556,6 +558,7 @@ function dimenticaOffline(codice) { for (const x of ['.snap.json', '.log.json'])
 /** Il riquadro di una campagna: si chiede all'host com'è (online, quanti dentro, in sessione)
  *  aprendo per un momento un collegamento come quello di «join». Nessuna risposta = offline. */
 async function statoUnita(e) {
+  if (e.web) return { online: false, web: true };      // il master conduce dal sito: si vede solo entrando (dal relay)
   if (MOBILE ? !LINK_CTRL : !linkBin()) return { online: false };
   const porta = await portaLibera(PREF.link + 20, [UI_PORT, ...(state.porte ? [state.porte.web, state.porte.game, state.porte.link] : [])]);
   return new Promise(resolve => {
@@ -1166,7 +1169,12 @@ async function avvia(mode, id, campagna, opz = {}) {
       try { fs.unlinkSync(LINK_CHIAVE_FILE); } catch {}
       // il codice intero è ID (64 cifre) + parola d'invito (32): al collegamento va solo l'ID, la parola la presenta
       // il server di gioco all'host. Chi è già entrato una volta non ne ha più bisogno (ma la si tiene, finché serve).
-      const intero = /^([a-f0-9]{64})([a-f0-9]{32})?$/.exec(String(id || '').trim().toLowerCase());
+      // Un codice che comincia con «web-» è di un master che conduce dal sito (/gioca/?master): il sito non ha un
+      // collegamento diretto, quindi si passa per forza dal relay. Va bene anche il link intero (…/gioca/#web-…).
+      let testo = String(id || '').trim().toLowerCase();
+      const dalSito = /^(?:https?:\/\/\S*#)?web-([a-f0-9]{64}(?:[a-f0-9]{32})?)$/.exec(testo);
+      if (dalSito) testo = dalSito[1];
+      const intero = /^([a-f0-9]{64})([a-f0-9]{32})?$/.exec(testo);
       if (intero) id = intero[1];
       state.joinCodice = intero ? id : null;
       if (intero && intero[2]) ricordaUnita(id, { parola: intero[2] });
@@ -1177,15 +1185,16 @@ async function avvia(mode, id, campagna, opz = {}) {
       if (e && e.idGiocatore) extra.IDENTITA = JSON.stringify({ token: e.idGiocatore, firma: e.firma || null });
       // il nome che hai in questa campagna (ognuna ha il suo): ci si presenta con quello
       if (e && e.nomeGiocatore) extra.LIBRE_NOME_CAMPAGNA = String(e.nomeGiocatore).slice(0, 40);
-      if (state.joinCodice) ricordaUnita(state.joinCodice, {});
+      if (state.joinCodice) ricordaUnita(state.joinCodice, { web: !!dalSito });
       // la chiave del master di un server dedicato: va al server una volta, entrando (non la si salva)
       const chiave = String(opz.chiaveMaster || '').replace(/[\s-]/g, '').toLowerCase();
       if (/^[a-f0-9]{32}$/.test(chiave)) extra.CHIAVE_MASTER = chiave;
       // il collegamento tra app può passare dal relay (al posto di iroh, o se iroh non riesce): vedi «Impostazioni avanzate»
-      const via = relayConf().appVia;
+      const via = dalSito ? 'relay' : relayConf().appVia;
       if (via !== 'iroh' && state.joinCodice) {
         const url = await indirizzoRelay();
         if (url) { extra.LIBRE_JOIN_RELAY = url; extra.LIBRE_JOIN_VIA = via; extra.LIBRE_JOIN_CODICE = state.joinCodice; state.viaRelay = via; }
+        else if (dalSito) return fallisci('Il master conduce dal sito, e per entrare serve il relay: non trovo il suo indirizzo. Controlla la connessione a internet e riprova.');
         else say('Collegamento tramite relay: non trovo l\'indirizzo del relay. Uso il collegamento diretto (iroh).', 'warn');
       }
     }
@@ -1281,7 +1290,11 @@ function rilascio() {
 }
 async function scaricaPronto() {
   const base = rilascio();
-  if (!base) return false;
+  if (!base) {
+    say('Questa copia di LIBRE VTT è il codice sorgente (non un\'app installata): non sa dove scaricare il collegamento già pronto.', 'warn');
+    say('Lo costruisco io: servono Rust e Zig, che si scaricano nella cartella di LIBRE VTT (più di un giga di spazio e diversi minuti). Con l\'app installata dal sito questo passaggio non serve.', 'warn');
+    return false;
+  }
   say(`Cerco il collegamento già pronto per questo computer (${PIATTAFORMA})…`);
   state.busy = 'Cerco il collegamento già pronto…'; push();
   let LINK_ASSET = null, atteso = null;
@@ -2077,7 +2090,7 @@ const server = http.createServer(async (req, res) => {
   if (u.pathname === '/api/campagne') return ok(elencoCampagne());
   if (u.pathname === '/api/unite') {
     return ok({ unite: Object.values(unite()).sort((a, b) => (b.ultimoAccesso || 0) - (a.ultimoAccesso || 0))
-      .map(e => ({ codice: e.codice, nome: e.nome || null, ultimaScena: e.ultimaScena || null, ultimoAccesso: e.ultimoAccesso || null, miniatura: !!e.miniatura, nomeGiocatore: e.nomeGiocatore || null })) });
+      .map(e => ({ codice: e.codice, nome: e.nome || null, ultimaScena: e.ultimaScena || null, ultimoAccesso: e.ultimoAccesso || null, miniatura: !!e.miniatura, nomeGiocatore: e.nomeGiocatore || null, web: !!e.web || undefined })) });
   }
   if (u.pathname === '/api/unite/stato') return ok(await statoUnite());
   if (u.pathname === '/api/unite/miniatura') {
