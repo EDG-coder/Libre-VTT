@@ -102,8 +102,14 @@
       if ((t.v || []).some(vietato) || (t.p || []).some(x => !Array.isArray(x) || vietato(x[0]))) continue;
       for (const pp of t.v || []) { if (pp.length === 2) { if (o[pp[0]]) delete o[pp[0]][pp[1]]; } else delete o[pp[0]]; }
       for (const [pp, val] of t.p || []) {
-        if (pp.length === 2) { if (!o[pp[0]] || typeof o[pp[0]] !== 'object') o[pp[0]] = {}; o[pp[0]][pp[1]] = val; }
-        else o[pp[0]] = val;
+        const a0 = pp[0], a1 = pp[1];
+        // (lo stesso controllo di sopra, scritto qui accanto alle assegnazioni)
+        if (a0 === '__proto__' || a0 === 'constructor' || a0 === 'prototype') continue;
+        if (pp.length === 2) {
+          if (a1 === '__proto__' || a1 === 'constructor' || a1 === 'prototype') continue;
+          if (!Object.prototype.hasOwnProperty.call(o, a0) || !o[a0] || typeof o[a0] !== 'object') Object.defineProperty(o, a0, { value: {}, writable: true, enumerable: true, configurable: true });
+          Object.defineProperty(o[a0], a1, { value: val, writable: true, enumerable: true, configurable: true });
+        } else Object.defineProperty(o, a0, { value: val, writable: true, enumerable: true, configurable: true });
       }
       toccati.add(campo(k));
     }

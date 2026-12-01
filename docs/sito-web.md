@@ -5,9 +5,11 @@ Besides the app and the dedicated server, LIBRE VTT has a **website** version:
 - `/` the landing page (what it is, pictures, «Play now» with the code, direct downloads from GitHub)
 - `/gioca/` the table for **players**: paste the master's code, pick a name and you are in, with no account and
   nothing to install, even from a phone
+- `/gioca/?master` the table for a **master who runs the game from the browser** (see below)
 
-From the website you can **only play as a player**: nobody can be the master from the browser (neither with the
-master key, nor by getting the role from the panel). To run a game you need the app.
+A player who joins from the website is always a player: nobody becomes master from the browser by joining (neither
+with the master key, nor by getting the role from the panel). To run a game there are two ways: the app, or
+`/gioca/?master`.
 
 ## How it works
 
@@ -33,6 +35,36 @@ master key, nor by getting the role from the panel). To run a game you need the 
 
 Players with the app keep joining as always (direct link with uffa-link); the two ways live together in the same
 game.
+
+### Running the game from the browser (`/gioca/?master`)
+
+The master can also run the game from the website, with nothing to install. The website keeps nothing of its own:
+
+1. The master opens `/gioca/?master` and chooses the **campaign folder** on their computer (the same folders the app
+   makes: `campagna.json`, `data/`, `assets/`…), or creates a new one. Chrome and Edge on a computer read and write
+   that folder directly while you play (File System Access API); the browser remembers only which folder it was, to
+   offer «Reopen» next time. Safari, Firefox, phones and Brave can't write to folders: there the campaign opens from
+   a **.zip** and is downloaded again with **Save the campaign (.zip)** (the page warns before closing with unsaved
+   changes).
+2. The game rules run in the page: it is the same engine as the app's game server (`condiviso/motore-partita.js`,
+   with `condiviso/node-nel-browser.js` standing in for Node's `Buffer` and `crypto`). What the app's table server does
+   (images, music, sounds, saving the map and chat, game system, campaign compendium) is done by
+   `sviluppo/sito-web/gioca/tavolo-locale.js` on the chosen folder; the service worker passes the page's file requests
+   to it. Imported manuals stay in the browser, never in the folder.
+3. The master's page connects to the relay as master of the room of its code, signing with the code's key
+   (`data/invito.chiave`, WebCrypto Ed25519), exactly as the app does with «Public game». The code is the same one the
+   app shows for that campaign, with `web-` in front: `web-<64 hex><32 hex>`.
+4. Players join as usual: from the website with that code, or from the app («Join»). The app sees `web-` and goes
+   through the relay instead of the direct link (there is nobody to link to directly). Players from the app and from
+   the website are in the same game.
+5. The session panel opens in its own window (`pannello.html`, the app's panel, talking to the master's page).
+   «Change code» works as in the app: connected players move to the new code by themselves.
+
+Keep the master's tab open while you play: the game runs there. Opening the same campaign somewhere else (another
+tab, another computer, the app) takes the game over; the old tab stops and says so.
+
+To try it locally: `node sviluppo/prove/relay-di-prova.mjs` (a relay with the same protocol, in Node), then the built
+site with `?relay=ws://127.0.0.1:8787` in the address (both for `/gioca/?master` and for players).
 
 ### Accounts with a code (to play from more than one browser)
 

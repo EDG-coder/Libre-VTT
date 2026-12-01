@@ -36,6 +36,8 @@ window.PAGINA_EN = {
     'Incolla qui il codice del master': "Paste the GM's code here",
     'Entra': 'Join',
     "Il master deve avere l'app aperta con «Partita pubblica» accesa. Dal sito si gioca solo da giocatori: per condurre serve l'app.": 'The GM needs the app open with “Public game” turned on. On the website you can only play as a player: running a game needs the app.',
+    "Il master conduce dall'app (con «Partita pubblica» accesa) o direttamente dal browser.": 'The GM runs the game from the app (with “Public game” turned on) or straight from the browser.',
+    "Sei il master? Conduci dal browser": 'Are you the GM? Run it from the browser',
     'Il codice non va bene: un codice valido è lungo 96 caratteri (64 i vecchi), fatto di numeri e lettere da a a f; quello incollato ne ha {n}.': "That code isn't right: a valid code is 96 characters long (64 for older codes), made of digits and the letters a to f; the one you pasted has {n}.",
     'Nebbia e luce dinamica': 'Fog and dynamic lighting',
     'Muri, porte e finestre bloccano la vista: ogni giocatore vede solo quello che vede il suo personaggio, il master vede attraverso il velo.': 'Walls, doors and windows block sight: each player sees only what their character sees, while the GM sees through the veil.',

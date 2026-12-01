@@ -2,7 +2,11 @@
 // attraverso il relay, a pezzi, dentro il WebSocket: il tavolo però le chiede come sempre, con un indirizzo
 // «asset/<hash>». Questo service worker risponde a quegli indirizzi: dalla cache del browser se ci sono già,
 // altrimenti chiede alla pagina di farsele mandare (gioca-web.js) e aspetta.
+// Per il master che conduce dal browser (pagina con ?master) invece i file della campagna (le immagini, la musica,
+// i suoni, il deposito della partita…) stanno nella cartella che ha scelto: si chiedono alla pagina (master-web.js),
+// che li legge da lì.
 const CACHE = 'libre-asset-v1';
+const DEL_MASTER = /^(asset\/[a-f0-9]{64}$|assets\/|musica\/|suoni\/|compendio\/|sistema\/)/;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -11,7 +15,13 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (u.origin !== location.origin) return;
+  const base = new URL('./', self.registration.scope).pathname;
   const m = u.pathname.match(/\/asset\/([a-f0-9]{64})$/);
+  // (?dal-sito: la pagina del master vuole proprio il file del sito, per esempio lo sfondo di benvenuto)
+  if (!u.searchParams.has('dal-sito') && u.pathname.startsWith(base) && DEL_MASTER.test(decodeURIComponent(u.pathname.slice(base.length)))) {
+    e.respondWith(delMaster(e).then(r => r || (m ? dai(m[1], e.clientId).then(r => r.ok ? aPezzi(r, e.request.headers.get('range')) : r) : fetch(e.request))));
+    return;
+  }
   if (!m) return;
   e.respondWith(dai(m[1], e.clientId).then(r => r.ok ? aPezzi(r, e.request.headers.get('range')) : r));
 });
@@ -27,6 +37,20 @@ async function aPezzi(r, range) {
   if (da >= n || da > a) { testa.set('Content-Range', 'bytes */' + n); return new Response('', { status: 416, headers: testa }); }
   testa.set('Content-Range', `bytes ${da}-${a}/${n}`); testa.set('Content-Length', String(a - da + 1)); testa.set('Accept-Ranges', 'bytes');
   return new Response(blob.slice(da, a + 1), { status: 206, headers: testa });
+}
+
+/** La pagina che chiede è quella di un master (?master)? Allora risponde lei, dalla cartella della campagna. */
+async function delMaster(e) {
+  const c = e.clientId ? await self.clients.get(e.clientId) : null;
+  if (!c || !new URL(c.url).searchParams.has('master')) return null;
+  const r = await new Promise(res => {
+    const ch = new MessageChannel();
+    const t = setTimeout(() => res(null), 240000);
+    ch.port1.onmessage = ev => { clearTimeout(t); res(ev.data); };
+    c.postMessage({ t: 'libre-file', url: e.request.url, range: e.request.headers.get('range') || '' }, [ch.port2]);
+  });
+  if (!r) return new Response('', { status: 504, statusText: 'La pagina del master non risponde' });
+  return new Response(r.status === 204 || r.status === 304 ? null : r.corpo, { status: r.status, headers: r.headers });
 }
 
 async function dai(hash, clientId) {
