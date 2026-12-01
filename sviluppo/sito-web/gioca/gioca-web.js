@@ -1,5 +1,6 @@
 // Solo sul sito (costruisci.mjs lo mette dopo tutti gli altri script del tavolo).
-// Dal sito si gioca solo da giocatore, nella partita di un master che ha l'app e ha acceso «Partita pubblica»:
+// Qui si entra da giocatore, nella partita di un master che ha l'app (con «Partita pubblica») o conduce dal sito
+// (/gioca/?master, vedi master-web.js):
 //   - la schermata d'ingresso: il codice della partita (quello che il master manda a tutti) e il nome
 //   - il collegamento passa dal relay (relay/src/index.js), nella stanza del codice (vedi NET.relay in net.js)
 //   - le immagini arrivano dal master a pezzi dentro il collegamento: qui si rimettono insieme, si controlla
@@ -29,6 +30,9 @@
       prendi(String(e.data.hash || '')).then(ok => e.ports[0].postMessage(ok), () => e.ports[0].postMessage(false));
     });
   }
+
+  // chi conduce dal sito (?master) non entra con un codice: ci pensa master-web.js
+  if (window.LIBRE_WEB_MASTER) return;
 
   // ---------- le immagini chieste al master ----------
   const attese = new Map();                       // hash → { parti, byte, mime, prove, timer, done, promise }
@@ -166,7 +170,7 @@
     <div class="due"><button type="button" class="secondo" id="weAnnulla" data-t="Annulla" hidden>Annulla</button><button type="submit" id="weVai" data-t="Entra">Entra</button></div>
     <p class="stato" id="weStato" role="status" hidden></p>
     <p class="err" id="weErr" role="alert"></p>
-    <p class="piccolo"><span data-t="Dal sito si gioca solo come giocatore. Per condurre una partita serve l'app.">Dal sito si gioca solo come giocatore. Per condurre una partita serve l'app.</span> <a href="../#scarica" data-t="Scarica l'app">Scarica l'app</a></p>
+    <p class="piccolo"><span data-t="Sei il master?">Sei il master?</span> <a href="./?master" data-t="Conduci la partita dal browser">Conduci la partita dal browser</a> <span data-t="o">o</span> <a href="../#scarica" data-t="scarica l'app">scarica l'app</a>.</p>
   </form>`;
   document.body.append(box);
   for (const el of box.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
