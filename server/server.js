@@ -785,7 +785,7 @@ function handle(req, res) {
   if (rel === '/plugin-sandbox.html') {
     return fs.readFile(path.join(WEB, 'plugin-sandbox.html'), (err, d) => {
       if (err) return send(res, 404, 'Non trovato');
-      const hash = [...d.toString('utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x => `'sha256-${require('crypto').createHash('sha256').update(x[1], 'utf8').digest('base64')}'`).join(' ');
+      const hash = [...d.toString('utf8').matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map(x => `'sha256-${require('crypto').createHash('sha256').update(x[1], 'utf8').digest('base64')}'`).join(' ');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': `default-src 'none'; script-src ${hash} blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'; sandbox allow-scripts` });
       res.end(d);

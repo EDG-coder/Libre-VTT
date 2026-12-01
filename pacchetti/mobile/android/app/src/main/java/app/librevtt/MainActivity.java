@@ -270,11 +270,23 @@ public final class MainActivity extends Activity {
             Uri u = Uri.parse(indirizzo);
             String sch = u.getScheme();
             if (sch == null) return;
-            if (!sch.equals("http") && !sch.equals("https") && !sch.equals("mailto") && !sch.equals("tel") && !sch.equals("intent")) return;
-            Intent i = sch.equals("intent") ? Intent.parseUri(indirizzo, Intent.URI_INTENT_SCHEME) : new Intent(Intent.ACTION_VIEW, u);
+            // un link «intent:» non si esegue (potrebbe aprire una parte qualsiasi di un'app, anche di questa):
+            // se porta un indirizzo web di riserva (S.browser_fallback_url) si apre quello
+            if (sch.equals("intent")) {
+                String riserva = null;
+                for (String parte : indirizzo.split(";")) if (parte.startsWith("S.browser_fallback_url=")) riserva = Uri.decode(parte.substring(23));
+                if (riserva == null) return;
+                u = Uri.parse(riserva);
+                sch = u.getScheme();
+                if (sch == null) return;
+            }
+            if (!sch.equals("http") && !sch.equals("https") && !sch.equals("mailto") && !sch.equals("tel")) return;
+            // sempre un Intent nuovo, fatto qui, che dice solo «apri questo indirizzo»: nessun componente scelto dalla pagina
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(u.toString()));
             i.addCategory(Intent.CATEGORY_BROWSABLE);
-            i.setComponent(null);
-            i.setSelector(null);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (i.resolveActivity(getPackageManager()) == null) { Log.w(Motore.TAG, "Nessuna app per " + indirizzo); return; }
+            if (getPackageName().equals(i.resolveActivity(getPackageManager()).getPackageName())) return;   // mai dentro l'app stessa
             startActivity(i);
         } catch (ActivityNotFoundException e) {
             Log.w(Motore.TAG, "Nessuna app per " + indirizzo);
