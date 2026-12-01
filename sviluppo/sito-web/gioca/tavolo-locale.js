@@ -277,7 +277,8 @@
           if (!m || visti.has(m[1])) continue;
           let j = null; try { j = JSON.parse(testo(await dalSito(`sistemi/${s.id}/${f}`))); } catch {}
           if (!j || j.formato !== 'libre-vtt-pacchetto') continue;
-          const tipi = file.map(x => new RegExp('^compendio/' + m[1].replace(/[.]/g, '\\.') + '/voci/([a-z]+)\\.json$').exec(x)).filter(Boolean).map(x => x[1]);
+          const pre = 'compendio/' + m[1] + '/voci/';
+          const tipi = file.filter(x => x.startsWith(pre)).map(x => /^([a-z]+)\.json$/.exec(x.slice(pre.length))).filter(Boolean).map(x => x[1]);
           visti.add(m[1]); out.push({ ...j, id: m[1], base: true, url: `sistemi/${s.id}/compendio/${m[1]}/`, tipi });
         }
       }
