@@ -2421,6 +2421,26 @@ function apiPannello(p, m, chi) {
   }
   return { codice: 404, dati: 'Non trovato' };
 }
+// ======================= Il battito =======================
+// Ogni 5 secondi (lo chiama chi ci ospita): chi non risponde viene lasciato andare.
+const battiti = new WeakMap();
+function battito() {
+  let cambiata = false;
+  for (const c of [...clients]) {
+    if (c.alive === false) {
+      const n = (battiti.get(c) || 0) + 1;
+      battiti.set(c, n);
+      if (n >= 3) { c.close(); detach(c); continue; }     // tre battiti a vuoto (15 secondi) e si lascia andare
+    } else battiti.set(c, 0);
+    c.mancati = battiti.get(c) || 0;
+    if (aggiornaQualita(c)) cambiata = true;
+    c.alive = false;
+    c.beatAt = Date.now();
+    c.send({ t: 'beat', ora: Date.now() });     // «ora»: l'orologio dell'host, per tenere la musica allineata
+  }
+  if (cambiata) sendPlayers();
+}
+
 // ======================= Il pannello di controllo =======================
 // Gli avvisi vanno al pannello di questa macchina e ai master entrati da fuori (server dedicato), dal tubo.
 function panelPush(msg) {
@@ -2435,7 +2455,7 @@ return {
   // il deposito
   isHash, haveAsset, assetFile, storeAsset, mimeAmmesso, maxPer,
   // i collegamenti
-  nuovoId: () => nextId++, attach, detach, onMessage, broadcast, sendPlayers, playerList, aggiornaQualita, str, logAction,
+  nuovoId: () => nextId++, attach, detach, onMessage, battito, broadcast, sendPlayers, playerList, aggiornaQualita, str, logAction,
   // il pannello
   API_PANNELLO, NON_HOST, apiPannello, statoPannello, panelPush,
   importaImmaginiCampagna, salvaOra: () => { clearTimeout(saveTimer); writeJson('world.json', world); writeJson('players.json', roster); writeJson('session.json', session); }

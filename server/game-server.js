@@ -83,7 +83,7 @@ const motore = require('../condiviso/motore-partita.js')({
     try { return fs.readFileSync(f); } catch { return null; }
   }
 });
-const { clients, attach, detach, sendPlayers, aggiornaQualita, str, isHash, haveAsset, assetFile, assetIndex, mimeAmmesso, storeAsset,
+const { clients, attach, detach, str, isHash, haveAsset, assetFile, assetIndex, mimeAmmesso, storeAsset,
   ASSET_HEADERS, API_PANNELLO, apiPannello, panelPush, maxPer, ID_UTENTE, MAX_LINK, MAX_LINK_MUTI } = motore;
 const nuovoId = motore.nuovoId;
 // in «join» il browser parla col ponte (più giù); sull'host decide il motore
@@ -757,26 +757,8 @@ if (MODE === 'join') {
   avviaRelay();
 }
 
-// battito: chi non risponde viene lasciato andare
-if (MODE === 'host') {
-  let misses = new WeakMap();
-  setInterval(() => {
-    let cambiata = false;
-    for (const c of [...clients]) {
-      if (c.alive === false) {
-        const n = (misses.get(c) || 0) + 1;
-        misses.set(c, n);
-        if (n >= 3) { c.close(); detach(c); continue; }     // tre battiti a vuoto (15 secondi) e si lascia andare
-      } else misses.set(c, 0);
-      c.mancati = misses.get(c) || 0;
-      if (aggiornaQualita(c)) cambiata = true;
-      c.alive = false;
-      c.beatAt = Date.now();
-      c.send({ t: 'beat', ora: Date.now() });     // «ora»: l'orologio dell'host, per tenere la musica allineata
-    }
-    if (cambiata) sendPlayers();
-  }, 5000);
-}
+// battito: chi non risponde viene lasciato andare (vedi battito nel motore)
+if (MODE === 'host') setInterval(motore.battito, 5000);
 
 process.on('uncaughtException', e => console.error(e));
 const server = http.createServer(httpHandler);

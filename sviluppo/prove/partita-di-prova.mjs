@@ -95,6 +95,9 @@ scrivi('F', salvati);
 srv.kill();
 // rendere confrontabile: tempi, numeri casuali, gettoni nuovi
 const gettoni = new Map();
+// in ordine per chi riceve (tra due collegamenti l'ordine di arrivo può cambiare da una prova all'altra)
+const chi = ['M', 'G', 'P', 'S', 'F'];
+log.sort((x, y) => chi.indexOf(x[0]) - chi.indexOf(y[0]));
 let testo = log.join('\n')
   .replace(/\b1[789]\d{11}\b/g, 'T')
   .replace(/"(id|q|d)":"[^"]*"/g, (m, k) => `"${k}":"X"`)
