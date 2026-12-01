@@ -1287,9 +1287,11 @@ async function netCaricaIcona(sorgente, nome) {
     const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
     c.getContext('2d').drawImage(bmp.img, 0, 0, c.width, c.height); bmp.close();
     const out = await new Promise(r => c.toBlob(r, 'image/webp', 0.86));
+    if (!out) return null;
+    const mime = out.type === 'image/png' ? 'image/png' : 'image/webp';     // Safari non sa fare WebP e dà un PNG
     const buf = new Uint8Array(await out.arrayBuffer());
     const hash = toHex(await crypto.subtle.digest('SHA-256', buf));
-    if (!NET.assetKnown.has(hash) && !await netPutAsset(hash, buf, 'image/webp', (nome || 'segnalino') + '.webp')) return null;
+    if (!NET.assetKnown.has(hash) && !await netPutAsset(hash, buf, mime, (nome || 'segnalino') + (mime === 'image/png' ? '.png' : '.webp'))) return null;
     NET.assetKnown.add(hash);
     return hash;
   } catch (e) { console.warn('icona', e); return null; }

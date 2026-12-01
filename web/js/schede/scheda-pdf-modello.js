@@ -151,7 +151,16 @@
     }
     // i privilegi scritti in un campo solo (Roll20) vanno nei riquadri dei tratti e dei privilegi, non negli extra
     let privilegi = f.features;
-    if (privilegi && !f.racial && !f.classf && privilegi.length < 4800) { f.classf = privilegi; privilegi = ''; }
+    // Un campo solo non dice quali sono razziali e quali di classe: la regola è che la prima voce (un paragrafo,
+    // o la prima riga se non ci sono righe vuote) va nei tratti razziali e il resto nei privilegi di classe.
+    // Con una voce sola resta tra i privilegi di classe, come prima.
+    if (privilegi && !f.racial && !f.classf && privilegi.length < 4800) {
+      const t0 = String(privilegi).trim(), voci = /\n\s*\n/.test(t0) ? t0.split(/\n\s*\n/) : t0.split(/\n/);
+      const pieni = voci.map(v => v.trim()).filter(Boolean);
+      if (pieni.length > 1) { f.racial = pieni[0]; f.classf = pieni.slice(1).join('\n\n'); }
+      else f.classf = privilegi;
+      privilegi = '';
+    }
     const put = (campo, v) => { if (v !== undefined && v !== null && String(v) !== '') t[campo] = String(v); };
     t.CharacterName = s.name || '';
     for (const [campo, k] of Object.entries(TESTO)) {

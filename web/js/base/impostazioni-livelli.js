@@ -26,7 +26,11 @@
     } catch {}
   }
   $('predSalva').addEventListener('click', async () => {
-    try { await chiamo('PUT', 'api/predefinite', { settings }); aggiorna(); if (typeof setStatus === 'function') setStatus(tr('⭐ Impostazioni salvate per le prossime campagne.')); }
+    try {
+      // se il tavolo non è stato aperto dall'app non c'è dove salvarle: lo si dice senza chiedere al server un 409
+      const p = await chiamo('GET', 'api/predefinite');
+      if (!p.disponibile) { aggiorna(); alert(tr('Le predefinite si salvano aprendo LIBRE VTT dall\'app.')); return; }
+      await chiamo('PUT', 'api/predefinite', { settings }); aggiorna(); if (typeof setStatus === 'function') setStatus(tr('⭐ Impostazioni salvate per le prossime campagne.')); }
     catch (e) { alert(e.message); }
   });
   $('predTogli').addEventListener('click', async () => { if (!confirm(tr('Le campagne nuove ripartono dalle impostazioni di base?'))) return; await chiamo('DELETE', 'api/predefinite').catch(() => {}); aggiorna(); });
