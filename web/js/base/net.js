@@ -56,11 +56,13 @@ NET.giocatore = false;
 const netAs = () => NET.on || (NET.retrying && !!NET.me) || NET.giocatore;
 // NET.adotta: un master entrato da fuori (server dedicato) sta prendendo il mondo dal server, come farebbe un
 // giocatore: per quel momento non comanda (altrimenti il suo mondo locale, vuoto, prenderebbe il posto di quello vero).
-// Sul sito (window.LIBRE_WEB) si gioca solo da giocatore: mai il master, neanche da scollegati.
-function isMaster() { if (window.LIBRE_WEB) return false; return !netAs() || !!(!NET.adotta && NET.me && NET.me.role === 'master'); }
+// Sul sito (window.LIBRE_WEB) si entra da giocatore: mai il master, neanche da scollegati. Tranne chi conduce
+// proprio dal sito (/gioca/?master, window.LIBRE_WEB_MASTER): lì la partita gira nella sua pagina, come nell'app.
+const netSoloGiocatore = () => !!window.LIBRE_WEB && !window.LIBRE_WEB_MASTER;
+function isMaster() { if (netSoloGiocatore()) return false; return !netAs() || !!(!NET.adotta && NET.me && NET.me.role === 'master'); }
 /** Sei il master ma l'host è un'altra macchina (server dedicato): il mondo vero sta lì, non qui. */
 function masterRemoto() { return !!(NET.remoto && NET.me && NET.me.role === 'master'); }
-function can(p) { if (window.LIBRE_WEB && !NET.me) return false; return !netAs() ? true : NET.me ? !!(NET.me.perms && NET.me.perms[p]) : !NET.giocatore; }
+function can(p) { if (netSoloGiocatore() && !NET.me) return false; return !netAs() ? true : NET.me ? !!(NET.me.perms && NET.me.perms[p]) : !NET.giocatore; }
 
 function netSend(o) { try { NET.ws && NET.ws.readyState === 1 && NET.ws.send(JSON.stringify(o)); } catch {} }   // una funzione (non una costante): i plugin la possono agganciare (net.send)
 // ---------- La coda: quello che si fa senza collegamento non si perde ----------

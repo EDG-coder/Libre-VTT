@@ -10,8 +10,9 @@
 //   /gioca-ora/  le partite a cui ti sei unito da questo browser (riquadri con la foto) e il codice per una nuova
 //   /immagini/    le foto della pagina (docs/immagini/)
 //
-// Sul sito non vanno la home delle campagne (launcher.html) e il pannello del master (panel.html):
-// parlano solo col programma. Il tavolo sa di essere sul sito da window.LIBRE_WEB.
+// Sul sito non va la home delle campagne (launcher.html), che parla solo col programma; il pannello del master
+// (panel.html) diventa pannello.html, per chi conduce dal sito (/gioca/?master). Il tavolo sa di essere sul sito da
+// window.LIBRE_WEB, e di condurre da window.LIBRE_WEB_MASTER.
 import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,8 +46,30 @@ mkdirSync(OUT, { recursive: true });
 const GIOCA = join(OUT, 'gioca');
 cpSync(da('web'), GIOCA, { recursive: true, filter: salta });
 for (const f of ['launcher.html', 'panel.html']) rmSync(join(GIOCA, f), { force: true });
+// il pannello della sessione per il master che conduce dal sito: lo stesso dell'app, ma parla con la pagina del
+// tavolo (pannello-web.js) e prende i suoi script da qui accanto
+{
+  let p = readFileSync(da('web/panel.html'), 'utf8');
+  const pezzi = [['<script src="/lingua-en.js"></script>', '<script src="js/base/lingua-en.js"></script>'], ['<script src="/i18n.js"></script>', '<script src="js/base/i18n.js"></script>'],
+    ['<script src="/condiviso/attesa.js"></script>', '<script src="condiviso/attesa.js"></script>']];
+  for (const [a, b] of pezzi) { if (!p.includes(a)) throw new Error('web/panel.html: non trovo ' + a + ' (va aggiornato costruisci.mjs)'); p = p.replace(a, b); }
+  p = p.replace('<script src="js/base/lingua-en.js"></script>', '<script src="pannello-web.js"></script>\n<script src="js/base/lingua-en.js"></script>');
+  writeFileSync(join(GIOCA, 'pannello.html'), p);
+}
 cpSync(da('condiviso'), join(GIOCA, 'condiviso'), { recursive: true, filter: salta });
 cpSync(da('sistemi'), join(GIOCA, 'sistemi'), { recursive: true, filter: salta });
+// l'elenco dei file di ogni sistema: il master che conduce dal sito li copia nella campagna per personalizzarli
+{
+  const indice = {};
+  for (const id of readdirSync(join(GIOCA, 'sistemi'))) {
+    const dir = join(GIOCA, 'sistemi', id);
+    if (!statSync(dir).isDirectory()) continue;
+    const file = [];
+    (function giro(d) { for (const x of readdirSync(d).sort()) { const f = join(d, x); if (statSync(f).isDirectory()) giro(f); else file.push(relative(dir, f).split(/[\\/]/).join('/')); } })(dir);
+    indice[id] = { file };
+  }
+  writeFileSync(join(GIOCA, 'sistemi', 'indice.json'), JSON.stringify(indice) + '\n');
+}
 cpSync(da('assets/Sfondi'), join(GIOCA, 'assets/Sfondi'), { recursive: true, filter: salta });
 
 // il segnale «sei sul sito», prima di tutti gli altri script
@@ -60,7 +83,11 @@ html = html.replace(primo, '<script src="js/base/versione-web.js"></script>\n' +
 // e dopo tutti: l'ingresso da giocatore con il codice del master, e le immagini che arrivano dal relay
 cpSync(join(RADICE, 'sviluppo/sito-web/gioca'), GIOCA, { recursive: true, filter: salta });
 if (!html.includes('</body>')) throw new Error('web/index.html: manca </body>');
-html = html.replace('</body>', '<script src="gioca-web.js"></script>\n</body>');
+html = html.replace('</body>', '<script src="gioca-web.js"></script>\n' +
+  // e per il master che conduce dal sito (?master): il motore della partita dell'app, la cartella della campagna,
+  // quello che nell'app fa il server del tavolo, e la schermata per aprire la campagna (per chi gioca non fanno niente)
+  ['condiviso/node-nel-browser.js', 'condiviso/dimensioni-immagine.js', 'condiviso/manuali-voci.js', 'condiviso/motore-partita.js',
+    'cartella.js', 'tavolo-locale.js', 'master-web.js'].map(f => `<script src="${f}"></script>\n`).join('') + '</body>');
 // l'icona della scheda: anche .ico (Google e i vecchi browser) e quella per la schermata Home dell'iPhone
 html = html.replace('<link rel="icon" type="image/svg+xml" href="favicon.svg">',
   '<link rel="icon" href="../favicon.ico" sizes="32x32">\n<link rel="icon" type="image/svg+xml" href="favicon.svg">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">');
