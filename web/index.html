@@ -258,8 +258,10 @@ try {
             <button type="button" data-v="veloce">Veloce</button>
           </div>
         </div>
-        <p class="note">Quanto corrono vista e zoom con levetta destra e grilletti.</p>
-        <p class="note padTasti"><b>Levetta sinistra</b>: sposta il segnalino scelto di un passo (una casella con l'aggancio alla griglia).<br><b>Levetta destra</b>: sposta la vista. <b data-noi18n>LT</b> e <b data-noi18n>RT</b>: zoom.<br><b data-noi18n>LB</b> e <b data-noi18n>RB</b>: segnalino precedente e successivo (il master li sceglie tutti, il giocatore solo i suoi).<br><b>Croce</b>: si muove tra i pulsanti. <b data-noi18n>A</b> preme, <b data-noi18n>B</b> torna indietro.<br><b data-noi18n>X</b>: dadi. <b data-noi18n>Y</b>: scheda. <b>Menu</b>: impostazioni. <b>Visualizza</b>: chat.<br>Vale per questo dispositivo.</p>
+        <p class="note">Quanto corrono vista, zoom e cursore con levette e grilletti.</p>
+        <label class="check"><input id="tastieraAutoCk" type="checkbox"> Apri da sola la tastiera sullo schermo</label>
+        <p class="note">Quando col controller entri in un campo di testo (chat, nomi, numeri) compare una tastiera da usare con croce e A. Spenta, resta quella del sistema (per esempio sulla Xbox).</p>
+        <p class="note padTasti"><b>Levetta sinistra</b>: sposta il segnalino scelto di un passo (una casella con l'aggancio alla griglia).<br><b>Levetta destra</b>: sposta la vista. <b data-noi18n>LT</b> e <b data-noi18n>RT</b>: zoom.<br><b data-noi18n>LB</b> e <b data-noi18n>RB</b>: segnalino precedente e successivo (il master li sceglie tutti, il giocatore solo i suoi).<br><b>Croce</b>: si muove tra i pulsanti. <b data-noi18n>A</b> preme, <b data-noi18n>B</b> torna indietro.<br><b>Levetta sinistra premuta</b>: modalità cursore, una freccia come quella del mouse. A fa clic (tenuto giù trascina), B è il tasto destro; premila di nuovo per tornare alla croce.<br><b data-noi18n>X</b>: dadi. <b data-noi18n>Y</b>: scheda. <b>Menu</b>: impostazioni. <b>Visualizza</b>: chat.<br>Vale per questo dispositivo.</p>
       </div>
 
       <div class="sect" data-parole="scheda schede stile carattere" data-sect="sheets">
@@ -551,6 +553,7 @@ try {
 <script src="js/schede/scurovisione.js"></script>
 <script src="js/mappa/movimento.js"></script>
 <script src="js/mappa/aree.js"></script>
+<script src="js/base/tastiera.js"></script>
 <script src="js/base/controller.js"></script>
 <script src="js/base/ordine-strumenti.js"></script>
 <script src="js/base/impostazioni-livelli.js"></script>

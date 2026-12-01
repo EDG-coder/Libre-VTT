@@ -4,8 +4,13 @@
 //   levetta sinistra   sposta il segnalino scelto di un passo: una casella con l'aggancio, come le frecce (il server controlla muri e Velocità)
 //   levetta destra     sposta la vista            LT / RT   zoom indietro / avanti
 //   LB / RB            segnalino precedente / successivo (il giocatore solo i suoi, il master tutti)
+//   (con due controller valgono tutti e due: i tasti si sommano)
 //   croce              si muove tra pulsanti e caselle (prima nella finestra aperta), A preme, B torna indietro
 //   X  dadi            Y  scheda del segnalino (o la propria)      Menu  impostazioni      Visualizza  chat
+//   levetta sinistra premuta (L3): modalità cursore, una freccia come quella del mouse. La levetta sinistra (o la croce,
+//     più piano) la muove, A fa clic (tenuto giù trascina), B è il tasto destro, la levetta destra scorre quello che ha
+//     sotto (o la vista), i grilletti fanno lo zoom intorno alla freccia. L3 di nuovo torna alla croce.
+//   Nei campi di testo si apre la tastiera sullo schermo (tastiera.js); mentre è aperta i tasti servono a lei.
 // Sul computer si può spegnere da Impostazioni › Controller (vale per questo dispositivo).
 (function () {
   'use strict';
@@ -14,27 +19,52 @@
   const leggi = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
   const acceso = () => leggi(CHIAVE, '1') !== '0';
   const velocita = () => ({ lenta: 0.6, normale: 1, veloce: 1.6 }[leggi(CHIAVE_VEL, 'normale')] || 1);
-  const MORTA = 0.25;                                   // zona morta delle levette
-  const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, LT = 6, RT = 7, VIS = 8, MENU = 9, SU = 12, GIU = 13, SX = 14, DX = 15;
+  const MORTA = 0.25;                                   // zona morta delle levette (rotonda: in diagonale non corre di più)
+  const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, LT = 6, RT = 7, VIS = 8, MENU = 9, L3 = 10, SU = 12, GIU = 13, SX = 14, DX = 15;
+  const tastiera = () => window.LibreTastiera || null;
 
   // Edge della Xbox (e il vecchio Edge) di base fa del controller un puntatore del mouse: si chiede di lasciarci i tasti.
+  // Spento da Impostazioni › Controller, gli si ridà il puntatore, se no sulla Xbox il controller non farebbe più niente.
   function chiediTasti() {
-    try { if (acceso() && 'gamepadInputEmulation' in navigator) navigator.gamepadInputEmulation = 'gamepad'; } catch {}
+    try { if ('gamepadInputEmulation' in navigator) navigator.gamepadInputEmulation = acceso() ? 'gamepad' : 'mouse'; } catch {}
   }
   chiediTasti();
 
   let raf = 0, ultimo = 0;
-  const premuti = new Map();                            // tasto o direzione → { da, prossimo }
-  const collegati = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected);
+  let seminando = true;                                 // al prossimo giro i tasti già giù non contano (vedi colpo)
+  const premuti = new Map();                            // tasto o direzione → { prossimo }
+  const collegati = () => { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected); } catch { return []; } };
+  /** I controller da leggere: quelli con la disposizione «standard». Gli altri (mapping vuoto: Firefox con certi
+   *  controller, cuffie o volanti che il sistema presenta come controller) hanno i tasti e gli assi in un altro
+   *  ordine, e spesso un grilletto fermo a -1 che farebbe scorrere la vista da sola: si usano solo se non c'è altro. */
+  function daLeggere() {
+    const tutti = collegati(), std = tutti.filter(p => p.mapping === 'standard');
+    return std.length ? std : tutti;
+  }
+  // Un asse conta solo dopo che lo si è visto a riposo almeno una volta: un grilletto fermo a -1, una levetta
+  // storta o un dispositivo che non è un controller non spostano niente da soli.
+  const riposo = new Map();                             // controller → per ogni asse: già visto a riposo?
+  function asseVero(p, i) {
+    const v = +p.axes[i] || 0, k = p.index + '|' + p.id;
+    let r = riposo.get(k);
+    if (!r) riposo.set(k, r = []);
+    if (Math.abs(v) < MORTA) r[i] = true;
+    return r[i] ? v : 0;
+  }
 
   addEventListener('gamepadconnected', e => {
     if (!acceso()) return;
     if (typeof setStatus === 'function') setStatus(tr('🎮 Controller collegato: croce e A per i pulsanti, levette per segnalino e vista.'));
     avvia();
   });
-  addEventListener('gamepaddisconnected', () => { if (!collegati().length) ferma(); });
-  function avvia() { if (!raf && acceso()) { ultimo = performance.now(); raf = requestAnimationFrame(giro); } }
-  function ferma() { cancelAnimationFrame(raf); raf = 0; premuti.clear(); document.body.classList.remove('pad'); }
+  addEventListener('gamepaddisconnected', e => {
+    if (e.gamepad) riposo.delete(e.gamepad.index + '|' + e.gamepad.id);
+    if (!collegati().length) ferma();
+  });
+  // Chrome annuncia il controller alla prima pressione di un tasto: quel tasto sveglia il controller e basta,
+  // non deve anche premere il pulsante scelto (vale anche quando lo si riaccende dalle impostazioni).
+  function avvia() { if (!raf && acceso()) { seminando = true; ultimo = performance.now(); raf = requestAnimationFrame(giro); } }
+  function ferma() { cancelAnimationFrame(raf); raf = 0; premuti.clear(); spegniCursore(); document.body.classList.remove('pad'); }
 
   // ---------- Il giro a ogni fotogramma ----------
   function giro(ora) {
@@ -43,11 +73,41 @@
     if (!pads.length || !acceso()) { ferma(); return; }
     raf = requestAnimationFrame(giro);
     const dt = Math.min(0.05, (ora - ultimo) / 1000); ultimo = ora;
-    if (document.visibilityState !== 'visible') return;
-    const g = pads.find(p => p.mapping === 'standard') || pads[0];
-    const b = i => { const t = g.buttons[i]; return t ? (typeof t === 'object' ? t.pressed || t.value > 0.5 : t > 0.5) : false; };
-    const val = i => { const t = g.buttons[i]; return t ? (typeof t === 'object' ? t.value : +t) : 0; };
-    const asse = i => { const v = g.axes[i] || 0; return Math.abs(v) < MORTA ? 0 : (v - Math.sign(v) * MORTA) / (1 - MORTA); };
+    // Pagina nascosta o un'altra finestra davanti (per esempio master e giocatore aperti sullo stesso computer):
+    // il controller lo usa l'altra. Al ritorno i tasti tenuti giù non scattano.
+    if (document.visibilityState !== 'visible' || !document.hasFocus()) { seminando = true; return; }
+    const usati = daLeggere();
+    const tasto = (g, i) => { const t = g.buttons[i]; return t ? (typeof t === 'object' ? { giu: !!t.pressed || t.value > 0.5, v: +t.value || 0 } : { giu: t > 0.5, v: +t }) : { giu: false, v: 0 }; };
+    const b = i => usati.some(g => tasto(g, i).giu);
+    const val = i => Math.max(0, ...usati.map(g => tasto(g, i).v));
+    // con più controller, per ogni asse vale quello spinto di più
+    const assi = i => usati.reduce((m, g) => { const v = asseVero(g, i); return Math.abs(v) > Math.abs(m) ? v : m; }, 0);
+
+    colpo('L3', b(L3), () => cursore ? spegniCursore(true) : accendiCursore());
+
+    // tastiera sullo schermo aperta: i tasti scrivono
+    const ts = tastiera();
+    if (ts && ts.aperta()) {
+      colpo('A', b(A), ts.premi);
+      colpo('B', b(B), ts.chiudi);
+      colpo('X', b(X), () => ts.comando('canc'), true);
+      colpo('Y', b(Y), () => ts.comando('spazio'), true);
+      colpo('LB', b(LB), () => ts.comando('sx'), true);
+      colpo('RB', b(RB), () => ts.comando('dx'), true);
+      colpo('LT', val(LT) > 0.5, () => ts.comando('maiu'));
+      colpo('RT', val(RT) > 0.5, () => ts.comando('simboli'));
+      colpo('MENU', b(MENU), () => ts.comando('invio'));
+      colpo('SU', b(SU), () => ts.muovi(0, -1), true);
+      colpo('GIU', b(GIU), () => ts.muovi(0, 1), true);
+      colpo('SX', b(SX), () => ts.muovi(-1, 0), true);
+      colpo('DX', b(DX), () => ts.muovi(1, 0), true);
+      const [kx, ky] = otto(assi(0), assi(1));
+      colpo('LS', !!(kx || ky), () => ts.muovi(kx, ky), true, 260, 170);
+      seminando = false;
+      return;
+    }
+
+    if (cursore) { giroCursore(dt, b, val, assi); seminando = false; return; }
 
     // tasti: un colpo alla pressione, la croce ripete se la tieni giù
     colpo('A', b(A), premiA);
@@ -63,22 +123,38 @@
     colpo('SX', b(SX), () => croce(-1, 0), true);
     colpo('DX', b(DX), () => croce(1, 0), true);
 
-    // levetta sinistra: un passo alla volta (una casella con l'aggancio), nella direzione più forte (anche in diagonale se tutte e due)
-    const lx = asse(0), ly = asse(1);
-    const dx = Math.abs(lx) > 0.5 ? Math.sign(lx) : 0, dy = Math.abs(ly) > 0.5 ? Math.sign(ly) : 0;
+    // levetta sinistra: un passo alla volta (una casella con l'aggancio) in 8 direzioni. La diagonale vale solo
+    // tra 30° e 60°: spingendo «quasi a destra» si va a destra, non di sbieco.
+    const [dx, dy] = otto(assi(0), assi(1));
     colpo('LS', !!(dx || dy), () => muovi(dx, dy), true, 260, 170);
-    if (!dx && !dy) premuti.delete('LS');
 
     // levetta destra: vista; grilletti: zoom intorno al centro dello schermo
-    const rx = asse(2), ry = asse(3), zoom = val(RT) - val(LT);
+    const [rx, ry] = levetta(assi(2), assi(3)), zoom = val(RT) - val(LT);
     if (rx || ry) sposta(-rx * 900 * velocita() * dt, -ry * 900 * velocita() * dt);
     if (Math.abs(zoom) > 0.1) ingrandisci(Math.exp(zoom * 1.6 * velocita() * dt));
+    seminando = false;
+  }
+  /** Zona morta rotonda: sotto MORTA niente, poi da 0 a 1 senza scatti, e in diagonale non più veloce. */
+  function levetta(x, y) {
+    const m = Math.hypot(x, y);
+    if (m < MORTA) return [0, 0];
+    const k = Math.min(1, (m - MORTA) / (1 - MORTA)) / m;
+    return [x * k, y * k];
+  }
+  function otto(x, y) {
+    if (Math.hypot(x, y) < 0.5) return [0, 0];
+    const ax = Math.abs(x), ay = Math.abs(y), t = Math.tan(Math.PI / 6);   // 30°
+    if (ay < ax * t) return [Math.sign(x), 0];
+    if (ax < ay * t) return [0, Math.sign(y)];
+    return [Math.sign(x), Math.sign(y)];
   }
 
-  /** Chiama fn quando il tasto passa da su a giù; con ripeti, anche ogni tanto mentre resta giù. */
+  /** Chiama fn quando il tasto passa da su a giù; con ripeti, anche ogni tanto mentre resta giù.
+   *  Un tasto già giù quando il controller si sveglia (o la pagina torna davanti) aspetta di essere lasciato. */
   function colpo(nome, giu, fn, ripeti, primo = 380, poi = 120) {
     const ora = performance.now(), s = premuti.get(nome);
     if (!giu) { premuti.delete(nome); return; }
+    if (!s && seminando) { premuti.set(nome, { prossimo: Infinity }); return; }
     if (!s) { premuti.set(nome, { prossimo: ora + primo }); usa(); fn(); return; }
     if (ripeti && ora >= s.prossimo) { s.prossimo = ora + poi; fn(); }
   }
@@ -98,11 +174,11 @@
     view.x += dx; view.y += dy;
     richiediVista(); scheduleBoardSave();
   }
-  function ingrandisci(f) {
+  function ingrandisci(f, cx = innerWidth / 2, cy = innerHeight / 2) {
     if (!mappaPronta() || finestraModale()) return;
     if (typeof stopTween === 'function') stopTween();
     const { minS, maxS } = limits();
-    const s = Math.min(maxS, Math.max(minS, view.s * f)), k = s / view.s, cx = innerWidth / 2, cy = innerHeight / 2;
+    const s = Math.min(maxS, Math.max(minS, view.s * f)), k = s / view.s;
     view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.s = s;
     richiediVista(); scheduleBoardSave();
   }
@@ -152,7 +228,7 @@
     // la finestra dei dadi si apre al fotogramma dopo: la scelta va sul primo pulsante, non sulla ✕ del titolo
     if (t.getAttribute('aria-expanded') === 'true') setTimeout(() => {
       const d = document.getElementById('dice');
-      if (d) entra(d.querySelector('.finW') || d.closest('.finW') || d);
+      if (d) entra(d.querySelector('.finW') || d.closest('.finW') || d, t);   // chiusa con B, la croce torna sul pulsante dei dadi
     }, 100);
     else t.focus();
   }
@@ -174,18 +250,15 @@
     setTimeout(() => {
       const f = nome === 'chat' ? document.getElementById('chatInput') : tab;
       if (f) f.focus();
+      if (nome === 'chat' && f) tastieraAuto(f);
     }, 60);
   }
 
   function premiA() {
     const a = document.activeElement;
     if (!a || a === document.body || !visibile(a)) { croce(0, 0); return; }        // niente di scelto: si sceglie il primo
-    if (a.tagName === 'SELECT') {                                                   // il menu a tendina non si apre: A passa alla voce dopo
-      const o = [...a.options], i = o.findIndex(x => x.selected);
-      for (let k = 1; k <= o.length; k++) { const n = o[(i + k) % o.length]; if (!n.disabled) { a.value = n.value; break; } }
-      a.dispatchEvent(new Event('input', { bubbles: true })); a.dispatchEvent(new Event('change', { bubbles: true }));
-      return;
-    }
+    if (a.tagName === 'SELECT') { voceDopo(a); return; }
+    if (tastieraAuto(a)) return;                                                   // un campo di testo: la tastiera sullo schermo
     if (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|color|file|range)$/.test(a.type))) {
       if (a.tagName === 'TEXTAREA' || a.type === 'text' || a.type === 'search') {   // nella chat, A manda il messaggio
         if (a.id === 'chatInput' && a.value.trim()) { a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); return; }
@@ -201,12 +274,24 @@
       if (nuova) entra(nuova);
     }, 150);
   }
+  /** Il menu a tendina non si apre col controller: A (o un clic del cursore) passa alla voce dopo. */
+  function voceDopo(a) {
+    const o = [...a.options], i = o.findIndex(x => x.selected);
+    for (let k = 1; k <= o.length; k++) { const n = o[(i + k) % o.length]; if (!n.disabled) { a.value = n.value; break; } }
+    a.dispatchEvent(new Event('input', { bubbles: true })); a.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  /** Apre la tastiera sullo schermo sul campo, se è un campo di testo e in Impostazioni › Controller è accesa. */
+  function tastieraAuto(el) {
+    const ts = tastiera();
+    return !!(ts && ts.automatica() && ts.scrivibile(el) && ts.apri(el));
+  }
   const aperta = f => !!f.open || f.getClientRects().length > 0;   // le finestre sono «popover» fissi: offsetParent è sempre null
   /** Porta la scelta della croce nella finestra: sul primo pulsante del contenuto, non sulla barra del titolo. */
   let ritorno = null;                                                // dove torna la croce quando B chiude la finestra
-  function entra(fin) {
+  function entra(fin, da) {
     const a = document.activeElement;
     if (a && a !== document.body && !fin.contains(a)) ritorno = a;
+    else if (da) ritorno = da;
     const tutti = focusabili(fin);
     const f = tutti.find(x => !x.closest('.finBar')) || tutti[0];
     if (f) vai(f);
@@ -304,15 +389,178 @@
     }
     return meglio;
     };
-    // a destra e a sinistra, se sulla riga non c'è niente, si passa solo a un'altra finestra o alla barra
-    const casa = da && da.closest('.finW, .win, dialog');
-    const meglio = scelta(true) || (dy ? scelta(false) : (tutti = tutti.filter(x => !casa || !casa.contains(x)), scelta(false)));
+    let meglio = scelta(true) || (dy ? scelta(false) : null);
+    // a destra e a sinistra, se sulla riga non c'è niente, si esce dalla finestra (o dal pannello) verso quello
+    // che c'è accanto: un'altra finestra, la barra degli strumenti, il pannello. Su e giù restano dentro, e da una
+    // finestra di dialogo non si esce (si chiude con B).
+    if (!meglio && dx && !finestraModale()) {
+      const casa = (da && da.closest('.finW, .win, #side, .ctxMenu, #ctx, .menu')) || (qui !== document.body ? qui : null);
+      tutti = focusabili(document.body).filter(x => !casa || !casa.contains(x));
+      meglio = scelta(true) || scelta(false);
+    }
     if (meglio) vai(meglio);
   }
   function vai(el) {
     el.focus({ preventScroll: false });
     if (document.activeElement !== el && el.closest('label')) el.closest('label').focus();
     try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch {}
+  }
+
+  // ---------- Modalità cursore (L3) ----------
+  // Una freccia mossa dalla levetta, che fa quello che farebbe il mouse: passa sopra (e illumina quello che ha sotto),
+  // fa clic, trascina, tasto destro. Gli eventi sono finti (il browser non li segna come veri), ma i gestori del
+  // tavolo non fanno differenza; il fuoco e i menu a tendina li sistema questo file come farebbe il browser.
+  let cursore = null;                 // { el, x, y, sotto, sopra, giu, clic, alzato }
+  const FRECCIA = '<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><path d="M3 2 L3 24 L9 18.5 L13.2 27.5 L17.4 25.6 L13.3 16.8 L21 16.8 Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg>';
+  function accendiCursore() {
+    if (cursore) return;
+    const el = document.createElement('div');
+    el.id = 'padCursore'; el.innerHTML = FRECCIA; el.setAttribute('aria-hidden', 'true');
+    el.setAttribute('popover', 'manual');           // sopra le finestre del tavolo, che sono popover anche loro
+    document.body.append(el);
+    // parte dal pulsante scelto con la croce, o dal centro
+    const a = document.activeElement, r = a && a !== document.body ? a.getBoundingClientRect() : null;
+    cursore = { el, x: r ? r.left + r.width / 2 : innerWidth / 2, y: r ? r.top + r.height / 2 : innerHeight / 2, sotto: null, sopra: null, giu: null, clic: null, alzato: 0 };
+    alza();
+    vaiCursore(cursore.x, cursore.y);
+    usa();
+    if (typeof setStatus === 'function') setStatus(tr('🎮 Modalità cursore: levetta sinistra muove la freccia, A clic, B tasto destro. Premi la levetta sinistra per tornare alla croce.'));
+  }
+  function spegniCursore(avvisa) {
+    if (!cursore) return;
+    if (cursore.giu) cursoreSu();
+    segnaSopra(null);
+    try { cursore.el.hidePopover(); } catch {}
+    cursore.el.remove();
+    cursore = null;
+    if (avvisa && typeof setStatus === 'function') setStatus(tr('🎮 Modalità croce: la croce si muove tra i pulsanti, A preme. Premi la levetta sinistra per il cursore.'));
+  }
+  // un'altra finestra aperta dopo starebbe sopra la freccia: ogni tanto la si rimette in cima
+  function alza() {
+    if (!cursore) return;
+    cursore.alzato = performance.now();
+    try { if (cursore.el.matches(':popover-open')) cursore.el.hidePopover(); cursore.el.showPopover(); } catch {}
+  }
+  // il mouse vero si riprende la scena
+  addEventListener('pointerdown', e => { if (e.isTrusted && cursore && e.pointerType !== 'touch') spegniCursore(); }, true);
+
+  function giroCursore(dt, b, val, assi) {
+    if (performance.now() - cursore.alzato > 400) alza();
+    // A giù e su: clic e trascinamenti
+    colpo('A', b(A), cursoreGiu);
+    if (!b(A) && cursore.giu) cursoreSu();
+    colpo('B', b(B), cursoreDestro);
+    colpo('X', b(X), apriDadi);
+    colpo('Y', b(Y), apriScheda);
+    colpo('LB', b(LB), () => cambiaSegnalino(-1));
+    colpo('RB', b(RB), () => cambiaSegnalino(1));
+    colpo('MENU', b(MENU), () => apriLinguetta('settings'));
+    colpo('VIS', b(VIS), () => apriLinguetta('chat'));
+    // levetta sinistra: veloce se spinta tutta, precisa se appena toccata; croce: piano, per i pulsanti piccoli
+    const [lx, ly] = levetta(assi(0), assi(1)), m = Math.hypot(lx, ly);
+    let vx = lx * m * 1500, vy = ly * m * 1500;
+    const cx = (b(DX) ? 1 : 0) - (b(SX) ? 1 : 0), cy = (b(GIU) ? 1 : 0) - (b(SU) ? 1 : 0);
+    vx += cx * 220; vy += cy * 220;
+    if (vx || vy) { usa(); vaiCursore(cursore.x + vx * velocita() * dt, cursore.y + vy * velocita() * dt); }
+    // levetta destra: scorre la lista o la finestra sotto la freccia; sulla mappa sposta la vista
+    const [rx, ry] = levetta(assi(2), assi(3));
+    if (rx || ry) {
+      const sc = scorribile(cursore.sotto);
+      if (sc) { sc.scrollLeft += rx * 900 * dt; sc.scrollTop += ry * 900 * dt; }
+      else sposta(-rx * 900 * velocita() * dt, -ry * 900 * velocita() * dt);
+    }
+    const zoom = val(RT) - val(LT);
+    if (Math.abs(zoom) > 0.1 && sullaMappa(cursore.sotto)) ingrandisci(Math.exp(zoom * 1.6 * velocita() * dt), cursore.x, cursore.y);
+  }
+  const sullaMappa = el => !!el && (el === document.body || !!el.closest('#viewport'));
+  function scorribile(el) {
+    for (let e = el; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+      const st = getComputedStyle(e);
+      if ((e.scrollHeight > e.clientHeight + 1 && /(auto|scroll)/.test(st.overflowY)) || (e.scrollWidth > e.clientWidth + 1 && /(auto|scroll)/.test(st.overflowX))) return e;
+    }
+    return null;
+  }
+
+  // Eventi finti del mouse. Il tavolo a volte chiede di «catturare» il puntatore: con un puntatore finto il browser
+  // può rifiutarsi (eccezione), e il trascinamento si fermerebbe. Mentre li si manda, quel rifiuto si ignora.
+  let finto = false;
+  for (const nome of ['setPointerCapture', 'releasePointerCapture']) {
+    const orig = Element.prototype[nome];
+    if (typeof orig !== 'function') continue;
+    Element.prototype[nome] = function (id) { try { return orig.call(this, id); } catch (e) { if (!finto) throw e; } };
+  }
+  function manda(tipo, el, x, y, tasto = 0, tenuti = 0, extra = {}) {
+    if (!el) return true;
+    const init = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, screenX: x, screenY: y, button: tasto, buttons: tenuti, detail: extra.detail || 0, relatedTarget: extra.relatedTarget || null };
+    let ev;
+    if (tipo.startsWith('pointer')) ev = new PointerEvent(tipo, { ...init, pointerId: 1, pointerType: 'mouse', isPrimary: true, width: 1, height: 1, pressure: tenuti ? 0.5 : 0 });
+    else ev = new MouseEvent(tipo, init);
+    if (/(enter|leave)$/.test(tipo)) ev = tipo.startsWith('pointer') ? new PointerEvent(tipo, { ...init, bubbles: false, pointerId: 1, pointerType: 'mouse', isPrimary: true }) : new MouseEvent(tipo, { ...init, bubbles: false });
+    finto = true;
+    try { return el.dispatchEvent(ev); } finally { finto = false; }
+  }
+  const sottoA = (x, y) => document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, x)), Math.min(innerHeight - 1, Math.max(0, y)));
+
+  function vaiCursore(x, y) {
+    const c = cursore;
+    c.x = Math.min(innerWidth - 2, Math.max(0, x)); c.y = Math.min(innerHeight - 2, Math.max(0, y));
+    c.el.style.transform = `translate(${c.x}px, ${c.y}px)`;
+    const t = sottoA(c.x, c.y);
+    const tenuti = c.giu ? 1 : 0;
+    if (t !== c.sotto) {
+      if (c.sotto && c.sotto.isConnected) { manda('pointerout', c.sotto, c.x, c.y, 0, tenuti, { relatedTarget: t }); manda('mouseout', c.sotto, c.x, c.y, 0, tenuti, { relatedTarget: t }); }
+      if (t) { manda('pointerover', t, c.x, c.y, 0, tenuti, { relatedTarget: c.sotto }); manda('mouseover', t, c.x, c.y, 0, tenuti, { relatedTarget: c.sotto }); }
+      c.sotto = t;
+    }
+    if (t) { manda('pointermove', t, c.x, c.y, -1, tenuti); manda('mousemove', t, c.x, c.y, 0, tenuti); }
+    if (!c.giu) segnaSopra(t && (t.closest('#tastieraSchermo .tsTasto') || t.closest(SCEGLIBILI) || t.closest('.photo')));
+  }
+  /** Illumina il pulsante (o il segnalino) sotto la freccia, come fa il mouse col passaggio sopra. */
+  function segnaSopra(el) {
+    if (cursore && cursore.sopra === el) return;
+    if (cursore && cursore.sopra) cursore.sopra.classList.remove('padSopra');
+    if (el && (el === document.body || el.id === 'world')) el = null;
+    if (el) el.classList.add('padSopra');
+    if (cursore) cursore.sopra = el;
+  }
+
+  function cursoreGiu() {
+    const c = cursore, t = sottoA(c.x, c.y);
+    if (!t) return;
+    c.el.classList.add('giu');
+    c.giu = { t, x: c.x, y: c.y };
+    const ok = manda('pointerdown', t, c.x, c.y, 0, 1) && manda('mousedown', t, c.x, c.y, 0, 1, { detail: 1 });
+    // come il browser: il clic sposta il fuoco su quello che si può scegliere (o lo toglie dal campo di testo)
+    if (ok && !t.closest('#tastieraSchermo')) {
+      const f = t.closest(SCEGLIBILI);
+      if (f && !f.disabled) { if (document.activeElement !== f) f.focus({ preventScroll: true }); }
+      else if (scrivendo()) document.activeElement.blur();
+    }
+  }
+  function cursoreSu() {
+    const c = cursore, g = c.giu;
+    c.giu = null; c.el.classList.remove('giu');
+    const t = sottoA(c.x, c.y) || g.t;
+    manda('pointerup', t, c.x, c.y, 0, 0); manda('mouseup', t, c.x, c.y, 0, 0, { detail: 1 });
+    // il clic va al primo elemento che contiene sia dove si è premuto sia dove si è lasciato
+    let su = g.t;
+    while (su && !su.contains(t)) su = su.parentElement;
+    if (!su || !su.isConnected) return;
+    const ora = performance.now(), doppio = c.clic && ora - c.clic.t < 450 && Math.hypot(c.x - c.clic.x, c.y - c.clic.y) < 12;
+    if (su.tagName === 'SELECT' || su.closest('select')) { voceDopo(su.closest('select')); c.clic = null; return; }
+    manda('click', su, c.x, c.y, 0, 0, { detail: doppio ? 2 : 1 });
+    if (doppio) { manda('dblclick', su, c.x, c.y, 0, 0, { detail: 2 }); c.clic = null; }
+    else c.clic = { t: ora, x: c.x, y: c.y };
+    const a = document.activeElement;
+    if (a && a !== document.body && (a === su || a.contains(su) || su.contains(a))) tastieraAuto(a);
+    vaiCursore(c.x, c.y);
+  }
+  function cursoreDestro() {
+    const c = cursore, t = sottoA(c.x, c.y);
+    if (!t) return;
+    manda('pointerdown', t, c.x, c.y, 2, 2); manda('mousedown', t, c.x, c.y, 2, 2, { detail: 1 });
+    manda('pointerup', t, c.x, c.y, 2, 0); manda('mouseup', t, c.x, c.y, 2, 0, { detail: 1 });
+    manda('contextmenu', t, c.x, c.y, 2, 0, { detail: 1 });
   }
 
   // ---------- Impostazioni › Controller ----------
@@ -322,17 +570,23 @@
       ck.checked = acceso();
       ck.addEventListener('input', () => {
         try { localStorage.setItem(CHIAVE, ck.checked ? '1' : '0'); } catch {}
-        if (ck.checked) { chiediTasti(); if (collegati().length) avvia(); } else ferma();
+        chiediTasti();
+        if (ck.checked) { if (collegati().length) avvia(); } else ferma();
       });
     }
     if (seg && typeof segmented === 'function') segmented(seg, () => leggi(CHIAVE_VEL, 'normale'), v => { try { localStorage.setItem(CHIAVE_VEL, v); } catch {} })();
     const stato = document.getElementById('controllerStato');
-    const scrivi = () => { if (stato) { const p = collegati()[0]; stato.textContent = p ? tr('Collegato: {nome}', { nome: p.id.replace(/\s*\(.*$/, '') || 'controller' }) : tr('Nessun controller collegato. Premi un tasto del controller se è già acceso.'); } };
+    const scrivi = () => {
+      if (!stato) return;
+      const nomi = collegati().map(p => p.id.replace(/\s*\(.*$/, '').trim() || 'controller');
+      stato.textContent = !nomi.length ? tr('Nessun controller collegato. Premi un tasto del controller se è già acceso.')
+        : nomi.length === 1 ? tr('Collegato: {nome}', { nome: nomi[0] }) : tr('Collegati: {nomi}', { nomi: nomi.join(', ') });
+    };
     scrivi();
     addEventListener('gamepadconnected', scrivi); addEventListener('gamepaddisconnected', scrivi);
   }
   impostazioni();
   if (collegati().length) avvia();                          // già collegato prima che la pagina finisse di caricare
 
-  window.LibreController = { attivo: () => !!raf, avvia, ferma };
+  window.LibreController = { attivo: () => !!raf, avvia, ferma, cursore: () => !!cursore, accendiCursore, spegniCursore };
 })();
