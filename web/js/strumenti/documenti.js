@@ -340,8 +340,20 @@
     const mostraInfo = () => {
       const parti = [];
       if (puoi === 'r') parti.push(tr('Sola lettura: puoi guardare ma non modificare.'));
-      if (presenti.length) parti.push(tr('Con te: {n}').replace('{n}', [...new Set(presenti.map(x => x.nome))].join(', ')));
-      info.textContent = parti.join(' · '); info.hidden = !parti.length;
+      info.textContent = parti.join(' · ');
+      // chi sta scrivendo con te: ognuno col suo colore, come il suo cursore
+      const visti = new Map();
+      for (const x of presenti) if (x.nome && !visti.has(x.nome)) visti.set(x.nome, x.colore);
+      if (visti.size) {
+        if (parti.length) info.append(' · ');
+        info.append(tr('Con te:') + ' ');
+        for (const [nome, col] of visti) {
+          const b = el('span', 'docChi'); b.textContent = nome;
+          const c = DR().coloreOk(col) || DR().colore(nome); b.style.backgroundColor = c;
+          info.append(b);
+        }
+      }
+      info.hidden = !parti.length && !visti.size;
     };
     const applicaPuoi = () => {
       const m = DR().doc(id) || apertoRete;
@@ -362,10 +374,16 @@
     });
     if (!s || !window.LibreEditorDoc) { stato.textContent = tr('L\'editor non si è caricato: riapri la pagina.'); return; }
     sessione = s;
-    const io = (typeof NET !== 'undefined' && NET.me && NET.me.name) || tr('Giocatore');
+    const mio = DR().mio && DR().mio();
+    const io = (mio && mio.nome) || (typeof NET !== 'undefined' && NET.me && NET.me.name) || tr('Giocatore');
+    const utente = { name: io, color: (mio && mio.colore) || DR().colore(io) };
+    pagina.style.caretColor = utente.color;          // anche il tuo cursore ha il tuo colore
+    // la sessione nasce con lo stato a null, e l'editor aggiorna solo dei campi (setLocalStateField non fa niente
+    // su uno stato null): senza questo il proprio cursore non partirebbe mai e gli altri non ci vedrebbero
+    s.awareness.setLocalState({ user: utente });
     ed = LibreEditorDoc.crea(pagina, {
       editabile: puoi !== 'r', chiuse: [], segnaposto: tr('Documento'), etichettaFreccia: tr('Apri o chiudi le righe rientrate sotto'),
-      collab: { ydoc: s.ydoc, awareness: s.awareness, utente: { name: io, color: DR().colore(io) } },
+      collab: { ydoc: s.ydoc, awareness: s.awareness, utente },
       alCambio: () => { aggiornaBarra(); },
       alCambioChiuse: () => {}
     });

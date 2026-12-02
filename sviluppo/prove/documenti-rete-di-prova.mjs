@@ -115,6 +115,13 @@ ok(docA.getText('t').toString() === 'Caro diario, oggi...', 'la scrittura dell\'
 B.manda({ t: 'intent', op: 'doc.aw', id: 'danna00001', a: 'AAEC' });
 await pausa(200);
 ok(!!A.ultimo('aw', 'danna00001') && A.ultimo('aw', 'danna00001').from, 'il cursore di Bruno arriva ad Anna con il suo numero (non è lui a dire chi è)');
+{
+  const aw = A.ultimo('aw', 'danna00001') || {};
+  ok(/^#[0-9a-f]{6}$/i.test(aw.colore || '') && aw.nome === 'Bruno', 'il cursore di Bruno porta il nome e il colore che gli dà il master');
+  const mioA = A.docs.io || {}, mioB = B.docs.io || {};
+  ok(/^#[0-9a-f]{6}$/i.test(mioA.colore || '') && mioA.colore !== mioB.colore, 'ognuno ha il suo colore, diverso dagli altri');
+  ok(mioB.colore === aw.colore, 'e il colore del cursore è quello che Bruno vede come suo');
+}
 
 // ---- chi non può scrivere ----
 const docM = new Y.Doc();

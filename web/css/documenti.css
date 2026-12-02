@@ -98,5 +98,11 @@
 #docBarra.spenta { opacity: .45; pointer-events: none; }
 #docPagina.soloLettura .ProseMirror { cursor: default; }
 .collaboration-carets__caret { position: relative; margin-left: -1px; margin-right: -1px; border-left: 2px solid; border-right: 0; word-break: normal; pointer-events: none; }
+/* il cursore degli altri lampeggia come il tuo, nel colore che il master gli ha dato (il nome sopra resta fermo) */
+.collaboration-carets__caret { animation: docCursore 1.06s steps(1, end) infinite; }
+@keyframes docCursore { 50% { border-left-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .collaboration-carets__caret { animation: none; } }
+/* chi sta scrivendo con te, in alto: il nome nel suo colore */
+#docInfo .docChi { display: inline-block; margin: 0 3px; padding: 1px 6px; border-radius: 4px; color: #fff; font-weight: 600; text-shadow: 0 1px 1px rgba(0,0,0,.4); }
 .collaboration-carets__label { position: absolute; top: -1.45em; left: -2px; font-size: 11px; font-weight: 600; line-height: 1; padding: 2px 5px; border-radius: 4px 4px 4px 0; color: #fff; white-space: nowrap; user-select: none; pointer-events: none; text-shadow: 0 1px 1px rgba(0,0,0,.4); }
 .collaboration-carets__selection { border-radius: 2px; }
