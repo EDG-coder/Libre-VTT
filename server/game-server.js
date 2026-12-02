@@ -64,6 +64,7 @@ const motore = require('../condiviso/motore-partita.js')({
   modo: MODE, dedicato: DEDICATO,
   Buffer, crypto, LUCE, VERS, CALCOLO, SVG, dimensioniImmagine, jsonConManuale: MANUALI.jsonConManuale, èManuale: MANUALI.èManuale,
   file: FILE,
+  yjs: () => { try { return require('../condiviso/yjs-server.js'); } catch { return null; } },    // i documenti condivisi (modifica insieme)
   env: { CAMPAGNA_NOME: process.env.CAMPAGNA_NOME, LIBRE_ID_UTENTE: process.env.LIBRE_ID_UTENTE },
   pannello: msg => { for (const r of panels) { try { r.write('data: ' + JSON.stringify(msg) + '\n\n'); } catch {} } },
   avviatore: (cosa, dati) => avviatore(cosa, dati),

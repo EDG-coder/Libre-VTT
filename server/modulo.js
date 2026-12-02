@@ -128,6 +128,7 @@ function pulisciMondo(w, g, conto) {
   o.visto = {};                    // quello che il gruppo ha già visto con la luce dinamica
   o.schedeTolte = [];
   delete o.turni;
+  delete o.docs;                   // i documenti condivisi restano nella partita (e hanno i loro permessi)
   if (o.notes && typeof o.notes === 'object') o.notes = { text: '', editable: !!o.notes.editable };
   // il compendio con le voci di un manuale importato resta a chi l'ha importato
   if (o.compendio && MANUALI.jsonConManuale(JSON.stringify(o.compendio))) delete o.compendio;

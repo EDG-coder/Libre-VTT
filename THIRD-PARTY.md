@@ -1,0 +1,29 @@
+# Third-party code
+
+LIBRE VTT is AGPL-3.0. It includes the following libraries, which have their own (permissive) licences.
+
+## Editor of the Documents tab — `web/lib/editor-documenti.min.js` (MIT)
+
+Built from `sviluppo/strumenti/editor-documenti/` (`npm install && npm run build`). It bundles:
+
+| Package | Version | Copyright |
+|---|---|---|
+| Tiptap (`@tiptap/*`) | 3.31.4 | Copyright (c) 2025, Tiptap GmbH |
+| ProseMirror (`prosemirror-*`, `orderedmap`, `rope-sequence`, `w3c-keyname`) | see `package-lock.json` | Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
+| linkifyjs | 4.4.0 | Copyright (c) 2024 Nick Frasser |
+| Yjs (`yjs`), `lib0`, `y-protocols`, `y-prosemirror` / `@tiptap/y-tiptap` (shared editing); also `condiviso/yjs-server.js` (Yjs built for the server) | 13.6.33 / 0.2.120 / 1.0.7 / 3.3.1 | Copyright (c) 2019 Kevin Jahns |
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

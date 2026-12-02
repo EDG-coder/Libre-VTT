@@ -73,7 +73,7 @@ function netSend(o) { try { NET.ws && NET.ws.readyState === 1 && NET.ws.send(JSO
 // e i pezzi delle immagini non aspettano: senza collegamento non partono (le immagini hanno la loro attesa).
 NET.coda = []; NET.n = 0;
 NET.sessione = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
-const NET_SUBITO = new Set(['percorso.prova', 'ping', 'sound', 'righello', 'asset.put', 'asset.have', 'asset.get']);
+const NET_SUBITO = new Set(['percorso.prova', 'ping', 'sound', 'righello', 'asset.put', 'asset.have', 'asset.get', 'doc.open', 'doc.close', 'doc.update', 'doc.aw']);   // (i documenti si rimettono a posto da soli al ritorno: non servono in coda)
 function netChiave(op, x) {
   switch (op) {
     case 'token.move': return 'mv:' + x.scene + ':' + x.id;
@@ -365,6 +365,7 @@ function netHandle(m) {
       try { localStorage.setItem('uffa-token', m.you.token); if (m.you.firma) localStorage.setItem('uffa-firma', m.you.firma); } catch {}
       NET.conferme = Array.isArray(m.sa) && m.sa.includes('ok');   // l'host conferma gli intenti? (dalla 3.7)
       NET.sa = Array.isArray(m.sa) ? m.sa : [];
+      try { if (window.DocumentiRete) DocumentiRete.riconnesso(); } catch {}    // i documenti condivisi aperti si rimettono in pari con il server
       netRighelliVia();
       if (typeof netAreeVia === 'function') netAreeVia();
       NET.conferme = Array.isArray(m.sa) && m.sa.includes('ok');
@@ -459,6 +460,7 @@ function netHandle(m) {
     }
     case 'righello': netRighelloAltrui(m); return;
     case 'area': if (typeof netAreaAltrui === 'function') netAreaAltrui(m); return;
+    case 'doc': if (window.DocumentiRete) DocumentiRete.ricevi(m); return;     // documenti condivisi: aggiornamenti e cursori
     case 'notes':
       if (typeof noteDalServer === 'function' && m.notes) noteDalServer(m.notes, m.from === (NET.me && NET.me.id));
       return;
@@ -763,6 +765,7 @@ async function applyWorld(w, toccati) {
   try {
     if (t('sheets') || t('schedeTolte')) mergeSheets(w.sheets, w.schedeTolte);
     if (w.notes && t('notes') && typeof noteDalServer === 'function') noteDalServer(w.notes, false);
+    if (w.docs && t('docs') && window.DocumentiRete) DocumentiRete.dalServer(w.docs);
     if (w.sistema && t('sistema') && typeof sistemaDalMaster === 'function') sistemaDalMaster(w.sistema);
     if (w.compendio && t('compendio') && typeof compendioDalMaster === 'function') compendioDalMaster(w.compendio);
     if (Array.isArray(w.chat)) {

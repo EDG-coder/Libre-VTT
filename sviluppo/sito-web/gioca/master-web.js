@@ -131,7 +131,7 @@
     togli(f) { f = pulito(f); testi.delete(f); noti.delete(f); pendenti.set(f, null); programma(); }
   };
   // i file del tavolo (li legge e li scrive tavolo-locale.js, non il motore): qui non servono
-  const DEL_TAVOLO = /^(board|chat|chats|sheets|notes|predefinite)\.json$/;
+  const DEL_TAVOLO = /^(board|chat|chats|sheets|notes|docs|predefinite)\.json$/;
   async function caricaDati() {
     testi.clear(); noti.clear(); pendenti.clear();
     for (const x of await C.elenca('data')) {
@@ -557,6 +557,7 @@
       LUCE: window.LUCE_CALCOLO, VERS: window.VERSIONI, CALCOLO: window.CALCOLO, SVG: window.SVG_PULITO,
       dimensioniImmagine: window.DimensioniImmagine, jsonConManuale: ManualiVoci.jsonConManuale, èManuale: ManualiVoci.èManuale,
       file: FILE,
+      yjs: () => (window.LibreEditorDoc && window.LibreEditorDoc.yjs) || null,      // i documenti condivisi: le funzioni di Yjs dell'editor (già nella pagina)
       env: { CAMPAGNA_NOME: nomeCampagna },
       pannello: alPannello,
       avviatore: cosa => { if (cosa === 'cambia-codice') cambiaCodice(); },
