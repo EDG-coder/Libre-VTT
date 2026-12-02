@@ -787,6 +787,9 @@ function docsPer(c) {
   const persone = c.role === 'spectator' ? [] : Object.entries(roster).filter(([t, r]) => r && !r.banned && r.role !== 'master' && r.name).map(([t, r]) => ({ t, n: r.name })).slice(0, 200);
   return { lista, persone, ok: !!Yjs() };
 }
+/** Un colore per ciascuno al tavolo (lo decide il server, uguale per tutti): serve ai cursori e ai nomi di chi scrive insieme. */
+const COLORI_DOC = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#0aa5a5', '#d2309b', '#9a6324', '#2e7d32', '#1e88e5', '#c0ca33', '#8d6e63'];
+const docColore = c => COLORI_DOC[Math.max(0, Object.keys(roster).indexOf(c.token)) % COLORI_DOC.length];
 function docRevoca(c, id, motivo) { if (c.docAperti) c.docAperti.delete(id); if (c.docAw) delete c.docAw[id]; c.send({ t: 'doc', op: 'revoca', id, motivo }); }
 function docsEsce(c, solo) {
   if (!c.docAperti) return;
@@ -1509,7 +1512,7 @@ function handleIntent(c, m) {
       let u = '', svS = '';
       try { if (stato) { u = aB64(sv ? Y.diffUpdate(stato, sv) : stato); svS = aB64(Y.encodeStateVectorFromUpdate(stato)); } } catch (e) { console.error('doc.open', e.message); }
       c.send({ t: 'doc', op: 'state', id, u, sv: svS, puoi: pu });
-      for (const k of clients) if (k !== c && k.docAperti && k.docAperti.has(id) && k.docAw && k.docAw[id]) c.send({ t: 'doc', op: 'aw', id, a: k.docAw[id], from: k.id });
+      for (const k of clients) if (k !== c && k.docAperti && k.docAperti.has(id) && k.docAw && k.docAw[id]) c.send({ t: 'doc', op: 'aw', id, a: k.docAw[id], from: k.id, col: docColore(k) });
       return;
     }
     case 'doc.close': { docsEsce(c, str(m.id, 32)); return; }
@@ -1538,7 +1541,7 @@ function handleIntent(c, m) {
       if (c.role !== 'master' && !consuma(c, 'docaw', 40, 20)) return;
       const a = str(m.a, 4000);
       (c.docAw ||= {})[id] = a;
-      for (const k of clients) if (k !== c && k.docAperti && k.docAperti.has(id)) k.send({ t: 'doc', op: 'aw', id, a, from: c.id });
+      for (const k of clients) if (k !== c && k.docAperti && k.docAperti.has(id)) k.send({ t: 'doc', op: 'aw', id, a, from: c.id, col: docColore(c) });
       return;
     }
     case 'doc.meta': {

@@ -3278,4 +3278,5 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Il documento si è chiuso: {m}": "The document closed: {m}",
 "non lo vedi più": "you can't see it any more",
 "chi l'ha creato non lo condivide più con te": "its creator no longer shares it with you",
+"Con te:": "With you:",
 });

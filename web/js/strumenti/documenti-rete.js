@@ -111,7 +111,7 @@
         const nome = nomeDi(m.from);
         if (!nome) return;
         try {
-          const pulito = L.sanificaAwareness(L.unb64(m.a), nome, colore(nome));
+          const pulito = L.sanificaAwareness(L.unb64(m.a), nome, /^#[0-9a-f]{6}$/i.test(m.col || '') ? m.col : colore(nome));
           if (pulito) L.applyAwarenessUpdate(s.awareness, pulito, { rete: true, nid: m.from });
         } catch {}
         return;

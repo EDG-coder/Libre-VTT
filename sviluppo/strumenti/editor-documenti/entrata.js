@@ -293,8 +293,8 @@ function crea(el, { json, html, editabile = true, chiuse = [], alCambio = null, 
         Collaboration.configure({ document: collab.ydoc, field: 'default' }),
         CollaborationCaret.configure({ provider: { awareness: collab.awareness }, user: collab.utente,
           render: u => {
-            const c = document.createElement('span'); c.className = 'collaboration-carets__caret'; c.style.borderColor = u.color;
-            const l = document.createElement('div'); l.className = 'collaboration-carets__label'; l.style.backgroundColor = u.color; l.textContent = String(u.name || '');
+            const c = document.createElement('span'); c.className = 'collaboration-carets__caret'; c.style.setProperty('--col', /^#[0-9a-f]{6}$/i.test(u.color || '') ? u.color : '#888');
+            const l = document.createElement('div'); l.className = 'collaboration-carets__label'; l.style.backgroundColor = /^#[0-9a-f]{6}$/i.test(u.color || '') ? u.color : '#888'; l.textContent = String(u.name || '');
             c.appendChild(l); return c;
           },
           selectionRender: u => ({ nodeName: 'span', class: 'collaboration-carets__selection', style: `background-color:${String(u.color || '').replace(/[^#0-9a-z(),.% ]/gi, '')}33` }) })

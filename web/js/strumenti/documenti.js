@@ -340,8 +340,20 @@
     const mostraInfo = () => {
       const parti = [];
       if (puoi === 'r') parti.push(tr('Sola lettura: puoi guardare ma non modificare.'));
-      if (presenti.length) parti.push(tr('Con te: {n}').replace('{n}', [...new Set(presenti.map(x => x.nome))].join(', ')));
-      info.textContent = parti.join(' · '); info.hidden = !parti.length;
+      info.textContent = parti.join(' · ');
+      if (presenti.length) {                                   // i nomi di chi scrive con te, ciascuno del suo colore
+        if (parti.length) info.appendChild(document.createTextNode(' · '));
+        info.appendChild(document.createTextNode(tr('Con te:') + ' '));
+        const visti = new Set();
+        for (const x of presenti) {
+          if (visti.has(x.nome)) continue; visti.add(x.nome);
+          if (visti.size > 1) info.appendChild(document.createTextNode(', '));
+          const sp = el('span', 'docChi'); sp.textContent = x.nome; sp.dataset.noi18n = '1';
+          if (/^#[0-9a-f]{6}$/i.test(x.colore || '')) sp.style.color = x.colore;
+          info.appendChild(sp);
+        }
+      }
+      info.hidden = !info.childNodes.length;
     };
     const applicaPuoi = () => {
       const m = DR().doc(id) || apertoRete;
