@@ -359,7 +359,7 @@
       if (nuova) entra(nuova);
     }, 150);
   }
-  /** Apre la tastiera sullo schermo sul campo, se è un campo di testo e in Impostazioni › Controller è accesa. */
+  /** Apre la tastiera sullo schermo sul campo, se è un campo di testo e in Impostazioni › Tastiera sullo schermo è accesa. */
   function tastieraAuto(el) {
     const ts = tastiera();
     return !!(ts && ts.automatica() && ts.scrivibile(el) && ts.apri(el));
