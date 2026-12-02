@@ -7,7 +7,7 @@
 (function () {
   const Y = () => window.LibreEditorDoc && window.LibreEditorDoc.yjs;
   const R = window.DocumentiRete = {};
-  let lista = [], persone = [], ok = false;
+  let lista = [], persone = [], io = null, ok = false;
   const sess = new Map();                           // id → sessione aperta
   const ascolto = new Set();
   const avvisa = () => { for (const f of ascolto) { try { f(); } catch (e) { console.error(e); } } };
@@ -18,6 +18,8 @@
   R.attivo = () => rete() && ok && !!Y();
   R.lista = () => lista;
   R.persone = () => persone;
+  /** Il tuo nome (l'ID) e il colore che ti ha dato il master, per il tuo cursore. */
+  R.mio = () => io;
   R.doc = id => lista.find(d => d.id === id) || null;
   R.ascolta = f => { ascolto.add(f); return () => ascolto.delete(f); };
   R.io = () => (typeof NET !== 'undefined' && NET.me) ? NET.me.token : '';
@@ -25,6 +27,7 @@
 
   R.dalServer = w => {
     lista = Array.isArray(w.lista) ? w.lista : []; persone = Array.isArray(w.persone) ? w.persone : []; ok = !!w.ok;
+    io = w.io && typeof w.io === 'object' ? { nome: String(w.io.nome || '').slice(0, 40), colore: coloreOk(w.io.colore) } : null;
     for (const [id, s] of sess) {                    // un documento che sparisce dall'elenco si chiude
       const d = lista.find(x => x.id === id);
       if (!d) chiudiSessione(s, 'non lo vedi più');
@@ -39,6 +42,9 @@
 
   const colore = nome => { let h = 0; for (const ch of String(nome || '')) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h} 70% 48%)`; };
   R.colore = colore;
+  // i colori li dà il master (#rrggbb): qualsiasi altra cosa non finisce negli stili
+  const coloreOk = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '';
+  R.coloreOk = coloreOk;
   const nomeDi = id => { const p = (NET.players || []).find(x => x.id === id); return p ? p.name : ''; };
 
   function cambiaPuoi(s, puoi) { s.puoi = puoi; if (s.cb.puoi) s.cb.puoi(puoi); if (puoi !== 'r') invia(s); }
@@ -108,10 +114,10 @@
       }
       case 'u': try { L.applyUpdate(s.ydoc, L.unb64(m.u), 'rete'); } catch (e) { console.error('documento', e); } return;
       case 'aw': {
-        const nome = nomeDi(m.from);
+        const nome = String(m.nome || '').slice(0, 40) || nomeDi(m.from);
         if (!nome) return;
         try {
-          const pulito = L.sanificaAwareness(L.unb64(m.a), nome, /^#[0-9a-f]{6}$/i.test(m.col || '') ? m.col : colore(nome));
+          const pulito = L.sanificaAwareness(L.unb64(m.a), nome, coloreOk(m.colore) || colore(nome));
           if (pulito) L.applyAwarenessUpdate(s.awareness, pulito, { rete: true, nid: m.from });
         } catch {}
         return;

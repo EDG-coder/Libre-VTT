@@ -103,8 +103,8 @@ const aw = new AW.Awareness(ADA.y); aw.setLocalState({ user: { name: 'Falso', co
 ADA.manda({ t: 'intent', op: 'doc.aw', id, a: Buffer.from(AW.encodeAwarenessUpdate(aw, [ADA.y.clientID])).toString('base64') });
 await pg.waitForTimeout(500);
 ok(/Ada/.test(await pg.innerText('#docInfo')) && !/Falso/.test(await pg.innerText('#docInfo')), 'il master vede che Ada è nel documento, col nome vero e non con quello che dice di avere: ' + JSON.stringify(await pg.innerText('#docInfo')));
-const colA = await pg.evaluate(() => { const e = document.querySelector('#docInfo .docChi'); return e ? getComputedStyle(e).color : ''; });
-ok(/^rgb\(/.test(colA) && colA !== 'rgb(255, 255, 255)', 'il nome di Ada in alto ha un colore suo, deciso dal server: ' + colA);
+const colA = await pg.evaluate(() => { const e = document.querySelector('#docInfo .docChi'); return e ? getComputedStyle(e).backgroundColor : ''; });
+ok(/^rgb\(/.test(colA) && colA !== 'rgba(0, 0, 0, 0)', 'il nome di Ada in alto ha un colore suo, deciso dal server: ' + colA);
 const L = await pg.evaluate(() => !!window.LibreEditorDoc);
 ok(L, 'l\'editor c\'è');
 BEA.invia(id, y => { y.getXmlFragment('default').insert(0, [new Y.XmlElement('paragraph')]); });   // Bea non può: il server deve ignorare

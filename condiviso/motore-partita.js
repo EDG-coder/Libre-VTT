@@ -784,12 +784,28 @@ function docsPer(c) {
     });
   }
   // chi si può scegliere (nome e gettone): serve a chi crea un documento per decidere chi lo vede
-  const persone = c.role === 'spectator' ? [] : Object.entries(roster).filter(([t, r]) => r && !r.banned && r.role !== 'master' && r.name).map(([t, r]) => ({ t, n: r.name })).slice(0, 200);
-  return { lista, persone, ok: !!Yjs() };
+  const persone = c.role === 'spectator' ? [] : Object.entries(roster).filter(([t, r]) => r && !r.banned && r.role !== 'master' && r.name).map(([t, r]) => ({ t, n: r.name, c: coloreDoc(t) })).slice(0, 200);
+  return { lista, persone, io: chiDoc(c), ok: !!Yjs() };
 }
-/** Un colore per ciascuno al tavolo (lo decide il server, uguale per tutti): serve ai cursori e ai nomi di chi scrive insieme. */
-const COLORI_DOC = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#0aa5a5', '#d2309b', '#9a6324', '#2e7d32', '#1e88e5', '#c0ca33', '#8d6e63'];
-const docColore = c => COLORI_DOC[Math.max(0, Object.keys(roster).indexOf(c.token)) % COLORI_DOC.length];
+// Il colore di chi scrive nei documenti: lo dà il master, uno diverso per ciascuno (sta nel roster, quindi resta
+// lo stesso da una partita all'altra). Il nome mostrato sul cursore è il suo ID, se ce l'ha, altrimenti il nome.
+const DOC_COLORI = ['#e5484d', '#3e8ef7', '#30a46c', '#f76b15', '#8e4ec6', '#d6409f', '#0d9488', '#ca8a04', '#6e56cf', '#2f9e44', '#e54666', '#0090ff'];
+const coloreValido = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+function coloreDoc(token) {
+  const r = token && roster[token];
+  if (!r) return '';
+  if (coloreValido(r.colore)) return r.colore;
+  const usati = new Set(Object.values(roster).map(x => x && x.colore).filter(coloreValido));
+  let libero = DOC_COLORI.find(x => !usati.has(x));
+  if (!libero) {                                    // finiti quelli scelti: altre tinte, lontane fra loro (angolo aureo)
+    const h = (usati.size * 137.508) % 360, L = 0.45, A = 0.65 * Math.min(L, 1 - L);   // da HSL (tinta h, 65%, 45%) a #rrggbb
+    const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (L - A * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+    libero = '#' + f(0) + f(8) + f(4);
+  }
+  r.colore = libero; scheduleSave();
+  return libero;
+}
+const chiDoc = c => { const r = c.token && roster[c.token]; return { nome: str((r && (r.idUtente || r.name)) || c.name || '', 40), colore: coloreDoc(c.token) }; };
 function docRevoca(c, id, motivo) { if (c.docAperti) c.docAperti.delete(id); if (c.docAw) delete c.docAw[id]; c.send({ t: 'doc', op: 'revoca', id, motivo }); }
 function docsEsce(c, solo) {
   if (!c.docAperti) return;
@@ -1512,7 +1528,7 @@ function handleIntent(c, m) {
       let u = '', svS = '';
       try { if (stato) { u = aB64(sv ? Y.diffUpdate(stato, sv) : stato); svS = aB64(Y.encodeStateVectorFromUpdate(stato)); } } catch (e) { console.error('doc.open', e.message); }
       c.send({ t: 'doc', op: 'state', id, u, sv: svS, puoi: pu });
-      for (const k of clients) if (k !== c && k.docAperti && k.docAperti.has(id) && k.docAw && k.docAw[id]) c.send({ t: 'doc', op: 'aw', id, a: k.docAw[id], from: k.id, col: docColore(k) });
+      for (const k of clients) if (k !== c && k.docAperti && k.docAperti.has(id) && k.docAw && k.docAw[id]) c.send({ t: 'doc', op: 'aw', id, a: k.docAw[id], from: k.id, ...chiDoc(k) });
       return;
     }
     case 'doc.close': { docsEsce(c, str(m.id, 32)); return; }
@@ -1541,7 +1557,8 @@ function handleIntent(c, m) {
       if (c.role !== 'master' && !consuma(c, 'docaw', 40, 20)) return;
       const a = str(m.a, 4000);
       (c.docAw ||= {})[id] = a;
-      for (const k of clients) if (k !== c && k.docAperti && k.docAperti.has(id)) k.send({ t: 'doc', op: 'aw', id, a, from: c.id, col: docColore(c) });
+      const chi = chiDoc(c);
+      for (const k of clients) if (k !== c && k.docAperti && k.docAperti.has(id)) k.send({ t: 'doc', op: 'aw', id, a, from: c.id, ...chi });
       return;
     }
     case 'doc.meta': {

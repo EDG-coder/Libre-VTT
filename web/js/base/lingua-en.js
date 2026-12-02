@@ -3274,9 +3274,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "<span class=\"soloMouse\">Clic per aprire un documento.</span><span class=\"soloTocco\">Tocca un documento per aprirlo.</span>": "<span class=\"soloMouse\">Click a document to open it.</span><span class=\"soloTocco\">Tap a document to open it.</span>",
 "Collegato: le modifiche arrivano subito": "Connected: changes arrive instantly",
 "Sola lettura: puoi guardare ma non modificare.": "Read only: you can look but not edit.",
-"Con te: {n}": "With you: {n}",
+"Con te:": "With you:",
 "Il documento si è chiuso: {m}": "The document closed: {m}",
 "non lo vedi più": "you can't see it any more",
 "chi l'ha creato non lo condivide più con te": "its creator no longer shares it with you",
-"Con te:": "With you:",
 });
