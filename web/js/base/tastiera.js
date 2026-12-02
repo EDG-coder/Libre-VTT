@@ -2,7 +2,7 @@
 // Si apre quando col controller si «entra» in un campo di testo: A sul campo, un clic in modalità cursore, la chat
 // con Visualizza. Il campo resta quello di prima (i tasti non prendono il fuoco), quindi il testo va dove andrebbe
 // con una tastiera vera. Si usa con la croce (o la levetta) e A, oppure con mouse, dito o cursore del controller.
-// Impostazioni › Controller › «Apri da sola la tastiera sullo schermo» la accende e la spegne (per questo dispositivo).
+// Impostazioni › Tastiera sullo schermo › «Apri da sola la tastiera sullo schermo» la accende e la spegne (per questo dispositivo).
 (function () {
   'use strict';
   const tr = window.tr || (s => s);
@@ -235,7 +235,7 @@
   }
   window.LibreTastiera = { apri, chiudi, aperta, muovi, premi: () => premi(), comando: az => esegui(az), automatica, scrivibile, campo: () => campo };
 
-  // ---------- Impostazioni › Controller ----------
+  // ---------- Impostazioni › Tastiera sullo schermo ----------
   const ck = document.getElementById('tastieraAutoCk');
   if (ck) {
     ck.checked = automatica();

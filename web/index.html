@@ -248,7 +248,8 @@ try {
       </div>
 
       <div class="sect" data-parole="controller gamepad joypad xbox playstation steam deck levetta" data-sect="controller">
-        <h4>Controller</h4>
+        <h4>Controller (beta)</h4>
+        <p class="note">Funzione in prova (beta): può avere difetti e cambiare. Se qualcosa non va, segnalalo.</p>
         <label class="check"><input id="controllerCk" type="checkbox"> Usa il controller</label>
         <p class="note" id="controllerStato"></p>
         <div class="row">Velocità
@@ -261,9 +262,13 @@ try {
         <p class="note">Quanto corrono vista, zoom e cursore con levette e grilletti.</p>
         <label class="check"><input id="controllerAiutiCk" type="checkbox"> Mostra i tasti in basso</label>
         <label class="check"><input id="controllerVibraCk" type="checkbox"> Vibrazione</label>
-        <label class="check"><input id="tastieraAutoCk" type="checkbox"> Apri da sola la tastiera sullo schermo</label>
-        <p class="note">Quando col controller entri in un campo di testo (chat, nomi, numeri) compare una tastiera da usare con croce e A. Spenta, resta quella del sistema (per esempio sulla Xbox).</p>
         <p class="note padTasti"><b>Levetta sinistra</b>: sposta il segnalino scelto di un passo (una casella con l'aggancio alla griglia).<br><b>Levetta destra</b>: sposta la vista. <b data-noi18n>LT</b> e <b data-noi18n>RT</b>: zoom.<br><b data-noi18n>LB</b> e <b data-noi18n>RB</b>: segnalino precedente e successivo (il master li sceglie tutti, il giocatore solo i suoi). Poi <b data-noi18n>A</b> apre il menu del segnalino.<br><b>Croce</b>: si muove tra i pulsanti. <b data-noi18n>A</b> preme, <b data-noi18n>B</b> torna indietro.<br><b>Levetta sinistra premuta</b>: modalità cursore, una freccia come quella del mouse. A fa clic (tenuto giù trascina), B è il tasto destro; premila di nuovo per tornare alla croce.<br><b data-noi18n>X</b>: dadi. <b data-noi18n>Y</b>: scheda. <b>Menu</b>: impostazioni. <b>Visualizza</b>: chat.<br>Vale per questo dispositivo.</p>
+      </div>
+
+      <div class="sect" data-parole="tastiera schermo schermata testo scrivere xbox controller" data-sect="tastiera">
+        <h4>Tastiera sullo schermo</h4>
+        <label class="check"><input id="tastieraAutoCk" type="checkbox"> Apri da sola la tastiera sullo schermo</label>
+        <p class="note">Quando entri in un campo di testo (chat, nomi, numeri) senza una tastiera vera, per esempio col controller, compare una tastiera da usare con croce e A, con mouse o col dito. Spenta, resta quella del sistema (per esempio sulla Xbox). Vale per questo dispositivo.</p>
       </div>
 
       <div class="sect" data-parole="scheda schede stile carattere" data-sect="sheets">
