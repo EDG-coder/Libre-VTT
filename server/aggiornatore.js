@@ -117,10 +117,10 @@ const sha256File = f => new Promise((res, rej) => {
   const h = crypto.createHash('sha256');
   fs.createReadStream(f).on('data', d => h.update(d)).on('end', () => res(h.digest('hex'))).on('error', rej);
 });
-/** >0 se a è più nuova di b */
+/** >0 se a è più nuova di b. Anche «26.12.4» contro «26.12.4-2» (la seconda uscita dello stesso giorno: quarto numero). */
 function confrontaVersioni(a, b) {
   const pa = String(a).replace(/^v/, '').split(/[.-]/), pb = String(b).replace(/^v/, '').split(/[.-]/);
-  for (let i = 0; i < 3; i++) { const d = (parseInt(pa[i], 10) || 0) - (parseInt(pb[i], 10) || 0); if (d) return d; }
+  for (let i = 0; i < 4; i++) { const d = (parseInt(pa[i], 10) || 0) - (parseInt(pb[i], 10) || 0); if (d) return d; }
   return 0;
 }
 function repoGitHub() {

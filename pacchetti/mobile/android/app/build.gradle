@@ -9,8 +9,9 @@ plugins {
 
 // la versione arriva dal workflow (LIBRE_VERSIONE=3.1.0); in locale vale quella qui sotto
 def versione = System.getenv('LIBRE_VERSIONE') ?: '3.0.0'
-def numeri = (versione.tokenize('.-') + ['0', '0', '0']).take(3).collect { it.isInteger() ? it.toInteger() : 0 }
-def codice = numeri[0] * 10000 + numeri[1] * 100 + numeri[2]
+def numeri = (versione.tokenize('.-') + ['0', '0', '0', '0']).take(4).collect { it.isInteger() ? it.toInteger() : 0 }
+// anno.mese.giorno(-n) → 26120400, 26120401…: sempre più grande di quello delle versioni 3.x (31201) e della precedente
+def codice = numeri[0] * 1000000 + numeri[1] * 10000 + numeri[2] * 100 + numeri[3]
 // le architetture: quelle per cui c'è libnode (di solito arm64-v8a, armeabi-v7a, x86_64)
 def architetture = (System.getenv('LIBRE_ABI') ?: 'arm64-v8a,armeabi-v7a,x86_64').tokenize(',')
 def radiceProgetto = file('../../../..')   // la cartella principale di LIBRE VTT (sopra pacchetti/mobile/android)
