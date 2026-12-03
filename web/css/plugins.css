@@ -22,15 +22,17 @@
   width: 5px; height: 5px; border-radius: 50%; background: #e0261b; box-shadow: 0 0 0 1px rgb(0 0 0 / .35); cursor: help;
 }
 #plgDot[hidden] { display: none; }
-#plgDotAsk {
+#plgDotAsk, #plgMasterAsk {
   position: fixed; left: 50%; top: 30%; transform: translateX(-50%); z-index: 500000; width: min(380px, calc(100vw - 32px));
   padding: 14px 16px; border-radius: 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line);
   box-shadow: 0 10px 30px rgb(0 0 0 / .5); font-size: .92rem; line-height: 1.4;
 }
-#plgDotAsk p { margin: 0 0 12px; }
-#plgDotAsk div { display: flex; justify-content: flex-end; gap: 8px; }
-#plgDotAsk button { min-height: 34px; padding: 4px 12px; border-radius: 8px; font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
-#plgDotAsk .plgDotYes { background: #b3261e; border-color: #b3261e; color: #fff; }
+#plgDotAsk p, #plgMasterAsk p { margin: 0 0 12px; }
+#plgMasterAsk input { width: 100%; box-sizing: border-box; margin: 0 0 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+#plgMasterAsk button:disabled { opacity: .45; cursor: not-allowed; }
+#plgDotAsk div, #plgMasterAsk div { display: flex; justify-content: flex-end; gap: 8px; }
+#plgDotAsk button, #plgMasterAsk button { min-height: 34px; padding: 4px 12px; border-radius: 8px; font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+#plgDotAsk .plgDotYes, #plgMasterAsk .plgDotYes { background: #b3261e; border-color: #b3261e; color: #fff; }
 /* the master's plugins: what they are, and «accept» or «leave» (web/js/plugins/condivisi.js) */
 #plgPorta {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0;
@@ -72,3 +74,4 @@
 #plgPorta .plgPortaBottoni button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
 #plgPorta .plgPortaBottoni button.rischio { background: #b3261e; border-color: #b3261e; color: #fff; }
 #plgPorta .plgPortaBottoni button:disabled { opacity: .45; cursor: default; }
+#plgMasterAsk { z-index: 2147483600; }

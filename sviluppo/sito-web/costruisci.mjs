@@ -168,6 +168,7 @@ for (const d of ['it', 'eng']) { mkdirSync(join(OUT, d), { recursive: true }); w
         if (x.name.startsWith('.') || x.isSymbolicLink()) continue;
         if (x.isDirectory()) giro(join(d, x.name), r + x.name + '/'); else if (x.isFile()) file.push(r + x.name);
       } })(cartella, '');
+      file.sort();                                                           // lo stesso ordine con cui server/plugins.js calcola l'hash
       const zip = `zip/${p.id}-${p.version}.zip`;
       const fisso = new Date('2024-01-01T00:00:00Z');                       // lo stesso .zip a ogni costruzione
       creaZipDaVoci(join(PL, zip), file.map(rel => ({ rel, dati: () => readFileSync(join(cartella, rel)), mtime: fisso })), { radice: p.id, livello: 9 });
@@ -176,7 +177,9 @@ for (const d of ['it', 'eng']) { mkdirSync(join(OUT, d), { recursive: true }); w
       voci.push({ id: p.id, name: p.name, description: p.description, version: p.version, author: p.author, license: p.license,
         source: typeof m.source === 'string' ? m.source : '', access: p.access, permissions: p.access === 'sandbox' ? p.permissions : [],
         fullAccessReason: p.access === 'full' && typeof m.fullAccessReason === 'string' ? m.fullAccessReason.slice(0, 400) : '',
-        kinds: p.kinds, hash: p.hash, files: p.files, bytes: p.bytes, zip });
+        kinds: p.kinds, hash: p.hash, files: p.files, bytes: p.bytes, zip,
+        // per il tavolo del sito (js/plugins/loader.js): i file, in ordine, per ricalcolare l'hash prima di usarli
+        style: p.style, client: p.client, locales: p.locales, fileList: file });
     }
   }
   writeFileSync(join(PL, 'catalogo.json'), JSON.stringify({ format: 1, plugins: voci }, null, 2) + '\n');

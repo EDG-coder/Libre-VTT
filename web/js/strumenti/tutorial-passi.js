@@ -837,7 +837,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "h.scelte.t": "La home",
     "h.scelte": "Da qui parte tutto. **Gioco da solo**: una partita solo su questo dispositivo, per preparare le mappe o fare pratica. **Conduco io**: sei il master, apri una partita e inviti gli altri con un codice. **Mi unisco**: entri nella partita di qualcun altro con il suo codice.",
     "h.ingranaggio.t": "Le impostazioni della home",
-    "h.ingranaggio": "La rotellina apre le impostazioni: il tuo ID, la lingua, la dimensione dell'interfaccia, il tema, le regole facoltative, gli **aggiornamenti** e i plugin. Negli aggiornamenti scegli **Mai** (cerca solo quando apri LIBRE VTT), **Chiedi** o **Sempre**, anche a LIBRE VTT chiuso, e a che ora aggiornare «stanotte»; non interrompe mai una partita aperta. C'è anche la sezione **Tutorial**, per rifare questa guida.",
+    "h.ingranaggio": "La rotellina apre le impostazioni: il tuo ID, la lingua, la dimensione dell'interfaccia, il tema, le regole facoltative, gli **aggiornamenti** e i plugin. Negli aggiornamenti scegli **Mai** (cerca solo quando apri LIBRE VTT), **Chiedi** o **Sempre**, anche a LIBRE VTT chiuso, e a che ora aggiornare «stanotte»; non interrompe mai una partita aperta. I plugin accettati dal progetto si scelgono anche dalla pagina **Plugin** del sito: **Scarica** per il computer, **Applica** per giocare dal browser. C'è anche la sezione **Tutorial**, per rifare questa guida.",
     "h.solo.t": "Proviamo da soli",
     "h.solo": "Per imparare non serve nessuno: apri una partita solo per te.",
     "h.solo.do": "Premi **Gioco da solo**.",
