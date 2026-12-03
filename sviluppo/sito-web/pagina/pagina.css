@@ -137,3 +137,26 @@ a.altro { color: var(--accent-2); }
 .entra.nuova label { margin-top: 12px; }
 .entra.nuova input { width: 100%; }
 .entra.nuova .btn { margin-top: 16px; width: 100%; border: 0; cursor: pointer; font: inherit; font-weight: 600; }
+
+/* «Plugin» */
+.plugin { padding-top: 24px; }
+.avviso { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid #d99a1b; border-radius: 10px; padding: 12px 16px; color: var(--soft); font-size: 14px; margin: 0 0 22px; }
+.plugins { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.plugin-scheda { display: flex; flex-direction: column; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.plugin-scheda.pieno { border-color: #b3261e; }
+.plugin-testa { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.plugin-testa h3 { margin: 0; overflow-wrap: anywhere; }
+.etichetta { flex: none; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; border: 1px solid; }
+.etichetta.verde { color: #2e9e5b; border-color: #2e9e5b; }
+.etichetta.rossa { color: #e5534b; border-color: #e5534b; }
+.plugin-scheda .descr { margin: 0; color: var(--soft); }
+.plugin-scheda .dati, .plugin-scheda .piccolo { margin: 0; color: var(--muted); font-size: 13px; }
+.plugin-scheda .bottoni { margin-top: auto; padding-top: 6px; }
+.plugin-scheda .btn { cursor: pointer; font: inherit; font-weight: 600; font-size: 14px; padding: 8px 14px; }
+.rosso { color: #e5534b; }
+.dialogo { max-width: 520px; width: calc(100% - 32px); border: 1px solid #b3261e; border-radius: 14px; background: var(--panel); color: var(--text); padding: 22px; }
+.dialogo::backdrop { background: rgba(0, 0, 0, .6); }
+.dialogo h2 { font-size: 20px; }
+.dialogo input { width: 100%; margin: 8px 0 14px; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+.dialogo .btn { cursor: pointer; font: inherit; font-weight: 600; }
+.dialogo .btn:disabled { opacity: .45; cursor: not-allowed; }

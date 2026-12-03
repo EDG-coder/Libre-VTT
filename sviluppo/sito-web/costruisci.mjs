@@ -8,6 +8,7 @@
 //   /gioca/       il tavolo (web/) con accanto condiviso/, sistemi/ e gli sfondi: gira tutto nel
 //                 browser, senza programma, e salva solo in quel browser
 //   /gioca-ora/  le partite a cui ti sei unito da questo browser (riquadri con la foto) e il codice per una nuova
+//   /plugin/      il catalogo dei plugin (catalogo-plugins/): elenco, .zip da scaricare e i file per «Applica»
 //   /immagini/    le foto della pagina (docs/immagini/)
 //
 // Sul sito non va la home delle campagne (launcher.html), che parla solo col programma; il pannello del master
@@ -17,6 +18,7 @@ import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, readdirSync, st
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = resolve(process.argv[2] || join(RADICE, '_site'));
@@ -116,7 +118,7 @@ function pagina(lingua) {                       // '' (da sola) | 'it' | 'eng'
     .replace('content="immagini/bosco.webp"', `content="${URL_SITO}/immagini/bosco.webp"`);
   if (!dir) return h;
   // nelle sottocartelle i file della pagina e il tavolo stanno un livello più su
-  h = h.replace(/(\b(?:src|href|action)=")(pagina\.css|lingua\.js|pagina\.js|pagina-en\.js|favicon\.ico|favicon\.svg|apple-touch-icon\.png|gioca-ora\/|gioca\/|immagini\/)/g, '$1../$2')
+  h = h.replace(/(\b(?:src|href|action)=")(pagina\.css|lingua\.js|pagina\.js|pagina-en\.js|favicon\.ico|favicon\.svg|apple-touch-icon\.png|gioca-ora\/|plugin\/|gioca\/|immagini\/)/g, '$1../$2')
     .replace('href="./"', `href="../${dir}/"`)
     .replaceAll('href="../gioca-ora/"', `href="../gioca-ora/?lang=${dir === 'eng' ? 'en' : 'it'}"`);
   h = h.replace('<html lang="it">', `<html lang="${dir === 'eng' ? 'en' : 'it'}">`);
@@ -137,6 +139,51 @@ function pagina(lingua) {                       // '' (da sola) | 'it' | 'eng'
 writeFileSync(join(OUT, 'index.html'), pagina(''));
 for (const d of ['it', 'eng']) { mkdirSync(join(OUT, d), { recursive: true }); writeFileSync(join(OUT, d, 'index.html'), pagina(d)); }
 
+// ---------- il catalogo dei plugin (/plugin/) ----------
+// Entrano solo i plugin della cartella catalogo-plugins/ che i controlli accettano, che sono nell'indice con
+// l'hash giusto (il «fissato») e che non sono nella lista nera. Per ognuno: il .zip da scaricare, i file
+// (/plugin/archivio/<id>/… per «Applica») e una riga in catalogo.json.
+{
+  const richiedi = createRequire(import.meta.url);
+  const { createPlugins } = richiedi(da('server/plugins.js'));
+  const { creaZipDaVoci } = richiedi(da('server/zip.js'));
+  const base = join(RADICE, 'catalogo-plugins');
+  const leggiJson = (f, d) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return d; } };
+  const indice = new Map((leggiJson(join(base, 'indice.json'), { plugins: [] }).plugins || []).map(e => [e.id, e]));
+  const nera = (leggiJson(join(base, 'lista-nera.json'), { blocked: [] }).blocked || []).filter(b => b && typeof b.id === 'string');
+  const dirPlugin = join(base, 'plugins');
+  const PL = join(OUT, 'plugin');
+  mkdirSync(join(PL, 'zip'), { recursive: true });
+  const voci = [];
+  if (existsSync(dirPlugin)) {
+    const tutti = createPlugins({ dir: dirPlugin, stateFile: join(OUT, '.senza-stato.json'), appVersion: versione }).list();
+    for (const p of tutti) {
+      const fissato = indice.get(p.id);
+      const motivo = p.errors.length ? p.errors[0] : !fissato ? 'non è nell\'indice' : fissato.hash !== p.hash ? 'l\'hash non corrisponde all\'indice' :
+        nera.some(b => b.id === p.id && (!b.hash || b.hash === p.hash)) ? 'è nella lista nera' : '';
+      if (motivo) { console.warn(`Plugin «${p.folder}» non pubblicato: ${motivo}`); continue; }
+      const cartella = join(dirPlugin, p.folder);
+      const file = [];
+      (function giro(d, r) { for (const x of readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+        if (x.name.startsWith('.') || x.isSymbolicLink()) continue;
+        if (x.isDirectory()) giro(join(d, x.name), r + x.name + '/'); else if (x.isFile()) file.push(r + x.name);
+      } })(cartella, '');
+      const zip = `zip/${p.id}-${p.version}.zip`;
+      const fisso = new Date('2024-01-01T00:00:00Z');                       // lo stesso .zip a ogni costruzione
+      creaZipDaVoci(join(PL, zip), file.map(rel => ({ rel, dati: () => readFileSync(join(cartella, rel)), mtime: fisso })), { radice: p.id, livello: 9 });
+      for (const rel of file) { mkdirSync(dirname(join(PL, 'archivio', p.id, rel)), { recursive: true }); cpSync(join(cartella, rel), join(PL, 'archivio', p.id, rel)); }
+      const m = leggiJson(join(cartella, 'plugin.json'), {});
+      voci.push({ id: p.id, name: p.name, description: p.description, version: p.version, author: p.author, license: p.license,
+        source: typeof m.source === 'string' ? m.source : '', access: p.access, permissions: p.access === 'sandbox' ? p.permissions : [],
+        fullAccessReason: p.access === 'full' && typeof m.fullAccessReason === 'string' ? m.fullAccessReason.slice(0, 400) : '',
+        kinds: p.kinds, hash: p.hash, files: p.files, bytes: p.bytes, zip });
+    }
+  }
+  writeFileSync(join(PL, 'catalogo.json'), JSON.stringify({ format: 1, plugins: voci }, null, 2) + '\n');
+  writeFileSync(join(PL, 'lista-nera.json'), JSON.stringify({ format: 1, blocked: nera.map(b => ({ id: b.id, hash: b.hash || undefined, reason: b.reason })) }) + '\n');
+  console.log(`Catalogo dei plugin: ${voci.length} pubblicati.`);
+}
+
 // ---------- per i motori di ricerca e per Cloudflare ----------
 if (RELAY) writeFileSync(join(OUT, 'relay.json'), JSON.stringify({ relay: RELAY }) + '\n');
 else console.warn('Attenzione: SITO_RELAY non c\'è, dal sito non si potrà entrare nelle partite.');
@@ -144,7 +191,7 @@ writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${UR
 // le pagine di presentazione (senza lingua, /it/ e /eng/); il tavolo /gioca/ è noindex
 writeFileSync(join(OUT, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  `  <url><loc>${URL_SITO}/</loc></url>\n  <url><loc>${URL_SITO}/gioca-ora/</loc></url>\n  <url><loc>${URL_SITO}/it/</loc></url>\n  <url><loc>${URL_SITO}/eng/</loc></url>\n</urlset>\n`);
+  `  <url><loc>${URL_SITO}/</loc></url>\n  <url><loc>${URL_SITO}/gioca-ora/</loc></url>\n  <url><loc>${URL_SITO}/plugin/</loc></url>\n  <url><loc>${URL_SITO}/it/</loc></url>\n  <url><loc>${URL_SITO}/eng/</loc></url>\n</urlset>\n`);
 // la cornice dove gira il codice dei plugin del master in sandbox: come la serve il programma (server/server.js),
 // senza rete e senza origine, con solo il suo script
 const sandboxHtml = readFileSync(da('web/plugin-sandbox.html'), 'utf8');
@@ -173,6 +220,15 @@ writeFileSync(join(OUT, '_headers'), [
   '  Cache-Control: public, max-age=3600',
   '/gioca/condiviso/token-srd/*',
   '  Cache-Control: public, max-age=86400',
+  // il catalogo dei plugin: il browser lo ricontrolla a ogni apertura (un plugin tolto o cambiato non resta in cache)
+  '/plugin/catalogo.json',
+  '  Cache-Control: no-cache',
+  '/plugin/lista-nera.json',
+  '  Cache-Control: no-cache',
+  '/plugin/archivio/*',
+  '  Cache-Control: no-cache',
+  '/plugin/zip/*',
+  '  Cache-Control: no-cache',
   '/immagini/*',
   '  Cache-Control: public, max-age=86400',
   ''
