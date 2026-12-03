@@ -258,7 +258,7 @@ checking its fingerprint. With the installer it starts by itself as a user servi
 ### With GitHub (recommended): everything inside, nothing to download for whoever installs
 
 1. Put the project folder on GitHub (the `.gitignore` file keeps your campaigns and images out).
-2. On GitHub: *Releases › Draft a new release*, type a tag starting with «v» (e.g. `v3.0`) and press *Publish*.
+2. On GitHub: *Releases › Draft a new release*, type a tag starting with «v» (e.g. `v3.0`, or by date `v26.12.4` = year.month.day without leading zeros; a second release the same day is `v26.12.4-2`) and press *Publish*. The same number must be in `package.json`.
 3. *Actions* does the rest (about 15 minutes): it compiles the remote link for Windows (x64 and ARM), Linux (x64,
    ARM and RISC-V) and Mac, and puts in the release `LIBRE-VTT-Setup.exe`, `Installa-LIBRE-VTT-Linux.sh`,
    `Installa-LIBRE-VTT-Windows.cmd` and `LIBRE-VTT.dmg`, each with Node and the link inside, plus a lighter version

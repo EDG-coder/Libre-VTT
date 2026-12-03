@@ -1344,10 +1344,10 @@ function repoGitHub() {
   const repo = String(amb('REPO') || r.repo || 'EDG-coder/Libre-VTT').trim();
   return /^[\w.-]+\/[\w.-]+$/.test(repo) ? repo : null;
 }
-/** >0 se a è più nuova di b ("3.1.0" contro "3.0.9") */
+/** >0 se a è più nuova di b ("3.1.0" contro "3.0.9"; «26.12.4-2» è dopo «26.12.4»: la seconda uscita dello stesso giorno) */
 function confrontaVersioni(a, b) {
   const pa = String(a).replace(/^v/, '').split(/[.-]/), pb = String(b).replace(/^v/, '').split(/[.-]/);
-  for (let i = 0; i < 3; i++) { const d = (parseInt(pa[i], 10) || 0) - (parseInt(pb[i], 10) || 0); if (d) return d; }
+  for (let i = 0; i < 4; i++) { const d = (parseInt(pa[i], 10) || 0) - (parseInt(pb[i], 10) || 0); if (d) return d; }
   return 0;
 }
 /** Il processore vero del computer: un Node per Intel che gira con Rosetta (Mac) o in emulazione

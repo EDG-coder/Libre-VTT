@@ -182,9 +182,11 @@ jobs:
           VERSIONE: ${{ inputs.versione || '3.0.0' }}
         run: |
           VERSIONE="${VERSIONE#v}"
-          IFS=. read -r a b c <<< "${VERSIONE%%-*}"
-          NUM=$(( ${a:-0} * 10000 + ${b:-0} * 100 + ${c:-0} ))
-          sed -i '' -e "s/^MARKETING_VERSION = .*/MARKETING_VERSION = $VERSIONE/" \
+          # App Store: la versione mostrata ha solo tre numeri (26.12.4); la «-2» della seconda uscita del giorno va nel numero di build
+          BASE="${VERSIONE%%-*}"; REV=0; [[ "$VERSIONE" == *-* ]] && REV="${VERSIONE#*-}"; REV="${REV//[!0-9]/}"
+          IFS=. read -r a b c <<< "$BASE"
+          NUM=$(( ${a:-0} * 1000000 + ${b:-0} * 10000 + ${c:-0} * 100 + ${REV:-0} ))
+          sed -i '' -e "s/^MARKETING_VERSION = .*/MARKETING_VERSION = $BASE/" \
                     -e "s/^CURRENT_PROJECT_VERSION = .*/CURRENT_PROJECT_VERSION = $NUM/" pacchetti/mobile/ios/Config.xcconfig
           grep VERSION pacchetti/mobile/ios/Config.xcconfig
       - name: Compila l'app (senza firma)
