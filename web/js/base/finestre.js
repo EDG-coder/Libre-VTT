@@ -105,7 +105,8 @@
     maniglia.className = 'finMan'; maniglia.setAttribute('aria-hidden', 'true'); maniglia.title = 'Trascina per ridimensionare'; maniglia.textContent = '◢';
     corpo.prepend(barra); corpo.append(maniglia);
 
-    x.addEventListener('click', e => { e.stopPropagation(); t.grip.click(); });
+    // la ✕ chiude sempre: se lo strumento risultasse già chiuso ma la finestra è rimasta, la si toglie lo stesso
+    x.addEventListener('click', e => { e.stopPropagation(); if (t.el.classList.contains('open')) t.grip.click(); else chiudiTecnico(t); });
 
     // sposta: si tiene la barra
     let mossa = null;
@@ -154,7 +155,8 @@
     maniglia.addEventListener('pointerup', fineLargo); maniglia.addEventListener('pointercancel', fineLargo);
 
     // un clic dentro la finestra la porta sopra le altre
-    corpo.addEventListener('pointerdown', () => { if (corpo !== ultima) portaInCima(corpo); }, true);
+    // (premendo la ✕ no: rimostrare la finestra tra la pressione e il rilascio poteva far perdere il clic)
+    corpo.addEventListener('pointerdown', e => { if (corpo !== ultima && !(e.target.closest && e.target.closest('.finX'))) portaInCima(corpo); }, true);
     return { corpo, barra, maniglia };
   }
   let ultima = null;
