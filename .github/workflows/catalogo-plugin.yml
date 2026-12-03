@@ -32,6 +32,15 @@ jobs:
           path: pr
           fetch-depth: 0
           persist-credentials: false
+      - name: Which checking program
+        env:
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          # Always the base branch's program. Only while the base has none yet (the pull request that
+          # introduces the catalogue) and only for a pull request from this same repository, use its own.
+          if [ -f base/sviluppo/strumenti/catalogo/catalogo.js ]; then echo "TOOLS=base" >> "$GITHUB_ENV"
+          elif [ "$SAME_REPO" = "true" ]; then echo "TOOLS=pr" >> "$GITHUB_ENV"
+          else echo "The base branch has no catalogue tools yet."; exit 1; fi
       - name: Only the plugin's own folder is touched
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -43,14 +52,14 @@ jobs:
           if grep -qE '^(sviluppo/strumenti/catalogo/|\.github/)' ../changed.txt; then
             echo "This pull request changes the catalogue tools or workflows: skipping the plugin-only rule (needs the admin's review)."
           else
-            node ../base/sviluppo/strumenti/catalogo/catalogo.js paths ../changed.txt
+            node ../$TOOLS/sviluppo/strumenti/catalogo/catalogo.js paths ../changed.txt
           fi
       - name: DCO (every commit signed off)
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: node base/sviluppo/strumenti/catalogo/catalogo.js dco "$BASE" "$HEAD" --root pr
+        run: node $TOOLS/sviluppo/strumenti/catalogo/catalogo.js dco "$BASE" "$HEAD" --root pr
       - name: Check the plugins
-        run: node base/sviluppo/strumenti/catalogo/catalogo.js check --root pr --base base | tee "$GITHUB_STEP_SUMMARY"
+        run: node $TOOLS/sviluppo/strumenti/catalogo/catalogo.js check --root pr --base base | tee "$GITHUB_STEP_SUMMARY"
       - name: Self-test of the checker (base version)
-        run: node base/sviluppo/strumenti/catalogo/prova.js
+        run: node $TOOLS/sviluppo/strumenti/catalogo/prova.js
