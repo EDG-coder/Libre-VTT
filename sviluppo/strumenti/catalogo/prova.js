@@ -73,6 +73,14 @@ const up = catalog('upd-ok', root => { add(root, 'critici', 'critical-hits', { v
 o = spawnSync('node', [TOOL, 'check', '--root', up, '--base', base], { encoding: 'utf8' });
 ok('a new version passes and is flagged as an update', o.status === 0 && /UPDATE of an accepted plugin/.test(o.stdout), o.stdout);
 
+// includi: copies only what passes
+const dest = path.join(tmp, 'inclusi');
+o = spawnSync('node', [TOOL, 'includi', '--root', r, '--dest', dest], { encoding: 'utf8' });
+ok('includi copies the accepted plugins', o.status === 0 && fs.existsSync(path.join(dest, 'critici', 'plugin.json')) && fs.existsSync(path.join(dest, 'completo', 'client.js')), o.stdout + o.stderr);
+const badCat = path.join(tmp, 'cattivo-stale-hash');
+o = spawnSync('node', [TOOL, 'includi', '--root', badCat, '--dest', path.join(tmp, 'inclusi2')], { encoding: 'utf8' });
+ok('includi refuses a catalogue that does not pass', o.status === 1 && !fs.existsSync(path.join(tmp, 'inclusi2', 'x-plugin')), o.stdout + o.stderr);
+
 // paths
 const pf = path.join(tmp, 'paths.txt');
 const paths = (txt) => { fs.writeFileSync(pf, txt); return spawnSync('node', [TOOL, 'paths', pf], { encoding: 'utf8' }); };

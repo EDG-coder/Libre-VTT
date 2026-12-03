@@ -68,5 +68,17 @@ same powers as LIBRE VTT itself), and looks at the notes the check prints (`FULL
 
 `lista-nera.json` lists plugins to switch off: `{ "id": "…", "hash": "optional", "reason": "…", "date": "…" }`
 (without `hash` it blocks every version). Removing a folder from `plugins/` stops it being offered; the blocklist
-also stops copies that were already downloaded or included in an app. Reading it at start-up (site and apps) is a
-later step: for now the file and the rule that nothing in the catalogue can be in it.
+also stops the copies that were already downloaded or shipped inside an app:
+
+- **Website**: the page and the table read it every time (never cached); a blocked plugin disappears and stops running.
+- **App** (computer, phone, tablet): reads `/plugin/lista-nera.json` from the website at start and every few
+  hours, and keeps a copy for when it is offline. A blocked plugin shows «disattivato dal progetto» and does not run.
+  It is only data, never code, so the stores accept it.
+
+## Phone and tablet apps
+
+The stores do not accept code downloaded after review, so nothing is downloaded there. At build time (the «App»
+workflow) `node sviluppo/strumenti/catalogo/catalogo.js includi` copies every plugin of the catalogue that passes
+the checks into `plugins-inclusi/`; they ship inside the app, off by default, and the person switches each one on
+in ⚙ › Plugin like a setting. Adding or updating one therefore needs a new version of the app: it is better to
+group them.

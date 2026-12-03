@@ -1326,12 +1326,31 @@ const VERSIONE = String((leggiJson(path.join(ROOT, 'package.json')) || {}).versi
 // ---------- Plugins (the ⚙ in the home) ----------
 // The folder sits next to «Campagne» (Documents › LIBRE VTT › Plugins).
 // Phone and tablet apps (store rules: no code downloaded or imported after review) only list the
-// plugins shipped inside the app, in plugins-inclusi/ (empty for now): they can be switched on and
+// plugins shipped inside the app, in plugins-inclusi/ (the build copies there the plugins of the catalogue): they can be switched on and
 // off, but nothing can be imported, created or copied in.
 const PLUGINS_DIR = MOBILE ? path.join(ROOT, 'plugins-inclusi') : path.join(path.dirname(CAMP_HOME), 'Plugins');
 const PLUGINS_STATE = path.join(USERDIR, 'plugins.json');
 const PLUGIN_EXAMPLES = path.join(ROOT, 'examples', 'plugins');
-const PLUGINS = require('./plugins').createPlugins({ dir: PLUGINS_DIR, stateFile: PLUGINS_STATE, appVersion: VERSIONE });
+// The project's blocklist of plugins (catalogo-plugins/lista-nera.json, published on the website): read at start
+// and every few hours, kept in USERDIR so it also works offline. It switches off a plugin everywhere, copies
+// downloaded earlier and the ones shipped in the phone apps included. Only data, never code.
+const LISTA_NERA_FILE = path.join(USERDIR, 'lista-nera-plugin.json');
+let listaNera = [];
+{
+  const j = leggiJson(LISTA_NERA_FILE);
+  if (j && Array.isArray(j.blocked)) listaNera = j.blocked.filter(b => b && typeof b.id === 'string').slice(0, 500);
+}
+async function aggiornaListaNera() {
+  try {
+    const j = JSON.parse(await scaricaTesto(SITO_WEB + '/plugin/lista-nera.json') || 'null');
+    if (!j || j.format !== 1 || !Array.isArray(j.blocked)) return;
+    listaNera = j.blocked.filter(b => b && typeof b.id === 'string').slice(0, 500);
+    try { fs.mkdirSync(USERDIR, { recursive: true }); fs.writeFileSync(LISTA_NERA_FILE, JSON.stringify({ format: 1, blocked: listaNera })); } catch {}
+  } catch {}
+}
+setTimeout(aggiornaListaNera, 3000).unref();
+setInterval(aggiornaListaNera, 6 * 3600 * 1000).unref();
+const PLUGINS = require('./plugins').createPlugins({ dir: PLUGINS_DIR, stateFile: PLUGINS_STATE, appVersion: VERSIONE, blocklist: () => listaNera });
 function pluginExamples() {
   if (MOBILE) return [];
   try { return fs.readdirSync(PLUGIN_EXAMPLES, { withFileTypes: true }).filter(e => e.isDirectory() && fs.existsSync(path.join(PLUGIN_EXAMPLES, e.name, 'plugin.json'))).map(e => e.name); } catch { return []; }

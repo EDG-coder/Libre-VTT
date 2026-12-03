@@ -50,6 +50,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: I plugin del catalogo vanno dentro l'app (plugins-inclusi/)
+        run: node sviluppo/strumenti/catalogo/catalogo.js includi
       - name: Il codice regge il Node delle app (niente \p{…} né Intl)
         run: node sviluppo/strumenti/controlla-node-mobile.js
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -171,6 +173,8 @@ jobs:
         with:
           workspaces: pacchetti/uffa-link
           key: ios
+      - name: I plugin del catalogo vanno dentro l'app (plugins-inclusi/)
+        run: node sviluppo/strumenti/catalogo/catalogo.js includi
       - name: Il programma, Node per iOS e il collegamento
         env:
           GH_TOKEN: ${{ github.token }}

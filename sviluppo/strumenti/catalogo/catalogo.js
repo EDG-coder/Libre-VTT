@@ -5,6 +5,7 @@
 //
 //   node sviluppo/strumenti/catalogo/catalogo.js check [--root <repo>] [--base <repo>] [--json]
 //   node sviluppo/strumenti/catalogo/catalogo.js indice [--root <repo>]      (rewrites indice.json)
+//   node sviluppo/strumenti/catalogo/catalogo.js includi [--root <repo>] [--dest <cartella>]   (copia i plugin accettati in plugins-inclusi/, per le app per telefono)
 //   node sviluppo/strumenti/catalogo/catalogo.js paths <file-with-changed-paths>
 //   node sviluppo/strumenti/catalogo/catalogo.js dco <base-sha> <head-sha> [--root <repo>]
 //
@@ -241,6 +242,30 @@ function cmdIndice() {
   console.log(`${f}: ${list.length} plugin(s)`);
 }
 
+
+/** For the phone and tablet apps: the plugins of the catalogue are copied into plugins-inclusi/ at build time, so
+ *  they ship inside the app (code downloaded after review is not allowed by the stores). They stay off until the
+ *  person switches them on in ⚙ › Plugin. Only plugins that pass every check are copied. */
+function cmdIncludi() {
+  const root = path.resolve(arg('--root', TOOL_ROOT));
+  const dest = path.resolve(arg('--dest', path.join(root, 'plugins-inclusi')));
+  const list = readCatalog(root);
+  const bl = readBlocklist(root);
+  const index = readJson(path.join(catalogDir(root), 'indice.json'), { plugins: [] });
+  const pinned = new Map((index.plugins || []).map(e => [e.id, e]));
+  const bad = [], ok = [];
+  for (const p of list) {
+    const r = checkPlugin(p, root);
+    const e = pinned.get(p.id);
+    if (r.errors.length || !e || e.hash !== p.hash || bl.blocked.some(b => b.id === p.id && (!b.hash || b.hash === p.hash))) bad.push(p.folder); else ok.push(p);
+  }
+  if (bad.length) { console.error('Plugins that do not pass the checks (not included): ' + bad.join(', ')); process.exit(1); }
+  fs.mkdirSync(dest, { recursive: true });
+  for (const e of fs.readdirSync(dest, { withFileTypes: true })) if (e.isDirectory() && !e.name.startsWith('.')) fs.rmSync(path.join(dest, e.name), { recursive: true, force: true });
+  for (const p of ok) fs.cpSync(path.join(catalogDir(root), 'plugins', p.folder), path.join(dest, p.folder), { recursive: true });
+  console.log(`${ok.length} plugin(s) copied into ${dest}`);
+}
+
 /** A pull request from a fork may touch ONE plugin folder and indice.json, nothing else. */
 function cmdPaths() {
   const files = fs.readFileSync(process.argv[3], 'utf8').split('\n').map(s => s.trim()).filter(Boolean);
@@ -280,4 +305,4 @@ function cmdDco() {
 }
 
 const cmd = process.argv[2];
-({ check: cmdCheck, indice: cmdIndice, paths: cmdPaths, dco: cmdDco }[cmd] || (() => { console.error('commands: check | indice | paths | dco'); process.exit(2); }))();
+({ check: cmdCheck, indice: cmdIndice, includi: cmdIncludi, paths: cmdPaths, dco: cmdDco }[cmd] || (() => { console.error('commands: check | indice | includi | paths | dco'); process.exit(2); }))();
