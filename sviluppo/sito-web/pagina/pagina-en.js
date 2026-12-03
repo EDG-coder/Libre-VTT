@@ -20,6 +20,8 @@ window.PAGINA_EN = {
     "2. L'amministratore lo ha guardato solo in modo veloce e senza garanzie. Applicalo solo se ti fidi di chi lo ha scritto.": "2. The admin only gave it a quick look, with no guarantee. Apply it only if you trust whoever wrote it.",
     "Per confermare scrivi il nome del plugin:": "To confirm, type the plugin's name:",
     "Annulla": "Cancel",
+    "Cerca un plugin: nome, autore, comando, tema…": "Search plugins: name, author, command, theme…",
+    "Nessun plugin per «{q}». Prova con un'altra parola.": "No plugin for “{q}”. Try another word.",
     "Applica comunque": "Apply anyway",
     "Accesso completo": "Full access",
     "Sandbox": "Sandbox",

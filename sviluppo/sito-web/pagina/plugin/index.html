@@ -31,6 +31,12 @@
     <p class="sotto" data-t="I plugin accettati dal progetto. «Scarica» ti dà il file .zip per il computer; «Applica» li usa quando giochi dal browser.">I plugin accettati dal progetto. «Scarica» ti dà il file .zip per il computer; «Applica» li usa quando giochi dal browser.</p>
     <p class="avviso" data-t="Ogni plugin è stato guardato dall'amministratore solo in modo veloce, senza nessuna garanzia: chi lo ha scritto ne resta responsabile. Quelli ad accesso completo hanno gli stessi poteri di LIBRE VTT: applicali solo se ti fidi di chi li ha scritti.">Ogni plugin è stato guardato dall'amministratore solo in modo veloce, senza nessuna garanzia: chi lo ha scritto ne resta responsabile. Quelli ad accesso completo hanno gli stessi poteri di LIBRE VTT: applicali solo se ti fidi di chi li ha scritti.</p>
 
+    <div class="cerca" role="search">
+      <input id="cerca" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="suggerimenti" aria-autocomplete="list" data-p="Cerca un plugin: nome, autore, comando, tema…" placeholder="Cerca un plugin: nome, autore, comando, tema…" aria-label="Cerca">
+      <ul id="suggerimenti" class="suggerimenti" role="listbox" hidden></ul>
+    </div>
+    <p id="nessuno" class="vuoto" hidden></p>
+
     <div id="elenco" class="plugins" aria-live="polite"></div>
     <p id="vuoto" class="vuoto" hidden data-t="Ancora nessun plugin nel catalogo.">Ancora nessun plugin nel catalogo.</p>
     <p id="errore" class="vuoto" hidden data-t="Non riesco a leggere il catalogo: riprova fra poco.">Non riesco a leggere il catalogo: riprova fra poco.</p>

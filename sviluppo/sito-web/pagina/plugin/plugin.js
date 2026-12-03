@@ -10,7 +10,7 @@
   const t = (s, v) => { let r = lingua === 'en' ? (EN[s] || s) : s; if (v) for (const k in v) r = r.split('{' + k + '}').join(v[k]); return r; };
   const ls = { get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
   const testo = v => typeof v === 'string' ? v : (v && (v[lingua] || v.en || v.it || Object.values(v)[0])) || '';
-  let catalogo = [], lista = [], applicati = {};
+  let catalogo = [], lista = [], applicati = {}, ricerca = '';
   const leggi = () => { try { applicati = JSON.parse(ls.get(K_APPLICATI) || '{}') || {}; } catch { applicati = {}; } };
   const scrivi = () => ls.set(K_APPLICATI, JSON.stringify(applicati));
   const PERMESSI = { 'chat.read': 'Leggere la chat', 'chat.write': 'Scrivere in chat', 'chat.commands': 'Comandi con /', 'ui.buttons': 'Pulsanti sul tavolo', 'ui.notify': 'Avvisi' };
@@ -21,6 +21,7 @@
     document.documentElement.lang = lingua;
     document.title = titoli[lingua];
     for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+    for (const el of document.querySelectorAll('[data-p]')) el.placeholder = t(el.dataset.p);
     const b = $('lingua');
     b.textContent = lingua === 'en' ? 'IT' : 'EN';
     b.setAttribute('aria-label', lingua === 'en' ? 'Italiano' : 'English');
@@ -34,8 +35,8 @@
   function disegna() {
     const box = $('elenco');
     box.textContent = '';
-    for (const p of catalogo) {
-      if (bloccato(p)) continue;
+    const mostrati = catalogo.filter(p => !bloccato(p) && trova(p, ricerca));
+    for (const p of mostrati) {
       const pieno = p.access === 'full';
       const scheda = el('article', 'plugin-scheda' + (pieno ? ' pieno' : ''));
       const testa = el('div', 'plugin-testa');
@@ -59,6 +60,8 @@
     }
     const visibili = catalogo.filter(p => !bloccato(p)).length;
     $('vuoto').hidden = !!visibili || !!$('errore').dataset.si;
+    $('nessuno').hidden = !(visibili && !mostrati.length);
+    $('nessuno').textContent = t('Nessun plugin per «{q}». Prova con un\'altra parola.', { q: ricerca });
     // un plugin che era applicato e poi è stato tolto dal catalogo o dalla lista nera: sparisce anche da qui
     let cambiato = false;
     for (const id of Object.keys(applicati)) if (!catalogo.some(p => p.id === id && !bloccato(p)) && catalogo.length) { delete applicati[id]; cambiato = true; }
@@ -66,6 +69,87 @@
   }
   function togli(p) { delete applicati[p.id]; scrivi(); disegna(); }
   function metti(p) { applicati[p.id] = { hash: p.hash, access: p.access, t: Date.now() }; scrivi(); disegna(); }
+
+
+  // ---------- ricerca con suggerimenti ----------
+  const norma = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // tutto quello che si può cercare in un plugin: nomi e descrizioni nelle due lingue, autore, id, permessi, tipo
+  const paglia = p => norma([p.id, testoDi(p.name, 'it'), testoDi(p.name, 'en'), testoDi(p.description, 'it'), testoDi(p.description, 'en'), p.author, p.license,
+    p.access === 'full' ? 'accesso completo full access' : p.access === 'none' ? 'tema dati theme data' : 'sandbox',
+    ...(p.permissions || []).flatMap(x => [x, PERMESSI[x], EN[PERMESSI[x]]]), ...(p.kinds || []).map(k => ({ theme: 'tema theme', data: 'dati data compendio', code: 'codice code' }[k] || k))].join(' '));
+  const testoDi = (v, l) => typeof v === 'string' ? v : (v && (v[l] || '')) || '';
+  const trova = (p, q) => { const parole = norma(q).split(/\s+/).filter(Boolean); if (!parole.length) return true; const h = paglia(p); return parole.every(w => h.includes(w)); };
+
+  // i consigliati: prima i plugin il cui nome (o id) comincia con quello che scrivi o lo contiene, poi le parole
+  // utili (permessi, tipi, autori) che compaiono nei plugin che rispondono. Senza testo: le categorie più comuni.
+  function consigli(q) {
+    const n = norma(q).trim(), vivi = catalogo.filter(p => !bloccato(p)), out = [];
+    if (!n) {
+      const base = [[t('Sandbox'), 'sandbox'], [t('Accesso completo'), 'accesso completo'], [t('Tema o dati'), 'tema']];
+      for (const [e, v] of base) out.push({ tipo: 'cat', etichetta: e, valore: v, n: vivi.filter(p => trova(p, v)).length });
+      for (const p of vivi.slice(0, 3)) out.push({ tipo: 'plugin', etichetta: testo(p.name) || p.id, valore: testo(p.name) || p.id });
+      return out.filter(o => o.tipo === 'plugin' || o.n);
+    }
+    const nome = p => norma(testoDi(p.name, 'it') + ' ' + testoDi(p.name, 'en') + ' ' + p.id);
+    const giu = [...vivi.filter(p => nome(p).split(/[\s._-]+/).some(w => w.startsWith(n))), ...vivi.filter(p => nome(p).includes(n) && !nome(p).split(/[\s._-]+/).some(w => w.startsWith(n)))];
+    for (const p of giu.slice(0, 4)) out.push({ tipo: 'plugin', etichetta: testo(p.name) || p.id, valore: testo(p.name) || p.id });
+    const parole = new Map();
+    const aggiungi = (et, v) => { if (et && norma(et).includes(n) && !parole.has(norma(et))) parole.set(norma(et), { tipo: 'parola', etichetta: et, valore: et }); };
+    for (const p of vivi) {
+      aggiungi(p.author, p.author);
+      for (const x of p.permissions || []) aggiungi(t(PERMESSI[x] || x));
+      aggiungi(p.access === 'full' ? t('Accesso completo') : p.access === 'none' ? t('Tema o dati') : t('Sandbox'));
+      for (const w of norma(testo(p.description)).match(/[a-z0-9\/]{4,}/g) || []) if (w.startsWith(n) && w !== n) aggiungi(w);
+    }
+    for (const x of parole.values()) { if (!out.some(o => norma(o.etichetta) === norma(x.etichetta))) out.push(x); if (out.length >= 7) break; }
+    return out.slice(0, 7);
+  }
+  const box = $('suggerimenti'), campo = $('cerca');
+  let attivo = -1, lista_s = [];
+  function mostraSuggerimenti() {
+    lista_s = consigli(campo.value);
+    box.textContent = ''; attivo = -1;
+    lista_s.forEach((c, i) => {
+      const li = el('li', 'sug', ''); li.setAttribute('role', 'option'); li.id = 'sug' + i;
+      li.append(el('span', 'ico', c.tipo === 'plugin' ? '🧩' : c.tipo === 'cat' ? '🏷' : '🔎'), el('span', '', c.etichetta));
+      if (c.tipo === 'cat') li.append(el('span', 'num2', String(c.n)));
+      li.addEventListener('mousedown', e => { e.preventDefault(); scegli(c); });
+      box.append(li);
+    });
+    const apri = !!lista_s.length && document.activeElement === campo;
+    box.hidden = !apri; campo.setAttribute('aria-expanded', String(apri));
+  }
+  function scegli(c) { campo.value = c.valore; ricerca = c.valore; box.hidden = true; campo.setAttribute('aria-expanded', 'false'); disegna(); }
+  function evidenzia(i) {
+    const li = box.children; if (!li.length) return;
+    attivo = (i + li.length) % li.length;
+    for (const x of li) x.classList.remove('attivo');
+    li[attivo].classList.add('attivo'); campo.setAttribute('aria-activedescendant', li[attivo].id);
+  }
+  // autocompletamento: il resto della prima parola o del primo nome consigliato appare già scritto, selezionato;
+  // Invio, Tab o → lo accettano, continuare a scrivere (o Canc) lo toglie
+  campo.addEventListener('input', e => {
+    ricerca = campo.value; disegna(); mostraSuggerimenti();
+    const cancella = e.inputType && e.inputType.startsWith('delete');
+    const scritto = campo.value, primo = lista_s.find(c => c.etichetta.toLowerCase().startsWith(scritto.toLowerCase()) && c.etichetta.length > scritto.length);
+    if (!cancella && scritto && primo && campo.selectionStart === scritto.length) {
+      campo.value = scritto + primo.etichetta.slice(scritto.length);
+      campo.setSelectionRange(scritto.length, campo.value.length);
+    }
+  });
+  campo.addEventListener('focus', mostraSuggerimenti);
+  campo.addEventListener('blur', () => { box.hidden = true; campo.setAttribute('aria-expanded', 'false'); });
+  campo.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (box.hidden) mostraSuggerimenti(); evidenzia(attivo + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); evidenzia(attivo - 1); }
+    else if ((e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'Enter') && campo.selectionEnd > campo.selectionStart && campo.selectionEnd === campo.value.length) {
+      // accetta il completamento mostrato
+      e.preventDefault();
+      ricerca = campo.value; campo.setSelectionRange(campo.value.length, campo.value.length); box.hidden = true; disegna();
+    }
+    else if (e.key === 'Enter' && attivo >= 0 && !box.hidden) { e.preventDefault(); scegli(lista_s[attivo]); }
+    else if (e.key === 'Escape') { if (!box.hidden) box.hidden = true; else if (campo.value) { campo.value = ''; ricerca = ''; disegna(); } }
+  });
 
   const dlg = $('avviso');
   let inAttesa = null;
