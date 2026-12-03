@@ -33,7 +33,8 @@ The project folders are described in the [README](README.md#the-project-folders)
 ## Plugins
 
 To extend the program without touching it, read the guide [docs/plugins.md](docs/plugins.md) and start from one
-of the templates in `examples/plugins/`.
+of the templates in `examples/plugins/`. To get a plugin into the project's catalogue, see
+[docs/plugin-catalog.md](docs/plugin-catalog.md) (checks, licence, `Signed-off-by` on every commit).
 
 ## License
 

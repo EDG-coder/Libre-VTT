@@ -1,0 +1,17 @@
+<!-- Use this form with:  ?template=plugin.md  at the end of the pull request address. -->
+## Plugin
+
+- Name and id:
+- What it does (2 lines):
+- Access: [ ] sandbox   [ ] full access (say why the sandbox is not enough)
+- Permissions it needs:
+
+## Before you send it
+
+- [ ] My pull request only changes `catalogo-plugins/plugins/<my-id>/` and `catalogo-plugins/indice.json` (I ran `node sviluppo/strumenti/catalogo/catalogo.js indice`)
+- [ ] `node sviluppo/strumenti/catalogo/catalogo.js check` says 0 problems
+- [ ] Every commit has a `Signed-off-by` line (`git commit -s`): I accept the [Developer Certificate of Origin](https://developercertificate.org)
+- [ ] I wrote the code (or I have the right to publish it) and its licence is free software compatible with the AGPL-3.0
+- [ ] No text from the official D&D books, no copied images or sounds I have no right to
+- [ ] I understand that the review is a quick, best-effort look, with no guarantee, and that I stay responsible for my plugin
+- [ ] I can be reached through the repository if a problem is found

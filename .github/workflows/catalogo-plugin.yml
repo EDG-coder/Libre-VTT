@@ -1,0 +1,56 @@
+# Plugin catalogue: automatic checks on every pull request that touches catalogo-plugins/.
+#
+# Safe for pull requests from forks: the workflow has no secrets and a read-only token, and the checking
+# program is taken from the BASE branch. The files of the pull request are only READ as data (nothing
+# from the plugin is ever run). The reviewer (the admin) still reads the code: this only does the boring part.
+name: Plugin catalogue
+
+on:
+  pull_request:
+    paths:
+      - 'catalogo-plugins/**'
+      - 'sviluppo/strumenti/catalogo/**'
+      - '.github/workflows/catalogo-plugin.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  controlli:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checking program (from the base branch)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Files of the pull request (data only)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Only the plugin's own folder is touched
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cd pr
+          git diff --name-only "$BASE...$HEAD" > ../changed.txt
+          # A pull request that changes the checking tools themselves is for the admin, not for the plugin rules.
+          if grep -qE '^(sviluppo/strumenti/catalogo/|\.github/)' ../changed.txt; then
+            echo "This pull request changes the catalogue tools or workflows: skipping the plugin-only rule (needs the admin's review)."
+          else
+            node ../base/sviluppo/strumenti/catalogo/catalogo.js paths ../changed.txt
+          fi
+      - name: DCO (every commit signed off)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node base/sviluppo/strumenti/catalogo/catalogo.js dco "$BASE" "$HEAD" --root pr
+      - name: Check the plugins
+        run: node base/sviluppo/strumenti/catalogo/catalogo.js check --root pr --base base | tee "$GITHUB_STEP_SUMMARY"
+      - name: Self-test of the checker (base version)
+        run: node base/sviluppo/strumenti/catalogo/prova.js
