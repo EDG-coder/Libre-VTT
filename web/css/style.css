@@ -45,7 +45,8 @@ body.vistaMuove #world, body.vistaMuove #stage { will-change: transform; }
 #boardFill { background: var(--board-fill); pointer-events: none; }
 /* bordo: spessore costante a schermo (--inv = 1/zoom), colore e spessore dalle impostazioni; sta fuori dal rettangolo */
 /* Disegnato con l'ombra (spread) e non con outline: il browser arrotonda la larghezza dell'outline a pixel
-   interi del livello, quindi spostando la vista lo spessore a schermo saltava (2, 3, 2 px…) e il bordo «lampeggiava». */
+   interi del livello, quindi spostando la vista lo spessore a schermo saltava (2, 3, 2 px…) e il bordo «lampeggiava».
+   Con box-shadow lo spessore (bw × --inv) non viene arrotondato. Con la scena in modifica (.editing) vale la regola più sotto. */
 #board { pointer-events: none; box-shadow: 0 0 0 calc(var(--bw, 3) * 1px * var(--inv, 1)) var(--bc, #000); }
 #bgBox { position: absolute; user-select: none; }
 #bgBox[hidden] { display: none; }
