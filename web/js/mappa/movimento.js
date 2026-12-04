@@ -50,7 +50,7 @@
   window.scatta = function (el, on) {
     if (!inRete() || !el || !el.dataset.pid) return;
     intent('scatta', { scene: cur.id, id: el.dataset.pid, on });
-    netSay(on ? tr('⟦personRunning⟧ Scatto: velocità doppia per questo turno.') : tr('Scatto tolto.'));
+    netSay(on ? tr('Scatto: velocità doppia per questo turno.') : tr('Scatto tolto.'));
   };
   if (typeof tokenMenu === 'function') {
     const prima = tokenMenu;

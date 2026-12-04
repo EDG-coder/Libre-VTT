@@ -796,7 +796,7 @@ $('calcDisp').addEventListener('input', calcRefresh);
 $('calcDisp').addEventListener('keydown', e => { if (e.key === 'Enter') calcEquals(); });
 $('calcSend').addEventListener('click', () => {
   const src = $('calcDisp').value.trim(), v = calcEval(src);
-  if (src && Number.isFinite(v)) addChat({ kind: 'text', text: `⟦abacus⟧ ${src} = ${fmtNum(v)}` });
+  if (src && Number.isFinite(v)) addChat({ kind: 'text', text: `${src} = ${fmtNum(v)}` });
 });
 calcBox.querySelector('.tgrip').addEventListener('click', () => toggleOpen(calcBox, !calcBox.classList.contains('open')));
 

@@ -989,8 +989,8 @@ function rispostaCalcolo(c, text, whisper) {
   const r = CALCOLO.calcola(text);
   if (!r) return;
   const msg = { kind: 'calc', expr: r.expr, byId: c.token };
-  if (r.errore) { msg.errore = r.errore; msg.text = `🧮 ${r.expr} = ? (${r.errore})`; }
-  else { msg.risultato = r.risultato; msg.text = `🧮 ${r.expr} = ${r.risultato}`; }
+  if (r.errore) { msg.errore = r.errore; msg.text = `${r.expr} = ? (${r.errore})`; }
+  else { msg.risultato = r.risultato; msg.text = `${r.expr} = ${r.risultato}`; }
   if (whisper) msg.whisper = whisper;
   addChat(msg);
 }

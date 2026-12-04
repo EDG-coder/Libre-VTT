@@ -2061,7 +2061,7 @@ function msgElBase(m) {
   } else if (m.kind === 'rule') {
     d.className = 'msg rule';
     const h = document.createElement('b'), t = document.createElement('div');
-    h.textContent = m.title; t.textContent = m.text;
+    IC.rich(h, m.title); IC.rich(t, m.text);
     if (who) d.append(who);
     if (m.soloMaster && typeof netAs === 'function' && netAs()) {   // danni e cure: in rete li legge solo il master
       d.classList.add('whisper');

@@ -50,7 +50,7 @@ for (const f of ['launcher.html', 'panel.html']) rmSync(join(GIOCA, f), { force:
 // tavolo (pannello-web.js) e prende i suoi script da qui accanto
 {
   let p = readFileSync(da('web/panel.html'), 'utf8');
-  const pezzi = [['<script src="/lingua-en.js"></script>', '<script src="js/base/lingua-en.js"></script>'], ['<script src="/i18n.js"></script>', '<script src="js/base/i18n.js"></script>'],
+  const pezzi = [['<script src="/lingua-en.js"></script>', '<script src="js/base/lingua-en.js"></script>'], ['<script src="/icone.js"></script>', '<script src="js/base/icone.js"></script>'], ['<script src="/i18n.js"></script>', '<script src="js/base/i18n.js"></script>'],
     ['<script src="/condiviso/attesa.js"></script>', '<script src="condiviso/attesa.js"></script>']];
   for (const [a, b] of pezzi) { if (!p.includes(a)) throw new Error('web/panel.html: non trovo ' + a + ' (va aggiornato costruisci.mjs)'); p = p.replace(a, b); }
   p = p.replace('<script src="js/base/lingua-en.js"></script>', '<script src="pannello-web.js"></script>\n<script src="js/base/lingua-en.js"></script>');
