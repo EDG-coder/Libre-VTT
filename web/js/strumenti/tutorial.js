@@ -94,7 +94,7 @@
       if (i) el.appendChild(document.createElement('br'));
       line.split(/(\*\*[^*]+\*\*)/).forEach(part => {
         if (/^\*\*[^*]+\*\*$/.test(part)) { const b = document.createElement('b'); b.textContent = part.slice(2, -2); el.appendChild(b); }
-        else if (part) el.appendChild(document.createTextNode(part));
+        else if (part) (window.IC ? IC.rich(document.createElement('span'), part).childNodes : [document.createTextNode(part)]).forEach(n => el.appendChild(n.cloneNode(true)));
       });
     });
   }
@@ -102,7 +102,7 @@
   function notifica(msg) {
     let n = document.getElementById('tutToast');
     if (!n) { n = document.createElement('div'); n.id = 'tutToast'; n.dataset.noi18n = ''; n.setAttribute('role', 'status'); document.body.appendChild(n); }
-    n.textContent = msg;
+    IC.rich(n, msg);
     n.style.zIndex = Z;
     n.classList.add('on');
     clearTimeout(toastT);
@@ -294,7 +294,7 @@
         <div class="tutHole"></div><div class="tutRing"></div><div class="tutProbe"></div>
         <svg class="tutArrow" aria-hidden="true"><defs><marker id="tutHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs><path class="tutLine" d="" marker-end="url(#tutHead)"/></svg>
         <div class="tutBox" role="dialog" aria-live="polite">
-          <div class="tutHead"><span class="tutIc" aria-hidden="true">🎓</span><b class="tutTit"></b><span class="tutNum"></span></div>
+          <div class="tutHead"><span class="tutIc" aria-hidden="true">${IC.graduationCap}</span><b class="tutTit"></b><span class="tutNum"></span></div>
           <div class="tutTxt"></div>
           <div class="tutTask"></div>
           <div class="tutConfirm" hidden><span></span><button type="button" class="tutYes"></button><button type="button" class="tutNo"></button></div>
@@ -424,10 +424,10 @@
     const parte = intro && (HOME_PAGINA || st.viaHome) ? ORDINE.indexOf(tour.cap) + 1 : 0;
     box.querySelector('.tutNum').textContent = parte ? ui('ui.capitolo', { n: parte, tot: ORDINE.length, p: pos, t: total }) : `${pos} / ${total}`;
     const prevB = box.querySelector('.tutPrev'), nextB = box.querySelector('.tutNext'), skipB = box.querySelector('.tutSkip'), offB = box.querySelector('.tutOff');
-    prevB.textContent = '◀ ' + ui('ui.indietro');
+    IC.put(prevB, 'reverseButton', ui('ui.indietro'));
     prevB.disabled = tour.hist.length < 2;
     const last = pos >= total;
-    nextB.textContent = waiting ? ui('ui.aspetto') : last ? ui(intro && tour.cap === 'home' ? 'ui.continua' : 'ui.fine') : ui('ui.avanti') + ' ▶';
+    if (waiting || last) nextB.textContent = waiting ? ui('ui.aspetto') : ui(intro && tour.cap === 'home' ? 'ui.continua' : 'ui.fine'); else { IC.rich(nextB, ui('ui.avanti') + ' '); nextB.append(IC.el('playButton')); }
     nextB.disabled = !!waiting;
     nextB.hidden = !!step.hideNext;
     skipB.textContent = intro ? ui('ui.salta') : ui('ui.chiudi');
@@ -530,10 +530,10 @@
     box.className = 'tutMenu';
     box.dataset.noi18n = '';
     box.setAttribute('role', 'dialog');
-    const h = document.createElement('b'); h.textContent = '🎓 ' + ui('ui.menu.titolo');
+    const h = document.createElement('b'); IC.put(h, 'graduationCap', ui('ui.menu.titolo'));
     box.appendChild(h);
     for (const [k, fn] of items) {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = ui(k);
+      const b = document.createElement('button'); b.type = 'button'; IC.rich(b, ui(k));
       b.onclick = () => { box.remove(); fn(); };
       box.appendChild(b);
     }
@@ -552,8 +552,8 @@
     if (!help || document.getElementById('tutImpBtn')) return;
     const b = document.createElement('button');
     b.type = 'button'; b.id = 'tutImpBtn'; b.className = help.className || 'btn ghost';
-    b.textContent = ui('ui.tavoloBottone');
-    b.title = ui('ui.tavoloBottone.tip');
+    IC.rich(b, ui('ui.tavoloBottone'));
+    b.title = IC.piano(ui('ui.tavoloBottone.tip'));
     b.dataset.noi18n = '';
     b.addEventListener('click', menu);
     help.after(b);
@@ -586,7 +586,7 @@
       const c = document.createElement('button');
       c.type = 'button'; c.id = 'tutCard'; c.className = 'card tutCard';
       c.dataset.noi18n = '';
-      c.innerHTML = '<span class="ic" aria-hidden="true">🎓</span><span class="tutCardTesto"><b></b> <span class="tutCardNuovo"></span><small></small></span>';
+      c.innerHTML = '<span class="ic" aria-hidden="true">' + IC.graduationCap + '</span><span class="tutCardTesto"><b></b> <span class="tutCardNuovo"></span><small></small></span>';
       c.querySelector('b').textContent = ui('ui.card');
       c.querySelector('.tutCardNuovo').textContent = ui('ui.card.nuovo');
       c.setAttribute('aria-label', ui('ui.card'));
@@ -602,7 +602,7 @@
       sez.innerHTML = '<h3></h3><button class="b" type="button" id="tutImpAvvia"></button>'
         + '<label class="spunta"><input type="checkbox" id="tutImpSpiega"> <span></span></label><p class="nota"></p>';
       sez.querySelector('h3').textContent = ui('ui.imp.titolo');
-      sez.querySelector('#tutImpAvvia').textContent = ui('ui.imp.avvia');
+      IC.rich(sez.querySelector('#tutImpAvvia'), ui('ui.imp.avvia'));
       sez.querySelector('label span').textContent = ui('ui.imp.spiega');
       sez.querySelector('.nota').textContent = ui('ui.imp.nota');
       sez.querySelector('#tutImpAvvia').addEventListener('click', iniziaHome);
@@ -649,7 +649,7 @@
       try { history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch {}
     }
     bottoneTavolo();
-    addEventListener('lingua', () => { const b = document.getElementById('tutImpBtn'); if (b) { b.textContent = ui('ui.tavoloBottone'); b.title = ui('ui.tavoloBottone.tip'); } });
+    addEventListener('lingua', () => { const b = document.getElementById('tutImpBtn'); if (b) { IC.rich(b, ui('ui.tavoloBottone')); b.title = IC.piano(ui('ui.tavoloBottone.tip')); } });
     setInterval(checkViews, 500);
     // la guida parte quando il tavolo si è disegnato
     if (st.stato === 'tavolo') setTimeout(() => { if (!tour && st.stato === 'tavolo') startIntro('tavolo', leggi().passo); }, 1200);
