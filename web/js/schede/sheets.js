@@ -290,7 +290,7 @@ function impostaParty(s, si) {
  *  suo segnalino in questa scena (livello Segnalini) lo vede spostato lì; agli altri se ne crea uno. */
 function piazzaParty(wx, wy) {
   const party = sheets.filter(nelParty);
-  if (!party.length) return avvisaMappa(tr('Nessuna scheda nel party: aggiungile con il clic destro su una scheda o da ⟦gear⟧ Avanzate.'));
+  if (!party.length) return avvisaMappa(tr('Nessuna scheda nel party: aggiungile con il clic destro su una scheda o da Avanzate (l\'ingranaggio).'));
   if (layer !== 'tokens') setLayer('tokens');
   const size = grid.show || grid.snap ? grid.size : 60;
   // i posti: il centro e poi in cerchi sempre più larghi, una casella di distanza (con l'aggancio, al centro delle caselle)

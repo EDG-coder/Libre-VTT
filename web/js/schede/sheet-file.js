@@ -247,7 +247,7 @@ function collega(s, e) {
   SINCRO.set(s.id, e);
   salvaCollegamento(s.id, e);
   segnaStato(s.id, e, 'ok');
-  avvisoScheda(`⟦link⟧ La scheda «${s.name}» è sincronizzata con il file «${e.nome}».`);
+  avvisoScheda(`La scheda «${s.name}» è sincronizzata con il file «${e.nome}».`);
 }
 function scollega(s) {
   SINCRO.delete(s.id); registro('del', s.id);

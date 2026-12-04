@@ -663,7 +663,7 @@
       }
       s.tpl = 'mostro'; f.mz = JSON.stringify(m);       // la scheda a due colonne (sheet-mostro.js)
       const blocco = (tit, arr) => arr && arr.length ? `${tit}\n` + arr.map(a => `${a.nome}${a.uso ? ' (' + a.uso + ')' : ''}.${priv ? '' : ' ' + (a.testo || '')}${Number.isFinite(a.colpire) ? ` [[1d20${a.colpire >= 0 ? '+' : ''}${a.colpire} | ${a.nome}]]` : ''}${(a.danni || []).map(d => ` [[${d.dadi} | ${a.nome} ${d.tipo || ''}]]`).join('')}`).join('\n\n') + '\n\n' : '';
-      f.features = (priv ? `⟦openBook⟧ ${tr('Il testo completo è nel tuo compendio: «{n}».', { n: v.nome })}\n\n` : '') + (blocco(tr('TRATTI'), v.tratti) + blocco(tr('AZIONI'), v.azioni) + blocco(tr('AZIONI BONUS'), v.azioniBonus) + blocco(tr('REAZIONI'), v.reazioni) + blocco(tr('AZIONI LEGGENDARIE'), v.leggendarie)).trim();
+      f.features = (priv ? `${tr('Il testo completo è nel tuo compendio: «{n}».', { n: v.nome })}\n\n` : '') + (blocco(tr('TRATTI'), v.tratti) + blocco(tr('AZIONI'), v.azioni) + blocco(tr('AZIONI BONUS'), v.azioniBonus) + blocco(tr('REAZIONI'), v.reazioni) + blocco(tr('AZIONI LEGGENDARIE'), v.leggendarie)).trim();
       f.racial = [v.sensi && tr('Sensi') + ': ' + v.sensi, v.lingue && tr('Linguaggi') + ': ' + v.lingue, v.resistenze && tr('Resistenze') + ': ' + v.resistenze, v.immunita && tr('Immunità') + ': ' + v.immunita, v.immCondizioni && tr('Immunità alle condizioni') + ': ' + v.immCondizioni].filter(Boolean).join('\n');
     } else {
       f.desc = [v.taglia, v.tipoCreatura, 'GS ' + v.gs, 'CA ' + v.ca, 'PF ' + v.pf].join(' · ');

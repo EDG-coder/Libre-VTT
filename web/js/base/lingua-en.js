@@ -2869,7 +2869,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Nel party (il master lo mette in campo con «Piazza il party»)": "In the party (the GM places it with «Place the party»)",
 "Piazza il party": "Place the party",
 "Piazza la puntina": "Place a pin",
-"Nessuna scheda nel party: aggiungile con il clic destro su una scheda o da ⟦gear⟧ Avanzate.": "No sheet in the party: add them with a right-click on a sheet or from ⟦gear⟧ Advanced.",
+"Nessuna scheda nel party: aggiungile con il clic destro su una scheda o da Avanzate (l'ingranaggio).": "No sheet in the party: add them with a right-click on a sheet or from Advanced (the gear).",
 "Party piazzato: {n} personaggi.": "Party placed: {n} characters.",
 "Colore della puntina": "Pin colour",
 "Altro colore…": "Other colour…",
