@@ -533,7 +533,7 @@
   if (sect) {
     const box = document.createElement('div'); box.className = 'voceSect';
     (sect.querySelector('.sectContent') || sect).append(box);
-    const el = (tag, props = {}, ...figli) => { const n = Object.assign(document.createElement(tag), props); figli.forEach(f => f != null && n.append(f)); return n; };
+    const el = (tag, props = {}, ...figli) => { const n = Object.assign(document.createElement(tag), props); if (typeof props.textContent === 'string' && props.textContent.includes('\u27e6')) IC.rich(n, props.textContent); figli.forEach(f => f != null && n.append(f)); return n; };
     const modo = el('div', { className: 'seg voceSeg', role: 'group' }); modo.setAttribute('aria-label', tr('Voce')); bottoniModo(modo);
     const spunta = (k, testo) => {
       const i = el('input', { type: 'checkbox', checked: !!imp[k] });

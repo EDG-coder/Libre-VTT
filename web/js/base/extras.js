@@ -304,7 +304,7 @@ function setPen(on) {
 }
 penGrip.addEventListener('click', () => setPen(!penPanel));
 for (const [id, ico, tip] of PEN_TOOLS) {
-  const b = mk('button'); b.type = 'button'; b.dataset.tool = id; b.textContent = ico; b.title = tip; b.setAttribute('aria-label', tip);
+  const b = mk('button'); b.type = 'button'; b.dataset.tool = id; IC.rich(b, ico); b.title = tip; b.setAttribute('aria-label', tip);
   b.addEventListener('click', () => { settings.pen.tool = id; refreshPen(); scheduleBoardSave(); });
   $('penTools').appendChild(b);
 }

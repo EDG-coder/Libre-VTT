@@ -571,7 +571,7 @@ function musicRefresh() {
   $('musicNow').textContent = m.id ? (m.title || m.id) : 'Niente in riproduzione';
   IC.rich($('musicPlay'), m.playing ? '⟦pauseButton⟧' : '⟦playButton⟧');
   const lk = m.loop === 'one' ? 'one' : m.loop ? 'true' : 'false', L = MUSIC_LOOP[lk], lb = $('musicLoop');
-  lb.textContent = L.t; lb.title = L.tip; lb.setAttribute('aria-label', L.tip);
+  IC.rich(lb, L.t); lb.title = L.tip; lb.setAttribute('aria-label', L.tip);
   lb.classList.toggle('on', lk !== 'false'); lb.classList.toggle('off', lk === 'false'); lb.classList.toggle('uno', lk === 'one');
   lb.setAttribute('aria-pressed', lk !== 'false');
   const tag = $('musicLoopTag');
@@ -682,7 +682,7 @@ function musicScenaForm() {
   if (sect) sect.hidden = !musicIsMaster();
   $('scMusNome').textContent = '«' + cur.name + '»';
   const mu = cur.musica || null;
-  const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
+  const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = IC.piano(t); return o; };
   const grp = (t, items) => { const g = document.createElement('optgroup'); g.label = t; g.append(...items); return g; };
   const yt = settings.music.list.filter(x => x.src !== 'file');
   const files = musLib.brani.map(b => b.name);
