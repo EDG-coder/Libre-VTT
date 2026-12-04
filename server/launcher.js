@@ -1973,6 +1973,10 @@ const server = http.createServer(async (req, res) => {
     return fs.readFile(path.join(WEB, 'js', 'base', 'nativo.js'), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
   }
+  if (u.pathname === '/icone-emoji.js') {                     // le icone al posto delle emoji (tutte le pagine)
+    return fs.readFile(path.join(WEB, 'js', 'base', 'icone-emoji.js'), (e, d) =>
+      e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
+  }
   if (u.pathname === '/voce.js') {                            // il lettore dello schermo e della chat
     return fs.readFile(path.join(WEB, 'js', 'base', 'voce.js'), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));

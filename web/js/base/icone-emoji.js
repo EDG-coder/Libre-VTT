@@ -16,7 +16,7 @@
  "🔊": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"3 9 7 9 12 5 12 19 7 15 3 15\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M18.5 5.5a9 9 0 0 1 0 13\"/></svg>",
  "🔇": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"3 9 7 9 12 5 12 19 7 15 3 15\"/><line x1=\"16\" y1=\"9\" x2=\"22\" y2=\"15\"/><line x1=\"22\" y1=\"9\" x2=\"16\" y2=\"15\"/></svg>",
  "🔉": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"3 9 7 9 12 5 12 19 7 15 3 15\"/><path d=\"M15.5 9a4 4 0 0 1 0 6\"/></svg>",
- "🤫": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><mask id=\"sussurro-taglio\"><rect fill=\"#fff\" stroke=\"none\"/><path d=\"M3 3l18 18\" stroke=\"#000\" stroke-width=\"5\"/></mask><path mask=\"url(#sussurro-taglio)\" d=\"M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z\"/><path d=\"M3 3l18 18\"/></svg>",
+ "🤫": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><mask id=\"sussurro-taglio\"><rect width=\"24\" height=\"24\" x=\"0\" y=\"0\" fill=\"#fff\" stroke=\"none\"/><path d=\"M3 3l18 18\" stroke=\"#000\" stroke-width=\"5\"/></mask><path mask=\"url(#sussurro-taglio)\" d=\"M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z\"/><path d=\"M3 3l18 18\"/></svg>",
  "💬": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-3 3v-3H5a2 2 0 0 1-2-2z\"/><path d=\"M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-5a2 2 0 0 1-2-2v-1\"/></svg>",
  "🗑": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 7h16\"/><path d=\"M9 7V4h6v3\"/><path d=\"M6 7l1 13h10l1-13\"/><line x1=\"10\" y1=\"11\" x2=\"10\" y2=\"17\"/><line x1=\"14\" y1=\"11\" x2=\"14\" y2=\"17\"/></svg>",
  "🌐": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4\" ry=\"9\"/><line x1=\"3\" y1=\"12\" x2=\"21\" y2=\"12\"/></svg>",
@@ -135,6 +135,7 @@
     s.textContent = ".ico-emoji{display:inline-block;width:1.15em;height:1.15em;vertical-align:-0.2em}.ico-emoji svg{width:100%;height:100%;display:block}";
     document.head.appendChild(s);
   }
+  let contatore = 0;
   function sostituisci(nodo) {
     const testo = nodo.nodeValue;
     RE.lastIndex = 0;
@@ -152,7 +153,8 @@
       span.setAttribute("role", "img");
       span.setAttribute("aria-label", chiave);
       if (COLORI[chiave]) span.style.color = COLORI[chiave];
-      span.innerHTML = ICONE[chiave];
+      contatore++;
+      span.innerHTML = ICONE[chiave].replace(/sussurro-taglio/g, 'sussurro-taglio-' + contatore);
       parti.appendChild(span);
       ultimo = m.index + m[0].length;
     }
