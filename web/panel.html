@@ -300,7 +300,7 @@ function chipDispositivo(d) {
 function chip(text, cls) {
   const t = document.createElement('span');
   t.className = 'tag' + (cls ? ' ' + cls : '');
-  t.textContent = text;
+  IC.rich(t, text);
   return t;
 }
 
@@ -372,7 +372,7 @@ function rowFor(r) {
   // --- provvedimenti ---
   const acts = document.createElement('div');
   acts.className = 'acts';
-  const btn = (t, fn, cls) => { const b = document.createElement('button'); b.textContent = t; if (cls) b.className = cls; b.onclick = fn; return b; };
+  const btn = (t, fn, cls) => { const b = document.createElement('button'); IC.rich(b, t); if (cls) b.className = cls; b.onclick = fn; return b; };
   if (L.pending && !L.attesaPlugin) {
     acts.append(btn('✓ Fallo entrare', () => mod(r.token, 'approve'), 'go'));
     acts.append(btn('✕ Rifiuta', () => mod(r.token, 'refuse'), 'bad'));
@@ -482,7 +482,7 @@ function drawLog() {
     t.textContent = new Date(e.ts).toLocaleTimeString(window.LIBRE_I18N ? LIBRE_I18N.lingua : 'it', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const w = document.createElement('span'); w.className = 'lw'; w.textContent = e.who || '-';
     const o = document.createElement('span'); o.className = 'lo'; o.textContent = e.op;
-    const n = document.createElement('span'); n.className = 'ln'; n.textContent = e.note || (e.ok ? '' : 'rifiutato');
+    const n = document.createElement('span'); n.className = 'ln'; IC.rich(n, e.note || (e.ok ? '' : 'rifiutato'));
     d.append(t, w, o, n);
     return d;
   }));
