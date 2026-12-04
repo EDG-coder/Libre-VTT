@@ -171,7 +171,7 @@
     s.textContent = '.ico-e{display:inline-block;width:1.15em;height:1.15em;vertical-align:-0.2em;flex:none}';
     document.head.appendChild(s);
     const d = document.createElement('div');
-    d.setAttribute('aria-hidden', 'true');
+    d.id = 'ic-defs'; d.setAttribute('aria-hidden', 'true');
     d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
     d.innerHTML = '<svg width="0" height="0"><defs><mask id="ic-taglio" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><path d="M3 3l18 18" stroke="#000" stroke-width="5"/></mask></defs></svg>';
     document.body.appendChild(d);

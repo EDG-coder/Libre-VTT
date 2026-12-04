@@ -153,7 +153,7 @@ $('unitSel').addEventListener('change', e => { settings.unit = e.target.value; s
 // ---------- Icone ----------
 const iconCache = new Map();
 function makeIcon(s) {                       // pallino colorato con l'iniziale, se la scheda non ha un'immagine
-  const key = s.id + (s.name.trim()[0] || '?');
+  const key = s.id + ([...s.name.trim()][0] || '?');
   if (!iconCache.has(key)) {
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const x = c.getContext('2d'), hue = [...s.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 360;

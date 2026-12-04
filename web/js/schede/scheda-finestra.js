@@ -61,6 +61,8 @@
       d.head.appendChild(n);
     }
     copiaRadice(d);
+    const defs = document.getElementById('ic-defs');          // la maschera del sussurro serve anche qui
+    if (defs && d.body && !d.getElementById('ic-defs')) d.body.appendChild(d.importNode(defs, true));
     d.title = titolo(w);
   }
   const titolo = w => (w._sheet ? w._sheet.name : w._name.textContent) + ' · LIBRE VTT';
