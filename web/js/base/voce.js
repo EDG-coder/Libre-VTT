@@ -445,10 +445,10 @@
     ps[0].textContent = tr('LIBRE VTT può leggere ad alta voce.');
     ps[1].textContent = tr('Vuoi tenere il lettore dello schermo? Legge quello che tocchi, su cui vai con Tab o su cui fermi il mouse, le finestre che si aprono, gli avvisi e i nuovi messaggi della chat.');
     ps[2].textContent = tr('Altrimenti resta solo la lettura dei nuovi messaggi della chat, che puoi spegnere quando vuoi.');
-    d.querySelector('[data-v="schermo"]').textContent = tr('⟦speakerHighVolume⟧ Sì, tieni il lettore dello schermo');
-    d.querySelector('[data-v="chat"]').textContent = tr('⟦speechBalloon⟧ No, leggi solo la chat');
+    IC.rich(d.querySelector('[data-v="schermo"]'), tr('⟦speakerHighVolume⟧ Sì, tieni il lettore dello schermo'));
+    IC.rich(d.querySelector('[data-v="chat"]'), tr('⟦speechBalloon⟧ No, leggi solo la chat'));
     d.querySelector('[data-v="no"]').textContent = tr('Niente voce');
-    d.querySelector('p.nota, p.note').textContent = tr('Se usi già VoiceOver, TalkBack o un altro lettore del sistema, scegli «Niente voce» per non sentire tutto due volte. Puoi cambiare idea dalla rotellina ⟦gear⟧.');
+    IC.rich(d.querySelector('p.nota, p.note'), tr('Se usi già VoiceOver, TalkBack o un altro lettore del sistema, scegli «Niente voce» per non sentire tutto due volte. Puoi cambiare idea dalla rotellina ⟦gear⟧.'));
     if (!puo) d.querySelector('[data-v="schermo"]').hidden = true;
     d.addEventListener('cancel', e => e.preventDefault());           // una scelta va fatta
     d.addEventListener('click', e => {
@@ -580,7 +580,7 @@
   const invia = TAVOLO && $('chatSend');
   if (invia) {
     const b = document.createElement('button');
-    b.type = 'button'; b.id = 'voceChat'; b.className = 'btn ghost'; b.textContent = '⟦speakerHighVolume⟧';
+    b.type = 'button'; b.id = 'voceChat'; b.className = 'btn ghost'; IC.rich(b, '⟦speakerHighVolume⟧');
     const segna = () => {
       b.hidden = !imp.modo || imp.modo === 'no';
       b.setAttribute('aria-pressed', String(!!imp.chat));

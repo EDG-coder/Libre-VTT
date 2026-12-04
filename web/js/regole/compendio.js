@@ -400,7 +400,7 @@
       const b = document.createElement('b'); b.textContent = v.nome;
       const sm = document.createElement('small'); sm.textContent = riassunto(v) + (v.en && v.en !== v.nome ? ' · ' + v.en : '');
       d.append(b, sm);
-      if (conduco() && !visibileVoce(v)) { const n = document.createElement('span'); n.className = 'compNasc'; n.textContent = '⟦seeNoEvilMonkey⟧'; n.title = tr('I giocatori non la vedono'); d.append(n); }
+      if (conduco() && !visibileVoce(v)) { const n = document.createElement('span'); n.className = 'compNasc'; IC.rich(n, '⟦seeNoEvilMonkey⟧'); n.title = tr('I giocatori non la vedono'); d.append(n); }
       d.addEventListener('click', () => apri(v));
       d.addEventListener('keydown', e => { if (e.key === 'Enter') apri(v); });
       d.addEventListener('dragstart', e => { e.dataTransfer.setData('application/x-voce', chiave(v)); e.dataTransfer.effectAllowed = 'copy'; });
@@ -584,7 +584,7 @@
       if (!m) { da = i + 1; continue; }
       if (i > inizio) out.push(document.createTextNode(s.slice(inizio, i)));
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'chipVoce'; b.textContent = '⟦openBook⟧ ' + m.v.nome; b.title = nomeTipo(m.v.tipo);
+      b.type = 'button'; b.className = 'chipVoce'; IC.rich(b, '⟦openBook⟧ ' + m.v.nome); b.title = nomeTipo(m.v.tipo);
       b.dataset.k = chiave(m.v);
       b.addEventListener('click', () => { const v = trovaK(b.dataset.k); if (v) apri(v); });
       out.push(b);
@@ -843,12 +843,12 @@
   // Prima di scegliere il file, una piccola finestra con l'opzione «traduci in italiano» (traduttore del browser)
   function importa() {
     const dlg = document.createElement('dialog'); dlg.className = 'compDlg compImp';
-    dlg.innerHTML = `<h3>${esc(tr('Importa un pacchetto'))}</h3>
+    dlg.innerHTML = IC.h(`<h3>${esc(tr('Importa un pacchetto'))}</h3>
       <p class="note">${esc(tr('Un pacchetto di LIBRE VTT (.librepack o .json), l\'homebrew di 5etools (.json) o un CSV.'))}</p>
       <label class="check"><input type="checkbox" data-k="trad" disabled> ${esc(tr('Traduci in italiano le voci in inglese'))}</label>
       <p class="note" data-k="tradNota">${esc(tr('Controllo se il browser ha un traduttore…'))}</p>
       <p class="note" data-k="stato"></p>
-      <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn ghost" data-a="chiudi">${esc(tr('Chiudi'))}</button><button type="button" class="btn" data-a="file">⟦openFileFolder⟧ ${esc(tr('Scegli il file…'))}</button></div>`;
+      <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn ghost" data-a="chiudi">${esc(tr('Chiudi'))}</button><button type="button" class="btn" data-a="file">⟦openFileFolder⟧ ${esc(tr('Scegli il file…'))}</button></div>`);
     document.body.appendChild(dlg); dlg.showModal();
     dlg.addEventListener('close', () => dlg.remove());
     const $d = k => dlg.querySelector(`[data-k="${k}"]`), stato = t => { $d('stato').textContent = t || ''; };
@@ -894,7 +894,7 @@
   function pacchetti() {
     const dlg = document.createElement('dialog'); dlg.className = 'compDlg compPack';
     const disegnaP = () => {
-      dlg.innerHTML = `<h3>${esc(tr('Pacchetti del compendio'))}</h3><div class="compPL">${C.pacchetti.map(p => {
+      dlg.innerHTML = IC.h(`<h3>${esc(tr('Pacchetti del compendio'))}</h3><div class="compPL">${C.pacchetti.map(p => {
         const n = C.voci.filter(v => v._p === p.id).length, vis = visibilePack(p);
         const priv = privatoP(p);
         return `<div class="compP" data-id="${esc(p.id)}"><div><b>${esc(p.nome)}</b> <small>${esc(tr('{n} voci', { n }))}${p.base ? ' · ' + esc(tr('di base')) : ''}${priv ? ' · ⟦locked⟧ ' + esc(tr('manuale privato, solo su questo dispositivo')) : p.usoPersonale ? ' · ' + esc(tr('uso personale')) : ''}</small><br><small class="compLic">${esc(p.licenza || '')}</small></div>
@@ -907,7 +907,7 @@
       <div class="compTrad"><b>⟦globeWithMeridians⟧ ${esc(tr('Traduzione in italiano'))}</b> <small>${esc(tr('{n} voci tradotte dal file della campagna', { n: Object.keys(C.traduzioni || {}).length }))}</small>
         <p class="note">${esc(tr('Scarica il file, scrivi «nome» e «testo» in italiano per le voci che vuoi (le altre lasciale vuote) e ricaricalo: il compendio lo usa da solo, anche per i giocatori.'))}</p>
         <div class="row"><button type="button" class="btn ghost" data-a="tradGiu">⟦downArrow⟧ ${esc(tr('Scarica il file da tradurre'))}</button><button type="button" class="btn ghost" data-a="tradSu">⟦upArrow⟧ ${esc(tr('Carica le traduzioni…'))}</button></div></div>` : ''}
-      <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn" data-a="chiudi">${esc(tr('Chiudi'))}</button></div>`;
+      <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn" data-a="chiudi">${esc(tr('Chiudi'))}</button></div>`);
     };
     disegnaP();
     dlg.addEventListener('click', async e => {

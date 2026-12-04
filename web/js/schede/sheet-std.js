@@ -360,7 +360,7 @@ function stdMarkLines(root, s) {
 }
 
 // ---------- La tendina dell'incantesimo ----------
-document.body.insertAdjacentHTML('beforeend', `
+document.body.insertAdjacentHTML('beforeend', IC.h(`
 <div id="spellPop" class="temaScheda" hidden>
   <header><input id="spellTitle" type="text" maxlength="80" placeholder="Nome dell'incantesimo" autocomplete="off">
     <button type="button" id="spellClose" aria-label="Chiudi">✕</button></header>
@@ -371,7 +371,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <button type="button" id="spellChat">⟦speechBalloon⟧ Manda in chat</button>
     <span class="spellHint">Si salva da solo</span>
   </footer>
-</div>`);
+</div>`));
 
 const spellPop = $('spellPop');
 let spellCur = null;                       // { sheet, key, root }

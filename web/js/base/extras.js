@@ -2,7 +2,7 @@
 // Si appoggia a script.js e sheets.js (variabili globali condivise).
 
 const SVGNS = 'http://www.w3.org/2000/svg';
-const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = IC.h(html); return e; };
 
 // ======================= Menu a scomparsa a sinistra =======================
 const drawer = mk('div', '', '<div class="slots"></div><button class="dhandle" type="button" aria-label="Apri o chiudi il menu degli strumenti" title="Strumenti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>');
@@ -838,7 +838,7 @@ function afterSceneUI() {
   const pub = getPublicScene();
   if (settings.publicScene && !pub) settings.publicScene = null;  // la scena è stata eliminata
   badge.classList.toggle('show', !!pub); badge.classList.toggle('other', !!pub && pub !== cur);
-  if (pub) badge.textContent = pub === cur ? '⟦eye⟧ I giocatori vedono questa scena' : '⟦eye⟧ I giocatori vedono: ' + pub.name;
+  if (pub) IC.rich(badge, pub === cur ? '⟦eye⟧ I giocatori vedono questa scena' : '⟦eye⟧ I giocatori vedono: ' + pub.name);
 }
 
 // ======================= Clic destro ovunque =======================
@@ -1069,7 +1069,7 @@ function openChatWin(id) {
   const old = chatWins.get(id);
   if (old) { if (old._state !== 'open') setWinState(old, 'open'); bringWin(old); return; }
   const w = makeFrame('chat:' + id, 'chatWin');
-  w._ic.style.display = 'none'; w._name.textContent = '⟦speechBalloon⟧ ' + c.name;
+  w._ic.style.display = 'none'; IC.rich(w._name, '⟦speechBalloon⟧ ' + c.name);
   w._chat = c; w._onClose = () => chatWins.delete(id); chatWins.set(id, w);
   Object.assign(w.style, { width: '340px', height: '380px' });
   w._body.innerHTML = '<div class="clog"></div><textarea rows="1" placeholder="Scrivi…" title="Invio manda il messaggio, Maiusc+Invio va a capo"></textarea>';

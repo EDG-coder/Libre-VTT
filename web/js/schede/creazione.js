@@ -77,13 +77,13 @@
   }
   function disegna() {
     const P = passi(), p = P[passo];
-    dlg.innerHTML = `<h3>${esc(tr('Crea passo passo'))} · <span class="creaNome">${esc(st.nome)}</span></h3>
+    dlg.innerHTML = IC.h(`<h3>${esc(tr('Crea passo passo'))} · <span class="creaNome">${esc(st.nome)}</span></h3>
       <nav class="creaPassi">${P.map((x, i) => `<button type="button" data-p="${i}" class="${i === passo ? 'on' : ''}">${i + 1}. ${esc(tr(x === 'specie' ? nomeSpecie() : PASSI[x]))}</button>`).join('')}</nav>
       <div class="creaCorpo">${corpo(p)}</div>
       <p class="err" id="creaErr"></p>
       <div class="dialogBtns"><button type="button" class="btn ghost" data-a="annulla">${esc(tr('Annulla'))}</button><span style="flex:1"></span>
         ${passo ? `<button type="button" class="btn ghost" data-a="indietro">⟦reverseButton⟧ ${esc(tr('Indietro'))}</button>` : ''}
-        ${p !== 'riepilogo' ? `<button type="button" class="btn ghost" data-a="salta">${esc(tr('Salta'))}</button><button type="button" class="btn" data-a="avanti">${esc(tr('Avanti'))} ⟦playButton⟧</button>` : `<button type="button" class="btn" data-a="crea">${esc(tr('Crea'))}</button>`}</div>`;
+        ${p !== 'riepilogo' ? `<button type="button" class="btn ghost" data-a="salta">${esc(tr('Salta'))}</button><button type="button" class="btn" data-a="avanti">${esc(tr('Avanti'))} ⟦playButton⟧</button>` : `<button type="button" class="btn" data-a="crea">${esc(tr('Crea'))}</button>`}</div>`);
     collega(p);
   }
   const opz = (arr, sel, vuoto) => (vuoto ? `<option value="">${esc(vuoto)}</option>` : '') + arr.map(v => `<option value="${esc(v.id)}" ${v.id === sel ? 'selected' : ''}>${esc(v.nome)}${v.en && v.en !== v.nome ? ' · ' + esc(v.en) : ''}</option>`).join('');
@@ -352,7 +352,7 @@
   const btns = document.querySelector('#sheetForm .dialogBtns');
   if (btns) {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'btn ghost'; b.id = 'sheetGuidata'; b.textContent = tr('⟦compass⟧ Crea passo passo');
+    b.type = 'button'; b.className = 'btn ghost'; b.id = 'sheetGuidata'; IC.rich(b, tr('⟦compass⟧ Crea passo passo'));
     b.title = tr('Specie, classe, background, caratteristiche, competenze, equipaggiamento e incantesimi, dal compendio');
     b.addEventListener('click', async () => {
       const nome = $('sheetNameIn').value.trim().slice(0, 40) || tr('Personaggio');
@@ -386,7 +386,7 @@
       const cl = c.cl, nuovo = (c.livello || 0) + 1, l = cl && (cl.livelli || [])[nuovo - 1];
       const asi = l && (l.privilegi || []).some(p => /Ability Score Improvement|Aumento dei punteggi/i.test(p.en || p.nome));
       const mc = mod(parseInt(s.f.con, 10) || 10), media = cl ? Math.floor(cl.dadoVita / 2) + 1 : 0;
-      d.innerHTML = `<h3>⟦upArrow⟧ ${esc(tr('Sali di livello'))} · ${esc(s.name)}</h3>
+      d.innerHTML = IC.h(`<h3>⟦upArrow⟧ ${esc(tr('Sali di livello'))} · ${esc(s.name)}</h3>
         <label>${esc(tr('Classe'))}<select data-k="cl">${mie.map((x, i) => `<option value="${i}" ${i === scelta.i ? 'selected' : ''}>${esc(x.nome)} ${x.livello} → ${x.livello + 1}${x.cl ? '' : ' (' + esc(tr('non nel compendio')) + ')'}</option>`).join('')}
           <option value="-1" ${scelta.i < 0 ? 'selected' : ''}>${esc(tr('Un\'altra classe (multiclasse)…'))}</option></select></label>
         ${scelta.i < 0 ? `<label>${esc(tr('Nuova classe'))}<select data-k="nuova">${opz(voci('classe'), scelta.nuova, tr('— scegli —'))}</select></label>` : ''}
@@ -396,7 +396,7 @@
             <span class="note">${scelta.pf != null ? esc(tr('+{n} PF (con la Costituzione {m})', { n: Math.max(1, scelta.pf + mc), m: sg(mc) })) : ''}</span></div>
           ${asi ? `<p class="note">${esc(tr('A questo livello c\'è l\'aumento delle caratteristiche: +2 a una, oppure +1 a due (o un talento, da scrivere a mano).'))}</p><div class="creaRiga">${selCar('aa', scelta.aum.a)} ${selCar('ab', scelta.aum.b)}</div>` : ''}` : ''}
         <p class="err" id="livErr"></p>
-        <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn ghost" data-a="no">${esc(tr('Annulla'))}</button><button type="button" class="btn" data-a="si" ${cl ? '' : 'disabled'}>${esc(tr('Sali di livello'))}</button></div>`;
+        <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn ghost" data-a="no">${esc(tr('Annulla'))}</button><button type="button" class="btn" data-a="si" ${cl ? '' : 'disabled'}>${esc(tr('Sali di livello'))}</button></div>`);
       d.querySelector('[data-k=cl]').onchange = e => { scelta.i = +e.target.value; scelta.pf = null; disegnaL(); };
       const nv = d.querySelector('[data-k=nuova]'); if (nv) nv.onchange = () => { scelta.nuova = nv.value; disegnaL(); };
       const aa = d.querySelector('[data-k=aa]'), ab = d.querySelector('[data-k=ab]');
@@ -436,7 +436,7 @@
       const w = prima.apply(this, arguments);
       const bar = w && w.querySelector('.tiroBar');
       if (bar && w._sheet && w._sheet.tpl !== 'simple' && !bar.querySelector('.livSu')) {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost livSu'; b.textContent = '⟦upArrow⟧ ' + tr('Livello');
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost livSu'; IC.rich(b, '⟦upArrow⟧ ' + tr('Livello'));
         b.title = tr('Sali di livello'); b.addEventListener('click', () => saliDiLivello(w._sheet)); bar.append(b);
       }
       return w;

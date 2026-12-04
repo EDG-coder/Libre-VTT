@@ -72,7 +72,7 @@
       const bar = w && w.querySelector(':scope > .sbody > .tiroBar');
       if (bar && !bar.querySelector('.scattaBtn')) {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'scattaBtn soloRete'; b.textContent = tr('⟦personRunning⟧ Scatta');
+        b.type = 'button'; b.className = 'scattaBtn soloRete'; IC.rich(b, tr('⟦personRunning⟧ Scatta'));
         b.title = tr('Velocità doppia per questo turno (senza turni: per il prossimo movimento)');
         b.addEventListener('click', () => {
           const miei = [...world.querySelectorAll('.photo')].filter(p => p.dataset.sheet === w.dataset.id && p.dataset.pid);

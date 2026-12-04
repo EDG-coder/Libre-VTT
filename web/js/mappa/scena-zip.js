@@ -212,7 +212,7 @@
   // nella finestra «Nuova scena»
   const dlgBtns = document.querySelector('#sceneForm .dialogBtns');
   if (dlgBtns) {
-    dlgBtns.insertAdjacentHTML('afterbegin', `<button type="button" id="sceneZipIn" class="btn ghost" title="${tr('Una scena esportata da un\'altra campagna (.libre-scena.zip)')}">${tr('⟦package⟧ Importa una scena (.zip)')}</button><span style="flex:1"></span><input id="sceneZipFile" type="file" accept=".zip,application/zip" hidden>`);
+    dlgBtns.insertAdjacentHTML('afterbegin', IC.h(`<button type="button" id="sceneZipIn" class="btn ghost" title="${tr('Una scena esportata da un\'altra campagna (.libre-scena.zip)')}">${tr('⟦package⟧ Importa una scena (.zip)')}</button><span style="flex:1"></span><input id="sceneZipFile" type="file" accept=".zip,application/zip" hidden>`));
     $('sceneZipIn').addEventListener('click', () => $('sceneZipFile').click());
     $('sceneZipFile').addEventListener('change', async e => {
       const f = e.target.files && e.target.files[0]; e.target.value = '';

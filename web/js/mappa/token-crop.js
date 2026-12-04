@@ -20,7 +20,7 @@ const crop = {
 };
 
 // ---------- Finestra ----------
-document.body.insertAdjacentHTML('beforeend', `
+document.body.insertAdjacentHTML('beforeend', IC.h(`
 <dialog id="cropDialog" aria-label="Ritaglia il segnalino">
   <form method="dialog" id="cropForm">
     <header class="cHead">
@@ -103,7 +103,7 @@ document.body.insertAdjacentHTML('beforeend', `
       <button type="button" id="cropSave" class="btn">Salva il segnalino</button>
     </footer>
   </form>
-</dialog>`);
+</dialog>`));
 
 $('cropForm').addEventListener('submit', e => e.preventDefault());   // Invio non deve chiudere la finestra
 const cropDlg = $('cropDialog'), cropCv = $('cropCanvas'), cropCtx = cropCv.getContext('2d');
@@ -232,7 +232,7 @@ function cropLoad(url, name) {
     $('cropSrcName').textContent = name || 'Immagine caricata';
     cropSyncForm(); cropPaint();
   };
-  im.onerror = () => { $('cropSrcName').textContent = '⟦crossMark⟧ Non riesco a leggere questa immagine.'; };
+  im.onerror = () => { IC.rich($('cropSrcName'), '⟦crossMark⟧ Non riesco a leggere questa immagine.'); };
   im.src = url;
 }
 
@@ -452,7 +452,7 @@ $('cropSave').addEventListener('click', async () => {
     cropDlg.close();
     if (crop.onDone) crop.onDone(rec);
   } catch (err) {
-    $('cropSrcName').textContent = '⟦crossMark⟧ ' + err.message;
+    IC.rich($('cropSrcName'), '⟦crossMark⟧ ' + err.message);
   } finally { btn.disabled = false; }
 });
 

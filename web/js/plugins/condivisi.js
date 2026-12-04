@@ -178,7 +178,7 @@
 
   // ---------- the screen ----------
   let box = null, busy = false;
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) IC.rich(e, text); return e; };
   const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' kB';
   function note(t) {
     if (box && box.querySelector('.plgPortaStato')) { const s = box.querySelector('.plgPortaStato'); s.textContent = t; s.hidden = false; return; }

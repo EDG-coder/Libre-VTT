@@ -273,7 +273,7 @@
     let b = $('pubMostra');
     if (!b) {
       b = document.createElement('button'); b.type = 'button'; b.id = 'pubMostra';
-      b.textContent = tr('⟦pushpin⟧ Mostra ai giocatori');
+      IC.rich(b, tr('⟦pushpin⟧ Mostra ai giocatori'));
       b.title = tr('I giocatori passano a questa scena');
       b.addEventListener('click', () => setPublicScene(cur.id));
       badge.after(b);
@@ -307,7 +307,7 @@
       const nm = document.createElement('b'); nm.textContent = sc.name;
       const info = document.createElement('small');
       const n = segnalini(sc).length;
-      info.textContent = (n === 1 ? tr('1 segnalino') : tr('{n} segnalini', { n })) + (settings.publicScene === sc.id ? ' · ⟦eye⟧' : '');
+      IC.rich(info, (n === 1 ? tr('1 segnalino') : tr('{n} segnalini', { n })) + (settings.publicScene === sc.id ? ' · ⟦eye⟧' : ''));
       const az = document.createElement('div'); az.className = 'scAz';
       const bt = (t, tit, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.title = tr(tit); b.setAttribute('aria-label', tr(tit) + ' ' + sc.name); b.addEventListener('click', e => { e.stopPropagation(); fn(); }); return b; };
       az.append(

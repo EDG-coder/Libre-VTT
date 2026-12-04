@@ -32,7 +32,7 @@
         riga.append(cb, tx);
         if (c.conflitto && c.conflitto.length) {
           const w = document.createElement('small'); w.className = 'offConflitto';
-          w.textContent = ' ⟦warning⟧ ' + tr('l\'hai cambiato anche tu: {c}', { c: c.conflitto.join(', ') });
+          IC.rich(w, ' ⟦warning⟧ ' + tr('l\'hai cambiato anche tu: {c}', { c: c.conflitto.join(', ') }));
           riga.append(w);
         }
         box.append(riga);

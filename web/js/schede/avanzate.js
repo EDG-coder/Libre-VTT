@@ -194,7 +194,7 @@
       return `<div class="avRiq" draggable="true" data-id="${r.id}" data-cat="${esc(r.cat || '')}"><span class="avGrip" aria-hidden="true">⠿</span><span class="avNome" title="${esc(r.desc || '')}">${esc(r.nome)}</span>${corpo}<button type="button" class="avPing" data-ping="${r.id}" title="${esc(tr('Manda in chat solo questa capacità'))}" aria-label="${esc(tr('Manda in chat'))}">⟦megaphone⟧</button></div>`;
     };
     const cats = riq.cats.length ? riq.cats : (riq.items.length ? [{ id: '', nome: tr('Riquadri') }] : []);
-    p.innerHTML = `<summary><span>⟦star⟧ ${esc(tr('Risorse e riquadri'))}</span><span class="avRiposi"><button type="button" class="btn ghost" data-a="breve" title="${esc(tr('Ricarica le risorse che tornano con un riposo breve'))}">⟦hotBeverage⟧ ${esc(tr('Riposo breve'))}</button><button type="button" class="btn ghost" data-a="lungo" title="${esc(tr('PF al massimo, metà dei dadi vita, caselle incantesimo e risorse'))}">⟦crescentMoon⟧ ${esc(tr('Riposo lungo'))}</button><button type="button" class="btn ghost" data-a="avanz" title="${esc(tr('Modifica risorse, riquadri, modificatori, difese…'))}">⟦gear⟧</button></span></summary>
+    p.innerHTML = IC.h(`<summary><span>⟦star⟧ ${esc(tr('Risorse e riquadri'))}</span><span class="avRiposi"><button type="button" class="btn ghost" data-a="breve" title="${esc(tr('Ricarica le risorse che tornano con un riposo breve'))}">⟦hotBeverage⟧ ${esc(tr('Riposo breve'))}</button><button type="button" class="btn ghost" data-a="lungo" title="${esc(tr('PF al massimo, metà dei dadi vita, caselle incantesimo e risorse'))}">⟦crescentMoon⟧ ${esc(tr('Riposo lungo'))}</button><button type="button" class="btn ghost" data-a="avanz" title="${esc(tr('Modifica risorse, riquadri, modificatori, difese…'))}">⟦gear⟧</button></span></summary>
       <div class="avCorpo">
       <div class="avDanni"><span class="avPF">⟦redHeart⟧ <b>${iv(s.f.hp)}</b>/${iv(s.f.hpmax)}${iv(s.f.hpt) ? ` <small>+${iv(s.f.hpt)}</small>` : ''}</span><input type="number" min="0" class="avIn avDannoN" placeholder="${esc(tr('PF'))}" aria-label="${esc(tr('Quanti punti ferita'))}"><select class="avIn avDannoT" aria-label="${esc(tr('Tipo di danno'))}"><option value="">${esc(tr('tipo…'))}</option>${DANNI.map(([k]) => `<option value="${k}">${esc(nomeDanno(k))}</option>`).join('')}</select><button type="button" class="btn ghost" data-a="subisci">⟦dropOfBlood⟧ ${esc(tr('Danni subiti'))}</button><button type="button" class="btn ghost" data-a="cura">⟦greenHeart⟧ ${esc(tr('Cura'))}</button></div>
       ${vel.length || sensi.length ? `<div class="avInfo">${vel.join(' · ')}${vel.length && sensi.length ? ' &nbsp;|&nbsp; ' : ''}${sensi.join(' · ')}</div>` : ''}
@@ -206,7 +206,7 @@
           : slot.map(([L, t, u]) => `<div class="avSlotRiga"><span class="avLiv">${L}°</span>${Array.from({ length: t }, (_, i) => `<button type="button" class="avPip ${i < t - u ? 'on' : ''}" data-pip="${L}" data-i="${i}" aria-label="${esc(tr('Casella {i} di {l}° livello', { i: i + 1, l: L }))}"></button>`).join('')}<button type="button" class="btn ghost avLancia" data-lancia="${L}">${esc(tr('Usa'))}</button></div>`).join('')}</div>` : ''}
       ${cats.map(c => { const items = riq.items.filter(r => (r.cat || '') === (c.id || '') || (!riq.cats.length)); return `<div class="avGruppo avCat ${c.chiusa ? 'chiusa' : ''}" data-cat="${esc(c.id || '')}"><h5><button type="button" class="avCatT" data-cat="${esc(c.id || '')}">${c.chiusa ? '▸' : '▾'} ${esc(c.nome)}</button><button type="button" class="avPing" data-pingcat="${esc(c.id || '')}" title="${esc(tr('Manda in chat tutta la categoria'))}">⟦megaphone⟧</button></h5>${c.chiusa ? '' : items.map(riga).join('') || `<p class="note">${esc(tr('Trascina qui un riquadro.'))}</p>`}</div>`; }).join('')}
       ${!ris.length && !slot.length && !riq.items.length && !punti.on ? `<p class="note">${esc(tr('Qui compaiono le risorse (Ira, Ispirazione bardica…), le caselle incantesimo e i tuoi riquadri. Aggiungili con ⟦gear⟧.'))}</p>` : ''}
-      </div>`;
+      </div>`);
   }
   window.avanzPannello = disegnaPannello;
 
@@ -355,11 +355,11 @@
           <p class="note">${esc(tr('I tiri di questa scheda fanno rotolare dadi 3D sullo schermo, che si fermano sul risultato già tirato. Il numero non cambia, è solo l\'animazione.'))}</p>`;
     };
     const disegna = () => {
-      d.innerHTML = `<h3>⟦gear⟧ ${esc(tr('Avanzate'))} · <span data-noi18n>${esc(s.name)}</span></h3>
+      d.innerHTML = IC.h(`<h3>⟦gear⟧ ${esc(tr('Avanzate'))} · <span data-noi18n>${esc(s.name)}</span></h3>
         <label class="check avParty"><input type="checkbox" data-party ${s.f.party ? 'checked' : ''}> ⟦peopleHoldingHands⟧ ${esc(tr('Nel party (il master lo mette in campo con «Piazza il party»)'))}</label>
         <nav class="avSez">${SEZIONI.map(([k, n]) => `<button type="button" class="${k === cur ? 'on' : ''}" data-sez="${k}">${esc(tr(n))}</button>`).join('')}</nav>
         <div class="avSezCorpo">${corpo()}</div>
-        <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn" data-a="ok">${esc(tr('Fatto'))}</button></div>`;
+        <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn" data-a="ok">${esc(tr('Fatto'))}</button></div>`);
       d.querySelectorAll('.avSezCorpo [data-f]').forEach(el => {
         const k = el.dataset.f;
         if (el.type === 'checkbox') el.checked = !!s.f[k]; else el.value = s.f[k] ?? '';

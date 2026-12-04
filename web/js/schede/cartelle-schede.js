@@ -100,7 +100,7 @@ function rigaCartellaScheda(c, livello, n) {
   apri.type = 'button'; apri.className = 'pick'; apri.setAttribute('aria-expanded', String(!c.chiusa));
   apri.title = c.chiusa ? 'Apri la cartella' : 'Chiudi la cartella';
   const fr = document.createElement('span'), nm = document.createElement('span'), qt = document.createElement('small');
-  fr.className = 'fr'; fr.textContent = (c.chiusa ? '▸' : '▾') + ' ⟦fileFolder⟧';
+  fr.className = 'fr'; IC.rich(fr, (c.chiusa ? '▸' : '▾') + ' ⟦fileFolder⟧');
   nm.className = 'nm'; nm.textContent = c.nome; nm.dataset.noi18n = '';
   qt.textContent = n;
   apri.append(fr, nm, qt);
@@ -224,7 +224,7 @@ function cartellaSchedaCopiata(da, a) { const d = cartellaDellaScheda(da); if (d
 function cartellaSchedaTolta(id) { const st = cartelleSchede(); if (id in st.dove) { delete st.dove[id]; salvaCartelleSchede(); } }
 
 // ---------- I comandi ----------
-$('sheetNew').insertAdjacentHTML('afterend', '<button id="sheetFolderNew" type="button" class="btn ghost" title="Nuova cartella: raggruppa le schede">⟦fileFolder⟧ ＋ Cartella</button>');
+$('sheetNew').insertAdjacentHTML('afterend', IC.h('<button id="sheetFolderNew" type="button" class="btn ghost" title="Nuova cartella: raggruppa le schede">⟦fileFolder⟧ ＋ Cartella</button>'));
 $('sheetFolderNew').addEventListener('click', () => nuovaCartellaScheda());
 // nella finestra «Nuova scheda»: in quale cartella metterla
 $('sheetNameIn').closest('label').insertAdjacentHTML('afterend', '<label class="field" id="sheetFolderWrap" hidden>Cartella <select id="sheetFolderIn"></select></label>');

@@ -663,7 +663,7 @@ function disegna() {
     } else if (S.mode === 'join' && S.viaRelay) {
       const lab = document.createElement('span');
       lab.style.cssText = 'font-size:.86rem;color:var(--muted)';
-      lab.textContent = S.viaRelay === 'relay' ? '⟦globeWithMeridians⟧ Collegamento tramite relay (senza iroh).' : '⟦globeWithMeridians⟧ Prima iroh; se non risponde, si passa al relay.';
+      IC.rich(lab, S.viaRelay === 'relay' ? '⟦globeWithMeridians⟧ Collegamento tramite relay (senza iroh).' : '⟦globeWithMeridians⟧ Prima iroh; se non risponde, si passa al relay.');
       righe.append(lab);
     }
   }
@@ -682,13 +682,13 @@ function disegnaPubblica(si) {
   if (!si) return;
   const P = S.pubblica || {}, R = S.relay || null;
   $('pubblicaSi').checked = !!P.attiva;
-  $('pubblicaRelayRiga').textContent = P.indirizzo ? 'Relay: ' + P.indirizzo + ' (si cambia da ⟦gear⟧ Impostazioni › Impostazioni avanzate)' : 'Relay: quello del sito (si cambia da ⟦gear⟧ Impostazioni › Impostazioni avanzate)';
+  IC.rich($('pubblicaRelayRiga'), P.indirizzo ? 'Relay: ' + P.indirizzo + ' (si cambia da ⟦gear⟧ Impostazioni › Impostazioni avanzate)' : 'Relay: quello del sito (si cambia da ⟦gear⟧ Impostazioni › Impostazioni avanzate)');
   disegnaRelayImp();
   const st = $('pubblicaStato');
   st.className = 'nota';
   if (!P.attiva) st.textContent = 'Spenta: entrano solo i giocatori con l\'app.';
-  else if (R && R.collegato) { st.textContent = '⟦checkMarkButton⟧ Aperta: chi ha il codice entra anche dal sito.'; st.classList.add('ok'); }
-  else if (R && R.errore) { st.textContent = '⟦warning⟧ ' + R.errore; st.classList.add('err'); }
+  else if (R && R.collegato) { IC.rich(st, '⟦checkMarkButton⟧ Aperta: chi ha il codice entra anche dal sito.'); st.classList.add('ok'); }
+  else if (R && R.errore) { IC.rich(st, '⟦warning⟧ ' + R.errore); st.classList.add('err'); }
   else st.textContent = 'Mi collego al relay…';
   const link = P.attiva && S.sessionId && S.sito ? S.sito + '/gioca/' + (P.indirizzo ? '?relay=' + encodeURIComponent(P.indirizzo) : '') + '#' + (S.invito || S.sessionId) : '';
   $('pubblicaLinkRiga').classList.toggle('hide', !link);
@@ -752,13 +752,13 @@ $('impRelayTipo').onclick = e => {
 $('impRelayProva').onclick = async () => {
   const el = $('impRelayEsito'); el.className = 'nota'; el.textContent = 'Provo…';
   const r = await post('/api/relay/prova', { indirizzo: relayTipo === 'sito' ? '' : $('impRelayIndirizzo').value });
-  if (r && r.ok) { el.textContent = '⟦checkMarkButton⟧ Il relay risponde.'; el.classList.add('ok'); }
-  else { el.textContent = '⟦warning⟧ ' + ((r && r.errore) || 'Non risponde.'); el.classList.add('err'); }
+  if (r && r.ok) { IC.rich(el, '⟦checkMarkButton⟧ Il relay risponde.'); el.classList.add('ok'); }
+  else { IC.rich(el, '⟦warning⟧ ' + ((r && r.errore) || 'Non risponde.')); el.classList.add('err'); }
 };
 $('impRelaySalva').onclick = async () => {
   const el = $('impRelayEsito'); el.className = 'nota';
   const r = await post('/api/relay', { tipo: relayTipo, ...(relayTipo === 'sito' ? {} : { indirizzo: $('impRelayIndirizzo').value }) });
-  if (r && r.errore) { el.textContent = '⟦warning⟧ ' + r.errore; el.classList.add('err'); return; }
+  if (r && r.errore) { IC.rich(el, '⟦warning⟧ ' + r.errore); el.classList.add('err'); return; }
   el.textContent = 'Salvato. Se la partita pubblica è accesa, vale subito.'; el.classList.add('ok');
   carica();
 };
@@ -804,7 +804,7 @@ async function disegnaUnite() {
   $('uniteLista').replaceChildren(...lista.map(e => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'unita';
     const foto = document.createElement('div'); foto.className = 'foto';
-    if (e.miniatura) foto.style.backgroundImage = `url("/api/unite/miniatura?codice=${e.codice}&t=${e.ultimoAccesso || 0}")`; else foto.textContent = '⟦compass⟧';
+    if (e.miniatura) foto.style.backgroundImage = `url("/api/unite/miniatura?codice=${e.codice}&t=${e.ultimoAccesso || 0}")`; else IC.rich(foto, '⟦compass⟧');
     const nome = document.createElement('div'); nome.className = 'nome'; nome.textContent = e.nome || trp('Campagna') + ' ' + e.codice.slice(0, 6);
     const st = document.createElement('div'), s = uniteStato[e.codice];
     st.className = 'stato' + (s && s.online ? (s.sessioneDa ? ' sessione' : ' online') : '');
@@ -861,7 +861,7 @@ const quando = t => {
 };
 // tradotto con il numero come segnaposto («{n} scene» → «{n} scenes»): «2 scene» intero non è nel dizionario
 const conta = (n, uno, tanti) => { const tr = window.tr || ((x, v) => x.replace('{n}', v ? v.n : '')); return n === 1 ? tr('1 ' + uno) : tr('{n} ' + tanti, { n }); };
-const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) IC.rich(e, txt); return e; };
 const campErr = el('p', 'err hide'); $('campLista').after(campErr);
 const erroreCamp = t => { campErr.textContent = t || ''; campErr.classList.toggle('hide', !t); if (t) infoCamp(''); };
 const campInfo = el('p', 'note hide'); campErr.after(campInfo);
@@ -1005,7 +1005,7 @@ async function sceltaSistema(box) {
     const f = file.files[0]; if (!f) return;
     nota.textContent = tr('Lo controllo…');
     const r = await fetch('/api/sistema/carica', { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: f }).then(x => x.json()).catch(() => ({ errore: tr('Non sono riuscito a leggerlo.') }));
-    if (r.errore) { nota.textContent = '⟦warning⟧ ' + r.errore; return; }
+    if (r.errore) { IC.rich(nota, '⟦warning⟧ ' + r.errore); return; }
     box._file = r.file; nota.textContent = '✓ ' + r.nome;
   };
   box._valore = () => {
@@ -1234,7 +1234,7 @@ function controllaId() {
 }
 async function salvaId(valore, esito) {
   const r = await post('/api/id', { id: valore.trim() });
-  if (!r || r.errore) { esito.textContent = '⟦warning⟧ ' + (window.tr || (x => x))((r && r.errore) || 'Non sono riuscito a salvarlo: riprova.'); esito.className = 'nota err'; return false; }
+  if (!r || r.errore) { IC.rich(esito, '⟦warning⟧ ' + (window.tr || (x => x))((r && r.errore) || 'Non sono riuscito a salvarlo: riprova.')); esito.className = 'nota err'; return false; }
   S.idUtente = r.idUtente;
   return true;
 }
@@ -1287,15 +1287,15 @@ function disegnaAuto() {
   const nota = { mai: 'LIBRE VTT cerca gli aggiornamenti solo quando lo apri.',
     chiedi: 'Anche a LIBRE VTT chiuso arriva una notifica: cliccala per scegliere come aggiornare (subito o stanotte).',
     sempre: 'A LIBRE VTT chiuso scarica, controlla e installa da solo, senza avvisarti. Mai mentre è aperto.' }[AUTO.modo];
-  $('impAggNota').textContent = trA(nota) + (AUTO.modo === 'sempre' && !AUTO.firma ? ' ' + trA('⟦warning⟧ In questa versione manca ancora la chiave che controlla gli aggiornamenti: per ora ti chiede invece di installare da solo.') : '');
+  IC.rich($('impAggNota'), trA(nota) + (AUTO.modo === 'sempre' && !AUTO.firma ? ' ' + trA('⟦warning⟧ In questa versione manca ancora la chiave che controlla gli aggiornamenti: per ora ti chiede invece di installare da solo.') : ''));
 }
 async function mandaAuto(m) {
   $('impAggEsito').className = 'nota';
   try {
     const r = await post('/api/aggiornamento/auto', m);
-    if (r && r.errore) { $('impAggEsito').textContent = '⟦warning⟧ ' + trA(r.errore); $('impAggEsito').className = 'nota err'; }
+    if (r && r.errore) { IC.rich($('impAggEsito'), '⟦warning⟧ ' + trA(r.errore)); $('impAggEsito').className = 'nota err'; }
     else { AUTO = r; disegnaAuto(); $('impAggEsito').textContent = trA('Salvato.'); $('impAggEsito').className = 'nota ok'; }
-  } catch (e) { $('impAggEsito').textContent = '⟦warning⟧ ' + e.message; $('impAggEsito').className = 'nota err'; }
+  } catch (e) { IC.rich($('impAggEsito'), '⟦warning⟧ ' + e.message); $('impAggEsito').className = 'nota err'; }
 }
 if (NAT.disponibile) $('impAggBlocco').classList.add('hide');    // sui telefoni gli aggiornamenti li dà lo store
 $('impAggModo').onclick = e => { const b = e.target.closest('button'); if (b) mandaAuto({ modo: b.dataset.v }); };
@@ -1357,7 +1357,7 @@ function disegnaPlugin() {
     t.append(n, v);
     mezzo.append(t);
     const d = plgDesc(p); if (d) { const x = document.createElement('p'); x.className = 'desc'; x.textContent = d; x.dataset.noi18n = ''; mezzo.append(x); }
-    const chip = (testo, cls) => { const c = document.createElement('span'); c.className = 'chip' + (cls ? ' ' + cls : ''); c.textContent = plgTr(testo); return c; };
+    const chip = (testo, cls) => { const c = document.createElement('span'); c.className = 'chip' + (cls ? ' ' + cls : ''); IC.rich(c, plgTr(testo)); return c; };
     const k = p.kinds || [];
     if (k.includes('theme')) mezzo.append(chip('Tema'));
     if (k.includes('data')) mezzo.append(chip('Compendio'));
@@ -1411,9 +1411,9 @@ function disegnaPlugin() {
     const sposta = dx => { const ids = PLG.plugins.map(x => x.id); const [x] = ids.splice(i, 1); ids.splice(i + dx, 0, x); plgChiama('ordine', { ids }); };
     su.onclick = () => sposta(-1); giu.onclick = () => sposta(1);
     az.append(su, giu);
-    if (!PLG.mobile) { const ap = document.createElement('button'); ap.type = 'button'; ap.textContent = '⟦openFileFolder⟧'; ap.title = plgTr('Apri la cartella del plugin'); ap.onclick = () => plgChiama('cartella', { id: p.id }); az.append(ap); }
+    if (!PLG.mobile) { const ap = document.createElement('button'); ap.type = 'button'; IC.rich(ap, '⟦openFileFolder⟧'); ap.title = plgTr('Apri la cartella del plugin'); ap.onclick = () => plgChiama('cartella', { id: p.id }); az.append(ap); }
     if (!PLG.mobile) {
-      const el = document.createElement('button'); el.type = 'button'; el.className = 'elimina'; el.textContent = '⟦wastebasket⟧'; el.title = plgTr('Elimina il plugin');
+      const el = document.createElement('button'); el.type = 'button'; el.className = 'elimina'; IC.rich(el, '⟦wastebasket⟧'); el.title = plgTr('Elimina il plugin');
       el.setAttribute('aria-label', plgTr('Elimina {nome}', { nome: plgNome(p) }));
       el.onclick = () => {
         if (!confirm(plgTr('Eliminare «{nome}» dalla lista dei plugin?\n\nLa sua cartella va nel Cestino: da lì puoi rimetterla nella cartella dei plugin.', { nome: plgNome(p) }))) return;

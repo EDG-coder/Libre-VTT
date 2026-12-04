@@ -105,7 +105,7 @@ function sndVolume() {
     if (out) out.textContent = sndS.muted ? 'muto' : sndS.vol + '%';
   }
   const mb = $('sbMute');
-  if (mb) { mb.textContent = sndS.muted ? '⟦mutedSpeaker⟧' : '⟦speakerHighVolume⟧'; mb.setAttribute('aria-pressed', sndS.muted); mb.classList.toggle('on', sndS.muted); }
+  if (mb) { IC.rich(mb, sndS.muted ? '⟦mutedSpeaker⟧' : '⟦speakerHighVolume⟧'); mb.setAttribute('aria-pressed', sndS.muted); mb.classList.toggle('on', sndS.muted); }
 }
 function sndImposta(v) {
   if (v > 0) { sndS.vol = v; sndS.muted = false; } else sndS.muted = true;
@@ -310,7 +310,7 @@ function sndRender() {
     const t = mk('button', 'sbTile' + (sndS.editing && sndS.editing.s === s ? ' on' : '') + (sndS.buf.has(sndChiave(s)) || !sndChiave(s) ? '' : ' carica'));
     t.type = 'button'; t.title = s.title || '';
     const im = mk('span', 'sbImg');
-    if (s.img) im.style.backgroundImage = 'url("' + s.img + '")'; else im.textContent = '⟦speakerHighVolume⟧';
+    if (s.img) im.style.backgroundImage = 'url("' + s.img + '")'; else IC.rich(im, '⟦speakerHighVolume⟧');
     const n = mk('span', 'sbName'); n.textContent = s.title || '…'; n.setAttribute('data-noi18n', '');
     t.append(im, n);
     t.addEventListener('click', () => { if (sndS.modifica && master) sndApri(s); else sndPremi(s); });
@@ -318,7 +318,7 @@ function sndRender() {
   }));
   const vuoto = $('sbEmpty');
   vuoto.hidden = !!(b && b.sounds && b.sounds.length);
-  vuoto.textContent = master ? 'Nessun suono: tocca ⟦pencil⟧ e poi «Nuovo suono».' : 'Nessun suono.';
+  IC.rich(vuoto, master ? 'Nessun suono: tocca ⟦pencil⟧ e poi «Nuovo suono».' : 'Nessun suono.');
   $('sbForm').hidden = !(sndS.editing && master);
   sndVolume();
 }
@@ -340,7 +340,7 @@ function sndApri(s) {
 function sndPreviewImg() {
   const el = $('sbFImg');
   el.style.backgroundImage = sndImgNuova ? 'url("' + sndImgNuova + '")' : '';
-  el.textContent = sndImgNuova ? '' : '⟦speakerHighVolume⟧';
+  IC.rich(el, sndImgNuova ? '' : '⟦speakerHighVolume⟧');
 }
 function sndChiudi() { sndS.editing = null; sndImgNuova = null; sndRender(); }
 $('sbEdit').addEventListener('click', () => { sndS.modifica = !sndS.modifica; if (!sndS.modifica) sndS.editing = null; sndRender(); });

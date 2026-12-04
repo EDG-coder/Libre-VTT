@@ -546,7 +546,7 @@ function musicRenderList() {
   $('musicList').replaceChildren(...m.list.map(it => {
     const row = mk('div', 'mItem' + (it.id === m.id ? ' on' : ''));
     const b = mk('button'); b.type = 'button'; b.className = 'mPick';
-    b.textContent = (it.src === 'file' ? '⟦fileFolder⟧ ' : '') + (it.title || it.id);
+    IC.rich(b, (it.src === 'file' ? '⟦fileFolder⟧ ' : '') + (it.title || it.id));
     b.setAttribute('data-noi18n', '');
     b.title = it.src === 'file' ? 'Dal computer: ' + it.file : 'YouTube';
     b.addEventListener('click', () => musicPlayItem(it));
@@ -569,7 +569,7 @@ const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + 
 function musicRefresh() {
   const m = settings.music, master = musicIsMaster();
   $('musicNow').textContent = m.id ? (m.title || m.id) : 'Niente in riproduzione';
-  $('musicPlay').textContent = m.playing ? '⟦pauseButton⟧' : '⟦playButton⟧';
+  IC.rich($('musicPlay'), m.playing ? '⟦pauseButton⟧' : '⟦playButton⟧');
   const lk = m.loop === 'one' ? 'one' : m.loop ? 'true' : 'false', L = MUSIC_LOOP[lk], lb = $('musicLoop');
   lb.textContent = L.t; lb.title = L.tip; lb.setAttribute('aria-label', L.tip);
   lb.classList.toggle('on', lk !== 'false'); lb.classList.toggle('off', lk === 'false'); lb.classList.toggle('uno', lk === 'one');
@@ -579,7 +579,7 @@ function musicRefresh() {
   $('musicVol').value = music.muted ? 0 : music.vol;
   $('musicVolOut').textContent = music.muted ? 'muto' : music.vol + '%';
   const mb = $('musicMute'), mt = music.muted ? 'Riattiva l\'audio' : 'Silenzia (solo per te)';
-  mb.textContent = music.muted ? '⟦mutedSpeaker⟧' : '⟦speakerHighVolume⟧'; mb.title = mt; mb.setAttribute('aria-label', mt);
+  IC.rich(mb, music.muted ? '⟦mutedSpeaker⟧' : '⟦speakerHighVolume⟧'); mb.title = mt; mb.setAttribute('aria-label', mt);
   mb.setAttribute('aria-pressed', music.muted); mb.classList.toggle('on', music.muted);
   $('musicMaster').hidden = !master;
   for (const id of ['musicPlay', 'musicNext', 'musicPrev', 'musicLoop', 'musicSeek']) $(id).disabled = !master;

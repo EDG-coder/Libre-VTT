@@ -52,10 +52,10 @@
   function disegna(host, s) {
     const lista = leggi(s), chiuso = bloccato(s);
     host.classList.toggle('ctChiuso', chiuso);
-    host.innerHTML = `<div class="ctGriglia">${lista.map(x => riquadro(x, chiuso)).join('')}</div>
+    host.innerHTML = IC.h(`<div class="ctGriglia">${lista.map(x => riquadro(x, chiuso)).join('')}</div>
       ${!lista.length ? `<p class="ctVuoto">${esc(tr('Nessun contatore. Con ＋ ne aggiungi uno: incantesimi da usare una volta, Imposizione delle mani, dadi vita…'))}</p>` : ''}
       <div class="ctBarra">${lista.length < MAX ? `<button type="button" class="ctAdd" title="${esc(tr('Aggiungi un contatore'))}" aria-label="${esc(tr('Aggiungi un contatore'))}">＋</button>` : '<span></span>'}
-      <button type="button" class="ctLock" title="${esc(chiuso ? tr('Sblocca per modificare nomi e totali') : tr('Blocca: restano solo − e +'))}" aria-label="${esc(chiuso ? tr('Sblocca') : tr('Blocca'))}">${chiuso ? '⟦locked⟧' : '⟦unlocked⟧'}</button></div>`;
+      <button type="button" class="ctLock" title="${esc(chiuso ? tr('Sblocca per modificare nomi e totali') : tr('Blocca: restano solo − e +'))}" aria-label="${esc(chiuso ? tr('Sblocca') : tr('Blocca'))}">${chiuso ? '⟦locked⟧' : '⟦unlocked⟧'}</button></div>`);
   }
 
   function monta(host, s) {

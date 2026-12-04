@@ -185,7 +185,7 @@ function setSheetIcon(s, a) {
 }
 
 // ---------- Nuova scheda ----------
-document.body.insertAdjacentHTML('beforeend', `
+document.body.insertAdjacentHTML('beforeend', IC.h(`
 <dialog id="sheetDialog"><form method="dialog" id="sheetForm">
   <h3>Nuova scheda</h3>
   <label class="field">Nome <input id="sheetNameIn" type="text" maxlength="40" autocomplete="off"></label>
@@ -197,7 +197,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <div class="dialogBtns"><button type="button" id="sheetImport" class="btn ghost" title="Una scheda salvata prima in un file (anche da un'altra partita)">⟦openFileFolder⟧ Importa da un file…</button><span style="flex:1"></span><button type="button" id="sheetCancel" class="btn ghost">Annulla</button><button type="submit" class="btn">Crea</button></div>
 </form></dialog>
 <dialog id="pickDialog"><h3>Scegli l'icona (il segnalino)</h3><div id="pickGrid"></div>
-  <div class="dialogBtns"><button type="button" id="pickCancel" class="btn ghost">Annulla</button></div></dialog>`);
+  <div class="dialogBtns"><button type="button" id="pickCancel" class="btn ghost">Annulla</button></div></dialog>`));
 
 function newSheet(name, tpl) {
   const f = {};
@@ -234,13 +234,13 @@ function renderSheetList() {
   if (!sheets.length && !(typeof cartelleSchede === 'function' && cartelleSchede().cartelle.length)) { list.innerHTML = '<div class="empty">Nessuna scheda. Creane una con «Nuova scheda».</div>'; return; }
   const nascoste = schedeNascoste.leggi(), viste = sheets.filter(s => !nascoste.has(s.id)), quante = sheets.length - viste.length;
   const mostra = document.createElement('button');
-  mostra.type = 'button'; mostra.className = 'btn ghost mostraNascoste'; mostra.textContent = tr('⟦eye⟧ Mostra le schede nascoste ({n})', { n: quante });
+  mostra.type = 'button'; mostra.className = 'btn ghost mostraNascoste'; IC.rich(mostra, tr('⟦eye⟧ Mostra le schede nascoste ({n})', { n: quante }));
   mostra.addEventListener('click', () => { schedeNascoste.scrivi(new Set()); renderSheetList(); });
   const riga = s => {
     const d = document.createElement('div'), im = new Image(), nm = document.createElement('span'), sm = document.createElement('small');
     d.className = 'sheetItem'; d.dataset.id = s.id; d.draggable = true; d.title = document.documentElement.classList.contains('ui-touch') ? 'Tocca per aprire, tieni premuto per le altre opzioni' : 'Doppio clic per aprire, trascina sulla mappa per il segnalino';
     im.className = 'sicon'; im.src = iconOf(s); im.alt = ''; im.draggable = false;
-    nm.className = 'nm'; nm.textContent = s.name; sm.textContent = (nelParty(s) ? '⟦peopleHoldingHands⟧ ' : '') + ({ standard: 'Standard', dnd5e: 'Open 5e', simple: 'Open semplice', mostro: 'Mostro' }[s.tpl] || '');
+    nm.className = 'nm'; nm.textContent = s.name; IC.rich(sm, (nelParty(s) ? '⟦peopleHoldingHands⟧ ' : '') + ({ standard: 'Standard', dnd5e: 'Open 5e', simple: 'Open semplice', mostro: 'Mostro' }[s.tpl] || ''));
     d.append(im, nm, sm);
     d.addEventListener('dblclick', () => openSheet(s.id));
     // copia = segnalino sulla mappa; sposta = in una cartella dell'elenco
@@ -831,7 +831,7 @@ function chipsFor(ta, s) {
   const out = [];
   for (const m of ta.value.matchAll(/\[\[\s*([^\]|]+?)\s*(?:\|\s*([^\]]+?)\s*)?\]\]/g)) {
     const b = document.createElement('button'), expr = m[1], name = m[2] || m[1];
-    b.type = 'button'; b.className = 'chipRoll'; b.textContent = '⟦gameDie⟧ ' + name; b.title = expr;
+    b.type = 'button'; b.className = 'chipRoll'; IC.rich(b, '⟦gameDie⟧ ' + name); b.title = expr;
     b.addEventListener('click', () => { if (!rollExpr(conCaratteristiche(s, expr), `${s.name} · ${name}`)) addChat({ kind: 'text', text: `${s.name}: tiro non valido («${expr}»)` }); });
     out.push(b);
   }
