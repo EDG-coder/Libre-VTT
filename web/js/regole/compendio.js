@@ -423,15 +423,15 @@
       const r = r0.trim();
       if (!r) { chiudi(); continue; }
       let m;
-      if ((m = /^#{1,6}\s+(.*)$/.exec(r))) { chiudi(); out += `<h5>${inl(m[1])}</h5>`; continue; }
+      if ((m = /^#{1,6}\s+(.*)$/.exec(r))) { chiudi(); out += IC.h(`<h5>${inl(m[1])}</h5>`); continue; }
       if (/^\|.*\|$/.test(r)) {
         if (/^\|[\s:|-]+\|$/.test(r)) continue;
         if (!tab) { chiudi(); out += '<table class="compTab">'; tab = true; }
-        out += '<tr>' + r.slice(1, -1).split('|').map(c => `<td>${inl(c.trim())}</td>`).join('') + '</tr>';
+        out += '<tr>' + r.slice(1, -1).split('|').map(c => IC.h(`<td>${inl(c.trim())}</td>`)).join('') + '</tr>';
         continue;
       }
-      if ((m = /^[-*•]\s+(.*)$/.exec(r))) { if (tab) chiudi(); if (!lista) { out += '<ul>'; lista = true; } out += `<li>${inl(m[1])}</li>`; continue; }
-      chiudi(); out += `<p>${inl(r)}</p>`;
+      if ((m = /^[-*•]\s+(.*)$/.exec(r))) { if (tab) chiudi(); if (!lista) { out += '<ul>'; lista = true; } out += IC.h(`<li>${inl(m[1])}</li>`); continue; }
+      chiudi(); out += IC.h(`<p>${inl(r)}</p>`);
     }
     chiudi();
     return out;
@@ -443,23 +443,23 @@
   // HTML già pronto (fatto da noi, con i valori già «escaped») solo se arriva come { html }: un testo del
   // pacchetto che comincia con «<» resta testo, anche se viene da un .librepack scaricato da internet
   const gia = html => ({ html });
-  const riga = (et, val) => val === undefined || val === null || val === '' ? '' : `<div class="cvR"><span>${esc(tr(et))}</span><b>${val && typeof val === 'object' && typeof val.html === 'string' ? val.html : esc(val)}</b></div>`;
+  const riga = (et, val) => val === undefined || val === null || val === '' ? '' : IC.h(`<div class="cvR"><span>${esc(tr(et))}</span><b>${val && typeof val === 'object' && typeof val.html === 'string' ? val.html : esc(val)}</b></div>`);
 
   function corpoVoce(v) {
-    let h = `<div class="cvTesta"><small>${esc(nomeTipo(v.tipo))}${v.en && v.en !== v.nome ? ' · ' + esc(v.en) : ''} · ${esc(v.fonte || '')}</small></div>`;
-    const azioni = (titolo, arr) => arr && arr.length ? `<h4>${esc(tr(titolo))}</h4>` + arr.map(a => {
+    let h = IC.h(`<div class="cvTesta"><small>${esc(nomeTipo(v.tipo))}${v.en && v.en !== v.nome ? ' · ' + esc(v.en) : ''} · ${esc(v.fonte || '')}</small></div>`);
+    const azioni = (titolo, arr) => arr && arr.length ? IC.h(`<h4>${esc(tr(titolo))}</h4>`) + arr.map(a => {
       let bt = '';
       if (Number.isFinite(a.colpire)) bt += tira('1d20' + (a.colpire >= 0 ? '+' : '') + a.colpire, a.nome);
       for (const d of a.danni || []) bt += tira(d.dadi, `${a.nome}: ${d.tipo || tr('danni')}`);
-      if (a.cd) bt += `<span class="cvCd">${esc(tr('CD {n}', { n: a.cd.valore }))}${a.cd.car ? ' ' + esc(CARN[a.cd.car] || '') : ''}</span>`;
-      return `<div class="cvAz"><p><b><i>${esc(a.nome)}${a.uso ? ` (${esc(a.uso)})` : ''}.</i></b> ${md(a.testo).replace(/^<p>|<\/p>$/g, '')}</p>${bt ? `<div class="cvTiri">${bt}</div>` : ''}</div>`;
+      if (a.cd) bt += IC.h(`<span class="cvCd">${esc(tr('CD {n}', { n: a.cd.valore }))}${a.cd.car ? ' ' + esc(CARN[a.cd.car] || '') : ''}</span>`);
+      return IC.h(`<div class="cvAz"><p><b><i>${esc(a.nome)}${a.uso ? ` (${esc(a.uso)})` : ''}.</i></b> ${md(a.testo).replace(/^<p>|<\/p>$/g, '')}</p>${bt ? `<div class="cvTiri">${bt}</div>` : ''}</div>`);
     }).join('') : '';
     switch (v.tipo) {
       case 'mostro': {
-        h += `<p class="cvSott">${esc([v.taglia, v.tipoCreatura, v.sottotipo ? `(${v.sottotipo})` : ''].filter(Boolean).join(' '))}${v.allineamento ? ', ' + esc(v.allineamento) : ''}</p>`;
+        h += IC.h(`<p class="cvSott">${esc([v.taglia, v.tipoCreatura, v.sottotipo ? `(${v.sottotipo})` : ''].filter(Boolean).join(' '))}${v.allineamento ? ', ' + esc(v.allineamento) : ''}</p>`);
         h += '<div class="cvGriglia">' + riga('Classe armatura', `${v.ca ?? ''}${v.caNota ? ` (${v.caNota})` : ''}`) +
-          riga('Punti ferita', v.dadiPf ? gia(`<span>${esc(v.pf)} ${tira(v.dadiPf, tr('PF'))}</span>`) : v.pf) + riga('Velocità', v.velocita) + riga('Grado di sfida', `${v.gs}${v.px != null ? ` (${v.px} ${tr('PE')})` : ''}`) + '</div>';
-        if (v.car) h += '<div class="cvCar">' + Object.entries(v.car).map(([k, n]) => `<button type="button" class="cvCarB" data-tiro="1d20${mod(+n) >= 0 ? '+' : ''}${mod(+n) || 0}" data-nome="${esc(tr('Prova di {c}', { c: CARN[k] }))}"><small>${esc(CARN[k] || k)}</small><b>${esc(n)}</b><span>${esc(sg(mod(+n)))}</span></button>`).join('') + '</div>';
+          riga('Punti ferita', v.dadiPf ? gia(IC.h(`<span>${esc(v.pf)} ${tira(v.dadiPf, tr('PF'))}</span>`)) : v.pf) + riga('Velocità', v.velocita) + riga('Grado di sfida', `${v.gs}${v.px != null ? ` (${v.px} ${tr('PE')})` : ''}`) + '</div>';
+        if (v.car) h += '<div class="cvCar">' + Object.entries(v.car).map(([k, n]) => IC.h(`<button type="button" class="cvCarB" data-tiro="1d20${mod(+n) >= 0 ? '+' : ''}${mod(+n) || 0}" data-nome="${esc(tr('Prova di {c}', { c: CARN[k] }))}"><small>${esc(CARN[k] || k)}</small><b>${esc(n)}</b><span>${esc(sg(mod(+n)))}</span></button>`)).join('') + '</div>';
         h += '<div class="cvGriglia">' +
           riga('Tiri salvezza', v.ts ? Object.entries(v.ts).map(([k, n]) => `${CARN[k]} ${sg(n)}`).join(', ') : '') +
           riga('Abilità', v.abilita ? Object.entries(v.abilita).map(([k, n]) => `${k} ${sg(n)}`).join(', ') : '') +
@@ -470,16 +470,16 @@
         break;
       }
       case 'incantesimo':
-        h += `<p class="cvSott">${esc(v.livello ? tr('Livello {n}', { n: v.livello }) + ' · ' + (v.scuola || '') : tr('Trucchetto') + ' · ' + (v.scuola || ''))}${v.rituale ? ' · ' + esc(tr('rituale')) : ''}</p>`;
+        h += IC.h(`<p class="cvSott">${esc(v.livello ? tr('Livello {n}', { n: v.livello }) + ' · ' + (v.scuola || '') : tr('Trucchetto') + ' · ' + (v.scuola || ''))}${v.rituale ? ' · ' + esc(tr('rituale')) : ''}</p>`);
         h += '<div class="cvGriglia">' + riga('Tempo di lancio', v.tempo) + riga('Gittata', v.gittata) + riga('Componenti', v.componenti) + riga('Durata', (v.concentrazione ? tr('Concentrazione') + ', ' : '') + (v.durata || '')) + riga('Classi', (v.classi || []).join(', ')) + '</div>';
-        if (v.danni) h += `<div class="cvTiri">${tira(v.danni, v.nome + (v.tipoDanno ? ' (' + v.tipoDanno + ')' : ''))}</div>`;
+        if (v.danni) h += IC.h(`<div class="cvTiri">${tira(v.danni, v.nome + (v.tipoDanno ? ' (' + v.tipoDanno + ')' : ''))}</div>`);
         h += md(v.testo);
-        if (v.superiore) h += `<h4>${esc(tr('A livelli superiori'))}</h4>` + md(v.superiore);
+        if (v.superiore) h += IC.h(`<h4>${esc(tr('A livelli superiori'))}</h4>`) + md(v.superiore);
         break;
       case 'oggetto':
-        h += `<p class="cvSott">${esc([v.categoria, v.sottocategoria, v.rarita, v.sintonia ? tr('richiede sintonia') : ''].filter(Boolean).join(' · '))}</p>`;
+        h += IC.h(`<p class="cvSott">${esc([v.categoria, v.sottocategoria, v.rarita, v.sintonia ? tr('richiede sintonia') : ''].filter(Boolean).join(' · '))}</p>`);
         h += '<div class="cvGriglia">' + riga('Costo', v.costo) + riga('Peso', v.peso != null ? lbKg(v.peso) : '') +
-          riga('Danni', v.danno ? gia(`<span>${tira(v.danno, v.nome)} ${esc(v.tipoDanno || '')}${v.dueMani ? ` · ${esc(tr('a due mani'))} ${esc(v.dueMani)}` : ''}</span>`) : '') +
+          riga('Danni', v.danno ? gia(IC.h(`<span>${tira(v.danno, v.nome)} ${esc(v.tipoDanno || '')}${v.dueMani ? ` · ${esc(tr('a due mani'))} ${esc(v.dueMani)}` : ''}</span>`)) : '') +
           riga('Proprietà', (v.proprieta || []).join(', ')) + riga('Maestria', v.maestria) + riga('Gittata', v.gittata || v.lancio) + riga('Portata', v.portata) +
           riga('Classe armatura', v.ca != null ? `${v.ca}${v.caDes === 'sì' ? ' + DES' : v.caDes && v.caDes.startsWith('max') ? ` + DES (${v.caDes})` : ''}` : '') +
           riga('Forza minima', v.forzaMin) + riga('Furtività', v.svantaggioFurtivita ? tr('svantaggio') : '') + riga('Contenuto', v.contenuto) + '</div>';
@@ -489,37 +489,37 @@
         h += '<div class="cvGriglia">' + riga('Dado vita', v.dadoVita ? 'd' + v.dadoVita : '') + riga('Tiri salvezza', (v.ts || []).map(k => CARN[k]).join(', ')) +
           riga('Caratteristica da incantatore', v.incantatore ? CARN[v.incantatore] : '') + riga('Competenze', (v.competenze || []).join(', ')) + riga('Sottoclassi', (v.sottoclassi || []).join(', ')) + '</div>';
         if (v.testo) h += md(v.testo);
-        if (v.equipaggiamento) h += `<h4>${esc(tr('Equipaggiamento'))}</h4>` + md(v.equipaggiamento.split('\n').map(x => '- ' + x).join('\n'));
+        if (v.equipaggiamento) h += IC.h(`<h4>${esc(tr('Equipaggiamento'))}</h4>`) + md(v.equipaggiamento.split('\n').map(x => '- ' + x).join('\n'));
         if (v.livelli) {
-          h += `<h4>${esc(tr('Livelli'))}</h4><table class="compTab"><tr><th>${esc(tr('Liv.'))}</th><th>${esc(tr('Comp.'))}</th><th>${esc(tr('Privilegi'))}</th></tr>` +
-            v.livelli.map(l => `<tr><td>${l.livello}</td><td>+${l.competenza ?? ''}</td><td>${esc((l.privilegi || []).map(p => p.nome).join(', '))}</td></tr>`).join('') + '</table>';
+          h += IC.h(`<h4>${esc(tr('Livelli'))}</h4><table class="compTab"><tr><th>${esc(tr('Liv.'))}</th><th>${esc(tr('Comp.'))}</th><th>${esc(tr('Privilegi'))}</th></tr>`) +
+            v.livelli.map(l => IC.h(`<tr><td>${l.livello}</td><td>+${l.competenza ?? ''}</td><td>${esc((l.privilegi || []).map(p => p.nome).join(', '))}</td></tr>`)).join('') + '</table>';
           const visti = new Set();
-          for (const l of v.livelli) for (const p of l.privilegi || []) { if (visti.has(p.nome) || !p.testo) continue; visti.add(p.nome); h += `<details class="cvPriv"><summary>${esc(p.nome)} <small>(${esc(tr('livello {n}', { n: l.livello }))})</small></summary>${md(p.testo)}</details>`; }
+          for (const l of v.livelli) for (const p of l.privilegi || []) { if (visti.has(p.nome) || !p.testo) continue; visti.add(p.nome); h += IC.h(`<details class="cvPriv"><summary>${esc(p.nome)} <small>(${esc(tr('livello {n}', { n: l.livello }))})</small></summary>${md(p.testo)}</details>`); }
         }
         break;
       case 'sottoclasse':
-        h += `<p class="cvSott">${esc([v.classe, v.famiglia].filter(Boolean).join(' · '))}</p>` + md(v.testo);
-        for (const p of v.privilegi || []) h += `<details class="cvPriv" open><summary>${esc(p.nome)} <small>(${esc(tr('livello {n}', { n: p.livello }))})</small></summary>${md(p.testo)}</details>`;
+        h += IC.h(`<p class="cvSott">${esc([v.classe, v.famiglia].filter(Boolean).join(' · '))}</p>`) + md(v.testo);
+        for (const p of v.privilegi || []) h += IC.h(`<details class="cvPriv" open><summary>${esc(p.nome)} <small>(${esc(tr('livello {n}', { n: p.livello }))})</small></summary>${md(p.testo)}</details>`);
         break;
       case 'specie':
         h += '<div class="cvGriglia">' + riga('Taglia', v.taglia) + riga('Velocità', v.velocita ? v.velocita + ' ft' : '') +
           riga('Aumenti', (v.aumenti || []).map(a => `${CARN[a.car]} +${a.bonus}`).join(', ')) + riga('Linguaggi', (v.lingue || []).join(', ')) + '</div>';
         if (v.testo) h += md(v.testo);
-        for (const t of v.tratti || []) h += `<details class="cvPriv" open><summary>${esc(t.nome)}</summary>${md(t.testo)}</details>`;
-        for (const s of v.sottospecie || []) h += `<details class="cvPriv"><summary>${esc(s.nome)}${s.aumenti && s.aumenti.length ? ' · ' + esc(s.aumenti.map(a => `${CARN[a.car]} +${a.bonus}`).join(', ')) : ''}</summary>${md(s.testo || '')}${(s.tratti || []).map(t => `<p><b>${esc(t.nome)}.</b></p>${md(t.testo)}`).join('')}</details>`;
+        for (const t of v.tratti || []) h += IC.h(`<details class="cvPriv" open><summary>${esc(t.nome)}</summary>${md(t.testo)}</details>`);
+        for (const s of v.sottospecie || []) h += IC.h(`<details class="cvPriv"><summary>${esc(s.nome)}${s.aumenti && s.aumenti.length ? ' · ' + esc(s.aumenti.map(a => `${CARN[a.car]} +${a.bonus}`).join(', ')) : ''}</summary>${md(s.testo || '')}${(s.tratti || []).map(t => `<p><b>${esc(t.nome)}.</b></p>${md(t.testo)}`).join('')}</details>`);
         break;
       case 'background':
         h += '<div class="cvGriglia">' + riga('Competenze', (v.competenze || []).join(', ')) + riga('Aumenti (una tra)', (v.caratteristiche || []).map(k => CARN[k]).join(', ')) + riga('Talento', v.talento) + '</div>';
-        if (v.equipaggiamento) h += `<h4>${esc(tr('Equipaggiamento'))}</h4>` + md(v.equipaggiamento);
-        if (v.privilegio) h += `<h4>${esc(v.privilegio.nome)}</h4>` + md(v.privilegio.testo);
+        if (v.equipaggiamento) h += IC.h(`<h4>${esc(tr('Equipaggiamento'))}</h4>`) + md(v.equipaggiamento);
+        if (v.privilegio) h += IC.h(`<h4>${esc(v.privilegio.nome)}</h4>`) + md(v.privilegio.testo);
         if (v.testo) h += md(v.testo);
         break;
       default:
-        if (v.categoria || v.prerequisiti) h += `<p class="cvSott">${esc([v.categoria, v.prerequisiti ? tr('Prerequisito: {p}', { p: v.prerequisiti }) : ''].filter(Boolean).join(' · '))}</p>`;
+        if (v.categoria || v.prerequisiti) h += IC.h(`<p class="cvSott">${esc([v.categoria, v.prerequisiti ? tr('Prerequisito: {p}', { p: v.prerequisiti }) : ''].filter(Boolean).join(' · '))}</p>`);
         h += md(v.testo);
     }
     const p = C.pacchetti.find(x => x.id === v._p);
-    if (p && p.licenza) h += `<p class="cvLic">${esc(p.licenza)}</p>`;
+    if (p && p.licenza) h += IC.h(`<p class="cvLic">${esc(p.licenza)}</p>`);
     if (privatoP(p)) h += IC.h(`<p class="cvLic">⟦locked⟧ ${esc(tr('Dal tuo manuale: resta solo su questo dispositivo, non la vede nessun altro.'))}</p>`);
     return h;
   }
@@ -542,7 +542,7 @@
     if (vecchia && vecchia.isConnected) { bringWin(vecchia); return vecchia; }
     const w = makeFrame('voce:' + k, 'vocWin');
     w._name.textContent = v.nome;
-    w._ic.src = 'data:image/svg+xml,' + encodeURIComponent(IC.h(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#3db8ff"/><text x="20" y="27" font-size="20" text-anchor="middle">${({ mostro: '⟦dragon⟧', incantesimo: '⟦sparkles⟧', oggetto: '⟦dagger⟧', talento: '⟦star⟧', classe: '⟦shield⟧', sottoclasse: '⟦shield⟧', specie: '⟦elf⟧', background: '⟦scroll⟧', condizione: '⟦warning⟧', regola: '⟦openBook⟧' })[v.tipo] || '⟦openBook⟧'}</text></svg>`));
+    w._ic.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#3db8ff"/>${IC.g(({ mostro: 'dragon', incantesimo: 'sparkles', oggetto: 'dagger', talento: 'star', classe: 'shield', sottoclasse: 'shield', specie: 'elf', background: 'scroll', condizione: 'warning', regola: 'openBook' })[v.tipo] || 'openBook', 8, 8, 24, '#fff')}</svg>`);
     const barra = document.createElement('div'); barra.className = 'cvBarra';
     for (const [ic, nome, fn] of pulsantiVoce(v)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = ic + ' ' + tr(nome); b.addEventListener('click', fn); barra.append(b); }
     const corpo = document.createElement('div'); corpo.className = 'cvCorpo'; corpo.innerHTML = corpoVoce(v);
@@ -614,7 +614,7 @@
     if (!tro.length) { sugg.hidden = true; return; }
     sugg.replaceChildren(...tro.map(v => {
       const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option');
-      b.innerHTML = `<b>${esc(v.nome)}</b> <small>${esc(nomeTipo(v.tipo))}</small>`;
+      b.innerHTML = IC.h(`<b>${esc(v.nome)}</b> <small>${esc(nomeTipo(v.tipo))}</small>`);
       b.addEventListener('mousedown', e => { e.preventDefault(); ci.value = prima.slice(0, m.index) + '@' + v.nome + ' ' + ci.value.slice(pos); sugg.hidden = true; ci.focus(); });
       return b;
     }));
@@ -730,7 +730,7 @@
     const mie = sheets.filter(s => !s._access || s._access === 'rw');
     if (!mie.length) { alert(tr('Non c\'è nessuna scheda: creane una prima.')); return; }
     const dlg = document.createElement('dialog'); dlg.className = 'compDlg';
-    dlg.innerHTML = `<h3>${esc(tr('A quale scheda?'))}</h3><div class="compScelte"></div><div class="dialogBtns"><button type="button" class="btn ghost">${esc(tr('Annulla'))}</button></div>`;
+    dlg.innerHTML = IC.h(`<h3>${esc(tr('A quale scheda?'))}</h3><div class="compScelte"></div><div class="dialogBtns"><button type="button" class="btn ghost">${esc(tr('Annulla'))}</button></div>`);
     dlg.querySelector('.compScelte').append(...mie.map(s => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = s.name; b.addEventListener('click', () => { dlg.close(); aggiungiAScheda(s, v); }); return b; }));
     dlg.querySelector('.dialogBtns button').addEventListener('click', () => dlg.close());
     dlg.addEventListener('close', () => dlg.remove());
@@ -775,15 +775,15 @@
     if (pk) v._p = pk;
     const dlg = document.createElement('dialog'); dlg.className = 'compDlg compEd';
     const guidato = typeof window.compendioModulo === 'function' ? window.compendioModulo(v) : null;
-    const campi = () => (CAMPI[v.tipo] || []).map(([k, nome, t]) => `<label>${esc(tr(nome))}<input data-c="${k}" data-t="${t || ''}" value="${esc(Array.isArray(v[k]) ? v[k].join(', ') : v[k] ?? '')}"></label>`).join('');
-    dlg.innerHTML = `<h3>${esc(!nuova ? tr('Modifica «{n}»', { n: v.nome }) : tr('Nuova voce: {t}', { t: nomeTipo(v.tipo) }))}</h3>
+    const campi = () => (CAMPI[v.tipo] || []).map(([k, nome, t]) => IC.h(`<label>${esc(tr(nome))}<input data-c="${k}" data-t="${t || ''}" value="${esc(Array.isArray(v[k]) ? v[k].join(', ') : v[k] ?? '')}"></label>`)).join('');
+    dlg.innerHTML = IC.h(`<h3>${esc(!nuova ? tr('Modifica «{n}»', { n: v.nome }) : tr('Nuova voce: {t}', { t: nomeTipo(v.tipo) }))}</h3>
       <div class="compEdG"><label>${esc(tr('Tipo'))}<select data-c="tipo" ${nuova ? '' : 'disabled'}>${TIPI.map(([k, , s]) => `<option value="${k}" ${k === v.tipo ? 'selected' : ''}>${esc(tr(s))}</option>`).join('')}</select></label>
       <label>${esc(tr('Nome'))}<input data-c="nome" value="${esc(v.nome)}" maxlength="80" required></label>
       <label>${esc(tr('Nome originale (facoltativo)'))}<input data-c="en" value="${esc(v.en || '')}" maxlength="80"></label>
       <div class="compEdCampi">${guidato ? '' : campi()}</div></div>
       <label class="compEdTesto">${esc(tr('Testo (anche **grassetto**, elenchi con «- » e tiri come [[1d20+5 | Attacco]])'))}<textarea data-c="testo" rows="8">${esc(v.testo || '')}</textarea></label>
       <label class="compEdTesto">${esc(tr('Testo in italiano (facoltativo: si vede con il compendio in italiano)'))}<textarea data-c="testoIt" rows="4">${esc(v.testoIt || '')}</textarea></label>
-      <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn ghost" data-x="no">${esc(tr('Annulla'))}</button><button type="button" class="btn" data-x="si">${esc(tr('Salva'))}</button></div>`;
+      <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn ghost" data-x="no">${esc(tr('Annulla'))}</button><button type="button" class="btn" data-x="si">${esc(tr('Salva'))}</button></div>`);
     if (guidato) dlg.querySelector('.compEdCampi').replaceWith(guidato.el);
     dlg.querySelector('select[data-c=tipo]').addEventListener('change', e => {
       v.tipo = e.target.value;

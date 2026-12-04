@@ -186,10 +186,10 @@
     const riga = r => {
       const v = r.formula ? formula(s, r.formula) : null;
       let corpo = '';
-      if (r.tipo === 'numero') corpo = r.formula ? `<b class="avNum" title="${esc(r.formula)}">${v}</b>` : `<input type="number" class="avIn" data-riq="${r.id}" value="${esc(r.val ?? '')}">`;
-      else if (r.tipo === 'testo') corpo = `<input type="text" class="avIn avTxt" data-riq="${r.id}" value="${esc(r.val ?? '')}">`;
-      else if (r.tipo === 'casella') corpo = `<input type="checkbox" class="avIn" data-riq="${r.id}" ${r.val ? 'checked' : ''}>`;
-      else if (r.tipo === 'contatore') { const mx = r.formula ? v : +r.max || 0; corpo = `<button type="button" class="btn ghost avPM" data-riq="${r.id}" data-d="-1">−</button><b class="avNum">${+r.val || 0}</b><span class="avMax">/ ${mx}</span><button type="button" class="btn ghost avPM" data-riq="${r.id}" data-d="1">+</button>`; }
+      if (r.tipo === 'numero') corpo = r.formula ? IC.h(`<b class="avNum" title="${esc(r.formula)}">${v}</b>`) : IC.h(`<input type="number" class="avIn" data-riq="${r.id}" value="${esc(r.val ?? '')}">`);
+      else if (r.tipo === 'testo') corpo = IC.h(`<input type="text" class="avIn avTxt" data-riq="${r.id}" value="${esc(r.val ?? '')}">`);
+      else if (r.tipo === 'casella') corpo = IC.h(`<input type="checkbox" class="avIn" data-riq="${r.id}" ${r.val ? 'checked' : ''}>`);
+      else if (r.tipo === 'contatore') { const mx = r.formula ? v : +r.max || 0; corpo = IC.h(`<button type="button" class="btn ghost avPM" data-riq="${r.id}" data-d="-1">−</button><b class="avNum">${+r.val || 0}</b><span class="avMax">/ ${mx}</span><button type="button" class="btn ghost avPM" data-riq="${r.id}" data-d="1">+</button>`); }
       else if (r.tipo === 'tiro') corpo = IC.h(`<button type="button" class="chipRoll avTiro" data-riq="${r.id}" title="${esc(r.formula || r.val || '')}">⟦gameDie⟧ ${esc(r.formula || r.val || '')}</button>`);
       return IC.h(`<div class="avRiq" draggable="true" data-id="${r.id}" data-cat="${esc(r.cat || '')}"><span class="avGrip" aria-hidden="true">⠿</span><span class="avNome" title="${esc(r.desc || '')}">${esc(r.nome)}</span>${corpo}<button type="button" class="avPing" data-ping="${r.id}" title="${esc(tr('Manda in chat solo questa capacità'))}" aria-label="${esc(tr('Manda in chat'))}">⟦megaphone⟧</button></div>`);
     };
@@ -271,7 +271,7 @@
   function apriAvanzate(w, s, sez) {
     const d = document.createElement('dialog'); d.className = 'compDlg avanzDlg avanzTutto temaScheda';
     let cur = sez || 'abilita';
-    const opzBers = sel => Object.entries(NOMI_BERSAGLI()).map(([k, n]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    const opzBers = sel => Object.entries(NOMI_BERSAGLI()).map(([k, n]) => IC.h(`<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(n)}</option>`)).join('');
     const corpo = () => {
       const f = s.f;
       if (cur === 'abilita') {
@@ -285,22 +285,22 @@
       }
       if (cur === 'modificatori') {
         const mods = J(s, 'avMod', []), vant = J(s, 'avVant', {});
-        return `<p class="note">${esc(tr('Bonus e malus a tiri, danni, tiri salvezza, CA e abilità. Il valore può essere un numero (+2, −1) o una formula (COMP, FOR, [Nome riquadro]). «Temporaneo» si spegne con il riposo lungo.'))}</p>
+        return IC.h(`<p class="note">${esc(tr('Bonus e malus a tiri, danni, tiri salvezza, CA e abilità. Il valore può essere un numero (+2, −1) o una formula (COMP, FOR, [Nome riquadro]). «Temporaneo» si spegne con il riposo lungo.'))}</p>
           <div class="avLista">${mods.map(m => `<div class="avRigaE" data-mod="${m.id}"><label class="check" title="${esc(tr('Acceso'))}"><input type="checkbox" data-k="on" ${m.on !== false ? 'checked' : ''}></label><select data-k="a">${opzBers(m.a)}</select><input data-k="v" value="${esc(m.v ?? '')}" placeholder="+2" class="avCorto"><input data-k="nota" value="${esc(m.nota || '')}" placeholder="${esc(tr('Nota (es. Benedizione)'))}"><label class="check"><input type="checkbox" data-k="temp" ${m.temp ? 'checked' : ''}> ${esc(tr('Temp.'))}</label><button type="button" class="btn ghost" data-via="avMod" data-id="${m.id}">✕</button></div>`).join('')}</div>
           <button type="button" class="btn ghost" data-nuovo="avMod">＋ ${esc(tr('Modificatore'))}</button>
           <h4>${esc(tr('Vantaggio o svantaggio fisso'))}</h4>
           <div class="avLista">${Object.entries(vant).map(([k, v]) => `<div class="avRigaE" data-vant="${esc(k)}"><select data-k="a">${opzBers(k)}</select><select data-k="m"><option value="adv" ${v === 'adv' ? 'selected' : ''}>${esc(tr('Vantaggio'))}</option><option value="dis" ${v === 'dis' ? 'selected' : ''}>${esc(tr('Svantaggio'))}</option></select><button type="button" class="btn ghost" data-viavant="${esc(k)}">✕</button></div>`).join('')}</div>
-          <button type="button" class="btn ghost" data-nuovovant="1">＋ ${esc(tr('Vantaggio o svantaggio'))}</button>`;
+          <button type="button" class="btn ghost" data-nuovovant="1">＋ ${esc(tr('Vantaggio o svantaggio'))}</button>`);
       }
       if (cur === 'movimento') {
-        const c = (k, l, ph) => `<label>${esc(tr(l))}<input data-f="${k}" placeholder="${esc(ph)}"></label>`;
-        return `<div class="avGriglia">${c('speed', 'Camminare', '30 ft')}${c('vNuoto', 'Nuotare', '30 ft')}${c('vVolo', 'Volare', '60 ft')}${c('vScalata', 'Scalare', '30 ft')}${c('vScavo', 'Scavare', '10 ft')}${c('vLibrarsi', 'Librarsi', '')}</div>
+        const c = (k, l, ph) => IC.h(`<label>${esc(tr(l))}<input data-f="${k}" placeholder="${esc(ph)}"></label>`);
+        return IC.h(`<div class="avGriglia">${c('speed', 'Camminare', '30 ft')}${c('vNuoto', 'Nuotare', '30 ft')}${c('vVolo', 'Volare', '60 ft')}${c('vScalata', 'Scalare', '30 ft')}${c('vScavo', 'Scavare', '10 ft')}${c('vLibrarsi', 'Librarsi', '')}</div>
           <h4>${esc(tr('Sensi'))}</h4><div class="avGriglia">${c('scuroV', 'Scurovisione', '60 ft')}${c('sCieca', 'Vista cieca', '10 ft')}${c('sTremore', 'Percezione tellurica', '30 ft')}${c('sPura', 'Vista pura', '')}</div>
-          <p class="note">${esc(tr('La scurovisione la usa anche la luce della mappa.'))}</p>`;
+          <p class="note">${esc(tr('La scurovisione la usa anche la luce della mappa.'))}</p>`);
       }
       if (cur === 'difese') {
         const dif = J(s, 'avDif', {});
-        const riga = ([k]) => `<tr><td>${esc(nomeDanno(k))}</td>${['res', 'imm', 'vul'].map(g => `<td><input type="checkbox" data-dif="${g}" data-t="${k}" ${(dif[g] || []).includes(k) ? 'checked' : ''} aria-label="${esc(nomeDanno(k))}"></td>`).join('')}</tr>`;
+        const riga = ([k]) => IC.h(`<tr><td>${esc(nomeDanno(k))}</td>${['res', 'imm', 'vul'].map(g => `<td><input type="checkbox" data-dif="${g}" data-t="${k}" ${(dif[g] || []).includes(k) ? 'checked' : ''} aria-label="${esc(nomeDanno(k))}"></td>`).join('')}</tr>`);
         return IC.h(`<p class="note">${esc(tr('«Danni subiti» nel pannello della scheda le usa da solo: resistenza dimezza, immunità annulla, vulnerabilità raddoppia.'))}</p>
           <table class="avTab avDif"><thead><tr><th></th><th>⟦shield⟧ ${esc(tr('Resistenza'))}</th><th>⟦noEntry⟧ ${esc(tr('Immunità'))}</th><th>⟦brokenHeart⟧ ${esc(tr('Vulnerabilità'))}</th></tr></thead><tbody>${DANNI.map(riga).join('')}</tbody></table>
           <h4>${esc(tr('Immunità alle condizioni'))}</h4><div class="cmCheck">${CONDIZIONI.map(c => `<label class="check"><input type="checkbox" data-cond="${esc(c)}" ${(dif.cond || []).includes(c) ? 'checked' : ''}> ${esc(tr(c))}</label>`).join('')}</div>`);
@@ -313,7 +313,7 @@
       }
       if (cur === 'riquadri') {
         const riq = J(s, 'avRiq', { cats: [], items: [] });
-        const catSel = c => `<select data-k="cat"><option value="">${esc(tr('(senza categoria)'))}</option>${riq.cats.map(x => `<option value="${esc(x.id)}" ${x.id === c ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>`;
+        const catSel = c => IC.h(`<select data-k="cat"><option value="">${esc(tr('(senza categoria)'))}</option>${riq.cats.map(x => `<option value="${esc(x.id)}" ${x.id === c ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>`);
         return IC.h(`<p class="note">${esc(tr('Riquadri tuoi nella scheda: numero, testo, casella, contatore o tiro. Una formula calcola il valore da altri: FOR, COMP, LIV, [Nome riquadro]. Nel pannello si trascinano per riordinarli o spostarli tra le categorie; ⟦megaphone⟧ manda in chat una sola capacità.'))}</p>
           <h4>${esc(tr('Categorie'))}</h4>
           <div class="avLista">${riq.cats.map(c => `<div class="avRigaE" data-cat="${c.id}"><input data-k="nome" value="${esc(c.nome)}"><button type="button" class="btn ghost" data-su="${c.id}" title="${esc(tr('Su'))}">↑</button><button type="button" class="btn ghost" data-viacat="${c.id}" title="${esc(tr('Elimina la categoria (i riquadri restano)'))}">✕</button></div>`).join('')}</div>
@@ -346,13 +346,13 @@
           <button type="button" class="btn ghost" data-salvamod="1">⟦floppyDisk⟧ ${esc(tr('Salva questa disposizione come modello…'))}</button>`);
       }
       // attacchi e iniziativa (come nella 3.7.4)
-      return `<label>${esc(tr('Critico da'))} <select data-f="critDa">${['', '19', '18', '17', '16', '15'].map(v => `<option value="${v}">${v ? v + '-20' : '20'}</option>`).join('')}</select></label>
+      return IC.h(`<label>${esc(tr('Critico da'))} <select data-f="critDa">${['', '19', '18', '17', '16', '15'].map(v => `<option value="${v}">${v ? v + '-20' : '20'}</option>`).join('')}</select></label>
         <p class="note">${esc(tr('Da che numero il d20 di un attacco è un critico. Per una sola arma scrivi «19-20» nel suo nome o nel bonus.'))}</p>
         <div class="creaRiga"><label>${esc(tr('Bonus iniziativa'))} <input type="number" data-f="initb" style="width:70px"></label>
         <label>${esc(tr('Sempre con'))} <select data-f="iniVant"><option value="">${esc(tr('Normale'))}</option><option value="adv">${esc(tr('Vantaggio'))}</option><option value="dis">${esc(tr('Svantaggio'))}</option></select></label></div>
           <h4>${esc(tr('Dadi'))}</h4>
           <label class="check"><input type="checkbox" data-f="dadi3d"> <b>${esc(tr('Tira con i dadi 3D'))}</b></label>
-          <p class="note">${esc(tr('I tiri di questa scheda fanno rotolare dadi 3D sullo schermo, che si fermano sul risultato già tirato. Il numero non cambia, è solo l\'animazione.'))}</p>`;
+          <p class="note">${esc(tr('I tiri di questa scheda fanno rotolare dadi 3D sullo schermo, che si fermano sul risultato già tirato. Il numero non cambia, è solo l\'animazione.'))}</p>`);
     };
     const disegna = () => {
       d.innerHTML = IC.h(`<h3>⟦gear⟧ ${esc(tr('Avanzate'))} · <span data-noi18n>${esc(s.name)}</span></h3>
@@ -495,8 +495,8 @@
     if (c.mai || !s.f.conc || !(danno > 0) || iv(s.f.hp) <= 0 || document.querySelector('#concDlg')) return;
     const cd = Math.max(10, Math.floor(danno / 2));
     const d = document.createElement('dialog'); d.id = 'concDlg'; d.className = 'compDlg temaScheda';
-    d.innerHTML = `<h3>${esc(tr('Concentrazione'))}</h3><p>${esc(tr('{nome} subisce {n} danni. Tiro salvezza su Costituzione per mantenere la concentrazione (CD {cd})?', { nome: s.name, n: danno, cd }))}</p>
-      <div class="dialogBtns"><button type="button" class="btn ghost" data-r="no">${esc(tr('No'))}</button><button type="button" class="btn" data-r="si">${esc(tr('Sì, tira'))}</button></div>`;
+    d.innerHTML = IC.h(`<h3>${esc(tr('Concentrazione'))}</h3><p>${esc(tr('{nome} subisce {n} danni. Tiro salvezza su Costituzione per mantenere la concentrazione (CD {cd})?', { nome: s.name, n: danno, cd }))}</p>
+      <div class="dialogBtns"><button type="button" class="btn ghost" data-r="no">${esc(tr('No'))}</button><button type="button" class="btn" data-r="si">${esc(tr('Sì, tira'))}</button></div>`);
     document.body.appendChild(d);
     const fine = () => { try { d.close(); } catch {} d.remove(); };
     d.addEventListener('click', e => {

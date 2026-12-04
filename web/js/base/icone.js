@@ -160,6 +160,9 @@
     el.replaceChildren(...v);
     return el;
   };
+  // Per un SVG che non è una pagina (segni sulla mappa, icone in data:): l'icona come gruppo annidato <svg x y>.
+  IC.g = (nome, x, y, s, colore) => '<svg x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="' + (colore || 'currentColor') + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+    + String(IC[nome] || '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</svg>';
   IC.prima = function (el, nome) { el.prepend(nuovo(nome), document.createTextNode(' ')); return el; };
   IC.piano = testo => String(testo).replace(/\u27e6\w+\u27e7/g, '').replace(/\s+/g, ' ').trim();   // per title, aria-label, alert: niente SVG
   // Stile e definizione condivisa (maschera della chat sbarrata del sussurro): si mettono una sola volta.

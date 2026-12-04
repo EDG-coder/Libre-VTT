@@ -12,25 +12,25 @@ const OPEN_INV = 45;                       // righe dell'inventario (quelle vuot
 const MAX_INCANTESIMI = 200;               // per livello: un limite solo per sicurezza
 
 // ---------- Pezzi ----------
-const oBox = (titolo, dentro, cls = '') => `<div class="box ${cls}"><h5>${titolo}</h5>${dentro}</div>`;
+const oBox = (titolo, dentro, cls = '') => IC.h(`<div class="box ${cls}"><h5>${titolo}</h5>${dentro}</div>`);
 const oArea = (titolo, k, ph = '') => area(titolo, k, ph);
-const oStat = (lab, dentro) => `<div class="stat"><span class="lab">${lab}</span>${dentro}</div>`;
+const oStat = (lab, dentro) => IC.h(`<div class="stat"><span class="lab">${lab}</span>${dentro}</div>`);
 
 // Le stesse tre pagine della scheda Standard, nello stesso ordine (Base · Bio · Incantesimi): cambiando
 // formato le cose restano dove le cerchi. Le colonne si adattano alla finestra (3, 2 o 1).
-const oCol = (...box) => `<div class="zsCol">${box.join('')}</div>`;
+const oCol = (...box) => IC.h(`<div class="zsCol">${box.join('')}</div>`);
 
 function openPagBase() {
-  const abil = ABIL.map(([k, , nm]) => `<div class="ab"><b title="${nm}">${nm.toUpperCase()}</b><input type="number" data-f="${k}" aria-label="Punteggio di ${nm}"><button type="button" class="rb" data-r="mod:${k}" data-c="mod:${k}" title="Prova di ${nm}"></button></div>`).join('');
-  const saves = ABIL.map(([k, , nm]) => `<div class="rl2">${ck('sp_' + k, 'Competenza')}<span>${nm}</span><button type="button" class="rb" data-r="save:${k}" data-c="save:${k}"></button></div>`).join('');
+  const abil = ABIL.map(([k, , nm]) => IC.h(`<div class="ab"><b title="${nm}">${nm.toUpperCase()}</b><input type="number" data-f="${k}" aria-label="Punteggio di ${nm}"><button type="button" class="rb" data-r="mod:${k}" data-c="mod:${k}" title="Prova di ${nm}"></button></div>`)).join('');
+  const saves = ABIL.map(([k, , nm]) => IC.h(`<div class="rl2">${ck('sp_' + k, 'Competenza')}<span>${nm}</span><button type="button" class="rb" data-r="save:${k}" data-c="save:${k}"></button></div>`)).join('');
   const skills = SKILLS.slice().sort((a, b) => a[1].localeCompare(b[1], 'it')).map(([k, nm, a]) => {
     const sh = ABIL.find(x => x[0] === a)[1];
-    return `<div class="rl2">${ck('kp_' + k, 'Competenza')}${ck('ke_' + k, 'Maestria (competenza doppia)')}<span>${nm} <small>(${sh[0] + sh.slice(1).toLowerCase()})</small></span><button type="button" class="rb" data-r="skill:${k}" data-c="skill:${k}"></button></div>`;
+    return IC.h(`<div class="rl2">${ck('kp_' + k, 'Competenza')}${ck('ke_' + k, 'Maestria (competenza doppia)')}<span>${nm} <small>(${sh[0] + sh.slice(1).toLowerCase()})</small></span><button type="button" class="rb" data-r="skill:${k}" data-c="skill:${k}"></button></div>`);
   }).join('');
-  const atk = `<div class="oAtk">${rows(5, rigaAttacco)}</div><button type="button" class="oAdd oAtkAdd">＋ Aggiungi un attacco</button>`;
-  const lim = rows(6, i => `<div class="lf"><input type="text" data-f="lf${i}n" placeholder="Nome"><span class="rest" title="Si recupera con: riposo breve, riposo lungo, all'alba">${ck('lf' + i + 'b', 'Riposo breve')}${ck('lf' + i + 'l', 'Riposo lungo')}${ck('lf' + i + 'a', 'Alba')}</span><input type="number" data-f="lf${i}t" placeholder="Tot."><input type="number" data-f="lf${i}u" placeholder="Usi"></div>`);
-  const inv = rows(OPEN_INV, i => `<div class="iv"><input type="text" data-f="iv${i}n" placeholder="Oggetto"><input type="text" inputmode="decimal" data-f="iv${i}w" placeholder="kg"></div>`);
-  return `<div class="box oHead"><div class="hdr oHdr4 oHdr7">${fld('Classe', 'class')}${fld('Livello', 'level', 'number')}${fld('Razza', 'race')}${fld('Background', 'bg')}${fld('Allineamento', 'align')}${fld('Punti esperienza', 'xp')}${fld('Nome giocatore', 'player')}</div></div>
+  const atk = IC.h(`<div class="oAtk">${rows(5, rigaAttacco)}</div><button type="button" class="oAdd oAtkAdd">＋ Aggiungi un attacco</button>`);
+  const lim = rows(6, i => IC.h(`<div class="lf"><input type="text" data-f="lf${i}n" placeholder="Nome"><span class="rest" title="Si recupera con: riposo breve, riposo lungo, all'alba">${ck('lf' + i + 'b', 'Riposo breve')}${ck('lf' + i + 'l', 'Riposo lungo')}${ck('lf' + i + 'a', 'Alba')}</span><input type="number" data-f="lf${i}t" placeholder="Tot."><input type="number" data-f="lf${i}u" placeholder="Usi"></div>`));
+  const inv = rows(OPEN_INV, i => IC.h(`<div class="iv"><input type="text" data-f="iv${i}n" placeholder="Oggetto"><input type="text" inputmode="decimal" data-f="iv${i}w" placeholder="kg"></div>`));
+  return IC.h(`<div class="box oHead"><div class="hdr oHdr4 oHdr7">${fld('Classe', 'class')}${fld('Livello', 'level', 'number')}${fld('Razza', 'race')}${fld('Background', 'bg')}${fld('Allineamento', 'align')}${fld('Punti esperienza', 'xp')}${fld('Nome giocatore', 'player')}</div></div>
   <div class="zsCols">
     ${oCol(
       oBox('Caratteristiche', `<div class="abil oAbil">${abil}</div>
@@ -75,11 +75,11 @@ function openPagBase() {
       oArea('Altri privilegi e tratti', 'features', 'Es. Attacco furtivo [[2d6 | Furtivo]]'),
       oBox('Consumabili e oggetti magici', rows(6, i => `<div class="am"><input type="text" data-f="cn${i}n" placeholder="Consumabile"><input type="number" data-f="cn${i}u" placeholder="Nr. usi"></div>`) +
         `<h5 style="margin-top:8px">Oggetti magici armonizzati <small>(massimo 3)</small></h5>` + rows(3, i => `<input type="text" data-f="mi${i}" style="margin-bottom:4px">`)))}
-  </div>`;
+  </div>`);
 }
 
 function openPagBio() {
-  return `<div class="box oHead"><div class="hdr oHdr4 oHdr7">${fld('Età', 'age')}${fld('Sesso', 'sex')}${fld('Altezza', 'height')}${fld('Peso', 'weight')}${fld('Occhi', 'eyes')}${fld('Carnagione', 'skin')}${fld('Capelli', 'hair')}</div></div>
+  return IC.h(`<div class="box oHead"><div class="hdr oHdr4 oHdr7">${fld('Età', 'age')}${fld('Sesso', 'sex')}${fld('Altezza', 'height')}${fld('Peso', 'weight')}${fld('Occhi', 'eyes')}${fld('Carnagione', 'skin')}${fld('Capelli', 'hair')}</div></div>
   <div class="zsCols zsColsPari">
     ${oCol(oBox('Aspetto del personaggio', `<div class="sImg oImg" data-img="portrait"><span>Tocca per scegliere un'immagine</span></div><textarea data-f="look" placeholder="Com'è fatto"></textarea>`, 'oLungo'))}
     ${oCol(oArea('Tratti caratteriali', 'traits'), oArea('Ideali', 'ideals'), oArea('Legami', 'bonds'), oArea('Difetti', 'flaws'))}
@@ -89,16 +89,16 @@ function openPagBio() {
     ${oArea('Tratti &amp; privilegi aggiuntivi', 'extra')}
     ${oArea('Note', 'notes')}
     ${oBox('Livello di follia <button type="button" class="oInfo" title="' + eh(INFO_FOLLIA) + '">che cos\'è?</button>', `<div class="row2">${fld('Livello', 'madness')}${fld('CD prova abilità', 'madcd', 'number')}</div>`, 'folliaBox')}
-  </div>`;
+  </div>`);
 }
 
 function openPagIncantesimi() {
-  const livelli = Array.from({ length: 10 }, (_, L) => `<div class="box oLiv" data-liv="${L}">
+  const livelli = Array.from({ length: 10 }, (_, L) => IC.h(`<div class="box oLiv" data-liv="${L}">
       <h5>${L ? `Livello ${L}` : 'Trucchetti'}<small class="oConta"></small></h5>
       ${L ? `<div class="oSlot">${fld('Slot totali', 'sl' + L + 't', 'number')}${fld('Slot spesi', 'sl' + L + 'u', 'number')}</div>` : ''}
       <div class="oSpells"></div>
       <button type="button" class="oAdd">＋ ${L ? 'Aggiungi un incantesimo' : 'Aggiungi un trucchetto'}</button>
-    </div>`).join('');
+    </div>`)).join('');
   return IC.h(`<div class="box oHead"><div class="hdr oHdr4">${fld('Classe da incantatore', 'sc_class')}${fld('Caratteristica', 'sc_ab')}${fld('CD tiro salvezza', 'spcd', 'number')}
       <div class="stat"><span class="lab">Bonus di attacco</span><span class="row2"><input type="number" data-f="spatk"><button type="button" class="rb" data-r="spatk" title="Tira l'attacco con incantesimo">Tira</button></span></div></div>
       <p class="oHint">Scrivi il nome di ogni incantesimo nella sua riga; tocca ▸ per scriverne la descrizione. Con ⟦speechBalloon⟧ la mandi in chat, con ⟦gameDie⟧ tiri i dadi scritti come <b>[[8d6 | Danni]]</b>. La casella a sinistra segna gli incantesimi preparati.</p></div>
@@ -108,12 +108,12 @@ function openPagIncantesimi() {
 
 function dndHtml() {
   const pagine = [['Base', openPagBase()], ['Bio', openPagBio()], ['Incantesimi', openPagIncantesimi()]];
-  return `<div class="stabs">${pagine.map(([t], i) => `<button type="button"${i ? '' : ' class="on"'} data-pg="${i + 1}">${t}</button>`).join('')}</div>` +
-    pagine.map(([, h], i) => `<div class="spage oPage" data-pg="${i + 1}"${i ? ' hidden' : ''}><div class="zsIn">${h}</div></div>`).join('');
+  return IC.h(`<div class="stabs">${pagine.map(([t], i) => `<button type="button"${i ? '' : ' class="on"'} data-pg="${i + 1}">${t}</button>`).join('')}</div>`) +
+    pagine.map(([, h], i) => IC.h(`<div class="spage oPage" data-pg="${i + 1}"${i ? ' hidden' : ''}><div class="zsIn">${h}</div></div>`)).join('');
 }
 
 // una riga di attacco (le stesse chiavi an/ab/ad della scheda Standard)
-const rigaAttacco = i => `<div class="atk"><input type="text" data-f="an${i}" placeholder="Arma o attacco"><input type="text" inputmode="text" data-f="ab${i}" placeholder="Bonus att." title="Bonus per colpire (es. +5), oppure la CD di un incantesimo a tiro salvezza (es. CD 13)"><input type="text" data-f="ad${i}" placeholder="Danni / tipo (1d8+3)"><div class="bt"><button type="button" class="rb" data-r="atk:${i}">Tira per colpire</button><button type="button" class="rb" data-r="dmg:${i}">Tira i danni</button></div></div>`;
+const rigaAttacco = i => IC.h(`<div class="atk"><input type="text" data-f="an${i}" placeholder="Arma o attacco"><input type="text" inputmode="text" data-f="ab${i}" placeholder="Bonus att." title="Bonus per colpire (es. +5), oppure la CD di un incantesimo a tiro salvezza (es. CD 13)"><input type="text" data-f="ad${i}" placeholder="Danni / tipo (1d8+3)"><div class="bt"><button type="button" class="rb" data-r="atk:${i}">Tira per colpire</button><button type="button" class="rb" data-r="dmg:${i}">Tira i danni</button></div></div>`);
 
 // ---------- Gli incantesimi: un elenco che si allunga ----------
 // Usano le stesse chiavi della scheda Standard: sp<livello>_<n> il nome, sp<livello>_<n>_d la

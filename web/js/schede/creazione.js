@@ -86,54 +86,54 @@
         ${p !== 'riepilogo' ? `<button type="button" class="btn ghost" data-a="salta">${esc(tr('Salta'))}</button><button type="button" class="btn" data-a="avanti">${esc(tr('Avanti'))} ⟦playButton⟧</button>` : `<button type="button" class="btn" data-a="crea">${esc(tr('Crea'))}</button>`}</div>`);
     collega(p);
   }
-  const opz = (arr, sel, vuoto) => (vuoto ? `<option value="">${esc(vuoto)}</option>` : '') + arr.map(v => `<option value="${esc(v.id)}" ${v.id === sel ? 'selected' : ''}>${esc(v.nome)}${v.en && v.en !== v.nome ? ' · ' + esc(v.en) : ''}</option>`).join('');
-  const selCar = (nome, val, extra = '') => `<select data-k="${nome}" ${extra}>${'<option value="">—</option>' + CAR.map(([k, s, n]) => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(tr(n))}</option>`).join('')}</select>`;
-  const anteprima = v => v ? `<div class="creaInfo">${(v.testo || '').split('\n').slice(0, 3).map(r => `<p>${esc(r)}</p>`).join('')}${v.tratti ? `<p><b>${esc(tr('Tratti'))}:</b> ${esc(v.tratti.map(t => t.nome).join(', '))}</p>` : ''}</div>` : '';
+  const opz = (arr, sel, vuoto) => (vuoto ? IC.h(`<option value="">${esc(vuoto)}</option>`) : '') + arr.map(v => IC.h(`<option value="${esc(v.id)}" ${v.id === sel ? 'selected' : ''}>${esc(v.nome)}${v.en && v.en !== v.nome ? ' · ' + esc(v.en) : ''}</option>`)).join('');
+  const selCar = (nome, val, extra = '') => IC.h(`<select data-k="${nome}" ${extra}>${'<option value="">—</option>' + CAR.map(([k, s, n]) => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(tr(n))}</option>`).join('')}</select>`);
+  const anteprima = v => v ? IC.h(`<div class="creaInfo">${(v.testo || '').split('\n').slice(0, 3).map(r => `<p>${esc(r)}</p>`).join('')}${v.tratti ? `<p><b>${esc(tr('Tratti'))}:</b> ${esc(v.tratti.map(t => t.nome).join(', '))}</p>` : ''}</div>`) : '';
 
   function corpo(p) {
     if (p === 'specie') {
       const sp = trova('specie', st.specie), sotto = (sp && sp.sottospecie) || [];
-      return `<label>${esc(nomeSpecie())}<select data-k="specie">${opz(voci('specie'), st.specie, tr('— scegli —'))}</select></label>
+      return IC.h(`<label>${esc(nomeSpecie())}<select data-k="specie">${opz(voci('specie'), st.specie, tr('— scegli —'))}</select></label>
         ${sotto.length ? `<label>${esc(tr('Variante'))}<select data-k="sotto"><option value="">—</option>${sotto.map(s => `<option value="${esc(s.id)}" ${s.id === st.sotto ? 'selected' : ''}>${esc(s.nome)}</option>`).join('')}</select></label>` : ''}
         ${sp ? sceltaSpecie(sp) : ''}
-        ${sp ? `<p class="note">${esc([sp.taglia, sp.velocita ? sp.velocita + ' ft' : '', (sp.aumenti || []).map(a => CAR.find(c => c[0] === a.car)[1] + ' +' + a.bonus).join(', '), (sp.lingue || []).join(', ')].filter(Boolean).join(' · '))}</p>` + anteprima(sp) : ''}`;
+        ${sp ? `<p class="note">${esc([sp.taglia, sp.velocita ? sp.velocita + ' ft' : '', (sp.aumenti || []).map(a => CAR.find(c => c[0] === a.car)[1] + ' +' + a.bonus).join(', '), (sp.lingue || []).join(', ')].filter(Boolean).join(' · '))}</p>` + anteprima(sp) : ''}`);
     }
     if (p === 'classe') {
       return st.classi.map((c, i) => {
         const cl = trova('classe', c.id), sc = voci('sottoclasse').filter(s => cl && (s.classe === cl.nome || s.classe === cl.en));
-        return `<div class="creaRiga"><label>${esc(i ? tr('Altra classe') : tr('Classe'))}<select data-k="classe" data-i="${i}">${opz(voci('classe'), c.id, tr('— scegli —'))}</select></label>
+        return IC.h(`<div class="creaRiga"><label>${esc(i ? tr('Altra classe') : tr('Classe'))}<select data-k="classe" data-i="${i}">${opz(voci('classe'), c.id, tr('— scegli —'))}</select></label>
           <label>${esc(tr('Livello'))}<input type="number" min="1" max="20" data-k="livello" data-i="${i}" value="${c.livello}"></label>
           ${sc.length ? `<label>${esc(tr('Sottoclasse'))}<select data-k="sottoc" data-i="${i}"><option value="">—</option>${sc.map(s => `<option value="${esc(s.id)}" ${s.id === c.sotto ? 'selected' : ''}>${esc(s.nome)}</option>`).join('')}</select></label>` : ''}
           ${i ? `<button type="button" class="btn ghost" data-a="viaClasse" data-i="${i}">✕</button>` : ''}</div>
-          ${cl ? `<p class="note">${esc(tr('Dado vita d{d} · tiri salvezza {t}', { d: cl.dadoVita, t: (cl.ts || []).map(k => CAR.find(x => x[0] === k)[1]).join(', ') }))}</p>` : ''}`;
-      }).join('') + `<button type="button" class="btn ghost" data-a="piuClasse">＋ ${esc(tr('Multiclasse: aggiungi un\'altra classe'))}</button>`;
+          ${cl ? `<p class="note">${esc(tr('Dado vita d{d} · tiri salvezza {t}', { d: cl.dadoVita, t: (cl.ts || []).map(k => CAR.find(x => x[0] === k)[1]).join(', ') }))}</p>` : ''}`);
+      }).join('') + IC.h(`<button type="button" class="btn ghost" data-a="piuClasse">＋ ${esc(tr('Multiclasse: aggiungi un\'altra classe'))}</button>`);
     }
     if (p === 'background') {
       const b = trova('background', st.bg);
-      return `<label>${esc(tr('Background'))}<select data-k="bg">${opz(voci('background'), st.bg, tr('— scegli —'))}</select></label>
-        ${b ? `<p class="note">${esc([(b.abilita || []).map(k => NOMI_AB[k]).join(', '), b.talento ? tr('talento: {t}', { t: b.talento }) : ''].filter(Boolean).join(' · '))}</p>` + anteprima(b) : ''}`;
+      return IC.h(`<label>${esc(tr('Background'))}<select data-k="bg">${opz(voci('background'), st.bg, tr('— scegli —'))}</select></label>
+        ${b ? `<p class="note">${esc([(b.abilita || []).map(k => NOMI_AB[k]).join(', '), b.talento ? tr('talento: {t}', { t: b.talento }) : ''].filter(Boolean).join(' · '))}</p>` + anteprima(b) : ''}`);
     }
     if (p === 'caratteristiche') {
       const b = base(), a = aumenti(), f = finali();
-      let h = `<div class="creaMetodo">${[['standard', 'Serie standard (15, 14, 13, 12, 10, 8)'], ['punti', 'Acquisto a punti (27)'], ['tiro', 'Tira 4d6 (tieni i 3 più alti)']].map(([k, n]) => `<label class="check"><input type="radio" name="met" value="${k}" ${st.metodo === k ? 'checked' : ''}> ${esc(tr(n))}</label>`).join('')}</div>`;
+      let h = IC.h(`<div class="creaMetodo">${[['standard', 'Serie standard (15, 14, 13, 12, 10, 8)'], ['punti', 'Acquisto a punti (27)'], ['tiro', 'Tira 4d6 (tieni i 3 più alti)']].map(([k, n]) => `<label class="check"><input type="radio" name="met" value="${k}" ${st.metodo === k ? 'checked' : ''}> ${esc(tr(n))}</label>`).join('')}</div>`);
       if (st.metodo === 'punti') {
         const spesi = CAR.reduce((x, [k]) => x + (COSTO[st.punti[k]] ?? 99), 0);
-        h += `<p class="note">${esc(tr('Punti spesi: {n} su 27', { n: spesi }))}</p>`;
+        h += IC.h(`<p class="note">${esc(tr('Punti spesi: {n} su 27', { n: spesi }))}</p>`);
       }
       if (st.metodo === 'tiro') h += IC.h(`<p><button type="button" class="btn ghost" data-a="tira">⟦gameDie⟧ ${esc(tr(st.tirati.length ? 'Tira di nuovo' : 'Tira le sei caratteristiche'))}</button> <span class="note">${esc(st.tirati.join(', '))}</span></p>`);
       const valori = st.metodo === 'tiro' ? st.tirati : STANDARD;
       h += '<table class="compTab creaCar"><tr><th></th><th>' + esc(tr('Base')) + '</th><th>' + esc(tr('Aumenti')) + '</th><th>' + esc(tr('Totale')) + '</th></tr>' + CAR.map(([k, s, n]) => {
         const cella = st.metodo === 'punti'
-          ? `<input type="number" min="8" max="15" data-k="punti" data-c="${k}" value="${st.punti[k]}">`
-          : `<select data-k="assegna" data-c="${k}">${valori.map((v, i) => `<option value="${v}|${i}" ${+b[k] === v ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
-        return `<tr><td>${esc(tr(n))}</td><td>${cella}</td><td>${a[k] ? '+' + a[k] : ''}</td><td><b>${f[k]}</b> (${sg(mod(f[k]))})</td></tr>`;
+          ? IC.h(`<input type="number" min="8" max="15" data-k="punti" data-c="${k}" value="${st.punti[k]}">`)
+          : IC.h(`<select data-k="assegna" data-c="${k}">${valori.map((v, i) => `<option value="${v}|${i}" ${+b[k] === v ? 'selected' : ''}>${v}</option>`).join('')}</select>`);
+        return IC.h(`<tr><td>${esc(tr(n))}</td><td>${cella}</td><td>${a[k] ? '+' + a[k] : ''}</td><td><b>${f[k]}</b> (${sg(mod(f[k]))})</td></tr>`);
       }).join('') + '</table>';
       if (anno2024()) {
         const bg = trova('background', st.bg), tre = (bg && bg.caratteristiche) || CAR.map(c => c[0]);
-        const sel = (n, v) => `<select data-k="aum" data-n="${n}"><option value="">—</option>${tre.map(k => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(tr(CAR.find(c => c[0] === k)[2]))}</option>`).join('')}</select>`;
-        h += `<p class="note">${esc(tr('Nel 2024 gli aumenti vengono dal background: +2 a una e +1 a un\'altra, oppure +1 a tre.'))}</p>
+        const sel = (n, v) => IC.h(`<select data-k="aum" data-n="${n}"><option value="">—</option>${tre.map(k => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(tr(CAR.find(c => c[0] === k)[2]))}</option>`).join('')}</select>`);
+        h += IC.h(`<p class="note">${esc(tr('Nel 2024 gli aumenti vengono dal background: +2 a una e +1 a un\'altra, oppure +1 a tre.'))}</p>
           <div class="creaRiga"><label class="check"><input type="radio" name="sch" value="21" ${st.aum.schema === '21' ? 'checked' : ''}> +2 / +1</label><label class="check"><input type="radio" name="sch" value="111" ${st.aum.schema === '111' ? 'checked' : ''}> +1 / +1 / +1</label></div>
-          <div class="creaRiga">${sel('a', st.aum.a)}${sel('b', st.aum.b)}${st.aum.schema === '111' ? sel('c', st.aum.c) : ''}</div>`;
+          <div class="creaRiga">${sel('a', st.aum.a)}${sel('b', st.aum.b)}${st.aum.schema === '111' ? sel('c', st.aum.c) : ''}</div>`);
       }
       return h;
     }
@@ -143,36 +143,36 @@
       const sc = cl && (cl.sceltaAbilita || [])[0];
       const tra = sc && sc.tra && sc.tra.length ? sc.tra : Object.keys(NOMI_AB);
       const scelte = [...st.abilita].filter(k => !fisse.has(k)).length;
-      return `${fisse.size ? `<p class="note">${esc(tr('Dal background: {a}', { a: [...fisse].map(k => NOMI_AB[k]).join(', ') }))}</p>` : ''}
+      return IC.h(`${fisse.size ? `<p class="note">${esc(tr('Dal background: {a}', { a: [...fisse].map(k => NOMI_AB[k]).join(', ') }))}</p>` : ''}
         <p class="note">${esc(sc ? tr('Dalla classe: scegline {n} ({s} scelte)', { n: sc.quante, s: scelte }) : tr('Scegli le abilità in cui sei competente.'))}</p>
-        <div class="creaAb">${tra.map(k => `<label class="check"><input type="checkbox" data-k="ab" value="${k}" ${st.abilita.has(k) || fisse.has(k) ? 'checked' : ''} ${fisse.has(k) ? 'disabled' : ''}> ${esc(tr(NOMI_AB[k] || k))}</label>`).join('')}</div>`;
+        <div class="creaAb">${tra.map(k => `<label class="check"><input type="checkbox" data-k="ab" value="${k}" ${st.abilita.has(k) || fisse.has(k) ? 'checked' : ''} ${fisse.has(k) ? 'disabled' : ''}> ${esc(tr(NOMI_AB[k] || k))}</label>`).join('')}</div>`);
     }
     if (p === 'equipaggiamento') {
       const cl = classe0(), bg = trova('background', st.bg);
       const gp = cl && /(\d+)\s*GP\b(?!.*\d+\s*GP)/i.exec(cl.equipaggiamento || '');
       if (!st.monete && gp) st.monete = gp[1];
-      return `<label class="check"><input type="radio" name="eq" value="pacchetto" ${st.equip === 'pacchetto' ? 'checked' : ''}> ${esc(tr('L\'equipaggiamento di classe e background'))}</label>
+      return IC.h(`<label class="check"><input type="radio" name="eq" value="pacchetto" ${st.equip === 'pacchetto' ? 'checked' : ''}> ${esc(tr('L\'equipaggiamento di classe e background'))}</label>
         <div class="creaInfo">${[cl && cl.equipaggiamento, bg && bg.equipaggiamento].filter(Boolean).map(t => `<p>${esc(t).replace(/\n/g, '<br>')}</p>`).join('')}</div>
         <label class="check"><input type="radio" name="eq" value="monete" ${st.equip === 'monete' ? 'checked' : ''}> ${esc(tr('Le monete per comprarlo'))}</label>
-        <label>${esc(tr('Monete d\'oro'))}<input type="number" min="0" data-k="monete" value="${esc(st.monete)}"></label>`;
+        <label>${esc(tr('Monete d\'oro'))}<input type="number" min="0" data-k="monete" value="${esc(st.monete)}"></label>`);
     }
     if (p === 'incantesimi') {
       const info = incantatore();
-      if (!info) return `<p class="note">${esc(tr('Le classi scelte non lanciano incantesimi a questo livello: puoi andare avanti.'))}</p>`;
+      if (!info) return IC.h(`<p class="note">${esc(tr('Le classi scelte non lanciano incantesimi a questo livello: puoi andare avanti.'))}</p>`);
       const lista = voci('incantesimo').filter(v => (v.classi || []).some(c => c === info.cl.nome || c === info.cl.en) && (v.livello || 0) <= info.max).sort((a, b) => (a.livello - b.livello) || a.nome.localeCompare(b.nome));
       const tr0 = [...st.inc].filter(id => (trova('incantesimo', id) || {}).livello === 0).length, tr1 = st.inc.size - tr0;
-      return `<p class="note">${esc(tr('{c}: trucchetti {a}/{b} · incantesimi {x}{y} · slot fino al {m}° livello', { c: info.cl.nome, a: tr0, b: info.trucchetti ?? '—', x: tr1, y: info.conosciuti ? '/' + info.conosciuti : '', m: info.max }))}</p>
+      return IC.h(`<p class="note">${esc(tr('{c}: trucchetti {a}/{b} · incantesimi {x}{y} · slot fino al {m}° livello', { c: info.cl.nome, a: tr0, b: info.trucchetti ?? '—', x: tr1, y: info.conosciuti ? '/' + info.conosciuti : '', m: info.max }))}</p>
         <input type="search" data-k="cercaInc" placeholder="${esc(tr('Cerca…'))}">
-        <div class="creaInc">${lista.map(v => `<label class="check" data-n="${esc(v.nome.toLowerCase() + ' ' + (v.en || '').toLowerCase())}"><input type="checkbox" data-k="inc" value="${esc(v.id)}" ${st.inc.has(v.id) ? 'checked' : ''}> ${esc(v.nome)} <small>${v.livello ? esc(tr('liv. {n}', { n: v.livello })) : esc(tr('trucchetto'))}</small></label>`).join('')}</div>`;
+        <div class="creaInc">${lista.map(v => `<label class="check" data-n="${esc(v.nome.toLowerCase() + ' ' + (v.en || '').toLowerCase())}"><input type="checkbox" data-k="inc" value="${esc(v.id)}" ${st.inc.has(v.id) ? 'checked' : ''}> ${esc(v.nome)} <small>${v.livello ? esc(tr('liv. {n}', { n: v.livello })) : esc(tr('trucchetto'))}</small></label>`).join('')}</div>`);
     }
     if (p === 'riepilogo') {
       const s = costruisci(true);
       const f = s.f;
-      return `<div class="compTab creaRiep"><div class="cvGriglia">
+      return IC.h(`<div class="compTab creaRiep"><div class="cvGriglia">
         ${[['Nome', s.name], [nomeSpecie(), f.race], ['Classe', f.class], ['Livello', f.level], ['Background', f.bg], ['PF', f.hpmax], ['CA (senza armatura)', 10 + mod(+f.dex || 10)], ['Iniziativa', sg(mod(+f.dex || 10))],
           ['Caratteristiche', CAR.map(([k, x]) => `${x} ${f[k]}`).join(' · ')], ['Abilità', Object.keys(NOMI_AB).filter(k => f['kp_' + k]).map(k => NOMI_AB[k]).join(', ')],
           ['Incantesimi', Object.keys(f).filter(k => /^sp\d_\d+$/.test(k)).length || '']].map(([a, b]) => b === '' || b == null ? '' : `<div class="cvR"><span>${esc(tr(a))}</span><b>${esc(b)}</b></div>`).join('')}
-      </div></div><p class="note">${esc(tr('Dopo «Crea» resta una scheda normale: puoi cambiare tutto a mano. CA, iniziativa, CD e attacchi li calcolano le formule del sistema.'))}</p>`;
+      </div></div><p class="note">${esc(tr('Dopo «Crea» resta una scheda normale: puoi cambiare tutto a mano. CA, iniziativa, CD e attacchi li calcolano le formule del sistema.'))}</p>`);
     }
     return '';
   }
@@ -182,17 +182,17 @@
     const a = !anno2024() && sp.aumentiScelta;
     if (a) {
       const ok = CAR.filter(([k]) => !(a.tranne || []).includes(k));
-      h += `<div class="creaRiga"><span>${esc(tr('+{b} a {n} caratteristiche diverse a scelta', { b: a.bonus || 1, n: a.quante }))}</span>` +
-        Array.from({ length: a.quante }, (_, i) => `<select data-k="spAum" data-i="${i}"><option value="">—</option>${ok.map(([k, , n]) => `<option value="${k}" ${st.spAum[i] === k ? 'selected' : ''} ${st.spAum.includes(k) && st.spAum[i] !== k ? 'disabled' : ''}>${esc(tr(n))}</option>`).join('')}</select>`).join('') + '</div>';
+      h += IC.h(`<div class="creaRiga"><span>${esc(tr('+{b} a {n} caratteristiche diverse a scelta', { b: a.bonus || 1, n: a.quante }))}</span>`) +
+        Array.from({ length: a.quante }, (_, i) => IC.h(`<select data-k="spAum" data-i="${i}"><option value="">—</option>${ok.map(([k, , n]) => `<option value="${k}" ${st.spAum[i] === k ? 'selected' : ''} ${st.spAum.includes(k) && st.spAum[i] !== k ? 'disabled' : ''}>${esc(tr(n))}</option>`).join('')}</select>`)).join('') + '</div>';
     }
     if (sp.abilitaScelta) {
-      h += `<div class="creaRiga"><span>${esc(tr('Abilità a scelta: {n}', { n: sp.abilitaScelta }))}</span>` +
-        Array.from({ length: sp.abilitaScelta }, (_, i) => `<select data-k="spAb" data-i="${i}"><option value="">—</option>${Object.entries(NOMI_AB).sort((x, y) => tr(x[1]).localeCompare(tr(y[1]))).map(([k, n]) => `<option value="${k}" ${st.spAb[i] === k ? 'selected' : ''}>${esc(tr(n))}</option>`).join('')}</select>`).join('') + '</div>';
+      h += IC.h(`<div class="creaRiga"><span>${esc(tr('Abilità a scelta: {n}', { n: sp.abilitaScelta }))}</span>`) +
+        Array.from({ length: sp.abilitaScelta }, (_, i) => IC.h(`<select data-k="spAb" data-i="${i}"><option value="">—</option>${Object.entries(NOMI_AB).sort((x, y) => tr(x[1]).localeCompare(tr(y[1]))).map(([k, n]) => `<option value="${k}" ${st.spAb[i] === k ? 'selected' : ''}>${esc(tr(n))}</option>`).join('')}</select>`)).join('') + '</div>';
     }
     if (sp.talentoScelta) {
       const tal = voci('talento');
-      h += `<label>${esc(tr('Talento'))}<input data-k="spTal" list="creaTalenti" value="${esc(st.spTal)}" placeholder="${esc(tr('Scegli o scrivi il nome'))}"></label>
-        <datalist id="creaTalenti">${tal.map(t => `<option value="${esc(t.nome)}">`).join('')}</datalist>`;
+      h += IC.h(`<label>${esc(tr('Talento'))}<input data-k="spTal" list="creaTalenti" value="${esc(st.spTal)}" placeholder="${esc(tr('Scegli o scrivi il nome'))}"></label>
+        <datalist id="creaTalenti">${tal.map(t => `<option value="${esc(t.nome)}">`).join('')}</datalist>`);
     }
     return h;
   }

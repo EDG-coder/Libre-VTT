@@ -309,7 +309,7 @@
       const n = segnalini(sc).length;
       IC.rich(info, (n === 1 ? tr('1 segnalino') : tr('{n} segnalini', { n })) + (settings.publicScene === sc.id ? ' · ⟦eye⟧' : ''));
       const az = document.createElement('div'); az.className = 'scAz';
-      const bt = (t, tit, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.title = tr(tit); b.setAttribute('aria-label', tr(tit) + ' ' + sc.name); b.addEventListener('click', e => { e.stopPropagation(); fn(); }); return b; };
+      const bt = (t, tit, fn) => { const b = document.createElement('button'); b.type = 'button'; IC.rich(b, t); b.title = tr(tit); b.setAttribute('aria-label', tr(tit) + ' ' + sc.name); b.addEventListener('click', e => { e.stopPropagation(); fn(); }); return b; };
       az.append(
         bt('⧉', 'Duplica', () => duplica(sc)),
         bt('⟦pushpin⟧', settings.publicScene === sc.id ? 'I giocatori la vedono già' : 'Mostra ai giocatori', () => { setPublicScene(sc.id); disegnaGriglia(); })

@@ -885,28 +885,28 @@ function bindSheet(root, s) {
 }
 
 // ---------- Modelli ----------
-const fld = (label, k, type = 'text') => `<label class="lab">${label}<input type="${type}" data-f="${k}"></label>`;
+const fld = (label, k, type = 'text') => IC.h(`<label class="lab">${label}<input type="${type}" data-f="${k}"></label>`);
 const area = (label, k, ph = '') => IC.h(`<div class="box"><h5>${label}<button type="button" class="sendRule" data-send="${k}" title="Invia questo testo in chat">⟦speechBalloon⟧</button></h5><textarea data-f="${k}" placeholder="${ph}"></textarea></div>`);
 // dndHtml(): il modello «Open 5e» sta in sheet-open.js
-const simpleHtml = () => `<div class="sgrid">
+const simpleHtml = () => IC.h(`<div class="sgrid">
   ${area('Descrizione', 'desc')}
   ${area('Tiri rapidi', 'quick', 'Scrivi [[1d20+5 | Attacco]] o [[2d6+3 | Danni]]: sotto compare un pulsante per tirare')}
   <div class="box full"><h5>Appunti</h5><textarea data-f="notes" style="min-height:160px"></textarea></div>
-</div>`;
+</div>`);
 
 // ---------- Modello Standard: la scheda 5e in italiano (3 pagine) ----------
 const STD_SKILLS = ['acro', 'anim', 'arca', 'athl', 'stea', 'inve', 'dece', 'inti', 'perf', 'insi', 'medi', 'natu', 'perception', 'pers', 'slei', 'reli', 'surv', 'hist'];
-const ck = (k, title) => `<input type="checkbox" data-f="${k}" title="${title || ''}">`;
+const ck = (k, title) => IC.h(`<input type="checkbox" data-f="${k}" title="${title || ''}">`);
 const rows = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
 function standardHtml() {
-  const abil = ABIL.map(([k, , nm]) => `<div class="ab"><b>${nm.toUpperCase()}</b><input type="number" data-f="${k}" aria-label="Punteggio di ${nm}"><button type="button" class="rb" data-r="mod:${k}" data-c="mod:${k}" title="Prova di ${nm}"></button></div>`).join('');
-  const saves = ABIL.map(([k, , nm]) => `<div class="rl2">${ck('sp_' + k, 'Competenza')}<button type="button" class="rb" data-r="save:${k}" data-c="save:${k}"></button><span>${nm}</span></div>`).join('');
-  const skills = STD_SKILLS.map(k => { const [, nm, a] = SKILLS.find(x => x[0] === k), sh = ABIL.find(x => x[0] === a)[1]; return `<div class="rl2">${ck('kp_' + k, 'Competenza')}<button type="button" class="rb" data-r="skill:${k}" data-c="skill:${k}"></button><span>${nm} <small>(${sh[0] + sh.slice(1).toLowerCase()})</small></span></div>`; }).join('');
-  const lim = rows(6, i => `<div class="lf"><input type="text" data-f="lf${i}n" placeholder="Nome"><span class="rest">${ck('lf' + i + 'b', 'Riposo breve')}${ck('lf' + i + 'l', 'Riposo lungo')}${ck('lf' + i + 'a', 'Alba')}</span><input type="number" data-f="lf${i}t" placeholder="Tot"><input type="number" data-f="lf${i}u" placeholder="Usi"></div>`);
-  const atk = rows(8, i => `<div class="atk"><input type="text" data-f="an${i}" placeholder="Arma"><input type="text" inputmode="text" data-f="ab${i}" placeholder="Bonus att." title="Bonus per colpire (es. +5), oppure la CD di un incantesimo a tiro salvezza (es. CD 13)"><input type="text" data-f="ad${i}" placeholder="Danni / tipo (1d8+3)"><div class="bt"><button type="button" class="rb" data-r="atk:${i}">Colpire</button><button type="button" class="rb" data-r="dmg:${i}">Danni</button></div></div>`);
+  const abil = ABIL.map(([k, , nm]) => IC.h(`<div class="ab"><b>${nm.toUpperCase()}</b><input type="number" data-f="${k}" aria-label="Punteggio di ${nm}"><button type="button" class="rb" data-r="mod:${k}" data-c="mod:${k}" title="Prova di ${nm}"></button></div>`)).join('');
+  const saves = ABIL.map(([k, , nm]) => IC.h(`<div class="rl2">${ck('sp_' + k, 'Competenza')}<button type="button" class="rb" data-r="save:${k}" data-c="save:${k}"></button><span>${nm}</span></div>`)).join('');
+  const skills = STD_SKILLS.map(k => { const [, nm, a] = SKILLS.find(x => x[0] === k), sh = ABIL.find(x => x[0] === a)[1]; return IC.h(`<div class="rl2">${ck('kp_' + k, 'Competenza')}<button type="button" class="rb" data-r="skill:${k}" data-c="skill:${k}"></button><span>${nm} <small>(${sh[0] + sh.slice(1).toLowerCase()})</small></span></div>`); }).join('');
+  const lim = rows(6, i => IC.h(`<div class="lf"><input type="text" data-f="lf${i}n" placeholder="Nome"><span class="rest">${ck('lf' + i + 'b', 'Riposo breve')}${ck('lf' + i + 'l', 'Riposo lungo')}${ck('lf' + i + 'a', 'Alba')}</span><input type="number" data-f="lf${i}t" placeholder="Tot"><input type="number" data-f="lf${i}u" placeholder="Usi"></div>`));
+  const atk = rows(8, i => IC.h(`<div class="atk"><input type="text" data-f="an${i}" placeholder="Arma"><input type="text" inputmode="text" data-f="ab${i}" placeholder="Bonus att." title="Bonus per colpire (es. +5), oppure la CD di un incantesimo a tiro salvezza (es. CD 13)"><input type="text" data-f="ad${i}" placeholder="Danni / tipo (1d8+3)"><div class="bt"><button type="button" class="rb" data-r="atk:${i}">Colpire</button><button type="button" class="rb" data-r="dmg:${i}">Danni</button></div></div>`));
   const spl = rows(9, i => IC.h(`<div class="box"><h5>Livello ${i + 1}<button type="button" class="sendRule" data-send="sp${i + 1}" title="Invia in chat">⟦speechBalloon⟧</button></h5>
       <div class="row2">${fld('Slot totali', 'sl' + (i + 1) + 't', 'number')}${fld('Slot spesi', 'sl' + (i + 1) + 'u', 'number')}</div><textarea data-f="sp${i + 1}" placeholder="Es. Palla di fuoco [[8d6 | Danni]]"></textarea></div>`));
-  const inv = Array.from({ length: 20 }, (_, i) => `<div class="iv"><input type="text" data-f="iv${i}n" placeholder="Oggetto"><input type="text" inputmode="decimal" data-f="iv${i}w" placeholder="kg"></div>`);
+  const inv = Array.from({ length: 20 }, (_, i) => IC.h(`<div class="iv"><input type="text" data-f="iv${i}n" placeholder="Oggetto"><input type="text" inputmode="decimal" data-f="iv${i}w" placeholder="kg"></div>`));
   return IC.h(`<div class="stabs"><button type="button" class="on" data-pg="1">Scheda</button><button type="button" data-pg="2">Personaggio</button><button type="button" data-pg="3">Incantesimi</button></div>
   <div class="spage" data-pg="1"><div class="sgrid">
     <div class="box full"><div class="hdr">${fld('Classe', 'class')}${fld('Livello', 'level', 'number')}${fld('Nome giocatore', 'player')}${fld('Razza', 'race')}${fld('Background', 'bg')}${fld('Allineamento / sesso', 'align')}</div></div>

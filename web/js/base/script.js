@@ -1459,13 +1459,13 @@ const PING_FIELDS = [
 ];
 function fieldHtml(d) {
   const rng = `min="${d.min}" max="${d.max}" step="${d.step}"`;
-  if (d.type === 'select') return `<label class="row">${d.label} <select data-f="${d.f}">${d.options.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>`;
-  if (d.type === 'check') return `<label class="check"><input data-f="${d.f}" type="checkbox"> ${d.label}</label>`;
-  if (d.type === 'range') return `<label class="row">${d.label} <input data-f="${d.f}" type="range" ${rng}> <output data-o="${d.f}"></output>${d.unit || ''}</label>`;
-  if (d.type === 'number') return `<label class="row${d.cls ? ' ' + d.cls : ''}">${d.label} <input data-f="${d.f}" type="number" ${rng}>${d.unit || ''}</label>`;
-  return `<div class="row">${d.label} <div class="swatches">` +
-    SWATCHES.map(([c, n]) => `<button type="button" data-color="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('') +
-    `</div><input data-f="${d.f}" type="color" title="Altro colore"></div>`;
+  if (d.type === 'select') return IC.h(`<label class="row">${d.label} <select data-f="${d.f}">${d.options.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>`);
+  if (d.type === 'check') return IC.h(`<label class="check"><input data-f="${d.f}" type="checkbox"> ${d.label}</label>`);
+  if (d.type === 'range') return IC.h(`<label class="row">${d.label} <input data-f="${d.f}" type="range" ${rng}> <output data-o="${d.f}"></output>${d.unit || ''}</label>`);
+  if (d.type === 'number') return IC.h(`<label class="row${d.cls ? ' ' + d.cls : ''}">${d.label} <input data-f="${d.f}" type="number" ${rng}>${d.unit || ''}</label>`);
+  return IC.h(`<div class="row">${d.label} <div class="swatches">`) +
+    SWATCHES.map(([c, n]) => IC.h(`<button type="button" data-color="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`)).join('') +
+    IC.h(`</div><input data-f="${d.f}" type="color" title="Altro colore"></div>`);
 }
 function buildForm(root, fields, { get, onChange }) {
   root.innerHTML = fields.map(fieldHtml).join('');
@@ -2642,9 +2642,9 @@ function diceShowLast(m) {
   const kept = m.rolls.filter((_, i) => !drop.has(i));
   const tag = m.adv === 'adv' ? ' (vantaggio)' : m.adv === 'dis' ? ' (svantaggio)' : '';
   const parts = m.rolls.length <= 12 ? m.rolls.map((v, i) => drop.has(i) ? `(${v})` : String(v)).join(' ') : '';
-  if (m.doppio && m.rolls.length === 2) { diceLast.textContent = `${m.label}: ${m.rolls.map(v => v + (m.mod || 0)).join(' · ')}` + tagNascosto(m); fitDice(); diceMostraGrande(m, ''); return; }
-  diceLast.textContent = `${m.label}${tag}: ` + (kept.length === 1 && !m.mod && !drop.size ? m.total : (parts ? parts + ' → ' : '') + m.total) +
-    tagNascosto(m);
+  if (m.doppio && m.rolls.length === 2) { IC.rich(diceLast, `${m.label}: ${m.rolls.map(v => v + (m.mod || 0)).join(' · ')}` + tagNascosto(m)); fitDice(); diceMostraGrande(m, ''); return; }
+  IC.rich(diceLast, `${m.label}${tag}: ` + (kept.length === 1 && !m.mod && !drop.size ? m.total : (parts ? parts + ' → ' : '') + m.total) +
+    tagNascosto(m));
   fitDice();
   diceMostraGrande(m, tag);
 }

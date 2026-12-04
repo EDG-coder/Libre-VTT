@@ -1406,7 +1406,7 @@ function netSyncForm() {
     const altri = NET.on && isMaster() ? NET.players.filter(p => p.token !== (NET.me && NET.me.token) && !p.pending) : [];
     ul.hidden = !altri.length;
     const DETTO = { verde: 'Collegamento buono', giallo: 'Collegamento debole', rosso: 'Collegamento pessimo' };
-    const html = altri.map(p => `<li><span class="qDot q-${p.qualita || 'verde'}" title="${DETTO[p.qualita || 'verde']}"></span><span class="qNome" data-noi18n></span><span class="qRit">${p.rtt == null ? '' : p.rtt + ' ms'}${p.leggera ? ' · ' + tr('modalità leggera') : ''}</span></li>`).join('');
+    const html = altri.map(p => IC.h(`<li><span class="qDot q-${p.qualita || 'verde'}" title="${DETTO[p.qualita || 'verde']}"></span><span class="qNome" data-noi18n></span><span class="qRit">${p.rtt == null ? '' : p.rtt + ' ms'}${p.leggera ? ' · ' + tr('modalità leggera') : ''}</span></li>`)).join('');
     if (ul._html !== html) {
       ul._html = html; ul.innerHTML = html;
       ul.querySelectorAll('.qNome').forEach((el, i) => { el.textContent = altri[i].name; });

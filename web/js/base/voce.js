@@ -432,14 +432,14 @@
     d.id = 'voceScelta'; d.className = CASA ? 'pref' : 'voceFinestra';
     d.setAttribute('aria-labelledby', 'voceSceltaTit'); d.setAttribute('aria-describedby', 'voceSceltaTesto');
     const btn = CASA ? 'b' : 'btn';
-    d.innerHTML = `<h2 id="voceSceltaTit"></h2>
+    d.innerHTML = IC.h(`<h2 id="voceSceltaTit"></h2>
       <div id="voceSceltaTesto"><p></p><p></p><p></p></div>
       <div class="voceBottoni">
         <button type="button" class="${btn} go" data-v="schermo"></button>
         <button type="button" class="${btn}${CASA ? '' : ' ghost'}" data-v="chat"></button>
       </div>
       <button type="button" class="voceNiente" data-v="no"></button>
-      <p class="${CASA ? 'nota' : 'note'}"></p>`;
+      <p class="${CASA ? 'nota' : 'note'}"></p>`);
     d.querySelector('h2').textContent = tr('Lettore dello schermo');
     const ps = d.querySelectorAll('#voceSceltaTesto p');
     ps[0].textContent = tr('LIBRE VTT può leggere ad alta voce.');

@@ -171,7 +171,7 @@
           ${v.tipo === 'mostro' ? `<p class="note">${esc(tr('Azioni lette:'))} ${esc([...(v.tratti || []), ...(v.azioni || []), ...(v.azioniBonus || []), ...(v.reazioni || []), ...(v.leggendarie || [])].map(a => a.nome).join(' · ') || '—')}</p>` : ''}
           ${v.tipo === 'specie' || v.tipo === 'sottoclasse' ? `<p class="note">${esc([...(v.tratti || []), ...(v.privilegi || [])].map(a => a.nome).join(' · ') || '—')}</p>` : ''}
           <p class="note">${esc(tr('Il resto (per esempio le caratteristiche o le azioni) lo correggi dopo nel compendio, con «Modifica».'))}</p></details>`)).join('')
-        : `<p class="note">${esc(tr('Non ho trovato voci. Prova a scegliere il tipo a mano (per esempio «Condizioni»), o un intervallo di pagine più preciso.'))}</p>`);
+        : IC.h(`<p class="note">${esc(tr('Non ho trovato voci. Prova a scegliere il tipo a mano (per esempio «Condizioni»), o un intervallo di pagine più preciso.'))}</p>`));
       dlg.querySelector('[data-a=salva]').hidden = !voci.length;
       dlg.querySelector('[data-a=tutti]').hidden = !voci.length;
       const dubbi = voci.filter(v => v._dubbi).length;

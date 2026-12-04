@@ -65,7 +65,7 @@
     const nuovo = st.mod && !lista.some(x => x.id === st.mod) ? { id: st.mod, t: '', d: '' } : null;
     const tutti = nuovo ? lista.concat(nuovo) : lista, pop = fluttua(host);
     host.innerHTML = tutti.filter(x => !(pop && x === nuovo)).map(x => riga(x, st.aperti.has(x.id), !pop && st.mod === x.id, campo)).join('') +
-      (lista.length < MAX && !(st.mod && !pop) ? `<button type="button" class="capAdd">${esc(tr(RIQUADRI[campo]))}</button>` : '');
+      (lista.length < MAX && !(st.mod && !pop) ? IC.h(`<button type="button" class="capAdd">${esc(tr(RIQUADRI[campo]))}</button>`) : '');
     host.closest('.capHost')?.classList.toggle('capPieno', !!lista.length);
     if (pop && st.mod) {
       const x = tutti.find(y => y.id === st.mod);

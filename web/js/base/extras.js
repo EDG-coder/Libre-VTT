@@ -189,7 +189,7 @@ function chiudiSovrapposti(box) {
 // ======================= Penna, forme e testo =======================
 // Tutto ciò che disegni è un oggetto come un segnalino (ma non sta negli assets): si seleziona, si sposta, si ridimensiona,
 // si copia, si cambia di livello. Ogni oggetto appartiene a un livello: mappa, segnalini o nascosto.
-const ICON = (d) => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = (d) => IC.h(`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`);
 const PEN_TOOLS = [['select', '⬚', 'Selezione: clic sugli oggetti disegnati'], ['pen', '⟦pencil⟧', 'Penna'], ['line', '╱', 'Linea'], ['rect', '▭', 'Rettangolo'],
   ['ellipse', '◯', 'Ellisse'], ['tri', '△', 'Triangolo'], ['text', 'T', 'Testo: scrivi con la tastiera, Invio per confermare'], ['erase', '⟦sponge⟧', 'Gomma']];
 const penBox = mk('div', 'tool glass',
@@ -219,30 +219,30 @@ function shapeSvg(sh) {                                          // disegno vett
   if (sh.t === 'pin') return PIN_SVG(c);
   if (sh.t === 'sagoma') {                                         // un'area d'incantesimo fissata (mappa/aree.js)
     const ns = 'vector-effect="non-scaling-stroke" stroke-linejoin="round"';
-    return `<svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none">${sh.nome ? `<title>${esc(sh.nome)}</title>` : ''}` +
-      (sh.dc ? `<path d="${sh.dc}" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-opacity=".35" stroke-width="1" ${ns}/>` : '') +
-      `<path d="${sh.d}" fill="${c}" fill-opacity=".18" stroke="#000" stroke-opacity=".5" stroke-width="5" ${ns}/>` +
-      `<path d="${sh.d}" fill="none" stroke="${c}" stroke-width="2.5" ${ns}/></svg>`;
+    return IC.h(`<svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none">${sh.nome ? `<title>${esc(sh.nome)}</title>` : ''}`) +
+      (sh.dc ? IC.h(`<path d="${sh.dc}" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-opacity=".35" stroke-width="1" ${ns}/>`) : '') +
+      IC.h(`<path d="${sh.d}" fill="${c}" fill-opacity=".18" stroke="#000" stroke-opacity=".5" stroke-width="5" ${ns}/>`) +
+      IC.h(`<path d="${sh.d}" fill="none" stroke="${c}" stroke-width="2.5" ${ns}/></svg>`);
   }
   if (sh.t === 'text') {
-    const lh = sh.fs * 1.25, tx = sh.txt.split('\n').map((l, i) => `<tspan x="0" y="${+(sh.fs * 0.95 + i * lh).toFixed(1)}">${esc(l) || ' '}</tspan>`).join('');
-    return `<svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none"><rect width="${vw}" height="${vh}" fill="transparent"/><text font-family="system-ui, sans-serif" font-size="${sh.fs}" font-weight="600" fill="${c}" stroke="rgba(0,0,0,.45)" stroke-width="${+(sh.fs * 0.05).toFixed(2)}" paint-order="stroke" xml:space="preserve">${tx}</text></svg>`;
+    const lh = sh.fs * 1.25, tx = sh.txt.split('\n').map((l, i) => IC.h(`<tspan x="0" y="${+(sh.fs * 0.95 + i * lh).toFixed(1)}">${esc(l) || ' '}</tspan>`)).join('');
+    return IC.h(`<svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none"><rect width="${vw}" height="${vh}" fill="transparent"/><text font-family="system-ui, sans-serif" font-size="${sh.fs}" font-weight="600" fill="${c}" stroke="rgba(0,0,0,.45)" stroke-width="${+(sh.fs * 0.05).toFixed(2)}" paint-order="stroke" xml:space="preserve">${tx}</text></svg>`);
   }
   const geo = {
-    rect: a => `<rect x="${p}" y="${p}" width="${Math.max(0, vw - sw)}" height="${Math.max(0, vh - sw)}" ${a}/>`,
-    ellipse: a => `<ellipse cx="${vw / 2}" cy="${vh / 2}" rx="${Math.max(0, (vw - sw) / 2)}" ry="${Math.max(0, (vh - sw) / 2)}" ${a}/>`,
-    tri: a => `<polygon points="${vw / 2},${p} ${p},${vh - p} ${vw - p},${vh - p}" ${a}/>`,
-    line: a => `<line x1="${sh.fx ? vw - p : p}" y1="${sh.fy ? vh - p : p}" x2="${sh.fx ? p : vw - p}" y2="${sh.fy ? p : vh - p}" ${a}/>`,
-    path: a => `<path d="${sh.d}" ${a}/>`
+    rect: a => IC.h(`<rect x="${p}" y="${p}" width="${Math.max(0, vw - sw)}" height="${Math.max(0, vh - sw)}" ${a}/>`),
+    ellipse: a => IC.h(`<ellipse cx="${vw / 2}" cy="${vh / 2}" rx="${Math.max(0, (vw - sw) / 2)}" ry="${Math.max(0, (vh - sw) / 2)}" ${a}/>`),
+    tri: a => IC.h(`<polygon points="${vw / 2},${p} ${p},${vh - p} ${vw - p},${vh - p}" ${a}/>`),
+    line: a => IC.h(`<line x1="${sh.fx ? vw - p : p}" y1="${sh.fy ? vh - p : p}" x2="${sh.fx ? p : vw - p}" y2="${sh.fy ? p : vh - p}" ${a}/>`),
+    path: a => IC.h(`<path d="${sh.d}" ${a}/>`)
   }[sh.t];
   const open = sh.t === 'line' || sh.t === 'path';
   const fill = open || !sh.fill ? 'none' : `color-mix(in srgb, ${c} 35%, transparent)`;
   const st = 'stroke-linecap="round" stroke-linejoin="round"';
   // sotto: stessa figura con tratto trasparente più largo, così si clicca facilmente
-  return `<svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none">${geo(`fill="none" stroke="transparent" stroke-width="${Math.max(sw, 12)}" ${st}`)}${geo(`fill="${fill}" stroke="${c}" stroke-width="${sw}" ${st}`)}</svg>`;
+  return IC.h(`<svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none">${geo(`fill="none" stroke="transparent" stroke-width="${Math.max(sw, 12)}" ${st}`)}${geo(`fill="${fill}" stroke="${c}" stroke-width="${sw}" ${st}`)}</svg>`);
 }
 // La puntina del master: un segnaposto a goccia, con la punta sul punto scelto. Si cambia solo il colore.
-const PIN_SVG = c => `<svg viewBox="0 0 24 32"><path d="M12 31C12 31 2.5 19.6 2.5 11.5a9.5 9.5 0 0 1 19 0C21.5 19.6 12 31 12 31z" fill="${c}" stroke="rgba(0,0,0,.6)" stroke-width="1.4" stroke-linejoin="round"/>` +
+const PIN_SVG = c => IC.h(`<svg viewBox="0 0 24 32"><path d="M12 31C12 31 2.5 19.6 2.5 11.5a9.5 9.5 0 0 1 19 0C21.5 19.6 12 31 12 31z" fill="${c}" stroke="rgba(0,0,0,.6)" stroke-width="1.4" stroke-linejoin="round"/>`) +
   `<path d="M12 27.4C9.6 24.4 5 17.6 5 11.6a7 7 0 0 1 14 0c0 6-4.6 12.8-7 15.8z" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.2" stroke-dasharray="2.2 1.8"/>` +
   `<circle cx="12" cy="11.5" r="3.2" fill="#fff"/></svg>`;
 function piazzaPuntina(wx, wy) {
@@ -440,7 +440,7 @@ viewport.addEventListener('dblclick', e => {
 });
 
 // ======================= Righello =======================
-const rulerBox = mk('div', 'tool glass', `<button class="tgrip" type="button" aria-label="Righello">${ICON('<rect x="1.5" y="6.5" width="21" height="11" rx="2"/><path d="M6 6.5v4M10 6.5v6M14 6.5v4M18 6.5v6"/>')}</button>`);
+const rulerBox = mk('div', 'tool glass', IC.h(`<button class="tgrip" type="button" aria-label="Righello">${ICON('<rect x="1.5" y="6.5" width="21" height="11" rx="2"/><path d="M6 6.5v4M10 6.5v6M14 6.5v4M18 6.5v6"/>')}</button>`));
 rulerBox.id = 'rulerBox'; document.body.appendChild(rulerBox);
 const rulerGrip = rulerBox.querySelector('.tgrip');
 const rulerSvg = document.createElementNS(SVGNS, 'svg'); rulerSvg.id = 'rulerSvg'; document.body.appendChild(rulerSvg);
@@ -486,16 +486,16 @@ function rulerSvgDi(mondo, nome) {
   }
   const col = nome == null ? '#ffd93d' : coloreDiNome(nome);
   const linea = pts.map(p => `${p.x},${p.y}`).join(' '), fine = pts[pts.length - 1];
-  let svg = `<polyline points="${linea}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<polyline points="${linea}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` +
-    pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="5" fill="${col}" stroke="#000" stroke-opacity=".6"/>`).join('');
+  let svg = IC.h(`<polyline points="${linea}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`) +
+    IC.h(`<polyline points="${linea}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`) +
+    pts.map(p => IC.h(`<circle cx="${p.x}" cy="${p.y}" r="5" fill="${col}" stroke="#000" stroke-opacity=".6"/>`)).join('');
   // con più segmenti, in piccolo la lunghezza di ognuno
   if (tratti.length > 1) tratti.forEach((c, i) => {
     if (c < .05) return;
-    svg += `<text class="pezzo" x="${(pts[i].x + pts[i + 1].x) / 2 + 8}" y="${(pts[i].y + pts[i + 1].y) / 2 + 16}">${misura(c)}</text>`;
+    svg += IC.h(`<text class="pezzo" x="${(pts[i].x + pts[i + 1].x) / 2 + 8}" y="${(pts[i].y + pts[i + 1].y) / 2 + 16}">${misura(c)}</text>`);
   });
-  if (nome != null) svg += `<text class="chi" x="${fine.x + 12}" y="${fine.y - 31}" style="fill: ${col}">${esc(nome)}</text>`;
-  svg += `<text x="${fine.x + 12}" y="${fine.y - 12}">${misura(cells)} · ${+cells.toFixed(1)} ${tr('caselle')}</text>`;
+  if (nome != null) svg += IC.h(`<text class="chi" x="${fine.x + 12}" y="${fine.y - 31}" style="fill: ${col}">${esc(nome)}</text>`);
+  svg += IC.h(`<text x="${fine.x + 12}" y="${fine.y - 12}">${misura(cells)} · ${+cells.toFixed(1)} ${tr('caselle')}</text>`);
   return svg;
 }
 // Mentre si trascina un segnalino: la distanza dal centro di dove era a quello di dove è adesso (come il
@@ -580,7 +580,7 @@ viewport.addEventListener('wheel', clearRuler);
 
 // ======================= Creazione segnalini =======================
 const tokBox = mk('div', 'tool glass',
-  `<button class="tgrip" type="button" aria-label="Crea segnalino" title="Crea un segnalino">${ICON('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>')}</button>
+  IC.h(`<button class="tgrip" type="button" aria-label="Crea segnalino" title="Crea un segnalino">${ICON('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>')}</button>
    <div class="tbody" inert>
      <label class="trow">Nome <input id="tkName" type="text" maxlength="24" placeholder="Es. Goblin 1" autocomplete="off"></label>
      <div class="trow">Forma <button id="tkRound" type="button" class="on">◯ Tondo</button><button id="tkSquare" type="button">▢ Quadrato</button></div>
@@ -591,7 +591,7 @@ const tokBox = mk('div', 'tool glass',
      <label class="trow">Scheda <select id="tkSheet"></select></label>
      <label class="trow"><input id="tkUseIcon" type="checkbox" disabled> Usa come immagine della scheda</label>
      <div class="trow"><div id="tkPrev" draggable="true" title="Trascinalo sulla mappa"></div><button id="tkAdd" type="button">＋ Aggiungi al centro</button></div>
-   </div>`);
+   </div>`));
 tokBox.id = 'tokBox'; document.body.appendChild(tokBox);
 const tok = { name: '', round: true, color: '#d9534f', ring: '#ffffff', noRing: false, img: null, baked: false, size: 1, sheet: '', useIcon: true };
 function applyLook(el) {                                         // bordo colorato dei segnalini con immagine
@@ -745,13 +745,13 @@ function spostaSelezione(dx, dy, fine) {
 // ======================= Calcolatrice =======================
 const KEYS = ['C', '⌫', '(', ')', '7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '%', '+'];
 const calcBox = mk('div', 'tool glass',
-  `<button class="tgrip" type="button" aria-label="Calcolatrice" title="Calcolatrice">${ICON('<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/>')}</button>
+  IC.h(`<button class="tgrip" type="button" aria-label="Calcolatrice" title="Calcolatrice">${ICON('<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/>')}</button>
    <div class="tbody" inert>
      <input id="calcDisp" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Operazione">
      <div id="calcRes"></div>
      <div id="calcKeys"></div>
      <div class="trow"><button id="calcSend" type="button">Invia il risultato in chat</button></div>
-   </div>`);
+   </div>`));
 calcBox.id = 'calcBox'; document.body.appendChild(calcBox);
 function calcEval(src) {                                         // piccolo calcolatore, senza eval
   const t = src.replace(/\s+/g, '').replace(/÷/g, '/').replace(/×/g, '*').replace(/[−–]/g, '-').replace(/,/g, '.');

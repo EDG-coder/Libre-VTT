@@ -317,52 +317,52 @@
     if (nelLivello && l) {
       for (const w of l.muri) {
         if (w.porta) continue;
-        h += `<line x1="${+w.x1 || 0}" y1="${+w.y1 || 0}" x2="${+w.x2 || 0}" y2="${+w.y2 || 0}" class="lMuro" stroke-width="${px(4)}"/>`;
+        h += IC.h(`<line x1="${+w.x1 || 0}" y1="${+w.y1 || 0}" x2="${+w.x2 || 0}" y2="${+w.y2 || 0}" class="lMuro" stroke-width="${px(4)}"/>`);
       }
-      for (const w of l.muri) for (const [x, y] of [[w.x1, w.y1], [w.x2, w.y2]]) h += `<circle cx="${x}" cy="${y}" r="${px(4)}" class="lPunto"/>`;
+      for (const w of l.muri) for (const [x, y] of [[w.x1, w.y1], [w.x2, w.y2]]) h += IC.h(`<circle cx="${x}" cy="${y}" r="${px(4)}" class="lPunto"/>`);
       for (const x of l.luci) {
         const cs = cella(), R1 = x.r * cs, R2 = (x.r + x.rf) * cs;
-        h += `<circle cx="${x.x}" cy="${x.y}" r="${R2}" class="lAlone" stroke-width="${px(1.5)}" style="--c:${x.col}"/>`;
-        if (R1 > 0) h += `<circle cx="${x.x}" cy="${x.y}" r="${R1}" class="lAlone forte" stroke-width="${px(1.5)}" style="--c:${x.col}"/>`;
-        h += `<circle cx="${x.x}" cy="${x.y}" r="${px(11)}" class="lFonte" stroke-width="${px(2)}" style="--c:${x.col}"/>`;
+        h += IC.h(`<circle cx="${x.x}" cy="${x.y}" r="${R2}" class="lAlone" stroke-width="${px(1.5)}" style="--c:${x.col}"/>`);
+        if (R1 > 0) h += IC.h(`<circle cx="${x.x}" cy="${x.y}" r="${R1}" class="lAlone forte" stroke-width="${px(1.5)}" style="--c:${x.col}"/>`);
+        h += IC.h(`<circle cx="${x.x}" cy="${x.y}" r="${px(11)}" class="lFonte" stroke-width="${px(2)}" style="--c:${x.col}"/>`);
       }
       const pulita = C.pulisci(l);
       (l.passaggi || []).forEach((q, i) => {
         const qp = pulita.passaggi.find(x => x.id === String(q.id == null ? '' : q.id).slice(0, 40));
         for (const [t, n, lt] of [[q.a, i + 1 + '', 'a'], [q.b, i + 1 + '′', 'b']]) {
           if (!Array.isArray(t)) continue;
-          h += `<line x1="${+t[0] || 0}" y1="${+t[1] || 0}" x2="${+t[2] || 0}" y2="${+t[3] || 0}" class="lPassaggio" stroke-width="${px(5)}" stroke-dasharray="${px(10)} ${px(5)}"/>`;
-          for (const k of [0, 2]) h += `<circle cx="${+t[k] || 0}" cy="${+t[k + 1] || 0}" r="${px(4)}" class="lPunto"/>`;
+          h += IC.h(`<line x1="${+t[0] || 0}" y1="${+t[1] || 0}" x2="${+t[2] || 0}" y2="${+t[3] || 0}" class="lPassaggio" stroke-width="${px(5)}" stroke-dasharray="${px(10)} ${px(5)}"/>`);
+          for (const k of [0, 2]) h += IC.h(`<circle cx="${+t[k] || 0}" cy="${+t[k + 1] || 0}" r="${px(4)}" class="lPunto"/>`);
           const mx = (+t[0] + +t[2]) / 2 || 0, my = (+t[1] + +t[3]) / 2 || 0;
           // coperto da un muro: una freccia indica il lato aperto (dall'altro il passaggio è un muro)
           const aperto = qp ? C.apertoDi(pulita, qp, lt === 'a' ? qp.a : qp.b) : 0;
           if (aperto) {
             const ang = Math.atan2((t[3] - t[1]) * aperto, (t[2] - t[0]) * aperto) * 180 / Math.PI;   // la punta (0, 1) va sulla normale del lato aperto
-            h += `<g class="lPassoVerso" transform="translate(${mx} ${my}) rotate(${ang}) scale(${px(1)})"><path d="M-7 18 L0 30 L7 18 Z"/></g>`;
+            h += IC.h(`<g class="lPassoVerso" transform="translate(${mx} ${my}) rotate(${ang}) scale(${px(1)})"><path d="M-7 18 L0 30 L7 18 Z"/></g>`);
           }
-          h += `<g class="lPassoNum" data-i="${i}" data-l="${lt}" transform="translate(${mx} ${my}) scale(${px(1)})"><title>${tr(aperto ? 'Passaggio {n}: tocca il numero con «Passaggio» per cambiare verso e lato aperto; con «Sposta» trascinalo per ruotare il tratto' : 'Passaggio {n}: tocca il numero con «Passaggio» per invertire il verso; con «Sposta» trascinalo per ruotare il tratto', { n: i + 1 })}</title><circle r="12"/><text y="4" text-anchor="middle">${n}</text></g>`;
+          h += IC.h(`<g class="lPassoNum" data-i="${i}" data-l="${lt}" transform="translate(${mx} ${my}) scale(${px(1)})"><title>${tr(aperto ? 'Passaggio {n}: tocca il numero con «Passaggio» per cambiare verso e lato aperto; con «Sposta» trascinalo per ruotare il tratto' : 'Passaggio {n}: tocca il numero con «Passaggio» per invertire il verso; con «Sposta» trascinalo per ruotare il tratto', { n: i + 1 })}</title><circle r="12"/><text y="4" text-anchor="middle">${n}</text></g>`);
         }
       });
       if (stato.passo && stato.passo.a) {
         const t = stato.passo.a;
-        h += `<line x1="${t[0]}" y1="${t[1]}" x2="${t[2]}" y2="${t[3]}" class="lPassaggio" stroke-width="${px(5)}"/>`;
+        h += IC.h(`<line x1="${t[0]}" y1="${t[1]}" x2="${t[2]}" y2="${t[3]}" class="lPassaggio" stroke-width="${px(5)}"/>`);
       }
       if (stato.stanza) {
         const { a, b } = stato.stanza;
-        h += `<rect x="${Math.min(a.x, b.x)}" y="${Math.min(a.y, b.y)}" width="${Math.abs(b.x - a.x)}" height="${Math.abs(b.y - a.y)}" class="lStanza" stroke-width="${px(3)}" stroke-dasharray="${px(8)} ${px(6)}"/>`;
+        h += IC.h(`<rect x="${Math.min(a.x, b.x)}" y="${Math.min(a.y, b.y)}" width="${Math.abs(b.x - a.x)}" height="${Math.abs(b.y - a.y)}" class="lStanza" stroke-width="${px(3)}" stroke-dasharray="${px(8)} ${px(6)}"/>`);
       }
       const c = stato.catena, p = stato.cursore;
-      if (c && p) h += `<line x1="${c.x}" y1="${c.y}" x2="${p.x}" y2="${p.y}" class="lAnteprima ${stato.modo === 'porta' ? 'porta' : stato.modo === 'passaggio' ? 'passaggio' : ''}" stroke-width="${px(3)}" stroke-dasharray="${px(8)} ${px(6)}"/>`;
+      if (c && p) h += IC.h(`<line x1="${c.x}" y1="${c.y}" x2="${p.x}" y2="${p.y}" class="lAnteprima ${stato.modo === 'porta' ? 'porta' : stato.modo === 'passaggio' ? 'passaggio' : ''}" stroke-width="${px(3)}" stroke-dasharray="${px(8)} ${px(6)}"/>`);
     }
     // le porte: si vedono (e si aprono) anche fuori dal livello
     for (const w of porte) {
       const chiave = !!w.chiave, aperta = !!w.aperta && !chiave, cl = aperta ? 'aperta' : chiave ? 'chiave' : '';
-      h += `<line x1="${+w.x1 || 0}" y1="${+w.y1 || 0}" x2="${+w.x2 || 0}" y2="${+w.y2 || 0}" class="lPortaL ${cl}" stroke-width="${px(5)}"${aperta ? ` stroke-dasharray="${px(6)} ${px(6)}"` : ''}/>`;
+      h += IC.h(`<line x1="${+w.x1 || 0}" y1="${+w.y1 || 0}" x2="${+w.x2 || 0}" y2="${+w.y2 || 0}" class="lPortaL ${cl}" stroke-width="${px(5)}"${aperta ? ` stroke-dasharray="${px(6)} ${px(6)}"` : ''}/>`);
       const mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2;
       const titolo = chiave ? (io ? 'Porta chiusa a chiave: tasto destro (o «Chiave») per toglierla, un tocco la apre' : 'Porta chiusa a chiave')
         : aperta ? 'Porta aperta: tocca per chiuderla' : io ? 'Porta chiusa: tocca per aprirla, tasto destro (o «Chiave») per chiuderla a chiave' : 'Porta chiusa: tocca per aprirla';
       h += IC.h(`<g class="lPorta" data-id="${String(w.id || '').replace(/[^\w-]/g, '')}" transform="translate(${+mx || 0} ${+my || 0}) scale(${px(1)})"><title>${tr(titolo)}</title>
-        <circle r="13" class="${cl}"/><text y="5" text-anchor="middle">${aperta ? '◫' : chiave ? '⟦locked⟧' : '▮'}</text></g>`);
+        <circle r="13" class="${cl}"/>${chiave && !aperta ? IC.g('locked', -8, -8, 16, '#fff') : `<text y="5" text-anchor="middle">${aperta ? '◫' : '▮'}</text>`}</g>`);
     }
     segni.innerHTML = h;
   }
@@ -896,7 +896,7 @@
       li.append(lab);
       return li;
     }));
-    if (!tokens.length) $l('visParty').innerHTML = `<li class="vuoto">${tr('Nessun segnalino in questa scena.')}</li>`;
+    if (!tokens.length) $l('visParty').innerHTML = IC.h(`<li class="vuoto">${tr('Nessun segnalino in questa scena.')}</li>`);
     box.classList.toggle('toolOn', aperto || !!(l && l.on) || !!(cur && cur.fog && cur.fog.on));
     if (aperto && typeof misuraPannello === 'function') misuraPannello(box);
   }

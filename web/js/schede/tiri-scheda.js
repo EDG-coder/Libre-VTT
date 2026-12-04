@@ -40,13 +40,13 @@
       const l = document.createElement('label');
       l.className = 'tiroCrit';
       l.title = tr('Da che numero il d20 di un attacco è un critico. Per una sola arma scrivi «19-20» nel suo nome o nel bonus.');
-      l.innerHTML = `${tr('Critico da')} <select data-f="critDa">${['', '19', '18', '17', '16', '15'].map(v => `<option value="${v}">${v || '20'}</option>`).join('')}</select>`;
+      l.innerHTML = IC.h(`${tr('Critico da')} <select data-f="critDa">${['', '19', '18', '17', '16', '15'].map(v => `<option value="${v}">${v || '20'}</option>`).join('')}</select>`);
       b.append(l);
       bindField(l.querySelector('select'), w._body, sh);
       // il nome sotto il segnalino si vede solo se lo si chiede qui
       const nv = document.createElement('label');
       nv.className = 'check tiroNome'; nv.title = tr('Mostra il nome del personaggio sotto i suoi segnalini sulla mappa');
-      nv.innerHTML = `<input type="checkbox" data-f="nomeSuToken"> ${tr('Nome sul segnalino')}`;
+      nv.innerHTML = IC.h(`<input type="checkbox" data-f="nomeSuToken"> ${tr('Nome sul segnalino')}`);
       b.append(nv);
       bindField(nv.querySelector('input'), w._body, sh);
       nv.querySelector('input').addEventListener('change', () => setTimeout(() => { if (typeof updateTokenBars === 'function') updateTokenBars(); }, 0));
@@ -54,7 +54,7 @@
         const ex = document.createElement('label');
         ex.className = 'tiroCrit tiroEstra';
         ex.title = tr('Se un attacco ha una descrizione oltre al tiro e ai danni (per esempio la maledizione di un morso): chiedere se scriverla in chat dopo l\'attacco, scriverla sempre o mai.');
-        ex.innerHTML = `${tr('Testo extra dell\'attacco')} <select data-f="testoExtra"><option value="">${tr('Chiedi')}</option><option value="sempre">${tr('Sempre')}</option><option value="mai">${tr('Mai')}</option></select>`;
+        ex.innerHTML = IC.h(`${tr('Testo extra dell\'attacco')} <select data-f="testoExtra"><option value="">${tr('Chiedi')}</option><option value="sempre">${tr('Sempre')}</option><option value="mai">${tr('Mai')}</option></select>`);
         b.append(ex);
         bindField(ex.querySelector('select'), w._body, sh);
       }

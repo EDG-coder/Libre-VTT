@@ -149,18 +149,18 @@ const fogColor = () => ({ reveal: '#ffd93d', hide: '#4da6ff', zona: '#ffb000', n
 
 function drawRectPreview(a, b) {
   const [x1, y1] = toScreen(a.x, a.y), [x2, y2] = toScreen(b.x, b.y);
-  fogDraw.innerHTML = `<rect x="${Math.min(x1, x2)}" y="${Math.min(y1, y2)}" width="${Math.abs(x2 - x1)}" height="${Math.abs(y2 - y1)}"
-    fill="${fogColor()}" fill-opacity=".18" stroke="${fogColor()}" stroke-width="2" stroke-dasharray="7 5"/>`;
+  fogDraw.innerHTML = IC.h(`<rect x="${Math.min(x1, x2)}" y="${Math.min(y1, y2)}" width="${Math.abs(x2 - x1)}" height="${Math.abs(y2 - y1)}"
+    fill="${fogColor()}" fill-opacity=".18" stroke="${fogColor()}" stroke-width="2" stroke-dasharray="7 5"/>`);
 }
 function drawPolyPreview(pts, cursor) {
   const all = cursor ? pts.concat(cursor) : pts;
   const d = all.map(p => toScreen(p.x, p.y).join(',')).join(' ');
   const dots = pts.map((p, i) => {
     const [x, y] = toScreen(p.x, p.y);
-    return `<circle cx="${x}" cy="${y}" r="${i === 0 ? 7 : 5}" fill="${i === 0 ? fogColor() : '#fff'}" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>`;
+    return IC.h(`<circle cx="${x}" cy="${y}" r="${i === 0 ? 7 : 5}" fill="${i === 0 ? fogColor() : '#fff'}" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>`);
   }).join('');
   fogDraw.innerHTML =
-    `<polygon points="${d}" fill="${fogColor()}" fill-opacity=".16" stroke="${fogColor()}" stroke-width="2" stroke-dasharray="7 5" stroke-linejoin="round"/>` + dots;
+    IC.h(`<polygon points="${d}" fill="${fogColor()}" fill-opacity=".16" stroke="${fogColor()}" stroke-width="2" stroke-dasharray="7 5" stroke-linejoin="round"/>`) + dots;
 }
 function closePoly() {
   if (fogPoly && fogPoly.length >= 3 && fogFill(insidePoly(fogPoly))) fogPush();
