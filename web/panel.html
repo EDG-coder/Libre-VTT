@@ -284,13 +284,13 @@ $('who').addEventListener('focusout', () => setTimeout(() => { if (whoInSospeso 
 
 // traduce subito (i pezzi composti qui non li riconoscerebbe la traduzione automatica della pagina)
 const T = (x, v) => window.tr ? tr(x, v) : String(x).replace(/\{(\w+)\}/g, (m, k) => v && v[k] !== undefined ? v[k] : m);
-const APPARECCHIO = { telefono: ['📱', 'telefono'], tablet: ['📱', 'tablet'], computer: ['💻', 'computer'], sconosciuto: ['❔', 'apparecchio sconosciuto'] };
+const APPARECCHIO = { telefono: ['⟦mobilePhone⟧', 'telefono'], tablet: ['⟦mobilePhone⟧', 'tablet'], computer: ['⟦laptop⟧', 'computer'], sconosciuto: ['⟦whiteQuestionMark⟧', 'apparecchio sconosciuto'] };
 const SISTEMA = { android: 'Android', ios: 'iPhone/iPad', mac: 'Mac', windows: 'Windows', linux: 'Linux', chromeos: 'ChromeOS' };
 /** «🌐 Sito · telefono» o «💻 App · computer»: da dove gioca. */
 function chipDispositivo(d) {
   const [ic, nome] = APPARECCHIO[d.apparecchio] || APPARECCHIO.sconosciuto;
   const sito = d.via === 'sito';
-  const ch = chip((sito ? '🌐 ' : ic + ' ') + T(sito ? 'Sito' : 'App') + ' · ' + T(nome), sito ? '' : 'ok');
+  const ch = chip((sito ? '⟦globeWithMeridians⟧ ' : ic + ' ') + T(sito ? 'Sito' : 'App') + ' · ' + T(nome), sito ? '' : 'ok');
   ch.setAttribute('data-noi18n', '');
   ch.title = T(sito ? 'Gioca dal sito, nel browser' : 'Gioca dall\'app LIBRE VTT') + (SISTEMA[d.sistema] ? ' · ' + SISTEMA[d.sistema] : '') +
     (d.apparecchio === 'sconosciuto' ? ' · ' + T('versione di prima: non dice che apparecchio usa') : '');
@@ -326,9 +326,9 @@ function rowFor(r) {
   }
   sel.onchange = () => { sel.blur(); post('/api/perm', { token: r.token, role: sel.value }).then(load); };
   head.append(nm, sel);
-  if (L.pending && L.attesaPlugin) { const ch = chip('🧩 sta guardando i plugin', 'warn'); ch.title = 'Entra quando accetta i plugin che hai reso necessari'; head.append(ch); }
+  if (L.pending && L.attesaPlugin) { const ch = chip('⟦puzzlePiece⟧ sta guardando i plugin', 'warn'); ch.title = 'Entra quando accetta i plugin che hai reso necessari'; head.append(ch); }
   else if (L.pending) head.append(chip('in attesa', 'warn'));
-  if (r.online && !L.pending && L.plugins) { const ch = chip('🧩 ' + L.plugins); ch.title = 'Plugin del master che ha accettato'; head.append(ch); }
+  if (r.online && !L.pending && L.plugins) { const ch = chip('⟦puzzlePiece⟧ ' + L.plugins); ch.title = 'Plugin del master che ha accettato'; head.append(ch); }
   else head.append(chip(r.online ? 'collegato' : 'non c\'è' + (r.lastSeen ? ' · ' + durata(Math.round((Date.now() - r.lastSeen) / 1000)) + ' fa' : '')));
   // da dove passa: diretto (veloce) o dal relay (un server in mezzo: più lento)
   if (r.online && L.kind === 'link') {
@@ -343,7 +343,7 @@ function rowFor(r) {
   else { const idc = chip('ID ' + String(r.token).slice(0, 6)); idc.title = 'Identità: ' + r.token + ' (senza ID: dal sito, o un LIBRE VTT di prima)'; head.append(idc); }
   if (r.banned) head.append(chip(r.account && r.account.bloccato ? 'account bloccato' : 'bandito', 'bad'));
   if (r.account && !r.account.bloccato) {
-    const ac = chip('🔑 ' + r.account.codice + (r.account.password ? '' : ' · password da scegliere'), r.account.password ? 'ok' : 'warn');
+    const ac = chip('⟦key⟧ ' + r.account.codice + (r.account.password ? '' : ' · password da scegliere'), r.account.password ? 'ok' : 'warn');
     ac.title = r.account.password ? 'Account dal sito: il giocatore entra con questo codice e la sua password' : 'Il giocatore non ha ancora scelto la password: la sceglie al primo ingresso dal sito con questo codice';
     head.append(ac);
   }
@@ -378,13 +378,13 @@ function rowFor(r) {
     acts.append(btn('✕ Rifiuta', () => mod(r.token, 'refuse'), 'bad'));
   }
   if (r.role !== 'master') {
-    acts.append(btn(r.muted ? '🔊 Ridagli la voce' : '🔇 Silenzia', () => mod(r.token, 'mute', { value: !r.muted })));
-    acts.append(btn(r.frozen ? '▶ Scongela' : '❄ Congela', () => mod(r.token, 'freeze', { value: !r.frozen })));
+    acts.append(btn(r.muted ? '⟦speakerHighVolume⟧ Ridagli la voce' : '⟦mutedSpeaker⟧ Silenzia', () => mod(r.token, 'mute', { value: !r.muted })));
+    acts.append(btn(r.frozen ? '⟦playButton⟧ Scongela' : '⟦snowflake⟧ Congela', () => mod(r.token, 'freeze', { value: !r.frozen })));
     acts.append(btn('✎ Chiedigli un altro nome', () => {
       const why = prompt('Che cosa gli dico?', 'Scegli un nome più adatto, per favore.');
       if (why !== null) mod(r.token, 'forceName', { reason: why });
     }));
-    acts.append(btn('✉ Messaggio', () => {
+    acts.append(btn('⟦envelope⟧ Messaggio', () => {
       const t = prompt('Messaggio solo per ' + (r.name || 'lui') + ':');
       if (t) mod(r.token, 'message', { text: t });
     }));
@@ -395,7 +395,7 @@ function rowFor(r) {
     // togliere qualcuno che non c'è: può rientrare solo col codice (bandire invece non lo fa rientrare)
     else acts.append(btn('Rimuovi', () => { if (confirm('Togliere ' + (r.name || 'questa persona') + ' dai partecipanti? Le sue schede restano a te. Potrà rientrare solo con il codice.')) post('/api/kick', { token: r.token, forget: true }).then(load); }));
     // l'account dal sito: il master lo crea o lo blocca, nient'altro (la password non la vede e non la cambia)
-    if (!r.account && !r.banned) acts.append(btn('🔑 Crea account', async () => {
+    if (!r.account && !r.banned) acts.append(btn('⟦key⟧ Crea account', async () => {
       if (!confirm('Dare un account a ' + (r.name || 'questa persona') + '?\n\nRiceve un codice: con il codice e una password che sceglie lui rientra con questo profilo (nome, ruolo, schede) da qualsiasi browser, dal sito. Tu non vedrai mai la password: se la dimentica, puoi solo bloccare l\'account e fargliene uno nuovo.')) return;
       const x = await post('/api/account', { token: r.token, azione: 'crea' }).then(async res => res.ok ? res.json() : { errore: await res.text() }).catch(() => null);
       if (x && x.errore) alert(x.errore);
@@ -404,14 +404,14 @@ function rowFor(r) {
     }));
     if (r.account && !r.account.bloccato) {
       acts.append(btn('Copia codice', async e => { try { await navigator.clipboard.writeText(r.account.codice); e.target.textContent = 'Copiato'; } catch {} }));
-      acts.append(btn('⛔ Blocca account', () => {
+      acts.append(btn('⟦noEntry⟧ Blocca account', () => {
         if (confirm('Bloccare l\'account di ' + (r.name || 'questa persona') + ' (' + r.account.codice + ')?\n\nÈ per sempre: il codice non vale più e il profilo resta bandito. Serve se ha dimenticato la password: poi entra di nuovo dal sito, gli fai un account nuovo e gli ridai le schede da «Permessi e schede».')) post('/api/account', { token: r.token, azione: 'blocca' }).then(load);
       }, 'bad'));
     }
     if (r.account && r.account.bloccato) { /* bloccato per sempre: niente «Riammetti» */ }
     else acts.append(r.banned
       ? btn('Riammetti', () => mod(r.token, 'unban'), 'go')
-      : btn('⛔ Bandisci', () => { if (confirm('Bandire ' + (r.name || 'questa persona') + '? Non potrà più entrare finché non la riammetti.')) mod(r.token, 'ban'); }, 'bad'));
+      : btn('⟦noEntry⟧ Bandisci', () => { if (confirm('Bandire ' + (r.name || 'questa persona') + '? Non potrà più entrare finché non la riammetti.')) mod(r.token, 'ban'); }, 'bad'));
   }
   if (acts.children.length) row.append(acts);
 
@@ -528,7 +528,7 @@ es.onmessage = e => {
     logRows.push({
       ts: Date.now(), who: x.by || '-', ok: true,
       op: x.kind === 'roll' ? 'tiro' : x.kind === 'rule' ? 'regola' : 'chat',
-      note: x.kind === 'roll' ? `${x.label}${x.adv === 'adv' ? ' (vantaggio)' : x.adv === 'dis' ? ' (svantaggio)' : ''}: ${x.total}${x.secret ? ' · 🔒 segreto' : ''}` : (x.text || x.title || '').slice(0, 90)
+      note: x.kind === 'roll' ? `${x.label}${x.adv === 'adv' ? ' (vantaggio)' : x.adv === 'dis' ? ' (svantaggio)' : ''}: ${x.total}${x.secret ? ' · ⟦locked⟧ segreto' : ''}` : (x.text || x.title || '').slice(0, 90)
     });
     drawLog();
   }

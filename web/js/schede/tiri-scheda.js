@@ -17,7 +17,7 @@
     const b = document.createElement('div');
     b.className = 'tiroBar';
     b.innerHTML = `<div class="tiroSeg" role="radiogroup" aria-label="${tr('Chi vede i tiri di questa scheda')}">
-        <button type="button" role="radio" data-s="0">${tr('🌐 Pubblico')}</button><button type="button" role="radio" data-s="1" title="${tr('Sussurro al master: il risultato lo vedete solo tu e il master')}">${tr('🤫 Sussurro')}</button><button type="button" role="radio" data-s="2" title="${tr('Tiro segreto: il risultato lo vede solo il master, anche tu lo vedi censurato')}">${tr('🔒 Segreto')}</button></div>
+        <button type="button" role="radio" data-s="0">${tr('⟦globeWithMeridians⟧ Pubblico')}</button><button type="button" role="radio" data-s="1" title="${tr('Sussurro al master: il risultato lo vedete solo tu e il master')}">${tr('⟦shushingFace⟧ Sussurro')}</button><button type="button" role="radio" data-s="2" title="${tr('Tiro segreto: il risultato lo vede solo il master, anche tu lo vedi censurato')}">${tr('⟦locked⟧ Segreto')}</button></div>
       <div class="tiroSeg" role="radiogroup" aria-label="${tr('Vantaggio o svantaggio per i tiri di questa scheda')}">
         <button type="button" role="radio" data-a="dis" title="${tr('Due d20: vedi tutti e due i risultati')}">${tr('Svantaggio')}</button><button type="button" role="radio" data-a="none">${tr('Normale')}</button><button type="button" role="radio" data-a="adv" title="${tr('Due d20: vedi tutti e due i risultati')}">${tr('Vantaggio')}</button></div>`;
     const segna = () => {
@@ -60,7 +60,7 @@
       }
       if (sh.tpl !== 'simple' && sh.tpl !== 'generica') {
         const av = document.createElement('button');
-        av.type = 'button'; av.className = 'btn ghost tiroAvanzate'; av.textContent = tr('⚙ Avanzate');
+        av.type = 'button'; av.className = 'btn ghost tiroAvanzate'; av.textContent = tr('⟦gear⟧ Avanzate');
         av.title = tr('Abilità, modificatori, movimento e sensi, difese, risorse, riquadri, incantesimi');
         av.addEventListener('click', () => (window.avanzateScheda || avanzate)(w, sh));
         b.append(av);
@@ -103,7 +103,7 @@
     const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const d = document.createElement('dialog'); d.className = 'compDlg avanzDlg temaScheda';
     const abil = (typeof SKILLS !== 'undefined' ? SKILLS : []).slice().sort((a, b) => tr(a[1]).localeCompare(tr(b[1])));
-    d.innerHTML = `<h3>⚙ ${esc(tr('Avanzate'))} · <span data-noi18n>${esc(sh.name)}</span></h3>
+    d.innerHTML = `<h3>⟦gear⟧ ${esc(tr('Avanzate'))} · <span data-noi18n>${esc(sh.name)}</span></h3>
       <section><h4>${esc(tr('Abilità'))}</h4>
         <label class="check"><input type="checkbox" data-f="tuttofare"> <b>${esc(tr('Tuttofare'))}</b></label>
         <p class="note">${esc(tr('Metà del bonus di competenza (per difetto) a tutte le prove di abilità senza competenza e all\'iniziativa.'))}</p>

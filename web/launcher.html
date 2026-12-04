@@ -663,7 +663,7 @@ function disegna() {
     } else if (S.mode === 'join' && S.viaRelay) {
       const lab = document.createElement('span');
       lab.style.cssText = 'font-size:.86rem;color:var(--muted)';
-      lab.textContent = S.viaRelay === 'relay' ? '🌐 Collegamento tramite relay (senza iroh).' : '🌐 Prima iroh; se non risponde, si passa al relay.';
+      lab.textContent = S.viaRelay === 'relay' ? '⟦globeWithMeridians⟧ Collegamento tramite relay (senza iroh).' : '⟦globeWithMeridians⟧ Prima iroh; se non risponde, si passa al relay.';
       righe.append(lab);
     }
   }
@@ -682,13 +682,13 @@ function disegnaPubblica(si) {
   if (!si) return;
   const P = S.pubblica || {}, R = S.relay || null;
   $('pubblicaSi').checked = !!P.attiva;
-  $('pubblicaRelayRiga').textContent = P.indirizzo ? 'Relay: ' + P.indirizzo + ' (si cambia da ⚙ Impostazioni › Impostazioni avanzate)' : 'Relay: quello del sito (si cambia da ⚙ Impostazioni › Impostazioni avanzate)';
+  $('pubblicaRelayRiga').textContent = P.indirizzo ? 'Relay: ' + P.indirizzo + ' (si cambia da ⟦gear⟧ Impostazioni › Impostazioni avanzate)' : 'Relay: quello del sito (si cambia da ⟦gear⟧ Impostazioni › Impostazioni avanzate)';
   disegnaRelayImp();
   const st = $('pubblicaStato');
   st.className = 'nota';
   if (!P.attiva) st.textContent = 'Spenta: entrano solo i giocatori con l\'app.';
-  else if (R && R.collegato) { st.textContent = '✅ Aperta: chi ha il codice entra anche dal sito.'; st.classList.add('ok'); }
-  else if (R && R.errore) { st.textContent = '⚠️ ' + R.errore; st.classList.add('err'); }
+  else if (R && R.collegato) { st.textContent = '⟦checkMarkButton⟧ Aperta: chi ha il codice entra anche dal sito.'; st.classList.add('ok'); }
+  else if (R && R.errore) { st.textContent = '⟦warning⟧ ' + R.errore; st.classList.add('err'); }
   else st.textContent = 'Mi collego al relay…';
   const link = P.attiva && S.sessionId && S.sito ? S.sito + '/gioca/' + (P.indirizzo ? '?relay=' + encodeURIComponent(P.indirizzo) : '') + '#' + (S.invito || S.sessionId) : '';
   $('pubblicaLinkRiga').classList.toggle('hide', !link);
@@ -752,13 +752,13 @@ $('impRelayTipo').onclick = e => {
 $('impRelayProva').onclick = async () => {
   const el = $('impRelayEsito'); el.className = 'nota'; el.textContent = 'Provo…';
   const r = await post('/api/relay/prova', { indirizzo: relayTipo === 'sito' ? '' : $('impRelayIndirizzo').value });
-  if (r && r.ok) { el.textContent = '✅ Il relay risponde.'; el.classList.add('ok'); }
-  else { el.textContent = '⚠️ ' + ((r && r.errore) || 'Non risponde.'); el.classList.add('err'); }
+  if (r && r.ok) { el.textContent = '⟦checkMarkButton⟧ Il relay risponde.'; el.classList.add('ok'); }
+  else { el.textContent = '⟦warning⟧ ' + ((r && r.errore) || 'Non risponde.'); el.classList.add('err'); }
 };
 $('impRelaySalva').onclick = async () => {
   const el = $('impRelayEsito'); el.className = 'nota';
   const r = await post('/api/relay', { tipo: relayTipo, ...(relayTipo === 'sito' ? {} : { indirizzo: $('impRelayIndirizzo').value }) });
-  if (r && r.errore) { el.textContent = '⚠️ ' + r.errore; el.classList.add('err'); return; }
+  if (r && r.errore) { el.textContent = '⟦warning⟧ ' + r.errore; el.classList.add('err'); return; }
   el.textContent = 'Salvato. Se la partita pubblica è accesa, vale subito.'; el.classList.add('ok');
   carica();
 };
@@ -804,7 +804,7 @@ async function disegnaUnite() {
   $('uniteLista').replaceChildren(...lista.map(e => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'unita';
     const foto = document.createElement('div'); foto.className = 'foto';
-    if (e.miniatura) foto.style.backgroundImage = `url("/api/unite/miniatura?codice=${e.codice}&t=${e.ultimoAccesso || 0}")`; else foto.textContent = '🧭';
+    if (e.miniatura) foto.style.backgroundImage = `url("/api/unite/miniatura?codice=${e.codice}&t=${e.ultimoAccesso || 0}")`; else foto.textContent = '⟦compass⟧';
     const nome = document.createElement('div'); nome.className = 'nome'; nome.textContent = e.nome || trp('Campagna') + ' ' + e.codice.slice(0, 6);
     const st = document.createElement('div'), s = uniteStato[e.codice];
     st.className = 'stato' + (s && s.online ? (s.sessioneDa ? ' sessione' : ' online') : '');
@@ -890,10 +890,10 @@ function disegnaCampagne(r) {
   L.replaceChildren();
   const tr = window.tr || (x => x);
   $('campNota').textContent = NAT.disponibile
-    ? tr('Le campagne stanno dentro l\'app. Per darne una a un altro master usa 📤: fa un file .zip con mappe, segnalini e mostri già pronti per il suo gruppo, senza i tuoi giocatori, la chat e i codici. «Importa» aggiunge qui una campagna avuta così. Con 🗂 fai una copia completa (anche giocatori e codici), per spostarla su un tuo altro dispositivo.') +
+    ? tr('Le campagne stanno dentro l\'app. Per darne una a un altro master usa ⟦outboxTray⟧: fa un file .zip con mappe, segnalini e mostri già pronti per il suo gruppo, senza i tuoi giocatori, la chat e i codici. «Importa» aggiunge qui una campagna avuta così. Con ⟦cardIndexDividers⟧ fai una copia completa (anche giocatori e codici), per spostarla su un tuo altro dispositivo.') +
       (NAT.piattaforma === 'ios' ? ' ' + tr('Le trovi anche nell\'app File, in «Sul mio iPhone/iPad › LIBRE VTT › Campagne».') : '')
-    : tr('Le campagne nuove vanno in «{home}». Una campagna è una cartella: per una copia di tutto (anche giocatori e codici) basta copiarla o zipparla. Con 📤 fai invece un file .zip da dare a un altro master: mappe, segnalini e mostri già pronti per il suo gruppo, senza i tuoi giocatori, la chat e i codici. Lui lo apre con «Importa (.zip)». Con 🗂 fai una copia completa (anche giocatori e codici), per spostarla su un tuo altro dispositivo.', { home: r.home }) +
-      (r.icloud ? '\n\n⚠ ' + tr('Questa cartella è dentro Documenti, che è sincronizzata con iCloud: se è attivo «Ottimizza spazio», macOS può togliere le immagini dal Mac. LIBRE VTT le riscarica quando apri la campagna, ma per evitarlo: in Finder, clic destro sulla cartella LIBRE VTT → «Mantieni scaricato».') : '');
+    : tr('Le campagne nuove vanno in «{home}». Una campagna è una cartella: per una copia di tutto (anche giocatori e codici) basta copiarla o zipparla. Con ⟦outboxTray⟧ fai invece un file .zip da dare a un altro master: mappe, segnalini e mostri già pronti per il suo gruppo, senza i tuoi giocatori, la chat e i codici. Lui lo apre con «Importa (.zip)». Con ⟦cardIndexDividers⟧ fai una copia completa (anche giocatori e codici), per spostarla su un tuo altro dispositivo.', { home: r.home }) +
+      (r.icloud ? '\n\n⟦warning⟧ ' + tr('Questa cartella è dentro Documenti, che è sincronizzata con iCloud: se è attivo «Ottimizza spazio», macOS può togliere le immagini dal Mac. LIBRE VTT le riscarica quando apri la campagna, ma per evitarlo: in Finder, clic destro sulla cartella LIBRE VTT → «Mantieni scaricato».') : '');
   $('campNota').style.whiteSpace = 'pre-line';
   if (!r.lista.length) {
     L.append(el('div', 'vuoto', NAT.disponibile
@@ -915,19 +915,19 @@ function disegnaCampagne(r) {
     const pth = el('small', 'cpath'); pth.title = c.path;
     const bdi = el('bdi', '', c.vecchia ? 'nella cartella del gioco, da prima delle campagne' : percorsoLeggibile(c.path, r.home)); bdi.dir = 'ltr'; pth.append(bdi);
     tx.append(nome, el('small', '', dett), pth);
-    main.append(el('span', 'cic', c.vecchia ? '🗃' : '📜'), tx, el('span', 'cgo', c.esiste ? 'Apri ›' : ''));
+    main.append(el('span', 'cic', c.vecchia ? '⟦cardFileBox⟧' : '⟦scroll⟧'), tx, el('span', 'cgo', c.esiste ? 'Apri ›' : ''));
     main.onclick = () => scegliCampagna(c.path);
     const act = el('div', 'cact');
     if (!NAT.disponibile) {
-      const mo = el('button', '', '📂'); mo.type = 'button'; mo.title = 'Mostra la cartella'; mo.disabled = !c.esiste;
+      const mo = el('button', '', '⟦openFileFolder⟧'); mo.type = 'button'; mo.title = 'Mostra la cartella'; mo.disabled = !c.esiste;
       mo.onclick = () => post('/api/campagna/mostra', { path: c.path });
       act.append(mo);
     }
-    const ex = el('button', '', '📤'); ex.type = 'button'; ex.title = 'Esporta per un altro master: un file .zip con mappe e segnalini pronti, senza i tuoi giocatori, la chat e i codici';
+    const ex = el('button', '', '⟦outboxTray⟧'); ex.type = 'button'; ex.title = 'Esporta per un altro master: un file .zip con mappe e segnalini pronti, senza i tuoi giocatori, la chat e i codici';
     ex.disabled = !c.esiste || !c.campagna;
     ex.onclick = () => esporta(c.path, ex);
     // la copia completa: per spostare la propria campagna su un altro dispositivo (giocatori e codice compresi)
-    const cc = el('button', '', '🗂'); cc.type = 'button'; cc.title = 'Copia completa in un file .zip: tutta la campagna, anche giocatori e codice, per spostarla su un tuo altro dispositivo. Non darla ad altri.';
+    const cc = el('button', '', '⟦cardIndexDividers⟧'); cc.type = 'button'; cc.title = 'Copia completa in un file .zip: tutta la campagna, anche giocatori e codice, per spostarla su un tuo altro dispositivo. Non darla ad altri.';
     cc.disabled = !c.esiste || !c.campagna;
     cc.onclick = () => esporta(c.path, cc, true);
     act.append(ex, cc);
@@ -939,7 +939,7 @@ function disegnaCampagne(r) {
       act.append(via);
     }
     if (!c.vecchia && c.esiste && c.campagna) {
-      const del = el('button', 'cdel', '🗑'); del.type = 'button'; del.title = 'Elimina la campagna (va nel Cestino)'; del.setAttribute('aria-label', 'Elimina la campagna «' + c.nome + '»');
+      const del = el('button', 'cdel', '⟦wastebasket⟧'); del.type = 'button'; del.title = 'Elimina la campagna (va nel Cestino)'; del.setAttribute('aria-label', 'Elimina la campagna «' + c.nome + '»');
       del.onclick = () => eliminaCampagna(c);
       act.append(del);
     }
@@ -1005,7 +1005,7 @@ async function sceltaSistema(box) {
     const f = file.files[0]; if (!f) return;
     nota.textContent = tr('Lo controllo…');
     const r = await fetch('/api/sistema/carica', { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: f }).then(x => x.json()).catch(() => ({ errore: tr('Non sono riuscito a leggerlo.') }));
-    if (r.errore) { nota.textContent = '⚠ ' + r.errore; return; }
+    if (r.errore) { nota.textContent = '⟦warning⟧ ' + r.errore; return; }
     box._file = r.file; nota.textContent = '✓ ' + r.nome;
   };
   box._valore = () => {
@@ -1108,9 +1108,9 @@ async function apriSfoglia(path) {
   $('fbPath').textContent = r.path + (r.qui && r.qui.campagna ? '   — è una campagna' : '');
   const L = $('fbList');
   L.replaceChildren();
-  if (r.su) { const b = el('button', '', '⬆  Cartella superiore'); b.type = 'button'; b.onclick = () => apriSfoglia(r.su); L.append(b); }
+  if (r.su) { const b = el('button', '', '⟦upArrow⟧  Cartella superiore'); b.type = 'button'; b.onclick = () => apriSfoglia(r.su); L.append(b); }
   for (const v of r.voci) {
-    const b = el('button', '', (v.campagna ? '📜  ' : '📁  ') + v.nome); b.type = 'button';
+    const b = el('button', '', (v.campagna ? '⟦scroll⟧  ' : '⟦fileFolder⟧  ') + v.nome); b.type = 'button';
     b.onclick = () => apriSfoglia(v.path);
     L.append(b);
   }
@@ -1234,7 +1234,7 @@ function controllaId() {
 }
 async function salvaId(valore, esito) {
   const r = await post('/api/id', { id: valore.trim() });
-  if (!r || r.errore) { esito.textContent = '⚠️ ' + (window.tr || (x => x))((r && r.errore) || 'Non sono riuscito a salvarlo: riprova.'); esito.className = 'nota err'; return false; }
+  if (!r || r.errore) { esito.textContent = '⟦warning⟧ ' + (window.tr || (x => x))((r && r.errore) || 'Non sono riuscito a salvarlo: riprova.'); esito.className = 'nota err'; return false; }
   S.idUtente = r.idUtente;
   return true;
 }
@@ -1287,15 +1287,15 @@ function disegnaAuto() {
   const nota = { mai: 'LIBRE VTT cerca gli aggiornamenti solo quando lo apri.',
     chiedi: 'Anche a LIBRE VTT chiuso arriva una notifica: cliccala per scegliere come aggiornare (subito o stanotte).',
     sempre: 'A LIBRE VTT chiuso scarica, controlla e installa da solo, senza avvisarti. Mai mentre è aperto.' }[AUTO.modo];
-  $('impAggNota').textContent = trA(nota) + (AUTO.modo === 'sempre' && !AUTO.firma ? ' ' + trA('⚠️ In questa versione manca ancora la chiave che controlla gli aggiornamenti: per ora ti chiede invece di installare da solo.') : '');
+  $('impAggNota').textContent = trA(nota) + (AUTO.modo === 'sempre' && !AUTO.firma ? ' ' + trA('⟦warning⟧ In questa versione manca ancora la chiave che controlla gli aggiornamenti: per ora ti chiede invece di installare da solo.') : '');
 }
 async function mandaAuto(m) {
   $('impAggEsito').className = 'nota';
   try {
     const r = await post('/api/aggiornamento/auto', m);
-    if (r && r.errore) { $('impAggEsito').textContent = '⚠️ ' + trA(r.errore); $('impAggEsito').className = 'nota err'; }
+    if (r && r.errore) { $('impAggEsito').textContent = '⟦warning⟧ ' + trA(r.errore); $('impAggEsito').className = 'nota err'; }
     else { AUTO = r; disegnaAuto(); $('impAggEsito').textContent = trA('Salvato.'); $('impAggEsito').className = 'nota ok'; }
-  } catch (e) { $('impAggEsito').textContent = '⚠️ ' + e.message; $('impAggEsito').className = 'nota err'; }
+  } catch (e) { $('impAggEsito').textContent = '⟦warning⟧ ' + e.message; $('impAggEsito').className = 'nota err'; }
 }
 if (NAT.disponibile) $('impAggBlocco').classList.add('hide');    // sui telefoni gli aggiornamenti li dà lo store
 $('impAggModo').onclick = e => { const b = e.target.closest('button'); if (b) mandaAuto({ modo: b.dataset.v }); };
@@ -1362,7 +1362,7 @@ function disegnaPlugin() {
     if (k.includes('theme')) mezzo.append(chip('Tema'));
     if (k.includes('data')) mezzo.append(chip('Compendio'));
     if (p.access === 'sandbox') mezzo.append(chip('Codice in sandbox'));
-    if (p.access === 'full') mezzo.append(chip('⚠ Accesso completo', 'rosso'));
+    if (p.access === 'full') mezzo.append(chip('⟦warning⟧ Accesso completo', 'rosso'));
     if (p.scope === 'network') mezzo.append(chip('Cambia la rete'));
     if (p.access === 'sandbox' && p.permissions && p.permissions.length) {
       const x = document.createElement('p'); x.className = 'desc';
@@ -1411,9 +1411,9 @@ function disegnaPlugin() {
     const sposta = dx => { const ids = PLG.plugins.map(x => x.id); const [x] = ids.splice(i, 1); ids.splice(i + dx, 0, x); plgChiama('ordine', { ids }); };
     su.onclick = () => sposta(-1); giu.onclick = () => sposta(1);
     az.append(su, giu);
-    if (!PLG.mobile) { const ap = document.createElement('button'); ap.type = 'button'; ap.textContent = '📂'; ap.title = plgTr('Apri la cartella del plugin'); ap.onclick = () => plgChiama('cartella', { id: p.id }); az.append(ap); }
+    if (!PLG.mobile) { const ap = document.createElement('button'); ap.type = 'button'; ap.textContent = '⟦openFileFolder⟧'; ap.title = plgTr('Apri la cartella del plugin'); ap.onclick = () => plgChiama('cartella', { id: p.id }); az.append(ap); }
     if (!PLG.mobile) {
-      const el = document.createElement('button'); el.type = 'button'; el.className = 'elimina'; el.textContent = '🗑'; el.title = plgTr('Elimina il plugin');
+      const el = document.createElement('button'); el.type = 'button'; el.className = 'elimina'; el.textContent = '⟦wastebasket⟧'; el.title = plgTr('Elimina il plugin');
       el.setAttribute('aria-label', plgTr('Elimina {nome}', { nome: plgNome(p) }));
       el.onclick = () => {
         if (!confirm(plgTr('Eliminare «{nome}» dalla lista dei plugin?\n\nLa sua cartella va nel Cestino: da lì puoi rimetterla nella cartella dei plugin.', { nome: plgNome(p) }))) return;

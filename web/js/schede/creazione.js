@@ -82,8 +82,8 @@
       <div class="creaCorpo">${corpo(p)}</div>
       <p class="err" id="creaErr"></p>
       <div class="dialogBtns"><button type="button" class="btn ghost" data-a="annulla">${esc(tr('Annulla'))}</button><span style="flex:1"></span>
-        ${passo ? `<button type="button" class="btn ghost" data-a="indietro">◀ ${esc(tr('Indietro'))}</button>` : ''}
-        ${p !== 'riepilogo' ? `<button type="button" class="btn ghost" data-a="salta">${esc(tr('Salta'))}</button><button type="button" class="btn" data-a="avanti">${esc(tr('Avanti'))} ▶</button>` : `<button type="button" class="btn" data-a="crea">${esc(tr('Crea'))}</button>`}</div>`;
+        ${passo ? `<button type="button" class="btn ghost" data-a="indietro">⟦reverseButton⟧ ${esc(tr('Indietro'))}</button>` : ''}
+        ${p !== 'riepilogo' ? `<button type="button" class="btn ghost" data-a="salta">${esc(tr('Salta'))}</button><button type="button" class="btn" data-a="avanti">${esc(tr('Avanti'))} ⟦playButton⟧</button>` : `<button type="button" class="btn" data-a="crea">${esc(tr('Crea'))}</button>`}</div>`;
     collega(p);
   }
   const opz = (arr, sel, vuoto) => (vuoto ? `<option value="">${esc(vuoto)}</option>` : '') + arr.map(v => `<option value="${esc(v.id)}" ${v.id === sel ? 'selected' : ''}>${esc(v.nome)}${v.en && v.en !== v.nome ? ' · ' + esc(v.en) : ''}</option>`).join('');
@@ -120,7 +120,7 @@
         const spesi = CAR.reduce((x, [k]) => x + (COSTO[st.punti[k]] ?? 99), 0);
         h += `<p class="note">${esc(tr('Punti spesi: {n} su 27', { n: spesi }))}</p>`;
       }
-      if (st.metodo === 'tiro') h += `<p><button type="button" class="btn ghost" data-a="tira">🎲 ${esc(tr(st.tirati.length ? 'Tira di nuovo' : 'Tira le sei caratteristiche'))}</button> <span class="note">${esc(st.tirati.join(', '))}</span></p>`;
+      if (st.metodo === 'tiro') h += `<p><button type="button" class="btn ghost" data-a="tira">⟦gameDie⟧ ${esc(tr(st.tirati.length ? 'Tira di nuovo' : 'Tira le sei caratteristiche'))}</button> <span class="note">${esc(st.tirati.join(', '))}</span></p>`;
       const valori = st.metodo === 'tiro' ? st.tirati : STANDARD;
       h += '<table class="compTab creaCar"><tr><th></th><th>' + esc(tr('Base')) + '</th><th>' + esc(tr('Aumenti')) + '</th><th>' + esc(tr('Totale')) + '</th></tr>' + CAR.map(([k, s, n]) => {
         const cella = st.metodo === 'punti'
@@ -352,7 +352,7 @@
   const btns = document.querySelector('#sheetForm .dialogBtns');
   if (btns) {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'btn ghost'; b.id = 'sheetGuidata'; b.textContent = tr('🧭 Crea passo passo');
+    b.type = 'button'; b.className = 'btn ghost'; b.id = 'sheetGuidata'; b.textContent = tr('⟦compass⟧ Crea passo passo');
     b.title = tr('Specie, classe, background, caratteristiche, competenze, equipaggiamento e incantesimi, dal compendio');
     b.addEventListener('click', async () => {
       const nome = $('sheetNameIn').value.trim().slice(0, 40) || tr('Personaggio');
@@ -386,13 +386,13 @@
       const cl = c.cl, nuovo = (c.livello || 0) + 1, l = cl && (cl.livelli || [])[nuovo - 1];
       const asi = l && (l.privilegi || []).some(p => /Ability Score Improvement|Aumento dei punteggi/i.test(p.en || p.nome));
       const mc = mod(parseInt(s.f.con, 10) || 10), media = cl ? Math.floor(cl.dadoVita / 2) + 1 : 0;
-      d.innerHTML = `<h3>⬆ ${esc(tr('Sali di livello'))} · ${esc(s.name)}</h3>
+      d.innerHTML = `<h3>⟦upArrow⟧ ${esc(tr('Sali di livello'))} · ${esc(s.name)}</h3>
         <label>${esc(tr('Classe'))}<select data-k="cl">${mie.map((x, i) => `<option value="${i}" ${i === scelta.i ? 'selected' : ''}>${esc(x.nome)} ${x.livello} → ${x.livello + 1}${x.cl ? '' : ' (' + esc(tr('non nel compendio')) + ')'}</option>`).join('')}
           <option value="-1" ${scelta.i < 0 ? 'selected' : ''}>${esc(tr('Un\'altra classe (multiclasse)…'))}</option></select></label>
         ${scelta.i < 0 ? `<label>${esc(tr('Nuova classe'))}<select data-k="nuova">${opz(voci('classe'), scelta.nuova, tr('— scegli —'))}</select></label>` : ''}
         ${cl ? `<h4>${esc(tr('Livello {n} da {c}', { n: nuovo, c: cl.nome }))}</h4>
           <p>${(l && l.privilegi || []).map(p => `<b>${esc(p.nome)}</b>`).join(', ') || esc(tr('Nessun privilegio nuovo.'))}</p>
-          <div class="creaRiga"><b>${esc(tr('Punti ferita'))}:</b> <button type="button" class="btn ghost" data-a="tiraPf">🎲 ${esc(tr('Tira d{d}', { d: cl.dadoVita }))}</button> <button type="button" class="btn ghost" data-a="mediaPf">${esc(tr('Media ({n})', { n: media }))}</button>
+          <div class="creaRiga"><b>${esc(tr('Punti ferita'))}:</b> <button type="button" class="btn ghost" data-a="tiraPf">⟦gameDie⟧ ${esc(tr('Tira d{d}', { d: cl.dadoVita }))}</button> <button type="button" class="btn ghost" data-a="mediaPf">${esc(tr('Media ({n})', { n: media }))}</button>
             <span class="note">${scelta.pf != null ? esc(tr('+{n} PF (con la Costituzione {m})', { n: Math.max(1, scelta.pf + mc), m: sg(mc) })) : ''}</span></div>
           ${asi ? `<p class="note">${esc(tr('A questo livello c\'è l\'aumento delle caratteristiche: +2 a una, oppure +1 a due (o un talento, da scrivere a mano).'))}</p><div class="creaRiga">${selCar('aa', scelta.aum.a)} ${selCar('ab', scelta.aum.b)}</div>` : ''}` : ''}
         <p class="err" id="livErr"></p>
@@ -428,7 +428,7 @@
     disegnaL(); d.showModal();
   }
   window.saliDiLivello = saliDiLivello;
-  window.vociSaliLivello = w => w._sheet && w._sheet.tpl !== 'simple' ? [{ label: '⬆ ' + tr('Sali di livello…'), fn: () => saliDiLivello(w._sheet) }] : [];
+  window.vociSaliLivello = w => w._sheet && w._sheet.tpl !== 'simple' ? [{ label: '⟦upArrow⟧ ' + tr('Sali di livello…'), fn: () => saliDiLivello(w._sheet) }] : [];
   // anche un pulsante in cima alla scheda (accanto ai tiri)
   if (typeof openSheet === 'function') {
     const prima = openSheet;
@@ -436,7 +436,7 @@
       const w = prima.apply(this, arguments);
       const bar = w && w.querySelector('.tiroBar');
       if (bar && w._sheet && w._sheet.tpl !== 'simple' && !bar.querySelector('.livSu')) {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost livSu'; b.textContent = '⬆ ' + tr('Livello');
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost livSu'; b.textContent = '⟦upArrow⟧ ' + tr('Livello');
         b.title = tr('Sali di livello'); b.addEventListener('click', () => saliDiLivello(w._sheet)); bar.append(b);
       }
       return w;

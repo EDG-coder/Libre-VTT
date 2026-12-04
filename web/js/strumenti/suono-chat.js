@@ -97,8 +97,8 @@
   box.className = 'suonoChat';
   box.innerHTML = `<label class="check"><input id="scOn" type="checkbox"> ${tr('Suono dei messaggi')}</label>
     <label class="row">${tr('Volume')} <input id="scVol" type="range" min="0" max="100" step="5"> <output id="scVolOut"></output>%</label>
-    <label class="row">${tr('Suoneria')} <select id="scSel"></select> <button id="scProva" type="button" class="btn ghost" title="${tr('Prova')}" aria-label="${tr('Prova')}">▶</button> <button id="scVia" type="button" class="btn ghost danger" title="${tr('Cancella questa suoneria')}" aria-label="${tr('Cancella questa suoneria')}">🗑</button></label>
-    <button id="scImporta" type="button" class="btn ghost">${tr('🎵 Importa suonerie…')}</button>
+    <label class="row">${tr('Suoneria')} <select id="scSel"></select> <button id="scProva" type="button" class="btn ghost" title="${tr('Prova')}" aria-label="${tr('Prova')}">⟦playButton⟧</button> <button id="scVia" type="button" class="btn ghost danger" title="${tr('Cancella questa suoneria')}" aria-label="${tr('Cancella questa suoneria')}">⟦wastebasket⟧</button></label>
+    <button id="scImporta" type="button" class="btn ghost">${tr('⟦musicalNote⟧ Importa suonerie…')}</button>
     <input id="scFile" type="file" accept="audio/mpeg,audio/ogg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,audio/aac,.mp3,.ogg,.wav,.m4a" multiple hidden>
     <p class="note">${tr('Suona quando arriva un messaggio di un altro. Le suonerie importate restano in questo dispositivo.')}</p>`;
   (sect.querySelector('.sectContent') || sect).append(box);   // dentro la sezione (che si apre e si chiude)

@@ -233,7 +233,7 @@
       chips.append(el('span', 'chip' + (p.required ? ' nec' : ''), p.required ? tr('Necessario per entrare') : tr('Facoltativo')));
       if (p.kinds.includes('theme')) chips.append(el('span', 'chip', tr('Tema')));
       if (p.access === 'sandbox') chips.append(el('span', 'chip', tr('Codice in sandbox')));
-      if (p.access === 'full') chips.append(el('span', 'chip rosso', tr('⚠ Accesso completo')));
+      if (p.access === 'full') chips.append(el('span', 'chip rosso', tr('⟦warning⟧ Accesso completo')));
       mid.append(chips);
       if (p.access === 'sandbox' && p.permissions.length) mid.append(el('p', 'desc', tr('Permessi: {lista}', { lista: p.permissions.map(x => tr(PERM_TXT[x] || x)).join(', ') })));
       if (why) mid.append(el('p', 'stato err', why));
@@ -304,7 +304,7 @@
         const b = el('div', 'plgPortaBottoni'), go = el('button', 'b rischio', tr('Continua…')), stop = el('button', 'b go', tr('Annulla'));
         go.type = stop.type = 'button';
         b.append(go, stop);
-        card.replaceChildren(el('div', 'plgPortaIcona', '⚠'), el('h2', '', tr('Questo plugin può controllare LIBRE VTT e il tuo computer')),
+        card.replaceChildren(el('div', 'plgPortaIcona', '⟦warning⟧'), el('h2', '', tr('Questo plugin può controllare LIBRE VTT e il tuo computer')),
           el('p', '', nameOf(p) + ' v' + p.version + ' · ' + (p.author ? tr('di {autore}', { autore: p.author }) : tr('autore sconosciuto')) + ' · ' + tr('dal master')),
           el('p', '', tr('Chiede l\'accesso completo: non gira nella sandbox e ha gli stessi poteri di LIBRE VTT. Potrebbe:')), ul,
           el('p', '', tr('Applicalo solo se sai chi l\'ha fatto e ti fidi. LIBRE VTT non lo ha controllato.')), b);
@@ -321,7 +321,7 @@
         let s = 5;
         go.disabled = true; go.textContent = tr('Consenti comunque') + ' (' + s + ')';
         const t = setInterval(() => { s--; go.textContent = tr('Consenti comunque') + (s > 0 ? ' (' + s + ')' : ''); if (s <= 0) { clearInterval(t); go.disabled = false; } }, 1000);
-        card.replaceChildren(el('div', 'plgPortaIcona', '⚠'), el('h2', '', tr('Consenti comunque l\'accesso completo?')),
+        card.replaceChildren(el('div', 'plgPortaIcona', '⟦warning⟧'), el('h2', '', tr('Consenti comunque l\'accesso completo?')),
           el('p', '', tr('Per confermare, scrivi il nome del plugin: {nome}', { nome: nameOf(p) })), inp,
           el('p', 'plgPortaNota', tr('Il consenso vale solo per questi file. Se il plugin cambia (una versione nuova o anche un solo file), te lo richiederemo.')), err, b);
         stop.focus();

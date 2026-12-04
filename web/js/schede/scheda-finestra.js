@@ -34,7 +34,7 @@
     b.type = 'button'; b.className = 'sfin';
     const su = () => {
       const dentro = fuori(w);
-      b.textContent = dentro ? '↙' : '⧉';
+      b.textContent = dentro ? '⟦downLeftArrow⟧' : '⧉';
       b.title = dentro ? T('Rimetti la scheda nel tavolo') : T('Apri la scheda in una finestra a parte');
       b.setAttribute('aria-label', b.title);
     };

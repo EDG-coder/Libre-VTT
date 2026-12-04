@@ -101,7 +101,7 @@ function openPagIncantesimi() {
     </div>`).join('');
   return `<div class="box oHead"><div class="hdr oHdr4">${fld('Classe da incantatore', 'sc_class')}${fld('Caratteristica', 'sc_ab')}${fld('CD tiro salvezza', 'spcd', 'number')}
       <div class="stat"><span class="lab">Bonus di attacco</span><span class="row2"><input type="number" data-f="spatk"><button type="button" class="rb" data-r="spatk" title="Tira l'attacco con incantesimo">Tira</button></span></div></div>
-      <p class="oHint">Scrivi il nome di ogni incantesimo nella sua riga; tocca ▸ per scriverne la descrizione. Con 💬 la mandi in chat, con 🎲 tiri i dadi scritti come <b>[[8d6 | Danni]]</b>. La casella a sinistra segna gli incantesimi preparati.</p></div>
+      <p class="oHint">Scrivi il nome di ogni incantesimo nella sua riga; tocca ▸ per scriverne la descrizione. Con ⟦speechBalloon⟧ la mandi in chat, con ⟦gameDie⟧ tiri i dadi scritti come <b>[[8d6 | Danni]]</b>. La casella a sinistra segna gli incantesimi preparati.</p></div>
     <div class="oSpGrid">${livelli}</div>
     <div class="oSpNote">${oArea('Altri appunti sugli incantesimi', 'spells', 'Es. Dardo incantato [[3d4+3 | Dardo]]')}</div>`;
 }
@@ -136,8 +136,8 @@ function rigaIncantesimo(L, i) {
       ${L ? `<input type="checkbox" data-f="spk_${L}_${i}" title="Preparato">` : ''}
       <button type="button" class="oTog" title="Mostra o nascondi la descrizione" aria-expanded="false">▸</button>
       <input type="text" data-f="${k}" placeholder="${L ? 'Nome dell\'incantesimo' : 'Nome del trucchetto'}" autocomplete="off">
-      <button type="button" class="oDie" title="Tira i dadi scritti nell'incantesimo">🎲</button>
-      <button type="button" class="oChat" title="Manda nome e descrizione in chat">💬</button>
+      <button type="button" class="oDie" title="Tira i dadi scritti nell'incantesimo">⟦gameDie⟧</button>
+      <button type="button" class="oChat" title="Manda nome e descrizione in chat">⟦speechBalloon⟧</button>
       <button type="button" class="oDel" title="Togli questo incantesimo">✕</button>
     </div>
     <div class="oSpBody" hidden>

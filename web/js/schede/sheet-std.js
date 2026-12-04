@@ -9,7 +9,7 @@ const eh = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', 
 const rep = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
 
 // spiegazioni brevi per i campi meno ovvi
-const INFO_FOLLIA = 'Regola facoltativa (Guida del Dungeon Master, «Follia»): quando un personaggio vive qualcosa di sconvolgente il master può dargli un livello di follia, con i suoi effetti (breve, lunga, indefinita). «CD prova abilità» è la difficoltà del tiro salvezza o della prova per resistere. Si accende da ⚙ Impostazioni › Regole (o, nella home, ⚙ › Impostazioni avanzate).';
+const INFO_FOLLIA = 'Regola facoltativa (Guida del Dungeon Master, «Follia»): quando un personaggio vive qualcosa di sconvolgente il master può dargli un livello di follia, con i suoi effetti (breve, lunga, indefinita). «CD prova abilità» è la difficoltà del tiro salvezza o della prova per resistere. Si accende da ⟦gear⟧ Impostazioni › Regole (o, nella home, ⟦gear⟧ › Impostazioni avanzate).';
 
 // ---------- Elenchi ----------
 // Le abilità nell'ordine della scheda italiana (alfabetico), con la caratteristica abbreviata.
@@ -58,7 +58,7 @@ const zsFld = (t, body, cls = '') => `<label class="zsFld ${cls}">${zsLab(t)}${b
 const zsCard = (t, body, cls = '') => `<section class="zsCard ${cls}"><h3>${t}</h3>${body}</section>`;
 const zsBox = (t, body) => `<div class="zsBox">${body}${zsLab(t)}</div>`;
 // area di testo: il titolo è il primo figlio (il 💬 lo usa come titolo del messaggio in chat)
-const zsTa = (k, t, cls = '') => `<div class="sTa zsTa ${cls}">${zsLab(t)}<textarea data-f="${k}"></textarea><button type="button" class="sendRule" data-send="${k}" title="Manda questo testo in chat">💬</button></div>`;
+const zsTa = (k, t, cls = '') => `<div class="sTa zsTa ${cls}">${zsLab(t)}<textarea data-f="${k}"></textarea><button type="button" class="sendRule" data-send="${k}" title="Manda questo testo in chat">⟦speechBalloon⟧</button></div>`;
 const zsDado = (r, t, s = '◎') => `<button type="button" class="zsDie" data-r="${r}" title="${t}" aria-label="${t}">${s}</button>`;
 const zsName = () => `<div class="zsName"><input class="zsF zsBig" type="text" data-sname maxlength="40" autocomplete="off" aria-label="Nome del personaggio">${zsLab('Nome del personaggio')}</div>`;
 
@@ -128,7 +128,7 @@ function stdPagBio() {
 function stdPagIncantesimi() {
   const livello = L => {
     const slot = L ? `<div class="zsSlot">${zsLab('Slot totali')}${zsNum('sl' + L + 't', 'zsC')}${zsLab('spesi')}${zsNum('sl' + L + 'u', 'zsC')}</div>` : '';
-    const righe = rep(SPELL_LINES[L], i => `<div class="zsSp">${L ? zsChk(`spk_${L}_${i}`, '', 'Preparato') : ''}<span class="zsSpLine"><input class="zsF" type="text" data-f="sp${L}_${i}" autocomplete="off"><button type="button" class="sMore" data-more="sp${L}_${i}" title="Scrivi la descrizione">▾</button><button type="button" class="sDie" data-die="sp${L}_${i}" title="Tira, oppure manda in chat">🎲</button></span></div>`);
+    const righe = rep(SPELL_LINES[L], i => `<div class="zsSp">${L ? zsChk(`spk_${L}_${i}`, '', 'Preparato') : ''}<span class="zsSpLine"><input class="zsF" type="text" data-f="sp${L}_${i}" autocomplete="off"><button type="button" class="sMore" data-more="sp${L}_${i}" title="Scrivi la descrizione">▾</button><button type="button" class="sDie" data-die="sp${L}_${i}" title="Tira, oppure manda in chat">⟦gameDie⟧</button></span></div>`);
     return zsCard(L ? `Livello ${L}` : 'Trucchetti', `${slot}<div class="zsSpList" data-list="sp${L}">${righe}</div><button type="button" class="zsPlus" data-zs="more" data-for="sp${L}">＋ Righe</button>`, 'zsSpCard');
   };
   return `<header class="zsHead zsSpHead">${zsFld('Classe da incantatore', zsInp('sc_class', 'zsBig'))}
@@ -367,8 +367,8 @@ document.body.insertAdjacentHTML('beforeend', `
   <textarea id="spellBody" placeholder="Scrivi qui l'effetto: scuola, tempo di lancio, gittata, durata…&#10;Metti [[8d6 | Danni]] per avere il tiro pronto."></textarea>
   <label class="spellAtkChk"><input type="checkbox" id="spellAtk"> Richiede un tiro per colpire (mettilo tra gli attacchi)</label>
   <footer>
-    <button type="button" id="spellRoll">🎲 Tira</button>
-    <button type="button" id="spellChat">💬 Manda in chat</button>
+    <button type="button" id="spellRoll">⟦gameDie⟧ Tira</button>
+    <button type="button" id="spellChat">⟦speechBalloon⟧ Manda in chat</button>
     <span class="spellHint">Si salva da solo</span>
   </footer>
 </div>`);

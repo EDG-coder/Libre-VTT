@@ -362,7 +362,7 @@
       const titolo = chiave ? (io ? 'Porta chiusa a chiave: tasto destro (o «Chiave») per toglierla, un tocco la apre' : 'Porta chiusa a chiave')
         : aperta ? 'Porta aperta: tocca per chiuderla' : io ? 'Porta chiusa: tocca per aprirla, tasto destro (o «Chiave») per chiuderla a chiave' : 'Porta chiusa: tocca per aprirla';
       h += `<g class="lPorta" data-id="${String(w.id || '').replace(/[^\w-]/g, '')}" transform="translate(${+mx || 0} ${+my || 0}) scale(${px(1)})"><title>${tr(titolo)}</title>
-        <circle r="13" class="${cl}"/><text y="5" text-anchor="middle">${aperta ? '◫' : chiave ? '🔒' : '▮'}</text></g>`;
+        <circle r="13" class="${cl}"/><text y="5" text-anchor="middle">${aperta ? '◫' : chiave ? '⟦locked⟧' : '▮'}</text></g>`;
     }
     segni.innerHTML = h;
   }
@@ -517,23 +517,23 @@
       const q = num ? { passaggio: l.passaggi[+num.dataset.i], lato: num.dataset.l === 'b' ? 'b' : 'a' } : sotto(p);
       if (!q) return prima.apply(this, arguments);
       const fatto = n => { if (n) cambiata(); else if (typeof netSay === 'function') netSay(tr('È già allineato.')); };
-      if (q.luce) return [{ label: '📐 ' + tr('Allinea la luce al centro della casella'), fn: () => {
+      if (q.luce) return [{ label: '⟦triangularRuler⟧ ' + tr('Allinea la luce al centro della casella'), fn: () => {
         const c = typeof cellCenter === 'function' ? cellCenter(q.luce.x, q.luce.y) : q.luce;
         const n = c.x !== q.luce.x || c.y !== q.luce.y; q.luce.x = c.x; q.luce.y = c.y; fatto(n);
       } }];
-      if (q.punti) return [{ label: '📐 ' + tr('Allinea questo estremo alla griglia'), fn: () => {
+      if (q.punti) return [{ label: '⟦triangularRuler⟧ ' + tr('Allinea questo estremo alla griglia'), fn: () => {
         const w = q.punti[0].w, k = q.punti[0].k;
         fatto(allineaPunti(l, [{ x: w['x' + k], y: w['y' + k] }], new Set(q.punti.map(x => x.w))));
       } }];
-      if (q.passo) return [{ label: '📐 ' + tr('Allinea questo estremo alla griglia'), fn: () => {
+      if (q.passo) return [{ label: '⟦triangularRuler⟧ ' + tr('Allinea questo estremo alla griglia'), fn: () => {
         const tt = q.passo[q.lato];
         fatto(allineaPunti(l, [{ x: tt[q.k], y: tt[q.k + 1] }], new Set([tt])));
       } }];
-      if (q.muro) return [{ label: '📐 ' + tr(q.muro.porta ? 'Allinea questa porta alla griglia' : 'Allinea questo muro alla griglia'), fn: () => {
+      if (q.muro) return [{ label: '⟦triangularRuler⟧ ' + tr(q.muro.porta ? 'Allinea questa porta alla griglia' : 'Allinea questo muro alla griglia'), fn: () => {
         const w = q.muro;
         fatto(allineaPunti(l, [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }], new Set([w])));
       } }];
-      if (q.passaggio) return [{ label: '📐 ' + tr('Allinea questo tratto del passaggio alla griglia'), fn: () => {
+      if (q.passaggio) return [{ label: '⟦triangularRuler⟧ ' + tr('Allinea questo tratto del passaggio alla griglia'), fn: () => {
         const tt = q.passaggio[q.lato];
         fatto(allineaPunti(l, [{ x: tt[0], y: tt[1] }, { x: tt[2], y: tt[3] }], new Set([tt])));
       } }];
@@ -744,15 +744,15 @@
   // Luci, Muri e porte, Party e visione. La logica resta in fog.js e qui sopra: cambia solo il pannello.
   const ICONA = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const MODI_VISTA = [
-    ['tutto', '👁 Tutto visibile', 'I giocatori vedono tutta la mappa.'],
-    ['nebbia', '☁ Nebbia', 'Vedono solo quello che scopri tu con la nebbia.'],
-    ['luce', '💡 Luce dinamica', 'Vedono quello che il party vede davvero: muri, luci e buio.'],
-    ['entrambe', '☁💡 Entrambe', 'La luce dinamica dove segni le «zone luce», la nebbia altrove.']
+    ['tutto', '⟦eye⟧ Tutto visibile', 'I giocatori vedono tutta la mappa.'],
+    ['nebbia', '⟦cloud⟧ Nebbia', 'Vedono solo quello che scopri tu con la nebbia.'],
+    ['luce', '⟦lightBulb⟧ Luce dinamica', 'Vedono quello che il party vede davvero: muri, luci e buio.'],
+    ['entrambe', '⟦cloud⟧⟦lightBulb⟧ Entrambe', 'La luce dinamica dove segni le «zone luce», la nebbia altrove.']
   ];
   const AMBIENTI = [
-    ['luce', '☀ Giorno', 'Si vede tutto quello che il party ha davanti, fin dove non ci sono muri.'],
-    ['penombra', '⛅ Penombra', 'Si vede tutto, ma scuro: le luci e la scurovisione fanno vedere meglio.'],
-    ['buio', '🌑 Buio', 'Si vede solo dove arrivano le luci o la scurovisione.']
+    ['luce', '⟦sun⟧ Giorno', 'Si vede tutto quello che il party ha davanti, fin dove non ci sono muri.'],
+    ['penombra', '⟦sunBehindCloud⟧ Penombra', 'Si vede tutto, ma scuro: le luci e la scurovisione fanno vedere meglio.'],
+    ['buio', '⟦newMoon⟧ Buio', 'Si vede solo dove arrivano le luci o la scurovisione.']
   ];
   const box = mk('div', 'tool glass', `<button class="tgrip" type="button" aria-label="${tr('Visibilità')}" title="${tr('Visibilità: nebbia, luci, muri')}">${ICONA}</button>
     <div class="tbody" inert>
@@ -769,16 +769,16 @@
         </div>
       </div>
       <div class="visTab" role="tablist">
-        <button type="button" role="tab" data-tab="nebbia">☁ ${tr('Nebbia')}</button><button type="button" role="tab" data-tab="luci">💡 ${tr('Luci')}</button><button type="button" role="tab" data-tab="muri">🧱 ${tr('Muri e porte')}</button><button type="button" role="tab" data-tab="party">🧑‍🤝‍🧑 ${tr('Party')}</button>
+        <button type="button" role="tab" data-tab="nebbia">⟦cloud⟧ ${tr('Nebbia')}</button><button type="button" role="tab" data-tab="luci">⟦lightBulb⟧ ${tr('Luci')}</button><button type="button" role="tab" data-tab="muri">⟦brick⟧ ${tr('Muri e porte')}</button><button type="button" role="tab" data-tab="party">⟦peopleHoldingHands⟧ ${tr('Party')}</button>
       </div>
       <div class="visPane" data-pane="nebbia" id="visNebbia"></div>
       <div class="visPane" data-pane="luci">
         <div class="lSeg visAmb" id="luceAmb">${AMBIENTI.map(([v, n]) => `<button type="button" data-v="${v}">${tr(n)}</button>`).join('')}</div>
         <p class="tnote" id="luceAmbNota"></p>
         <div class="trow lModi" data-modi="luci">
-          <button type="button" data-m="luce" title="${tr('Un clic per mettere una luce; trascina una luce per spostarla')}">💡 ${tr('Metti')}</button>
-          <button type="button" data-m="sposta">✋ ${tr('Sposta')}</button>
-          <button type="button" data-m="gomma">🧽 ${tr('Gomma')}</button>
+          <button type="button" data-m="luce" title="${tr('Un clic per mettere una luce; trascina una luce per spostarla')}">⟦lightBulb⟧ ${tr('Metti')}</button>
+          <button type="button" data-m="sposta">⟦raisedHand⟧ ${tr('Sposta')}</button>
+          <button type="button" data-m="gomma">⟦sponge⟧ ${tr('Gomma')}</button>
         </div>
         <div id="luceNuova">
           <label class="trow">${tr('Luce intensa')} <input id="luceR" type="number" min="0" max="200" step="5"> <span class="lU"></span></label>
@@ -789,15 +789,15 @@
       </div>
       <div class="visPane" data-pane="muri">
         <div class="trow lModi" data-modi="muri">
-          <button type="button" data-m="muro">🧱 ${tr('Muro')}</button>
+          <button type="button" data-m="muro">⟦brick⟧ ${tr('Muro')}</button>
           <button type="button" data-m="stanza">▭ ${tr('Stanza')}</button>
-          <button type="button" data-m="porta">🚪 ${tr('Porta')}</button>
-          <button type="button" data-m="chiave" title="${tr('Chiudi a chiave una porta: i giocatori non la possono aprire')}">🔒 ${tr('Chiave')}</button>
-          <button type="button" data-m="passaggio" title="${tr('Collega due punti lontani della mappa (per esempio le scale fra due piani)')}">🌀 ${tr('Passaggio')}</button>
-          <button type="button" data-m="sposta">✋ ${tr('Sposta')}</button>
-          <button type="button" data-m="gomma">🧽 ${tr('Gomma')}</button>
+          <button type="button" data-m="porta">⟦door⟧ ${tr('Porta')}</button>
+          <button type="button" data-m="chiave" title="${tr('Chiudi a chiave una porta: i giocatori non la possono aprire')}">⟦locked⟧ ${tr('Chiave')}</button>
+          <button type="button" data-m="passaggio" title="${tr('Collega due punti lontani della mappa (per esempio le scale fra due piani)')}">⟦cyclone⟧ ${tr('Passaggio')}</button>
+          <button type="button" data-m="sposta">⟦raisedHand⟧ ${tr('Sposta')}</button>
+          <button type="button" data-m="gomma">⟦sponge⟧ ${tr('Gomma')}</button>
         </div>
-        <div class="trow"><button id="luceAllinea" type="button" title="${tr('Ogni estremo di muri, porte e passaggi va sull\'incrocio della griglia più vicino; gli estremi vicinissimi fra loro si uniscono (si annulla con ↶)')}">📐 ${tr('Allinea tutto alla griglia')}</button></div>
+        <div class="trow"><button id="luceAllinea" type="button" title="${tr('Ogni estremo di muri, porte e passaggi va sull\'incrocio della griglia più vicino; gli estremi vicinissimi fra loro si uniscono (si annulla con ↶)')}">⟦triangularRuler⟧ ${tr('Allinea tutto alla griglia')}</button></div>
         <div class="trow"><button id="luceFine" type="button">${tr('Fine muro')}</button><button id="luceAnnulla" type="button" title="Cmd/Ctrl+Z">↶ ${tr('Annulla')}</button><button id="luceRipeti" type="button" title="Cmd/Ctrl+Maiusc+Z">↷ ${tr('Ripeti')}</button></div>
         <label class="trow"><input id="luceSolidi" type="checkbox"> ${tr('I muri non si attraversano (i giocatori non ci passano)')}</label>
         <label class="trow"><input id="luceVel" type="checkbox"> ${tr('Nelle scene di battaglia il movimento dei giocatori è limitato dalla Velocità della scheda')}</label>
@@ -891,7 +891,7 @@
       c.type = 'checkbox'; c.checked = delParty(p);
       c.addEventListener('change', () => { p.dataset.party = c.checked ? '1' : '0'; cambiata(); });
       const sc = p.dataset.scuro != null ? +p.dataset.scuro : C.scurovisione(sh && sh.f, settings.unit), lt = luceSegnalino(p);
-      const info = [sc > 0 ? '🌒 ' + +(sc * perCasella()).toFixed(1) + ' ' + unita() : '', lt && (lt.r || lt.rf) ? '💡' : ''].filter(Boolean).join(' ');
+      const info = [sc > 0 ? '⟦waxingCrescentMoon⟧ ' + +(sc * perCasella()).toFixed(1) + ' ' + unita() : '', lt && (lt.r || lt.rf) ? '⟦lightBulb⟧' : ''].filter(Boolean).join(' ');
       const lab = document.createElement('label'); lab.append(c, ' ' + (p.dataset.name || (sh && sh.name) || tr('Segnalino')), info ? Object.assign(document.createElement('small'), { textContent: ' ' + info }) : '');
       li.append(lab);
       return li;
@@ -990,7 +990,7 @@
       const scuro = el.dataset.scuro;
       const party = delParty(el);
       const voce = {
-        label: '💡 ' + tr('Luce e visione'), items: [
+        label: '⟦lightBulb⟧ ' + tr('Luce e visione'), items: [
           { label: (!lt ? '✓ ' : '') + tr('Nessuna luce'), fn: () => metti(null) },
           ...tipi.map(([n, r, rf, col]) => ({ label: (lt && lt.r === r && lt.rf === rf ? '✓ ' : '') + `${tr(n)} (${r * pc}/${(r + rf) * pc} ${u})`, fn: () => metti({ r, rf, col }) })),
           { label: tr('Luce su misura…'), fn: () => {

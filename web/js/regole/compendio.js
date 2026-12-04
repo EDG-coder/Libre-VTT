@@ -400,7 +400,7 @@
       const b = document.createElement('b'); b.textContent = v.nome;
       const sm = document.createElement('small'); sm.textContent = riassunto(v) + (v.en && v.en !== v.nome ? ' · ' + v.en : '');
       d.append(b, sm);
-      if (conduco() && !visibileVoce(v)) { const n = document.createElement('span'); n.className = 'compNasc'; n.textContent = '🙈'; n.title = tr('I giocatori non la vedono'); d.append(n); }
+      if (conduco() && !visibileVoce(v)) { const n = document.createElement('span'); n.className = 'compNasc'; n.textContent = '⟦seeNoEvilMonkey⟧'; n.title = tr('I giocatori non la vedono'); d.append(n); }
       d.addEventListener('click', () => apri(v));
       d.addEventListener('keydown', e => { if (e.key === 'Enter') apri(v); });
       d.addEventListener('dragstart', e => { e.dataTransfer.setData('application/x-voce', chiave(v)); e.dataTransfer.effectAllowed = 'copy'; });
@@ -439,7 +439,7 @@
   const lbKg = lb => lb == null ? '' : `${String(lb).replace('.', ',')} lb (${String(Math.round(lb * 0.5 * 100) / 100).replace('.', ',')} kg)`;
   const mod = n => Math.floor((n - 10) / 2), sg = n => (n >= 0 ? '+' : '−') + Math.abs(n);
   const CARN = { str: 'FOR', dex: 'DES', con: 'COS', int: 'INT', wis: 'SAG', cha: 'CAR' };
-  const tira = (expr, nome) => `<button type="button" class="chipRoll" data-tiro="${esc(expr)}" data-nome="${esc(nome)}" title="${esc(expr)}">🎲 ${esc(nome)}</button>`;
+  const tira = (expr, nome) => `<button type="button" class="chipRoll" data-tiro="${esc(expr)}" data-nome="${esc(nome)}" title="${esc(expr)}">⟦gameDie⟧ ${esc(nome)}</button>`;
   // HTML già pronto (fatto da noi, con i valori già «escaped») solo se arriva come { html }: un testo del
   // pacchetto che comincia con «<» resta testo, anche se viene da un .librepack scaricato da internet
   const gia = html => ({ html });
@@ -520,19 +520,19 @@
     }
     const p = C.pacchetti.find(x => x.id === v._p);
     if (p && p.licenza) h += `<p class="cvLic">${esc(p.licenza)}</p>`;
-    if (privatoP(p)) h += `<p class="cvLic">🔒 ${esc(tr('Dal tuo manuale: resta solo su questo dispositivo, non la vede nessun altro.'))}</p>`;
+    if (privatoP(p)) h += `<p class="cvLic">⟦locked⟧ ${esc(tr('Dal tuo manuale: resta solo su questo dispositivo, non la vede nessun altro.'))}</p>`;
     return h;
   }
   function pulsantiVoce(v) {
     const b = [];
-    b.push(['💬', 'Mostra in chat', () => inChat(v)]);
-    if (v.tipo === 'mostro' && conduco()) b.push(['🎯', 'Sulla mappa', () => mostroSullaMappa(v)]);
-    if (v.tipo === 'oggetto' || v.tipo === 'incantesimo') b.push(['➕', 'Aggiungi a una scheda', () => sceltaScheda(v)]);
+    b.push(['⟦speechBalloon⟧', 'Mostra in chat', () => inChat(v)]);
+    if (v.tipo === 'mostro' && conduco()) b.push(['⟦bullseye⟧', 'Sulla mappa', () => mostroSullaMappa(v)]);
+    if (v.tipo === 'oggetto' || v.tipo === 'incantesimo') b.push(['⟦plus⟧', 'Aggiungi a una scheda', () => sceltaScheda(v)]);
     const p = C.pacchetti.find(x => x.id === v._p), priv = privatoP(p);
-    if (conduco() && !priv) b.push([visibileVoce(v) ? '🙈' : '👁', visibileVoce(v) ? 'Nascondi ai giocatori' : 'Mostra ai giocatori', () => nascondi(v)]);
-    if (p && !p.base && !p.hash && (conduco() || (priv && p.mio))) { b.push(['✎', 'Modifica', () => editor(v)]); b.push(['🗑', 'Elimina', () => eliminaVoce(v)]); }
+    if (conduco() && !priv) b.push([visibileVoce(v) ? '⟦seeNoEvilMonkey⟧' : '⟦eye⟧', visibileVoce(v) ? 'Nascondi ai giocatori' : 'Mostra ai giocatori', () => nascondi(v)]);
+    if (p && !p.base && !p.hash && (conduco() || (priv && p.mio))) { b.push(['✎', 'Modifica', () => editor(v)]); b.push(['⟦wastebasket⟧', 'Elimina', () => eliminaVoce(v)]); }
     // copiarla nell'homebrew della campagna la manderebbe ai giocatori: non per le voci dei manuali
-    if (conduco() && !giocatore() && !priv) b.push(['📋', 'Copia come voce nuova (homebrew)', () => editor(v, true)]);
+    if (conduco() && !giocatore() && !priv) b.push(['⟦clipboard⟧', 'Copia come voce nuova (homebrew)', () => editor(v, true)]);
     return b;
   }
   const finestre = new Map();
@@ -542,7 +542,7 @@
     if (vecchia && vecchia.isConnected) { bringWin(vecchia); return vecchia; }
     const w = makeFrame('voce:' + k, 'vocWin');
     w._name.textContent = v.nome;
-    w._ic.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#3db8ff"/><text x="20" y="27" font-size="20" text-anchor="middle">${({ mostro: '🐉', incantesimo: '✨', oggetto: '🗡', talento: '⭐', classe: '🛡', sottoclasse: '🛡', specie: '🧝', background: '📜', condizione: '⚠', regola: '📖' })[v.tipo] || '📖'}</text></svg>`);
+    w._ic.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#3db8ff"/><text x="20" y="27" font-size="20" text-anchor="middle">${({ mostro: '⟦dragon⟧', incantesimo: '⟦sparkles⟧', oggetto: '⟦dagger⟧', talento: '⟦star⟧', classe: '⟦shield⟧', sottoclasse: '⟦shield⟧', specie: '⟦elf⟧', background: '⟦scroll⟧', condizione: '⟦warning⟧', regola: '⟦openBook⟧' })[v.tipo] || '⟦openBook⟧'}</text></svg>`);
     const barra = document.createElement('div'); barra.className = 'cvBarra';
     for (const [ic, nome, fn] of pulsantiVoce(v)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = ic + ' ' + tr(nome); b.addEventListener('click', fn); barra.append(b); }
     const corpo = document.createElement('div'); corpo.className = 'cvCorpo'; corpo.innerHTML = corpoVoce(v);
@@ -584,7 +584,7 @@
       if (!m) { da = i + 1; continue; }
       if (i > inizio) out.push(document.createTextNode(s.slice(inizio, i)));
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'chipVoce'; b.textContent = '📖 ' + m.v.nome; b.title = nomeTipo(m.v.tipo);
+      b.type = 'button'; b.className = 'chipVoce'; b.textContent = '⟦openBook⟧ ' + m.v.nome; b.title = nomeTipo(m.v.tipo);
       b.dataset.k = chiave(m.v);
       b.addEventListener('click', () => { const v = trovaK(b.dataset.k); if (v) apri(v); });
       out.push(b);
@@ -663,7 +663,7 @@
       }
       s.tpl = 'mostro'; f.mz = JSON.stringify(m);       // la scheda a due colonne (sheet-mostro.js)
       const blocco = (tit, arr) => arr && arr.length ? `${tit}\n` + arr.map(a => `${a.nome}${a.uso ? ' (' + a.uso + ')' : ''}.${priv ? '' : ' ' + (a.testo || '')}${Number.isFinite(a.colpire) ? ` [[1d20${a.colpire >= 0 ? '+' : ''}${a.colpire} | ${a.nome}]]` : ''}${(a.danni || []).map(d => ` [[${d.dadi} | ${a.nome} ${d.tipo || ''}]]`).join('')}`).join('\n\n') + '\n\n' : '';
-      f.features = (priv ? `📖 ${tr('Il testo completo è nel tuo compendio: «{n}».', { n: v.nome })}\n\n` : '') + (blocco(tr('TRATTI'), v.tratti) + blocco(tr('AZIONI'), v.azioni) + blocco(tr('AZIONI BONUS'), v.azioniBonus) + blocco(tr('REAZIONI'), v.reazioni) + blocco(tr('AZIONI LEGGENDARIE'), v.leggendarie)).trim();
+      f.features = (priv ? `⟦openBook⟧ ${tr('Il testo completo è nel tuo compendio: «{n}».', { n: v.nome })}\n\n` : '') + (blocco(tr('TRATTI'), v.tratti) + blocco(tr('AZIONI'), v.azioni) + blocco(tr('AZIONI BONUS'), v.azioniBonus) + blocco(tr('REAZIONI'), v.reazioni) + blocco(tr('AZIONI LEGGENDARIE'), v.leggendarie)).trim();
       f.racial = [v.sensi && tr('Sensi') + ': ' + v.sensi, v.lingue && tr('Linguaggi') + ': ' + v.lingue, v.resistenze && tr('Resistenze') + ': ' + v.resistenze, v.immunita && tr('Immunità') + ': ' + v.immunita, v.immCondizioni && tr('Immunità alle condizioni') + ': ' + v.immCondizioni].filter(Boolean).join('\n');
     } else {
       f.desc = [v.taglia, v.tipoCreatura, 'GS ' + v.gs, 'CA ' + v.ca, 'PF ' + v.pf].join(' · ');
@@ -718,7 +718,7 @@
       const L = v.livello || 0;
       let i = 0; while (i < 200 && ((f[`sp${L}_${i}`] || '').trim() || (f[`sp${L}_${i}_d`] || '').trim())) i++;
       f[`sp${L}_${i}`] = v.nome + (v.danni ? ` [[${v.danni} | ${v.nome}]]` : '');
-      f[`sp${L}_${i}_d`] = [`${v.livello ? tr('Livello {n}', { n: v.livello }) : tr('Trucchetto')} · ${v.scuola || ''}`, `${v.tempo || ''} · ${v.gittata || ''} · ${v.componenti || ''} · ${v.concentrazione ? tr('Concentrazione') + ', ' : ''}${v.durata || ''}`, '', privataV(v) ? `📖 ${tr('Il testo completo è nel tuo compendio: «{n}».', { n: v.nome })}` : v.testo || '', !privataV(v) && v.superiore ? '\n' + v.superiore : ''].join('\n').trim();
+      f[`sp${L}_${i}_d`] = [`${v.livello ? tr('Livello {n}', { n: v.livello }) : tr('Trucchetto')} · ${v.scuola || ''}`, `${v.tempo || ''} · ${v.gittata || ''} · ${v.componenti || ''} · ${v.concentrazione ? tr('Concentrazione') + ', ' : ''}${v.durata || ''}`, '', privataV(v) ? `⟦openBook⟧ ${tr('Il testo completo è nel tuo compendio: «{n}».', { n: v.nome })}` : v.testo || '', !privataV(v) && v.superiore ? '\n' + v.superiore : ''].join('\n').trim();
     }
     scheduleSheets();
     const w = wins.get(s.id);
@@ -848,7 +848,7 @@
       <label class="check"><input type="checkbox" data-k="trad" disabled> ${esc(tr('Traduci in italiano le voci in inglese'))}</label>
       <p class="note" data-k="tradNota">${esc(tr('Controllo se il browser ha un traduttore…'))}</p>
       <p class="note" data-k="stato"></p>
-      <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn ghost" data-a="chiudi">${esc(tr('Chiudi'))}</button><button type="button" class="btn" data-a="file">📂 ${esc(tr('Scegli il file…'))}</button></div>`;
+      <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn ghost" data-a="chiudi">${esc(tr('Chiudi'))}</button><button type="button" class="btn" data-a="file">⟦openFileFolder⟧ ${esc(tr('Scegli il file…'))}</button></div>`;
     document.body.appendChild(dlg); dlg.showModal();
     dlg.addEventListener('close', () => dlg.remove());
     const $d = k => dlg.querySelector(`[data-k="${k}"]`), stato = t => { $d('stato').textContent = t || ''; };
@@ -897,16 +897,16 @@
       dlg.innerHTML = `<h3>${esc(tr('Pacchetti del compendio'))}</h3><div class="compPL">${C.pacchetti.map(p => {
         const n = C.voci.filter(v => v._p === p.id).length, vis = visibilePack(p);
         const priv = privatoP(p);
-        return `<div class="compP" data-id="${esc(p.id)}"><div><b>${esc(p.nome)}</b> <small>${esc(tr('{n} voci', { n }))}${p.base ? ' · ' + esc(tr('di base')) : ''}${priv ? ' · 🔒 ' + esc(tr('manuale privato, solo su questo dispositivo')) : p.usoPersonale ? ' · ' + esc(tr('uso personale')) : ''}</small><br><small class="compLic">${esc(p.licenza || '')}</small></div>
-          <div class="compPB">${conduco() && !giocatore() && !priv ? `<button type="button" class="btn ghost" data-a="vis" title="${esc(vis ? tr('Lo vedono anche i giocatori') : tr('Lo vedi solo tu'))}">${vis ? '👁 ' + esc(tr('Tutti')) : '🙈 ' + esc(tr('Solo master'))}</button>` : ''}
-          ${(!giocatore() || p.mio) && !priv ? `<button type="button" class="btn ghost" data-a="esp">📤 ${esc(tr('Esporta'))}</button>` : ''}
-          ${!p.base && (!giocatore() || p.mio) ? `<button type="button" class="btn ghost" data-a="via">🗑</button>` : ''}</div></div>`;
+        return `<div class="compP" data-id="${esc(p.id)}"><div><b>${esc(p.nome)}</b> <small>${esc(tr('{n} voci', { n }))}${p.base ? ' · ' + esc(tr('di base')) : ''}${priv ? ' · ⟦locked⟧ ' + esc(tr('manuale privato, solo su questo dispositivo')) : p.usoPersonale ? ' · ' + esc(tr('uso personale')) : ''}</small><br><small class="compLic">${esc(p.licenza || '')}</small></div>
+          <div class="compPB">${conduco() && !giocatore() && !priv ? `<button type="button" class="btn ghost" data-a="vis" title="${esc(vis ? tr('Lo vedono anche i giocatori') : tr('Lo vedi solo tu'))}">${vis ? '⟦eye⟧ ' + esc(tr('Tutti')) : '⟦seeNoEvilMonkey⟧ ' + esc(tr('Solo master'))}</button>` : ''}
+          ${(!giocatore() || p.mio) && !priv ? `<button type="button" class="btn ghost" data-a="esp">⟦outboxTray⟧ ${esc(tr('Esporta'))}</button>` : ''}
+          ${!p.base && (!giocatore() || p.mio) ? `<button type="button" class="btn ghost" data-a="via">⟦wastebasket⟧</button>` : ''}</div></div>`;
       }).join('') || `<p class="note">${esc(tr('Nessun pacchetto.'))}</p>`}</div>
-      ${typeof window.apriImportaManuale === 'function' ? `<div class="row compManB"><button type="button" class="btn ghost" data-a="manuale">📖 ${esc(tr('Importa da un manuale che possiedi…'))}</button></div>` : ''}
+      ${typeof window.apriImportaManuale === 'function' ? `<div class="row compManB"><button type="button" class="btn ghost" data-a="manuale">⟦openBook⟧ ${esc(tr('Importa da un manuale che possiedi…'))}</button></div>` : ''}
       ${conduco() && !giocatore() ? `<label class="check"><input type="checkbox" id="compGioImp" ${C.vis.giocatoriImportano ? 'checked' : ''}> ${esc(tr('I giocatori possono importare pacchetti per sé'))}</label>
-      <div class="compTrad"><b>🌐 ${esc(tr('Traduzione in italiano'))}</b> <small>${esc(tr('{n} voci tradotte dal file della campagna', { n: Object.keys(C.traduzioni || {}).length }))}</small>
+      <div class="compTrad"><b>⟦globeWithMeridians⟧ ${esc(tr('Traduzione in italiano'))}</b> <small>${esc(tr('{n} voci tradotte dal file della campagna', { n: Object.keys(C.traduzioni || {}).length }))}</small>
         <p class="note">${esc(tr('Scarica il file, scrivi «nome» e «testo» in italiano per le voci che vuoi (le altre lasciale vuote) e ricaricalo: il compendio lo usa da solo, anche per i giocatori.'))}</p>
-        <div class="row"><button type="button" class="btn ghost" data-a="tradGiu">⬇ ${esc(tr('Scarica il file da tradurre'))}</button><button type="button" class="btn ghost" data-a="tradSu">⬆ ${esc(tr('Carica le traduzioni…'))}</button></div></div>` : ''}
+        <div class="row"><button type="button" class="btn ghost" data-a="tradGiu">⟦downArrow⟧ ${esc(tr('Scarica il file da tradurre'))}</button><button type="button" class="btn ghost" data-a="tradSu">⟦upArrow⟧ ${esc(tr('Carica le traduzioni…'))}</button></div></div>` : ''}
       <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn" data-a="chiudi">${esc(tr('Chiudi'))}</button></div>`;
     };
     disegnaP();

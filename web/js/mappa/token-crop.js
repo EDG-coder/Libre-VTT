@@ -34,12 +34,12 @@ document.body.insertAdjacentHTML('beforeend', `
           <div id="cropGuide"></div>
         </div>
         <div class="cTools" role="group" aria-label="Strumento">
-          <button type="button" data-tool="move" class="on" title="Sposta e ingrandisci l'immagine">✋ Sposta</button>
-          <button type="button" data-tool="wand" title="Clic su un colore per toglierlo">🪄 Bacchetta</button>
-          <button type="button" data-tool="erase" title="Cancella a mano">🧽 Gomma</button>
+          <button type="button" data-tool="move" class="on" title="Sposta e ingrandisci l'immagine">⟦raisedHand⟧ Sposta</button>
+          <button type="button" data-tool="wand" title="Clic su un colore per toglierlo">⟦magicWand⟧ Bacchetta</button>
+          <button type="button" data-tool="erase" title="Cancella a mano">⟦sponge⟧ Gomma</button>
           <button type="button" data-tool="restore" title="Rimetti quello che hai cancellato">↺ Ripristina</button>
           <span class="cSpacer"></span>
-          <button type="button" id="cropUndo" title="Annulla l'ultima modifica alla sagoma">↩ Annulla</button>
+          <button type="button" id="cropUndo" title="Annulla l'ultima modifica alla sagoma">⟦rightArrowCurvingLeft⟧ Annulla</button>
         </div>
       </div>
 
@@ -60,7 +60,7 @@ document.body.insertAdjacentHTML('beforeend', `
             <button type="button" data-shape="circle" class="on">◯ Tondo</button>
             <button type="button" data-shape="square">▢ Quadrato</button>
             <button type="button" data-shape="hex">⬡ Esagono</button>
-            <button type="button" data-shape="none">✂ Solo sagoma</button>
+            <button type="button" data-shape="none">⟦scissors⟧ Solo sagoma</button>
           </div>
           <label class="cCheck"><input type="checkbox" id="cropFill"> Sfondo pieno dietro l'immagine
             <input type="color" id="cropFillColor" value="#2b2f3a"></label>
@@ -78,7 +78,7 @@ document.body.insertAdjacentHTML('beforeend', `
 
         <section class="cGroup">
           <h4>Sagoma</h4>
-          <div class="cRow"><button type="button" id="cropAuto" class="btn">🪄 Togli lo sfondo</button>
+          <div class="cRow"><button type="button" id="cropAuto" class="btn">⟦magicWand⟧ Togli lo sfondo</button>
             <button type="button" id="cropReset" class="btn ghost">Rimetti tutto</button></div>
           <label class="cRange">Tolleranza <input type="range" id="cropTol" min="2" max="120" step="1" value="30"><output id="cropTolOut">30</output></label>
           <label class="cRange">Pennello <input type="range" id="cropBrush" min="4" max="80" step="1" value="18"><output id="cropBrushOut">18</output></label>
@@ -232,7 +232,7 @@ function cropLoad(url, name) {
     $('cropSrcName').textContent = name || 'Immagine caricata';
     cropSyncForm(); cropPaint();
   };
-  im.onerror = () => { $('cropSrcName').textContent = '❌ Non riesco a leggere questa immagine.'; };
+  im.onerror = () => { $('cropSrcName').textContent = '⟦crossMark⟧ Non riesco a leggere questa immagine.'; };
   im.src = url;
 }
 
@@ -452,7 +452,7 @@ $('cropSave').addEventListener('click', async () => {
     cropDlg.close();
     if (crop.onDone) crop.onDone(rec);
   } catch (err) {
-    $('cropSrcName').textContent = '❌ ' + err.message;
+    $('cropSrcName').textContent = '⟦crossMark⟧ ' + err.message;
   } finally { btn.disabled = false; }
 });
 

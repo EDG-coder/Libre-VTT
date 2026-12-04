@@ -190,8 +190,8 @@ function chiudiSovrapposti(box) {
 // Tutto ciò che disegni è un oggetto come un segnalino (ma non sta negli assets): si seleziona, si sposta, si ridimensiona,
 // si copia, si cambia di livello. Ogni oggetto appartiene a un livello: mappa, segnalini o nascosto.
 const ICON = (d) => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const PEN_TOOLS = [['select', '⬚', 'Selezione: clic sugli oggetti disegnati'], ['pen', '✏️', 'Penna'], ['line', '╱', 'Linea'], ['rect', '▭', 'Rettangolo'],
-  ['ellipse', '◯', 'Ellisse'], ['tri', '△', 'Triangolo'], ['text', 'T', 'Testo: scrivi con la tastiera, Invio per confermare'], ['erase', '🧽', 'Gomma']];
+const PEN_TOOLS = [['select', '⬚', 'Selezione: clic sugli oggetti disegnati'], ['pen', '⟦pencil⟧', 'Penna'], ['line', '╱', 'Linea'], ['rect', '▭', 'Rettangolo'],
+  ['ellipse', '◯', 'Ellisse'], ['tri', '△', 'Triangolo'], ['text', 'T', 'Testo: scrivi con la tastiera, Invio per confermare'], ['erase', '⟦sponge⟧', 'Gomma']];
 const penBox = mk('div', 'tool glass',
   `<button class="tgrip" type="button" aria-label="Penna" title="Penna e forme">${ICON('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>')}</button>
    <div class="tbody" inert>
@@ -200,7 +200,7 @@ const penBox = mk('div', 'tool glass',
      <div class="trow" id="penSw"></div>
      <label class="trow">Spessore <input id="penW" type="range" min="1" max="24" step="1"> <output id="penWOut"></output> px</label>
      <label class="trow"><input id="penFill" type="checkbox"> Riempi le forme</label>
-     <div class="trow"><button id="penUndo" type="button">↩ Annulla</button><button id="penClear" type="button">🗑 Cancella livello</button></div>
+     <div class="trow"><button id="penUndo" type="button">⟦rightArrowCurvingLeft⟧ Annulla</button><button id="penClear" type="button">⟦wastebasket⟧ Cancella livello</button></div>
    </div>`);
 penBox.id = 'penBox'; document.body.appendChild(penBox);        // serve nel documento per trovare i suoi elementi
 const penGrip = penBox.querySelector('.tgrip');
@@ -796,7 +796,7 @@ $('calcDisp').addEventListener('input', calcRefresh);
 $('calcDisp').addEventListener('keydown', e => { if (e.key === 'Enter') calcEquals(); });
 $('calcSend').addEventListener('click', () => {
   const src = $('calcDisp').value.trim(), v = calcEval(src);
-  if (src && Number.isFinite(v)) addChat({ kind: 'text', text: `🧮 ${src} = ${fmtNum(v)}` });
+  if (src && Number.isFinite(v)) addChat({ kind: 'text', text: `⟦abacus⟧ ${src} = ${fmtNum(v)}` });
 });
 calcBox.querySelector('.tgrip').addEventListener('click', () => toggleOpen(calcBox, !calcBox.classList.contains('open')));
 
@@ -828,7 +828,7 @@ const badge = mk('button', '', ''); badge.id = 'publicBadge'; badge.type = 'butt
 $('dock').appendChild(badge);
 badge.addEventListener('click', () => { const p = getPublicScene(); if (p && p !== cur) switchScene(p.id); });
 function decorateSceneRow(row, sc) {                             // chiamata da script.js per ogni riga
-  const on = settings.publicScene === sc.id, pin = mk('button', 'pin' + (on ? ' on' : ''), '📌');
+  const on = settings.publicScene === sc.id, pin = mk('button', 'pin' + (on ? ' on' : ''), '⟦pushpin⟧');
   pin.type = 'button'; pin.title = on ? 'I giocatori vedono questa scena (clic per smettere)' : 'Mostra questa scena ai giocatori';
   pin.setAttribute('aria-label', pin.title);
   pin.addEventListener('click', () => setPublicScene(on ? null : sc.id));
@@ -838,7 +838,7 @@ function afterSceneUI() {
   const pub = getPublicScene();
   if (settings.publicScene && !pub) settings.publicScene = null;  // la scena è stata eliminata
   badge.classList.toggle('show', !!pub); badge.classList.toggle('other', !!pub && pub !== cur);
-  if (pub) badge.textContent = pub === cur ? '👁 I giocatori vedono questa scena' : '👁 I giocatori vedono: ' + pub.name;
+  if (pub) badge.textContent = pub === cur ? '⟦eye⟧ I giocatori vedono questa scena' : '⟦eye⟧ I giocatori vedono: ' + pub.name;
 }
 
 // ======================= Clic destro ovunque =======================
@@ -861,10 +861,10 @@ function toolMenu(el) {
 function mapMenu(e) {
   const pub = settings.publicScene === cur.id;
   return [
-    { label: '📍 Ping qui', fn: () => startPing(e.clientX, e.clientY, { pieno: true }) },
+    { label: '⟦roundPushpin⟧ Ping qui', fn: () => startPing(e.clientX, e.clientY, { pieno: true }) },
     ...(typeof isMaster !== 'function' || isMaster() ? [
-      { label: '🧑‍🤝‍🧑 Piazza il party', fn: () => piazzaParty((e.clientX - view.x) / view.s, (e.clientY - view.y) / view.s) },
-      { label: '📌 Piazza la puntina', fn: () => piazzaPuntina((e.clientX - view.x) / view.s, (e.clientY - view.y) / view.s) }
+      { label: '⟦peopleHoldingHands⟧ Piazza il party', fn: () => piazzaParty((e.clientX - view.x) / view.s, (e.clientY - view.y) / view.s) },
+      { label: '⟦pushpin⟧ Piazza la puntina', fn: () => piazzaPuntina((e.clientX - view.x) / view.s, (e.clientY - view.y) / view.s) }
     ] : []),
     { label: 'Centra tutta la mappa', fn: () => fitView(true) },
     '-',
@@ -874,7 +874,7 @@ function mapMenu(e) {
     '-',
     { label: 'Seleziona tutto in questo livello', fn: () => setSelection([...world.querySelectorAll('.photo')].filter(p => (p.dataset.layer || 'tokens') === layer)) },
     { label: 'Incolla qui', off: !clip.length, fn: () => pasteClip({ x: (e.clientX - view.x) / view.s, y: (e.clientY - view.y) / view.s }) },
-    { label: pub ? 'I giocatori non vedano più questa scena' : '📌 Mostra questa scena ai giocatori', fn: () => setPublicScene(pub ? null : cur.id) },
+    { label: pub ? 'I giocatori non vedano più questa scena' : '⟦pushpin⟧ Mostra questa scena ai giocatori', fn: () => setPublicScene(pub ? null : cur.id) },
     { label: '＋ Nuova scena…', fn: () => $('sceneNew').click() }
   ];
 }
@@ -884,7 +884,7 @@ function assetMenu(a) {
   return [
     // un video può essere solo lo sfondo della scena
     { label: 'Aggiungi alla mappa', off: SFONDO_ANIM.eVideoNome(a.name), fn: () => addPhotoToMap(a.url, null, a.id) },
-    { label: '🖼 Usa come sfondo della scena', fn: () => setBackground(a.url, a.id, { anim: a.anim, nome: a.name }) },
+    { label: '⟦framedPicture⟧ Usa come sfondo della scena', fn: () => setBackground(a.url, a.id, { anim: a.anim, nome: a.name }) },
     { label: 'Sposta in', items: folders.map(f => ({ label: f.name || 'Principale', fn: () => act(() => store.move(a, f.name)) })) },
     '-', { label: 'Elimina', danger: true, fn: () => confirm(`Eliminare «${a.name}» dagli assets?`) && act(() => store.remove(a)) }
   ];
@@ -909,13 +909,13 @@ function sceneRowMenu(row) {
   return [
     { label: 'Vai a questa scena', fn: () => switchScene(sc.id) },
     { label: 'Rinomina', fn: () => byTitle('Rinomina') && byTitle('Rinomina').click() },
-    { label: on ? 'I giocatori non vedano più questa scena' : '📌 Mostra ai giocatori', fn: () => setPublicScene(on ? null : sc.id) },
-    ...(typeof scegliCartella === 'function' && cartelleAttive() ? [{ label: '📁 Sposta in una cartella…', fn: () => scegliCartella(sc) }] : []),
+    { label: on ? 'I giocatori non vedano più questa scena' : '⟦pushpin⟧ Mostra ai giocatori', fn: () => setPublicScene(on ? null : sc.id) },
+    ...(typeof scegliCartella === 'function' && cartelleAttive() ? [{ label: '⟦fileFolder⟧ Sposta in una cartella…', fn: () => scegliCartella(sc) }] : []),
     ...(scenes.length > 1 ? ['-', { label: 'Elimina', danger: true, fn: () => byTitle('Elimina') && byTitle('Elimina').click() }] : [])
   ];
 }
 const sideMenu = () => [
-  ...[['chat', '💬 Chat'], ['assets', '🎨 Assets'], ['sheets', '📜 Schede'], ['settings', '⚙️ Impostazioni']].map(([k, l]) => ({ label: 'Vai a ' + l, fn: () => document.querySelector(`.tab[data-tab="${k}"]`).click() })),
+  ...[['chat', '⟦speechBalloon⟧ Chat'], ['assets', '⟦artistPalette⟧ Assets'], ['sheets', '⟦scroll⟧ Schede'], ['settings', '⟦gear⟧ Impostazioni']].map(([k, l]) => ({ label: 'Vai a ' + l, fn: () => document.querySelector(`.tab[data-tab="${k}"]`).click() })),
   '-', { label: 'Larghezza standard del menu', fn: () => setSideW(SIDE_DEFAULT, true) }, { label: 'Chiudi il menu laterale', fn: () => sideToggle.click() }
 ];
 function contextItems(t, e) {
@@ -1025,7 +1025,7 @@ $('chTabRules').addEventListener('input', e => { settings.chatTabs.rules = e.tar
 // ======================= Chat: schede (tiri / regole) e finestre separate =======================
 let chatTab = 'main';
 const unread = new Set();
-const CH_NAMES = { main: 'Generale', rolls: '🎲 Tiri', rules: '📖 Regole' };
+const CH_NAMES = { main: 'Generale', rolls: '⟦gameDie⟧ Tiri', rules: '⟦openBook⟧ Regole' };
 function chatChannel(m) {                                         // in quale scheda finisce un messaggio
   if (m.kind === 'roll' && settings.chatTabs.rolls) return 'rolls';
   if (m.kind === 'rule' && settings.chatTabs.rules) return 'rules';
@@ -1069,7 +1069,7 @@ function openChatWin(id) {
   const old = chatWins.get(id);
   if (old) { if (old._state !== 'open') setWinState(old, 'open'); bringWin(old); return; }
   const w = makeFrame('chat:' + id, 'chatWin');
-  w._ic.style.display = 'none'; w._name.textContent = '💬 ' + c.name;
+  w._ic.style.display = 'none'; w._name.textContent = '⟦speechBalloon⟧ ' + c.name;
   w._chat = c; w._onClose = () => chatWins.delete(id); chatWins.set(id, w);
   Object.assign(w.style, { width: '340px', height: '380px' });
   w._body.innerHTML = '<div class="clog"></div><textarea rows="1" placeholder="Scrivi…" title="Invio manda il messaggio, Maiusc+Invio va a capo"></textarea>';

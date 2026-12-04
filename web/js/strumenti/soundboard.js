@@ -105,7 +105,7 @@ function sndVolume() {
     if (out) out.textContent = sndS.muted ? 'muto' : sndS.vol + '%';
   }
   const mb = $('sbMute');
-  if (mb) { mb.textContent = sndS.muted ? '🔇' : '🔊'; mb.setAttribute('aria-pressed', sndS.muted); mb.classList.toggle('on', sndS.muted); }
+  if (mb) { mb.textContent = sndS.muted ? '⟦mutedSpeaker⟧' : '⟦speakerHighVolume⟧'; mb.setAttribute('aria-pressed', sndS.muted); mb.classList.toggle('on', sndS.muted); }
 }
 function sndImposta(v) {
   if (v > 0) { sndS.vol = v; sndS.muted = false; } else sndS.muted = true;
@@ -272,23 +272,23 @@ const soundBox = mk('div', 'tool glass',
      </svg>
    </button>
    <div class="tbody" inert>
-     <div class="trow sbHead"><select id="sbBoard" aria-label="Soundboard"></select><button id="sbEdit" type="button" class="sbMaster" title="Modifica la soundboard" aria-label="Modifica la soundboard" aria-pressed="false">✏️</button></div>
+     <div class="trow sbHead"><select id="sbBoard" aria-label="Soundboard"></select><button id="sbEdit" type="button" class="sbMaster" title="Modifica la soundboard" aria-label="Modifica la soundboard" aria-pressed="false">⟦pencil⟧</button></div>
      <div id="sbEditBoard" class="sbMaster sbEditRow" hidden>
-       <div class="trow"><input id="sbBoardName" type="text" maxlength="40" placeholder="Nome della soundboard" autocomplete="off"><button id="sbBoardDel" type="button" title="Elimina questa soundboard" aria-label="Elimina questa soundboard">🗑</button></div>
+       <div class="trow"><input id="sbBoardName" type="text" maxlength="40" placeholder="Nome della soundboard" autocomplete="off"><button id="sbBoardDel" type="button" title="Elimina questa soundboard" aria-label="Elimina questa soundboard">⟦wastebasket⟧</button></div>
      </div>
      <div id="sbGrid" class="sbGrid"></div>
      <div id="sbEmpty" class="tnote" hidden></div>
-     <div class="trow sbBtns"><button id="sbStop" type="button">⏹ Ferma tutto</button></div>
+     <div class="trow sbBtns"><button id="sbStop" type="button">⟦stopButton⟧ Ferma tutto</button></div>
      <div class="trow sbMaster sbAdd" id="sbAddRow" hidden><button id="sbAddSound" type="button">＋ Nuovo suono</button><button id="sbAddBoard" type="button">＋ Soundboard</button></div>
      <div id="sbForm" class="sbForm" hidden>
        <label class="row" id="sbFFileRow">Suono <input id="sbFFile" type="file" accept="audio/*,.mp3,.ogg,.oga,.opus,.wav,.m4a,.aac,.flac"></label>
        <label class="row">Titolo <input id="sbFTitle" type="text" maxlength="40" autocomplete="off"></label>
-       <div class="trow sbImgRow"><span id="sbFImg" class="sbThumb"></span><button id="sbFImgBtn" type="button">🖼 Immagine…</button><button id="sbFImgDel" type="button" title="Togli l'immagine" aria-label="Togli l'immagine">✕</button></div>
+       <div class="trow sbImgRow"><span id="sbFImg" class="sbThumb"></span><button id="sbFImgBtn" type="button">⟦framedPicture⟧ Immagine…</button><button id="sbFImgDel" type="button" title="Togli l'immagine" aria-label="Togli l'immagine">✕</button></div>
        <input id="sbFImgFile" type="file" accept="image/*" hidden>
        <div class="trow"><button id="sbFSave" type="button" class="sbOk">Salva</button><button id="sbFCancel" type="button">Annulla</button></div>
-       <div class="trow sbFMore" id="sbFMore"><button id="sbFLeft" type="button" title="Sposta indietro" aria-label="Sposta indietro">◀</button><button id="sbFRight" type="button" title="Sposta avanti" aria-label="Sposta avanti">▶</button><button id="sbFDel" type="button" title="Elimina il suono" aria-label="Elimina il suono">🗑 Elimina</button></div>
+       <div class="trow sbFMore" id="sbFMore"><button id="sbFLeft" type="button" title="Sposta indietro" aria-label="Sposta indietro">⟦reverseButton⟧</button><button id="sbFRight" type="button" title="Sposta avanti" aria-label="Sposta avanti">⟦playButton⟧</button><button id="sbFDel" type="button" title="Elimina il suono" aria-label="Elimina il suono">⟦wastebasket⟧ Elimina</button></div>
      </div>
-     <div class="trow mVol"><button id="sbMute" type="button" title="Silenzia (solo per te)" aria-label="Silenzia (solo per te)" aria-pressed="false">🔊</button><label for="sbVol">Volume</label> <input id="sbVol" type="range" min="0" max="100" step="1"> <output id="sbVolOut"></output></div>
+     <div class="trow mVol"><button id="sbMute" type="button" title="Silenzia (solo per te)" aria-label="Silenzia (solo per te)" aria-pressed="false">⟦speakerHighVolume⟧</button><label for="sbVol">Volume</label> <input id="sbVol" type="range" min="0" max="100" step="1"> <output id="sbVolOut"></output></div>
      <p class="tnote">Il volume è tuo e separato da quello della musica.</p>
      <p class="tnote" id="sbWarn" hidden></p>
    </div>`);
@@ -310,7 +310,7 @@ function sndRender() {
     const t = mk('button', 'sbTile' + (sndS.editing && sndS.editing.s === s ? ' on' : '') + (sndS.buf.has(sndChiave(s)) || !sndChiave(s) ? '' : ' carica'));
     t.type = 'button'; t.title = s.title || '';
     const im = mk('span', 'sbImg');
-    if (s.img) im.style.backgroundImage = 'url("' + s.img + '")'; else im.textContent = '🔊';
+    if (s.img) im.style.backgroundImage = 'url("' + s.img + '")'; else im.textContent = '⟦speakerHighVolume⟧';
     const n = mk('span', 'sbName'); n.textContent = s.title || '…'; n.setAttribute('data-noi18n', '');
     t.append(im, n);
     t.addEventListener('click', () => { if (sndS.modifica && master) sndApri(s); else sndPremi(s); });
@@ -318,7 +318,7 @@ function sndRender() {
   }));
   const vuoto = $('sbEmpty');
   vuoto.hidden = !!(b && b.sounds && b.sounds.length);
-  vuoto.textContent = master ? 'Nessun suono: tocca ✏️ e poi «Nuovo suono».' : 'Nessun suono.';
+  vuoto.textContent = master ? 'Nessun suono: tocca ⟦pencil⟧ e poi «Nuovo suono».' : 'Nessun suono.';
   $('sbForm').hidden = !(sndS.editing && master);
   sndVolume();
 }
@@ -340,7 +340,7 @@ function sndApri(s) {
 function sndPreviewImg() {
   const el = $('sbFImg');
   el.style.backgroundImage = sndImgNuova ? 'url("' + sndImgNuova + '")' : '';
-  el.textContent = sndImgNuova ? '' : '🔊';
+  el.textContent = sndImgNuova ? '' : '⟦speakerHighVolume⟧';
 }
 function sndChiudi() { sndS.editing = null; sndImgNuova = null; sndRender(); }
 $('sbEdit').addEventListener('click', () => { sndS.modifica = !sndS.modifica; if (!sndS.modifica) sndS.editing = null; sndRender(); });
@@ -429,9 +429,9 @@ registerTool('sound', soundBox, soundBox.querySelector('.tgrip'), 'Soundboard');
 function soundMenuExtra() {
   const v = sndS.muted ? 0 : sndS.vol;
   return [
-    { label: sndS.muted ? '🔊 Riattiva i suoni' : '🔇 Silenzia i suoni (solo per te)', fn: () => sndMuta() },
-    { label: '🔉 Volume dei suoni: ' + (sndS.muted ? 'muto' : sndS.vol + '%'), items: [100, 75, 50, 25, 10].map(x => ({ label: (v === x ? '✓ ' : '') + x + '%', fn: () => sndImposta(x) })) },
-    { label: '⏹ Ferma tutti i suoni', fn: sndFermaTutti }
+    { label: sndS.muted ? '⟦speakerHighVolume⟧ Riattiva i suoni' : '⟦mutedSpeaker⟧ Silenzia i suoni (solo per te)', fn: () => sndMuta() },
+    { label: '⟦speakerMediumVolume⟧ Volume dei suoni: ' + (sndS.muted ? 'muto' : sndS.vol + '%'), items: [100, 75, 50, 25, 10].map(x => ({ label: (v === x ? '✓ ' : '') + x + '%', fn: () => sndImposta(x) })) },
+    { label: '⟦stopButton⟧ Ferma tutti i suoni', fn: sndFermaTutti }
   ];
 }
 

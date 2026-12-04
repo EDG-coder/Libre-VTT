@@ -161,7 +161,7 @@
       for (const d of condivisi) {
         const r = el('div', 'docRiga'); r.setAttribute('role', 'listitem');
         const chi = d.puoi === 'o' ? (d.owner === DR().io() ? tr('tuo') : tr('di {n}').replace('{n}', d.ownerName || '?')) : tr('di {n}').replace('{n}', d.ownerName || '?');
-        const b = el('button', 'docApri', `<span class="nm" data-noi18n>👥 ${esc(d.title || tr('Senza titolo'))}</span><small data-noi18n>${esc(chi)} · ${esc(d.puoi === 'r' ? tr('solo lettura') : d.puoi === 'rw' ? tr('puoi modificare') : tr('controllo totale'))}${d.puoi === 'o' ? ' · ' + esc(chiTesto(d)) : ''}</small>`);
+        const b = el('button', 'docApri', `<span class="nm" data-noi18n>⟦bustsInSilhouette⟧ ${esc(d.title || tr('Senza titolo'))}</span><small data-noi18n>${esc(chi)} · ${esc(d.puoi === 'r' ? tr('solo lettura') : d.puoi === 'rw' ? tr('puoi modificare') : tr('controllo totale'))}${d.puoi === 'o' ? ' · ' + esc(chiTesto(d)) : ''}</small>`);
         b.type = 'button'; b.addEventListener('click', () => apriRete(d.id));
         r.appendChild(b);
         if (d.puoi === 'o') {

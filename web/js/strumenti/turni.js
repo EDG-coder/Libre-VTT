@@ -95,7 +95,7 @@
        <div class="trow turniTesta"><b id="turniRound"></b><span class="sp"></span><label class="soloMaster"><input id="turniOn" type="checkbox"> Attivo</label></div>
        <div class="turniLista"><table id="turniTab"><tbody></tbody></table></div>
        <p class="tnote" id="turniVuoto">Nessuno in fila. Aggiungi i segnalini della scena, oppure clic destro su un segnalino → «Aggiungi ai turni».</p>
-       <div class="trow soloMaster"><button id="turniPrec" type="button" title="Turno precedente">◀</button><button id="turniAvanti" type="button" class="primo">Avanti ▶</button></div>
+       <div class="trow soloMaster"><button id="turniPrec" type="button" title="Turno precedente">⟦reverseButton⟧</button><button id="turniAvanti" type="button" class="primo">Avanti ⟦playButton⟧</button></div>
        <div class="trow soloMaster"><button id="turniAgg" type="button">＋ Segnalini della scena</button><button id="turniSvuota" type="button">Svuota</button></div>
        <label class="trow soloMaster" id="turniMovRiga" title="Senza la spunta i giocatori muovono i segnalini quanto vogliono (i muri contano lo stesso)"><input id="turniMov" type="checkbox"><span>Conta il movimento in questa mappa (Velocità della scheda)</span></label>
        <p class="tnote">Quando un giocatore tira «Iniziativa» dalla sua scheda, il risultato arriva qui da solo.</p>
@@ -315,8 +315,8 @@
     if (!segn.length) return [];
     const dentro = segn.every(e => st.righe.some(r => r.pid && r.pid === e.dataset.pid));
     return dentro
-      ? [{ label: '⚔ Togli dai turni', fn: () => { st.righe = st.righe.filter(r => !segn.some(e => e.dataset.pid === r.pid)); st.cur = Math.min(st.cur, Math.max(0, st.righe.length - 1)); disegna(); scheduleBoardSave(); } }]
-      : [{ label: '⚔ Aggiungi ai turni', fn: () => { segn.forEach(aggiungi); salva(); } }];
+      ? [{ label: '⟦crossedSwords⟧ Togli dai turni', fn: () => { st.righe = st.righe.filter(r => !segn.some(e => e.dataset.pid === r.pid)); st.cur = Math.min(st.cur, Math.max(0, st.righe.length - 1)); disegna(); scheduleBoardSave(); } }]
+      : [{ label: '⟦crossedSwords⟧ Aggiungi ai turni', fn: () => { segn.forEach(aggiungi); salva(); } }];
   };
 
   // ---------- dal server (giocatori) e dal salvataggio ----------

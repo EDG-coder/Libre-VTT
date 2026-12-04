@@ -946,8 +946,8 @@ async function importaMappeUvtt(files) {
   let ultima = null;
   for (const f of files) {
     const sc = newScene(f.name.replace(/\.[^.]+$/, '').slice(0, 40), 'map');
-    try { setStatus('⏳ ' + tr('Importo {nome}…', { nome: f.name })); const testo = await scenaDaUvtt(f, sc); scenes.push(sc); ultima = sc; setStatus(testo); }
-    catch (err) { setStatus('❌ ' + f.name + ': ' + err.message); }
+    try { setStatus('⟦hourglassNotDone⟧ ' + tr('Importo {nome}…', { nome: f.name })); const testo = await scenaDaUvtt(f, sc); scenes.push(sc); ultima = sc; setStatus(testo); }
+    catch (err) { setStatus('⟦crossMark⟧ ' + f.name + ': ' + err.message); }
   }
   if (ultima) { await showScene(ultima); scheduleBoardSave(); }
 }
@@ -1051,7 +1051,7 @@ const loadBg = (url, aid, anim) => anim === 'video'
 async function setBackground(url, aid, { anim, nome, pezzi } = {}) {
   if (anim === undefined) anim = await SFONDO_ANIM.tipoDaUrl(url, nome);
   const bg = await loadBg(url, aid, anim);
-  if (!bg) { setStatus(anim === 'video' ? '❌ ' + tr('Questo video non si apre in questo browser: prova un mp4 (H.264) o un webm.') : '❌ Non riesco a leggere questa immagine come sfondo.'); return; }
+  if (!bg) { setStatus(anim === 'video' ? '⟦crossMark⟧ ' + tr('Questo video non si apre in questo browser: prova un mp4 (H.264) o un webm.') : '⟦crossMark⟧ Non riesco a leggere questa immagine come sfondo.'); return; }
   // l'anteprima di una mappa a pezzi (scelta tra gli assets: i pezzi si ritrovano dalla loro cartella):
   // il rettangolo prende le misure dell'originale
   if (!anim && !pezzi && nome && window.MAPPA_PEZZI) pezzi = MAPPA_PEZZI.daAsset({ name: nome }, data);
@@ -1247,7 +1247,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') closeSceneMenu(); });
 function renderSceneUI() {
   $('sceneName').textContent = cur.name;
   document.title = 'LIBRE VTT - ' + cur.name;
-  $('sceneIcon').textContent = cur.type === 'map' ? '🗺' : '🎬';
+  $('sceneIcon').textContent = cur.type === 'map' ? '⟦worldMap⟧' : '⟦clapperBoard⟧';
   $('gridSceneName').textContent = '«' + cur.name + '»';
   if ($('sceneFolderNew')) $('sceneFolderNew').hidden = !cartelleAttive();
   $('sceneList').replaceChildren(...alberoScene(sc => {
@@ -1256,7 +1256,7 @@ function renderSceneUI() {
     row.dataset.id = sc.id;
     const pick = document.createElement('button');
     pick.type = 'button'; pick.className = 'pick';
-    const ic = document.createElement('span'); ic.textContent = sc.type === 'map' ? '🗺' : '🎬';
+    const ic = document.createElement('span'); ic.textContent = sc.type === 'map' ? '⟦worldMap⟧' : '⟦clapperBoard⟧';
     const nm = document.createElement('span'); nm.textContent = sc.name; nm.title = sc.name; nm.dataset.noi18n = '';   // il nome intero anche quando si taglia
     pick.append(ic, nm);
     pick.addEventListener('click', () => switchScene(sc.id));
@@ -1269,7 +1269,7 @@ function renderSceneUI() {
     row.append(pick, ren);
     if (cartelleAttive()) {
       const sp = document.createElement('button');
-      sp.type = 'button'; sp.textContent = '📁'; sp.title = 'Sposta in una cartella'; sp.setAttribute('aria-label', 'Sposta ' + sc.name + ' in una cartella');
+      sp.type = 'button'; sp.textContent = '⟦fileFolder⟧'; sp.title = 'Sposta in una cartella'; sp.setAttribute('aria-label', 'Sposta ' + sc.name + ' in una cartella');
       sp.addEventListener('click', () => scegliCartella(sc));
       row.append(sp);
       row.draggable = true;
@@ -1278,7 +1278,7 @@ function renderSceneUI() {
     if (typeof decorateSceneRow === 'function') decorateSceneRow(row, sc);
     if (scenes.length > 1) {
       const del = document.createElement('button');
-      del.type = 'button'; del.textContent = '🗑'; del.title = 'Elimina'; del.setAttribute('aria-label', 'Elimina ' + sc.name);
+      del.type = 'button'; del.textContent = '⟦wastebasket⟧'; del.title = 'Elimina'; del.setAttribute('aria-label', 'Elimina ' + sc.name);
       del.addEventListener('click', async () => {
         if (!confirm(`Eliminare la scena «${sc.name}» con tutti i suoi segnalini?`)) return;
         const i = scenes.indexOf(sc);
@@ -1324,14 +1324,14 @@ function rigaCartella(c, livello) {
   const apri = document.createElement('button');
   apri.type = 'button'; apri.className = 'pick';
   const n = scenes.filter(sc => sc.cartella === c.id).length;
-  apri.innerHTML = `<span>${c.chiusa ? '▸' : '▾'} 📁</span><span></span>`;
+  apri.innerHTML = `<span>${c.chiusa ? '▸' : '▾'} ⟦fileFolder⟧</span><span></span>`;
   apri.lastChild.textContent = `${c.nome} (${n})`;
   apri.addEventListener('click', () => { c.chiusa = !c.chiusa; renderSceneUI(); scheduleBoardSave(); });
   const altro = (txt, tit, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = tit; b.setAttribute('aria-label', tit + ' ' + c.nome); b.addEventListener('click', fn); return b; };
   row.append(apri,
     altro('✎', 'Rinomina', () => { const v = prompt('Nuovo nome della cartella', c.nome); if (v && v.trim()) { c.nome = v.trim().slice(0, 40); renderSceneUI(); scheduleBoardSave(); } }),
     ...(livelloCartella(c) < MAX_LIVELLI_CARTELLE ? [altro('＋', 'Nuova cartella dentro', () => nuovaCartella(c.id))] : []),
-    altro('🗑', 'Elimina la cartella', () => eliminaCartella(c)));
+    altro('⟦wastebasket⟧', 'Elimina la cartella', () => eliminaCartella(c)));
   // si può lasciar cadere una scena (o una cartella) qui sopra
   row.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('application/x-scena') || e.dataTransfer.types.includes('application/x-cartella')) { e.preventDefault(); row.classList.add('sopra'); } });
   row.addEventListener('dragleave', () => row.classList.remove('sopra'));
@@ -1408,13 +1408,13 @@ sceneForm.addEventListener('submit', async e => {
   const file = $('sceneBgInput').files[0];
   if (file && typeof eUvtt === 'function' && eUvtt(file)) {
     try { setStatus(await scenaDaUvtt(file, sc)); }
-    catch (err) { setStatus('❌ ' + err.message); btn.disabled = false; return; }
+    catch (err) { setStatus('⟦crossMark⟧ ' + err.message); btn.disabled = false; return; }
   } else if (file) {
     try {
       const rec = await uploadBackground(file);
       sc.bg = await loadBg(rec.url, rec.id, rec.anim);
       if (sc.bg) sc.board = { x: sc.bg.x, y: sc.bg.y, w: sc.bg.w, h: sc.bg.h };
-    } catch (err) { setStatus('❌ ' + err.message); }
+    } catch (err) { setStatus('⟦crossMark⟧ ' + err.message); }
   }
   scenes.push(sc);
   await showScene(sc);
@@ -1898,8 +1898,8 @@ function pulsantiDanni(d, m, critico) {
   if (inRete && !(isMaster() || (NET.me && m.byId === NET.me.token))) return;
   const box = document.createElement('span'); box.className = 'rDanni';
   const b = (t, crit) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = tr(t); if (crit) x.className = 'crit'; x.addEventListener('click', () => tiraDanni(m.rif, crit, m.cieco ? 'cieco' : !!m.secret)); return x; };
-  box.append(b('🗡 Danni', false));
-  if (critico) box.append(b('💥 Danni critici', true));
+  box.append(b('⟦dagger⟧ Danni', false));
+  if (critico) box.append(b('⟦collision⟧ Danni critici', true));
   d.append(box);
 }
 
@@ -1919,9 +1919,9 @@ function msgDanno(d, m) {
   const testa = el('div', 'dTesta');
   if (chi) testa.append(el('span', 'dChi', chi));
   if (m.secret) testa.append(etichettaNascosto(m));
-  if (m.provvisorio) testa.append(el('span', 'provv', '⚠ non verificato'));
+  if (m.provvisorio) testa.append(el('span', 'provv', '⟦warning⟧ non verificato'));
   const titolo = el('div', 'dCosa');
-  titolo.append(el('span', 'dIc', /critic/i.test(cosa) ? '💥' : '🗡'), el('span', '', cosa));
+  titolo.append(el('span', 'dIc', /critic/i.test(cosa) ? '⟦collision⟧' : '⟦dagger⟧'), el('span', '', cosa));
   if (tipo && !(Array.isArray(m.parti) && m.parti.length > 1)) titolo.append(el('span', 'dTipo', tipo));
   const riga = el('div', 'dRis');
   riga.append(el('b', 'dTot', String(m.total)));
@@ -1942,13 +1942,13 @@ function msgDanno(d, m) {
 // Un tiro segreto già mostrato porta il segno «👁 mostrato».
 function pulsanteSvela(d, m) {
   if (m.svelato) {
-    const s = document.createElement('span'); s.className = 'svelato'; s.textContent = tr('👁 mostrato');
+    const s = document.createElement('span'); s.className = 'svelato'; s.textContent = tr('⟦eye⟧ mostrato');
     s.title = tr('Era un tiro segreto: il master l\'ha mostrato a tutti'); d.append(s);
     return;
   }
   if (!m.secret || m.provvisorio || !(typeof isMaster !== 'function' || isMaster())) return;
   const b = document.createElement('button'); b.type = 'button'; b.className = 'svela';
-  b.textContent = tr('👁 Mostra a tutti'); b.title = tr('Toglie la censura: il risultato di questo tiro lo vedranno tutti');
+  b.textContent = tr('⟦eye⟧ Mostra a tutti'); b.title = tr('Toglie la censura: il risultato di questo tiro lo vedranno tutti');
   b.addEventListener('click', e => { e.stopPropagation(); svelaTiro(m.id); });
   d.append(b);
 }
@@ -1976,7 +1976,7 @@ function msgEl(m) {
 // l'etichetta di un tiro nascosto: 🔒 segreto (solo il master) o 🤫 sussurro (chi tira e il master)
 function etichettaNascosto(m) {
   const s = document.createElement('span'); s.className = 'sec' + (m.cieco ? ' cieco' : '');
-  s.textContent = tr(m.cieco ? '🔒 segreto' : '🤫 sussurro');
+  s.textContent = tr(m.cieco ? '⟦locked⟧ segreto' : '⟦shushingFace⟧ sussurro');
   s.title = tr(m.cieco ? 'Lo vede solo il master: anche chi ha tirato vede il risultato censurato' : 'Lo vedete solo tu e il master');
   return s;
 }
@@ -1991,7 +1991,7 @@ function msgElBase(m) {
     if (who) d.append(who);
     if (m.hidden || !Array.isArray(m.rolls)) {          // il tiro segreto di un altro: si sa solo che c'è stato
       d.classList.add('single', 'hiddenRoll');
-      head.textContent = m.cieco ? '🔒 tiro segreto' : '🤫 tiro sussurrato al master';
+      head.textContent = m.cieco ? '⟦locked⟧ tiro segreto' : '⟦shushingFace⟧ tiro sussurrato al master';
       // il risultato censurato: un rettangolo pieno al posto del numero (il numero qui non c'è proprio)
       const q = document.createElement('span'); q.className = 'rr censura';
       q.title = tr(m.cieco ? 'Lo vede solo il master, finché non decide di mostrarlo a tutti' : 'Lo vedono solo chi ha tirato e il master');
@@ -2000,7 +2000,7 @@ function msgElBase(m) {
       return d;
     }
     if (eDanno(m) && !m.doppio) return msgDanno(d, m);
-    head.textContent = '🎲 ' + m.label;
+    head.textContent = '⟦gameDie⟧ ' + m.label;
     d.append(head);
     // due tiri alla pari (dalla scheda in vantaggio o svantaggio): si vedono tutti e due, senza dire quale vale
     if (m.doppio && Array.isArray(m.rolls) && m.rolls.length === 2) {
@@ -2021,7 +2021,7 @@ function msgElBase(m) {
     if (m.adv) { const a = document.createElement('span'); a.className = 'adv ' + m.adv; a.textContent = m.adv === 'adv' ? 'vantaggio' : 'svantaggio'; d.append(a); }
     if (m.secret) d.append(etichettaNascosto(m));
     // tirato da scollegati (dadi provvisori): il server non l'ha tirato lui, ha solo controllato che i dadi tornino
-    if (m.provvisorio) { const s = document.createElement('span'); s.className = 'provv'; s.textContent = '⚠ non verificato'; s.title = 'Tirato da scollegato: i dadi li ha tirati il suo dispositivo, non il server'; d.append(s); }
+    if (m.provvisorio) { const s = document.createElement('span'); s.className = 'provv'; s.textContent = '⟦warning⟧ non verificato'; s.title = 'Tirato da scollegato: i dadi li ha tirati il suo dispositivo, non il server'; d.append(s); }
     const drop = new Set(m.drop || []), mod = m.mod || 0;
     const kept = m.rolls.filter((_, i) => !drop.has(i));
     const single = kept.length === 1 && !mod;
@@ -2066,7 +2066,7 @@ function msgElBase(m) {
     if (m.soloMaster && typeof netAs === 'function' && netAs()) {   // danni e cure: in rete li legge solo il master
       d.classList.add('whisper');
       const w = document.createElement('span'); w.className = 'wh';
-      w.textContent = tr('🔒 solo master');
+      w.textContent = tr('⟦locked⟧ solo master');
       w.title = tr('Lo vedono solo il master e chi l\'ha scritto');
       d.append(w, ' ');
     }
@@ -2075,7 +2075,7 @@ function msgElBase(m) {
     d.className = 'msg calc';
     if (m.errore) d.classList.add('calcErr');
     if (m.whisper) d.classList.add('whisper');
-    const e = document.createElement('span'); e.className = 'cEspr'; e.textContent = '🧮 ' + (m.expr || '') + ' =';
+    const e = document.createElement('span'); e.className = 'cEspr'; e.textContent = '⟦abacus⟧ ' + (m.expr || '') + ' =';
     const r = document.createElement('b'); r.className = 'cRis';
     r.textContent = m.errore ? '? ' : String(m.risultato);
     d.append(e, ' ', r);
@@ -2083,7 +2083,7 @@ function msgElBase(m) {
   } else if (m.kind === 'link') {
     d.className = 'msg link';
     const b = document.createElement('button');
-    b.type = 'button'; b.textContent = '🔗 Apri la chat «' + m.text + '»';
+    b.type = 'button'; b.textContent = '⟦link⟧ Apri la chat «' + m.text + '»';
     b.addEventListener('click', () => { if (typeof openChatWin === 'function') openChatWin(m.target); });
     d.append(b);
   } else {
@@ -2092,7 +2092,7 @@ function msgElBase(m) {
     if (m.whisper) {                                   // sussurro: lo vedono solo i due e chi conduce
       d.classList.add('whisper');
       const w = document.createElement('span'); w.className = 'wh';
-      w.textContent = tr('🤫 sussurro a {nome}', { nome: m.whisper.toName });
+      w.textContent = tr('⟦shushingFace⟧ sussurro a {nome}', { nome: m.whisper.toName });
       w.title = tr('Lo vedete solo voi due e il master');
       d.append(w, ' ');
     }
@@ -2107,7 +2107,7 @@ function testoConTiri(t) {
   while ((m = re.exec(String(t)))) {
     if (m.index > da) out.push(document.createTextNode(t.slice(da, m.index)));
     const b = document.createElement('button'), expr = m[1], nome = m[2] || m[1];
-    b.type = 'button'; b.className = 'chipRoll'; b.textContent = '🎲 ' + nome; b.title = expr;
+    b.type = 'button'; b.className = 'chipRoll'; b.textContent = '⟦gameDie⟧ ' + nome; b.title = expr;
     b.addEventListener('click', () => { if (typeof rollExpr === 'function' && !rollExpr(expr, nome)) addChat({ kind: 'text', text: 'Tiro non valido: ' + expr }); });
     out.push(b);
     da = re.lastIndex;
@@ -2338,13 +2338,13 @@ const localStore = (() => {
 let store = serverStore, data = { folders: [], items: [] }, current = '';
 
 async function reload(gia) {
-  try { data = gia || await store.list(); } catch (err) { setStatus('❌ ' + err.message); return; }
+  try { data = gia || await store.list(); } catch (err) { setStatus('⟦crossMark⟧ ' + err.message); return; }
   if (current && !data.folders.some(f => f.name === current)) current = '';
   render();
 }
 async function act(fn) {
   setStatus();
-  try { await fn(); await reload(); } catch (err) { setStatus('❌ ' + err.message); }
+  try { await fn(); await reload(); } catch (err) { setStatus('⟦crossMark⟧ ' + err.message); }
 }
 
 function chip(name, label, count) {
@@ -2394,14 +2394,14 @@ function assetEl(a) {
     e.dataTransfer.effectAllowed = 'copyMove';
   });
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'bgBtn'; b.textContent = '🖼'; b.title = 'Usa come sfondo della scena'; b.setAttribute('aria-label', 'Usa ' + a.name + ' come sfondo');
+  b.type = 'button'; b.className = 'bgBtn'; b.textContent = '⟦framedPicture⟧'; b.title = 'Usa come sfondo della scena'; b.setAttribute('aria-label', 'Usa ' + a.name + ' come sfondo');
   b.addEventListener('click', () => setBackground(a.url, a.id, { anim: a.anim, nome: a.name }));
   d.append(im, b, x);
   return d;
 }
 
 function render() {
-  folderBar.replaceChildren(chip('', 'Principale'), ...data.folders.map(f => chip(f.name, '📁 ' + f.name, f.count)));
+  folderBar.replaceChildren(chip('', 'Principale'), ...data.folders.map(f => chip(f.name, '⟦fileFolder⟧ ' + f.name, f.count)));
   assetGrid.replaceChildren(...data.items.filter(i => i.folder === current).map(assetEl));
 }
 
@@ -2470,7 +2470,7 @@ async function uploadBackground(file) {
   }
   // con la risoluzione «Originale» una mappa enorme si salva a pezzi (js/mappa/mappa-pezzi.js)
   if (!settings.resBg && !eSvg(file) && window.MAPPA_PEZZI) {
-    const r = await MAPPA_PEZZI.carica(file, nome, t => setStatus('⏳ ' + t));
+    const r = await MAPPA_PEZZI.carica(file, nome, t => setStatus('⟦hourglassNotDone⟧ ' + t));
     if (r) { setStatus(); return r; }
   }
   const im = await preparaImmagine(file, settings.resBg);
@@ -2487,7 +2487,7 @@ upload.addEventListener('change', async () => {
       // un video è sempre uno sfondo (un segnalino non può esserlo)
       if (uploadAs === 'bg' || SFONDO_ANIM.eVideoFile(file)) { const rec = await uploadBackground(file); first ||= rec; }
       else { const im = await preparaImmagine(file, settings.resToken); await store.add(im.nome, current, im.blob); }
-    } catch (err) { setStatus('❌ ' + err.message); }
+    } catch (err) { setStatus('⟦crossMark⟧ ' + err.message); }
   }
   if (first) current = BG_FOLDER;
   await reload();
@@ -2633,7 +2633,7 @@ function diceApply(expr) {
   }
   return { expr: e, secret: diceMode.secret || diceMode.cieco, cieco: diceMode.cieco || undefined, adv, d3: (diceMode.d3 || window.tiro3dUna) || undefined };
 }
-const tagNascosto = m => m.cieco ? ' · ' + tr('🔒 segreto') : m.secret ? ' · ' + tr('🤫 sussurro') : '';
+const tagNascosto = m => m.cieco ? ' · ' + tr('⟦locked⟧ segreto') : m.secret ? ' · ' + tr('⟦shushingFace⟧ sussurro') : '';
 /** Riassunto dell'ultimo tiro sotto ai dadi. */
 function diceShowLast(m) {
   if (!m || !m.rolls) return;
@@ -2663,7 +2663,7 @@ function diceMostraGrande(m, tag) {
     document.body.appendChild(pop);
   }
   const lab = document.createElement('span'), tot = document.createElement('b');
-  lab.textContent = m.label + tag + (m.cieco ? ' · 🔒' : m.secret ? ' · 🤫' : '');
+  lab.textContent = m.label + tag + (m.cieco ? ' · ⟦locked⟧' : m.secret ? ' · ⟦shushingFace⟧' : '');
   tot.textContent = m.doppio && m.rolls && m.rolls.length === 2 ? m.rolls.map(v => v + (m.mod || 0)).join(' · ') : m.total;
   pop.replaceChildren(lab, tot);
   pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on');
@@ -2676,7 +2676,7 @@ function diceSyncModes() {
   for (const b of $('diceVis').children) { const on = b.dataset.vis === vis; b.classList.toggle('active', on); b.setAttribute('aria-checked', on); }
   // anche a vassoio chiuso si vede che un modo è acceso: conta per i tiri delle schede
   const badge = $('diceBadge');
-  const txt = (diceMode.adv === 'adv' ? 'V' : diceMode.adv === 'dis' ? 'S' : '') + (diceMode.cieco ? '🔒' : diceMode.secret ? '🤫' : '');
+  const txt = (diceMode.adv === 'adv' ? 'V' : diceMode.adv === 'dis' ? 'S' : '') + (diceMode.cieco ? '⟦locked⟧' : diceMode.secret ? '⟦shushingFace⟧' : '');
   badge.textContent = txt; badge.hidden = !txt;
   badge.className = diceMode.adv === 'dis' ? 'dis' : diceMode.adv === 'adv' ? 'adv' : '';
   diceToggle.title = [diceMode.adv === 'adv' ? 'Vantaggio acceso' : diceMode.adv === 'dis' ? 'Svantaggio acceso' : '',

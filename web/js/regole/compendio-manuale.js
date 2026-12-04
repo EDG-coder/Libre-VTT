@@ -120,11 +120,11 @@
 
   window.apriImportaManuale = function () {
     const dlg = document.createElement('dialog'); dlg.className = 'compDlg compMan';
-    dlg.innerHTML = `<h3>📖 ${esc(tr('Importa da un manuale che possiedi'))}</h3>
+    dlg.innerHTML = `<h3>⟦openBook⟧ ${esc(tr('Importa da un manuale che possiedi'))}</h3>
       <p class="note">${esc(tr('Per i manuali che hai comprato (PDF con il testo, anche scansioni passate in OCR).'))}</p>
       <div class="compManPatto">
-        <p class="note">🔒 ${esc(tr('Le voci restano solo su questo dispositivo, in un catalogo privato: non vanno al master, agli altri giocatori, al relay o al sito, e non si esportano. Ognuno importa il proprio manuale.'))}</p>
-        <p class="note">🛡 ${esc(tr('LIBRE VTT non toglie protezioni: i PDF cifrati, con password o con DRM non si leggono.'))}</p>
+        <p class="note">⟦locked⟧ ${esc(tr('Le voci restano solo su questo dispositivo, in un catalogo privato: non vanno al master, agli altri giocatori, al relay o al sito, e non si esportano. Ognuno importa il proprio manuale.'))}</p>
+        <p class="note">⟦shield⟧ ${esc(tr('LIBRE VTT non toglie protezioni: i PDF cifrati, con password o con DRM non si leggono.'))}</p>
         <label class="check"><input type="checkbox" data-k="patto"> ${esc(tr('Confermo che possiedo questo manuale e che lo importo solo per uso personale.'))}</label>
       </div>
       <div class="compEdG">
@@ -135,7 +135,7 @@
       </div>
       <label class="check"><input type="checkbox" data-k="trad" disabled> ${esc(tr('Traduci in italiano le voci in inglese'))}</label>
       <p class="note" data-k="tradNota">${esc(tr('Controllo se il browser ha un traduttore…'))}</p>
-      <div class="row compManFonte"><button type="button" class="btn" data-a="pdf" disabled>📄 ${esc(tr('Scegli il PDF…'))}</button><button type="button" class="btn ghost" data-a="incolla" disabled>📋 ${esc(tr('Incolla il testo…'))}</button></div>
+      <div class="row compManFonte"><button type="button" class="btn" data-a="pdf" disabled>⟦pageFacingUp⟧ ${esc(tr('Scegli il PDF…'))}</button><button type="button" class="btn ghost" data-a="incolla" disabled>⟦clipboard⟧ ${esc(tr('Incolla il testo…'))}</button></div>
       <textarea data-k="testo" rows="8" hidden placeholder="${esc(tr('Incolla qui il testo copiato dal manuale, poi premi «Leggi il testo».'))}"></textarea>
       <div class="row" data-k="leggiRiga" hidden><button type="button" class="btn" data-a="leggi" disabled>${esc(tr('Leggi il testo'))}</button></div>
       <p class="note" data-k="stato"></p>
@@ -165,8 +165,8 @@
     function mostra() {
       $d('lista').innerHTML = voci.length ? voci.map((v, i) => `<details class="compManV" data-i="${i}"><summary><input type="checkbox" data-c="ok" ${v._no ? '' : 'checked'}>
           <select data-c="tipo">${Object.entries(NOMI_T).map(([k, n]) => `<option value="${k}" ${k === v.tipo ? 'selected' : ''}>${esc(tr(n))}</option>`).join('')}</select>
-          <input data-c="nome" value="${esc(v.nome)}"> ${v._dubbi ? `<span class="compManDubbio" title="${esc(v._dubbi.join(' · '))}">⚠</span>` : ''} <small>${esc(riassunto(v))}</small></summary>
-          ${v._dubbi ? `<p class="note compManDubbi">⚠ ${esc(tr('Da controllare:'))} ${esc(v._dubbi.join(' · '))}</p>` : ''}
+          <input data-c="nome" value="${esc(v.nome)}"> ${v._dubbi ? `<span class="compManDubbio" title="${esc(v._dubbi.join(' · '))}">⟦warning⟧</span>` : ''} <small>${esc(riassunto(v))}</small></summary>
+          ${v._dubbi ? `<p class="note compManDubbi">⟦warning⟧ ${esc(tr('Da controllare:'))} ${esc(v._dubbi.join(' · '))}</p>` : ''}
           <textarea data-c="testo" rows="6">${esc(v.testo || '')}</textarea>
           ${v.tipo === 'mostro' ? `<p class="note">${esc(tr('Azioni lette:'))} ${esc([...(v.tratti || []), ...(v.azioni || []), ...(v.azioniBonus || []), ...(v.reazioni || []), ...(v.leggendarie || [])].map(a => a.nome).join(' · ') || '—')}</p>` : ''}
           ${v.tipo === 'specie' || v.tipo === 'sottoclasse' ? `<p class="note">${esc([...(v.tratti || []), ...(v.privilegi || [])].map(a => a.nome).join(' · ') || '—')}</p>` : ''}
@@ -180,7 +180,7 @@
       if (dubbi) notaDubbi(); else $d('iaNota').hidden = true;
     }
     function filtra() { const solo = $d('soloDubbi').checked; dlg.querySelectorAll('.compManV').forEach(el => { el.hidden = solo && !voci[+el.dataset.i]._dubbi; }); }
-    function notaDubbi() { $d('iaNota').hidden = false; $d('iaNota').textContent = tr('{n} voci da controllare: sono segnate con ⚠ e il motivo. Correggile qui sotto prima di salvare, o dopo nel compendio.', { n: voci.filter(v => v._dubbi).length }); }
+    function notaDubbi() { $d('iaNota').hidden = false; $d('iaNota').textContent = tr('{n} voci da controllare: sono segnate con ⟦warning⟧ e il motivo. Correggile qui sotto prima di salvare, o dopo nel compendio.', { n: voci.filter(v => v._dubbi).length }); }
     dlg.addEventListener('input', e => {
       const box = e.target.closest('.compManV'); if (!box) return;
       const v = voci[+box.dataset.i], c = e.target.dataset.c;

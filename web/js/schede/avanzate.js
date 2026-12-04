@@ -147,7 +147,7 @@
     const nr = ris.filter(r => r.ric === 'breve' || (lungo && r.ric === 'lunga')).length;
     if (nr) cose.push(tr('{n} risorse ricaricate', { n: nr }));
     cambiata(s);
-    addChat({ kind: 'rule', title: s.name, text: (lungo ? tr('🌙 Riposo lungo') : tr('☕ Riposo breve')) + (cose.length ? ': ' + cose.join(', ') + '.' : '.') });
+    addChat({ kind: 'rule', title: s.name, text: (lungo ? tr('⟦crescentMoon⟧ Riposo lungo') : tr('⟦hotBeverage⟧ Riposo breve')) + (cose.length ? ': ' + cose.join(', ') + '.' : '.') });
   }
   window.avanzRiposo = riposo;
 
@@ -177,10 +177,10 @@
     }
     const ris = J(s, 'avRis', []), riq = J(s, 'avRiq', { cats: [], items: [] }), dif = J(s, 'avDif', {}), punti = J(s, 'avPunti', {});
     const slot = []; for (let L = 1; L <= 9; L++) { const t = iv(s.f['sl' + L + 't']); if (t > 0) slot.push([L, t, Math.min(t, iv(s.f['sl' + L + 'u']))]); }
-    const vel = [['speed', ''], ['vNuoto', '🏊'], ['vVolo', '🕊'], ['vScalata', '🧗'], ['vScavo', '⛏'], ['vLibrarsi', '🎈']].filter(([k]) => s.f[k]).map(([k, ic]) => (ic ? ic + ' ' : '🚶 ') + esc(s.f[k]));
-    const sensi = [['scuroV', '🌒'], ['sCieca', '🦇'], ['sTremore', '〰'], ['sPura', '👁']].filter(([k]) => s.f[k]).map(([k, ic]) => ic + ' ' + esc(s.f[k]));
-    const difesa = [['res', '🛡'], ['imm', '⛔'], ['vul', '💔']].filter(([k]) => (dif[k] || []).length).map(([k, ic]) => `${ic} ${(dif[k] || []).map(x => esc(nomeDanno(x))).join(', ')}`);
-    if ((dif.cond || []).length) difesa.push('🚫 ' + dif.cond.map(c => esc(tr(c))).join(', '));
+    const vel = [['speed', ''], ['vNuoto', '⟦personSwimming⟧'], ['vVolo', '⟦dove⟧'], ['vScalata', '⟦personClimbing⟧'], ['vScavo', '⟦pick⟧'], ['vLibrarsi', '⟦balloon⟧']].filter(([k]) => s.f[k]).map(([k, ic]) => (ic ? ic + ' ' : '⟦personWalking⟧ ') + esc(s.f[k]));
+    const sensi = [['scuroV', '⟦waxingCrescentMoon⟧'], ['sCieca', '⟦bat⟧'], ['sTremore', '⟦wavyDash⟧'], ['sPura', '⟦eye⟧']].filter(([k]) => s.f[k]).map(([k, ic]) => ic + ' ' + esc(s.f[k]));
+    const difesa = [['res', '⟦shield⟧'], ['imm', '⟦noEntry⟧'], ['vul', '⟦brokenHeart⟧']].filter(([k]) => (dif[k] || []).length).map(([k, ic]) => `${ic} ${(dif[k] || []).map(x => esc(nomeDanno(x))).join(', ')}`);
+    if ((dif.cond || []).length) difesa.push('⟦prohibited⟧ ' + dif.cond.map(c => esc(tr(c))).join(', '));
     const mods = J(s, 'avMod', []).filter(m => m.on !== false && m.v);
     const caB = window.avanzBonus(s, 'ac');
     const riga = r => {
@@ -190,22 +190,22 @@
       else if (r.tipo === 'testo') corpo = `<input type="text" class="avIn avTxt" data-riq="${r.id}" value="${esc(r.val ?? '')}">`;
       else if (r.tipo === 'casella') corpo = `<input type="checkbox" class="avIn" data-riq="${r.id}" ${r.val ? 'checked' : ''}>`;
       else if (r.tipo === 'contatore') { const mx = r.formula ? v : +r.max || 0; corpo = `<button type="button" class="btn ghost avPM" data-riq="${r.id}" data-d="-1">−</button><b class="avNum">${+r.val || 0}</b><span class="avMax">/ ${mx}</span><button type="button" class="btn ghost avPM" data-riq="${r.id}" data-d="1">+</button>`; }
-      else if (r.tipo === 'tiro') corpo = `<button type="button" class="chipRoll avTiro" data-riq="${r.id}" title="${esc(r.formula || r.val || '')}">🎲 ${esc(r.formula || r.val || '')}</button>`;
-      return `<div class="avRiq" draggable="true" data-id="${r.id}" data-cat="${esc(r.cat || '')}"><span class="avGrip" aria-hidden="true">⠿</span><span class="avNome" title="${esc(r.desc || '')}">${esc(r.nome)}</span>${corpo}<button type="button" class="avPing" data-ping="${r.id}" title="${esc(tr('Manda in chat solo questa capacità'))}" aria-label="${esc(tr('Manda in chat'))}">📣</button></div>`;
+      else if (r.tipo === 'tiro') corpo = `<button type="button" class="chipRoll avTiro" data-riq="${r.id}" title="${esc(r.formula || r.val || '')}">⟦gameDie⟧ ${esc(r.formula || r.val || '')}</button>`;
+      return `<div class="avRiq" draggable="true" data-id="${r.id}" data-cat="${esc(r.cat || '')}"><span class="avGrip" aria-hidden="true">⠿</span><span class="avNome" title="${esc(r.desc || '')}">${esc(r.nome)}</span>${corpo}<button type="button" class="avPing" data-ping="${r.id}" title="${esc(tr('Manda in chat solo questa capacità'))}" aria-label="${esc(tr('Manda in chat'))}">⟦megaphone⟧</button></div>`;
     };
     const cats = riq.cats.length ? riq.cats : (riq.items.length ? [{ id: '', nome: tr('Riquadri') }] : []);
-    p.innerHTML = `<summary><span>⭐ ${esc(tr('Risorse e riquadri'))}</span><span class="avRiposi"><button type="button" class="btn ghost" data-a="breve" title="${esc(tr('Ricarica le risorse che tornano con un riposo breve'))}">☕ ${esc(tr('Riposo breve'))}</button><button type="button" class="btn ghost" data-a="lungo" title="${esc(tr('PF al massimo, metà dei dadi vita, caselle incantesimo e risorse'))}">🌙 ${esc(tr('Riposo lungo'))}</button><button type="button" class="btn ghost" data-a="avanz" title="${esc(tr('Modifica risorse, riquadri, modificatori, difese…'))}">⚙</button></span></summary>
+    p.innerHTML = `<summary><span>⟦star⟧ ${esc(tr('Risorse e riquadri'))}</span><span class="avRiposi"><button type="button" class="btn ghost" data-a="breve" title="${esc(tr('Ricarica le risorse che tornano con un riposo breve'))}">⟦hotBeverage⟧ ${esc(tr('Riposo breve'))}</button><button type="button" class="btn ghost" data-a="lungo" title="${esc(tr('PF al massimo, metà dei dadi vita, caselle incantesimo e risorse'))}">⟦crescentMoon⟧ ${esc(tr('Riposo lungo'))}</button><button type="button" class="btn ghost" data-a="avanz" title="${esc(tr('Modifica risorse, riquadri, modificatori, difese…'))}">⟦gear⟧</button></span></summary>
       <div class="avCorpo">
-      <div class="avDanni"><span class="avPF">❤ <b>${iv(s.f.hp)}</b>/${iv(s.f.hpmax)}${iv(s.f.hpt) ? ` <small>+${iv(s.f.hpt)}</small>` : ''}</span><input type="number" min="0" class="avIn avDannoN" placeholder="${esc(tr('PF'))}" aria-label="${esc(tr('Quanti punti ferita'))}"><select class="avIn avDannoT" aria-label="${esc(tr('Tipo di danno'))}"><option value="">${esc(tr('tipo…'))}</option>${DANNI.map(([k]) => `<option value="${k}">${esc(nomeDanno(k))}</option>`).join('')}</select><button type="button" class="btn ghost" data-a="subisci">🩸 ${esc(tr('Danni subiti'))}</button><button type="button" class="btn ghost" data-a="cura">💚 ${esc(tr('Cura'))}</button></div>
+      <div class="avDanni"><span class="avPF">⟦redHeart⟧ <b>${iv(s.f.hp)}</b>/${iv(s.f.hpmax)}${iv(s.f.hpt) ? ` <small>+${iv(s.f.hpt)}</small>` : ''}</span><input type="number" min="0" class="avIn avDannoN" placeholder="${esc(tr('PF'))}" aria-label="${esc(tr('Quanti punti ferita'))}"><select class="avIn avDannoT" aria-label="${esc(tr('Tipo di danno'))}"><option value="">${esc(tr('tipo…'))}</option>${DANNI.map(([k]) => `<option value="${k}">${esc(nomeDanno(k))}</option>`).join('')}</select><button type="button" class="btn ghost" data-a="subisci">⟦dropOfBlood⟧ ${esc(tr('Danni subiti'))}</button><button type="button" class="btn ghost" data-a="cura">⟦greenHeart⟧ ${esc(tr('Cura'))}</button></div>
       ${vel.length || sensi.length ? `<div class="avInfo">${vel.join(' · ')}${vel.length && sensi.length ? ' &nbsp;|&nbsp; ' : ''}${sensi.join(' · ')}</div>` : ''}
       ${difesa.length ? `<div class="avInfo">${difesa.join(' · ')}</div>` : ''}
-      ${mods.length || caB ? `<div class="avInfo">✨ ${mods.map(m => `${esc(m.nota || NOMI_BERSAGLI()[m.a] || m.a)} ${/^[+-]/.test(String(m.v).trim()) ? '' : '+'}${esc(m.v)}`).join(' · ')}${caB ? ` · ${esc(tr('CA effettiva'))} ${iv(s.f.ac) + caB}` : ''}</div>` : ''}
-      ${ris.length ? `<div class="avGruppo"><h5>${esc(tr('Risorse'))}</h5>${ris.map(r => { const mx = Math.round(formula(s, r.max) || +r.max || 0); return `<div class="avRiq"><span class="avNome">${esc(r.nome)}${r.ric ? ` <small>${r.ric === 'breve' ? '☕' : '🌙'}</small>` : ''}</span><button type="button" class="btn ghost avPM" data-ris="${r.id}" data-d="-1">−</button><b class="avNum">${+r.cur || 0}</b><span class="avMax">/ ${mx}</span><button type="button" class="btn ghost avPM" data-ris="${r.id}" data-d="1">+</button></div>`; }).join('')}</div>` : ''}
+      ${mods.length || caB ? `<div class="avInfo">⟦sparkles⟧ ${mods.map(m => `${esc(m.nota || NOMI_BERSAGLI()[m.a] || m.a)} ${/^[+-]/.test(String(m.v).trim()) ? '' : '+'}${esc(m.v)}`).join(' · ')}${caB ? ` · ${esc(tr('CA effettiva'))} ${iv(s.f.ac) + caB}` : ''}</div>` : ''}
+      ${ris.length ? `<div class="avGruppo"><h5>${esc(tr('Risorse'))}</h5>${ris.map(r => { const mx = Math.round(formula(s, r.max) || +r.max || 0); return `<div class="avRiq"><span class="avNome">${esc(r.nome)}${r.ric ? ` <small>${r.ric === 'breve' ? '⟦hotBeverage⟧' : '⟦crescentMoon⟧'}</small>` : ''}</span><button type="button" class="btn ghost avPM" data-ris="${r.id}" data-d="-1">−</button><b class="avNum">${+r.cur || 0}</b><span class="avMax">/ ${mx}</span><button type="button" class="btn ghost avPM" data-ris="${r.id}" data-d="1">+</button></div>`; }).join('')}</div>` : ''}
       ${slot.length || punti.on ? `<div class="avGruppo"><h5>${esc(tr('Caselle incantesimo'))}${punti.on ? ` · ${esc(tr('Punti incantatore'))} <b>${punti.cur == null ? puntiMax(s) : punti.cur}</b>/${puntiMax(s)}` : ''}</h5>
         ${punti.on ? `<div class="avSlotRiga">${[1, 2, 3, 4, 5].filter(L => L <= livMaxPunti(s)).map(L => `<button type="button" class="btn ghost" data-lancia="${L}">${L}° · ${COSTO[L]} ${esc(tr('punti'))}</button>`).join('')}</div>`
           : slot.map(([L, t, u]) => `<div class="avSlotRiga"><span class="avLiv">${L}°</span>${Array.from({ length: t }, (_, i) => `<button type="button" class="avPip ${i < t - u ? 'on' : ''}" data-pip="${L}" data-i="${i}" aria-label="${esc(tr('Casella {i} di {l}° livello', { i: i + 1, l: L }))}"></button>`).join('')}<button type="button" class="btn ghost avLancia" data-lancia="${L}">${esc(tr('Usa'))}</button></div>`).join('')}</div>` : ''}
-      ${cats.map(c => { const items = riq.items.filter(r => (r.cat || '') === (c.id || '') || (!riq.cats.length)); return `<div class="avGruppo avCat ${c.chiusa ? 'chiusa' : ''}" data-cat="${esc(c.id || '')}"><h5><button type="button" class="avCatT" data-cat="${esc(c.id || '')}">${c.chiusa ? '▸' : '▾'} ${esc(c.nome)}</button><button type="button" class="avPing" data-pingcat="${esc(c.id || '')}" title="${esc(tr('Manda in chat tutta la categoria'))}">📣</button></h5>${c.chiusa ? '' : items.map(riga).join('') || `<p class="note">${esc(tr('Trascina qui un riquadro.'))}</p>`}</div>`; }).join('')}
-      ${!ris.length && !slot.length && !riq.items.length && !punti.on ? `<p class="note">${esc(tr('Qui compaiono le risorse (Ira, Ispirazione bardica…), le caselle incantesimo e i tuoi riquadri. Aggiungili con ⚙.'))}</p>` : ''}
+      ${cats.map(c => { const items = riq.items.filter(r => (r.cat || '') === (c.id || '') || (!riq.cats.length)); return `<div class="avGruppo avCat ${c.chiusa ? 'chiusa' : ''}" data-cat="${esc(c.id || '')}"><h5><button type="button" class="avCatT" data-cat="${esc(c.id || '')}">${c.chiusa ? '▸' : '▾'} ${esc(c.nome)}</button><button type="button" class="avPing" data-pingcat="${esc(c.id || '')}" title="${esc(tr('Manda in chat tutta la categoria'))}">⟦megaphone⟧</button></h5>${c.chiusa ? '' : items.map(riga).join('') || `<p class="note">${esc(tr('Trascina qui un riquadro.'))}</p>`}</div>`; }).join('')}
+      ${!ris.length && !slot.length && !riq.items.length && !punti.on ? `<p class="note">${esc(tr('Qui compaiono le risorse (Ira, Ispirazione bardica…), le caselle incantesimo e i tuoi riquadri. Aggiungili con ⟦gear⟧.'))}</p>` : ''}
       </div>`;
   }
   window.avanzPannello = disegnaPannello;
@@ -280,7 +280,7 @@
           <label class="check"><input type="checkbox" data-f="tuttofare"> <b>${esc(tr('Tuttofare'))}</b> <small>${esc(tr('metà competenza a tutte le prove senza competenza e all\'iniziativa'))}</small></label>
           <table class="avTab"><tbody>${ABILITA().map(([k, n, c]) => { const liv = f['ke_' + k] ? 'mae' : f['kp_' + k] ? 'comp' : f['kh_' + k] ? 'mezza' : ''; return `<tr><td>${esc(tr(n))} <small>${esc((CAR.find(x => x[0] === c) || [])[1] || '')}</small></td><td><select data-ab="${k}">${[['', 'Nessuna'], ['mezza', 'Mezza'], ['comp', 'Competenza'], ['mae', 'Maestria']].map(([v, t]) => `<option value="${v}" ${v === liv ? 'selected' : ''}>${esc(tr(t))}</option>`).join('')}</select></td><td class="avVal">${sgn(calcValue(s, 'skill:' + k))}</td></tr>`; }).join('')}</tbody></table>
           <h4>${esc(tr('Strumenti'))}</h4>
-          <div class="avLista">${strum.map(t => `<div class="avRigaE" data-str="${t.id}"><input data-k="nome" value="${esc(t.nome)}" placeholder="${esc(tr('es. Arnesi da scasso'))}"><select data-k="car">${CAR.map(([k, a]) => `<option value="${k}" ${k === t.car ? 'selected' : ''}>${a}</option>`).join('')}</select><select data-k="liv">${[['mezza', 'Mezza'], ['comp', 'Competenza'], ['mae', 'Maestria']].map(([v, x]) => `<option value="${v}" ${v === (t.liv || 'comp') ? 'selected' : ''}>${esc(tr(x))}</option>`).join('')}</select><button type="button" class="btn ghost" data-tirastr="${t.id}" title="${esc(tr('Tira'))}">🎲</button><button type="button" class="btn ghost" data-via="avStr" data-id="${t.id}">✕</button></div>`).join('')}</div>
+          <div class="avLista">${strum.map(t => `<div class="avRigaE" data-str="${t.id}"><input data-k="nome" value="${esc(t.nome)}" placeholder="${esc(tr('es. Arnesi da scasso'))}"><select data-k="car">${CAR.map(([k, a]) => `<option value="${k}" ${k === t.car ? 'selected' : ''}>${a}</option>`).join('')}</select><select data-k="liv">${[['mezza', 'Mezza'], ['comp', 'Competenza'], ['mae', 'Maestria']].map(([v, x]) => `<option value="${v}" ${v === (t.liv || 'comp') ? 'selected' : ''}>${esc(tr(x))}</option>`).join('')}</select><button type="button" class="btn ghost" data-tirastr="${t.id}" title="${esc(tr('Tira'))}">⟦gameDie⟧</button><button type="button" class="btn ghost" data-via="avStr" data-id="${t.id}">✕</button></div>`).join('')}</div>
           <button type="button" class="btn ghost" data-nuovo="avStr">＋ ${esc(tr('Strumento'))}</button>`;
       }
       if (cur === 'modificatori') {
@@ -302,25 +302,25 @@
         const dif = J(s, 'avDif', {});
         const riga = ([k]) => `<tr><td>${esc(nomeDanno(k))}</td>${['res', 'imm', 'vul'].map(g => `<td><input type="checkbox" data-dif="${g}" data-t="${k}" ${(dif[g] || []).includes(k) ? 'checked' : ''} aria-label="${esc(nomeDanno(k))}"></td>`).join('')}</tr>`;
         return `<p class="note">${esc(tr('«Danni subiti» nel pannello della scheda le usa da solo: resistenza dimezza, immunità annulla, vulnerabilità raddoppia.'))}</p>
-          <table class="avTab avDif"><thead><tr><th></th><th>🛡 ${esc(tr('Resistenza'))}</th><th>⛔ ${esc(tr('Immunità'))}</th><th>💔 ${esc(tr('Vulnerabilità'))}</th></tr></thead><tbody>${DANNI.map(riga).join('')}</tbody></table>
+          <table class="avTab avDif"><thead><tr><th></th><th>⟦shield⟧ ${esc(tr('Resistenza'))}</th><th>⟦noEntry⟧ ${esc(tr('Immunità'))}</th><th>⟦brokenHeart⟧ ${esc(tr('Vulnerabilità'))}</th></tr></thead><tbody>${DANNI.map(riga).join('')}</tbody></table>
           <h4>${esc(tr('Immunità alle condizioni'))}</h4><div class="cmCheck">${CONDIZIONI.map(c => `<label class="check"><input type="checkbox" data-cond="${esc(c)}" ${(dif.cond || []).includes(c) ? 'checked' : ''}> ${esc(tr(c))}</label>`).join('')}</div>`;
       }
       if (cur === 'risorse') {
         const ris = J(s, 'avRis', []);
         return `<p class="note">${esc(tr('Ira, Ispirazione bardica, Punti ki, Incanalare divinità… Il massimo può essere una formula (es. CAR, COMP, max(1;CAR)). Si ricaricano con il riposo indicato.'))}</p>
-          <div class="avLista">${ris.map(r => `<div class="avRigaE" data-ris="${r.id}"><input data-k="nome" value="${esc(r.nome)}" placeholder="${esc(tr('Nome'))}"><input data-k="cur" type="number" class="avCorto" value="${esc(r.cur ?? '')}" title="${esc(tr('Adesso'))}"><span>/</span><input data-k="max" class="avCorto" value="${esc(r.max ?? '')}" placeholder="3" title="${esc(tr('Massimo (numero o formula)'))}"><select data-k="ric"><option value="">${esc(tr('Non si ricarica'))}</option><option value="breve" ${r.ric === 'breve' ? 'selected' : ''}>☕ ${esc(tr('Riposo breve'))}</option><option value="lunga" ${r.ric === 'lunga' ? 'selected' : ''}>🌙 ${esc(tr('Riposo lungo'))}</option></select><button type="button" class="btn ghost" data-via="avRis" data-id="${r.id}">✕</button></div>`).join('')}</div>
+          <div class="avLista">${ris.map(r => `<div class="avRigaE" data-ris="${r.id}"><input data-k="nome" value="${esc(r.nome)}" placeholder="${esc(tr('Nome'))}"><input data-k="cur" type="number" class="avCorto" value="${esc(r.cur ?? '')}" title="${esc(tr('Adesso'))}"><span>/</span><input data-k="max" class="avCorto" value="${esc(r.max ?? '')}" placeholder="3" title="${esc(tr('Massimo (numero o formula)'))}"><select data-k="ric"><option value="">${esc(tr('Non si ricarica'))}</option><option value="breve" ${r.ric === 'breve' ? 'selected' : ''}>⟦hotBeverage⟧ ${esc(tr('Riposo breve'))}</option><option value="lunga" ${r.ric === 'lunga' ? 'selected' : ''}>⟦crescentMoon⟧ ${esc(tr('Riposo lungo'))}</option></select><button type="button" class="btn ghost" data-via="avRis" data-id="${r.id}">✕</button></div>`).join('')}</div>
           <button type="button" class="btn ghost" data-nuovo="avRis">＋ ${esc(tr('Risorsa'))}</button>`;
       }
       if (cur === 'riquadri') {
         const riq = J(s, 'avRiq', { cats: [], items: [] });
         const catSel = c => `<select data-k="cat"><option value="">${esc(tr('(senza categoria)'))}</option>${riq.cats.map(x => `<option value="${esc(x.id)}" ${x.id === c ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>`;
-        return `<p class="note">${esc(tr('Riquadri tuoi nella scheda: numero, testo, casella, contatore o tiro. Una formula calcola il valore da altri: FOR, COMP, LIV, [Nome riquadro]. Nel pannello si trascinano per riordinarli o spostarli tra le categorie; 📣 manda in chat una sola capacità.'))}</p>
+        return `<p class="note">${esc(tr('Riquadri tuoi nella scheda: numero, testo, casella, contatore o tiro. Una formula calcola il valore da altri: FOR, COMP, LIV, [Nome riquadro]. Nel pannello si trascinano per riordinarli o spostarli tra le categorie; ⟦megaphone⟧ manda in chat una sola capacità.'))}</p>
           <h4>${esc(tr('Categorie'))}</h4>
           <div class="avLista">${riq.cats.map(c => `<div class="avRigaE" data-cat="${c.id}"><input data-k="nome" value="${esc(c.nome)}"><button type="button" class="btn ghost" data-su="${c.id}" title="${esc(tr('Su'))}">↑</button><button type="button" class="btn ghost" data-viacat="${c.id}" title="${esc(tr('Elimina la categoria (i riquadri restano)'))}">✕</button></div>`).join('')}</div>
           <button type="button" class="btn ghost" data-nuovacat="1">＋ ${esc(tr('Categoria'))}</button>
           <h4>${esc(tr('Riquadri'))}</h4>
           <div class="avLista">${riq.items.map(r => `<div class="avRigaE avRiqE" data-riqe="${r.id}"><input data-k="nome" value="${esc(r.nome)}" placeholder="${esc(tr('Nome'))}"><select data-k="tipo">${[['numero', 'Numero'], ['testo', 'Testo'], ['casella', 'Casella'], ['contatore', 'Contatore'], ['tiro', 'Tiro']].map(([v, t]) => `<option value="${v}" ${v === r.tipo ? 'selected' : ''}>${esc(tr(t))}</option>`).join('')}</select>${catSel(r.cat)}
-              <input data-k="formula" value="${esc(r.formula || '')}" placeholder="${esc(r.tipo === 'tiro' ? tr('es. 1d8+FOR') : tr('Formula (facoltativa)'))}">${r.tipo === 'contatore' ? `<input data-k="max" class="avCorto" value="${esc(r.max ?? '')}" placeholder="${esc(tr('Max'))}"><select data-k="ric"><option value="">—</option><option value="breve" ${r.ric === 'breve' ? 'selected' : ''}>☕</option><option value="lunga" ${r.ric === 'lunga' ? 'selected' : ''}>🌙</option></select>` : ''}
+              <input data-k="formula" value="${esc(r.formula || '')}" placeholder="${esc(r.tipo === 'tiro' ? tr('es. 1d8+FOR') : tr('Formula (facoltativa)'))}">${r.tipo === 'contatore' ? `<input data-k="max" class="avCorto" value="${esc(r.max ?? '')}" placeholder="${esc(tr('Max'))}"><select data-k="ric"><option value="">—</option><option value="breve" ${r.ric === 'breve' ? 'selected' : ''}>⟦hotBeverage⟧</option><option value="lunga" ${r.ric === 'lunga' ? 'selected' : ''}>⟦crescentMoon⟧</option></select>` : ''}
               <select data-k="chat" title="${esc(tr('Cosa va in chat usandola'))}"><option value="">${esc(tr('Chat: come la scheda'))}</option><option value="nome" ${r.chat === 'nome' ? 'selected' : ''}>${esc(tr('Chat: solo il nome'))}</option><option value="desc" ${r.chat === 'desc' ? 'selected' : ''}>${esc(tr('Chat: nome e descrizione'))}</option><option value="nulla" ${r.chat === 'nulla' ? 'selected' : ''}>${esc(tr('Chat: niente'))}</option></select>
               <button type="button" class="btn ghost" data-via="avRiq" data-id="${r.id}">✕</button><textarea data-k="desc" rows="2" placeholder="${esc(tr('Descrizione (facoltativa)'))}">${esc(r.desc || '')}</textarea></div>`).join('')}</div>
           <button type="button" class="btn ghost" data-nuovo="avRiq">＋ ${esc(tr('Riquadro'))}</button>
@@ -331,7 +331,7 @@
         const p = J(s, 'avPunti', {}), cn = J(s, 'avConc', {});
         return `<p class="note">${esc(tr('Le caselle totali e spese di ogni livello (le stesse della scheda). Con i punti incantatore (variante della Guida del DM) le caselle si sostituiscono con un pool di punti.'))}</p>
           <table class="avTab"><thead><tr><th>${esc(tr('Livello'))}</th><th>${esc(tr('Totali'))}</th><th>${esc(tr('Spese'))}</th></tr></thead><tbody>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(L => `<tr><td>${L}°</td><td><input type="number" min="0" max="9" class="avCorto" data-f="sl${L}t"></td><td><input type="number" min="0" max="9" class="avCorto" data-f="sl${L}u"></td></tr>`).join('')}</tbody></table>
-          <button type="button" class="btn ghost" data-dallaclasse="1">✨ ${esc(tr('Riempi dalla classe e dal livello'))}</button>
+          <button type="button" class="btn ghost" data-dallaclasse="1">⟦sparkles⟧ ${esc(tr('Riempi dalla classe e dal livello'))}</button>
           <label class="check"><input type="checkbox" data-punti="1" ${p.on ? 'checked' : ''}> <b>${esc(tr('Punti incantatore'))}</b> <small>${esc(tr('{n} punti al livello {l}; costo per livello d\'incantesimo: 2, 3, 5, 6, 7 (fino al 5°)', { n: puntiMax(s), l: iv(s.f.level) || 1 }))}</small></label>
           <h4>${esc(tr('Concentrazione'))}</h4>
           <p class="note">${esc(tr('Se la casella «Concentrazione» della scheda è spuntata, quando subisci danni (e resti in piedi) il gioco chiede se tirare il tiro salvezza su Costituzione: CD 10 o metà del danno, il più alto. La casella si spunta da sola quando usi un incantesimo a concentrazione e si toglie a 0 PF.'))}</p>
@@ -343,7 +343,7 @@
         const m = (typeof settings !== 'undefined' && Array.isArray(settings.modelliScheda)) ? settings.modelliScheda : [];
         return `<p class="note">${esc(tr('Salva risorse, riquadri, categorie e modificatori di questa scheda come modello e usali in altre schede della campagna.'))}</p>
           <div class="avLista">${m.map((x, i) => `<div class="avRigaE"><b>${esc(x.nome)}</b><span style="flex:1"></span><button type="button" class="btn ghost" data-usamod="${i}">${esc(tr('Usa in questa scheda'))}</button><button type="button" class="btn ghost" data-viamod="${i}">✕</button></div>`).join('') || `<p class="note">${esc(tr('Nessun modello salvato.'))}</p>`}</div>
-          <button type="button" class="btn ghost" data-salvamod="1">💾 ${esc(tr('Salva questa disposizione come modello…'))}</button>`;
+          <button type="button" class="btn ghost" data-salvamod="1">⟦floppyDisk⟧ ${esc(tr('Salva questa disposizione come modello…'))}</button>`;
       }
       // attacchi e iniziativa (come nella 3.7.4)
       return `<label>${esc(tr('Critico da'))} <select data-f="critDa">${['', '19', '18', '17', '16', '15'].map(v => `<option value="${v}">${v ? v + '-20' : '20'}</option>`).join('')}</select></label>
@@ -355,8 +355,8 @@
           <p class="note">${esc(tr('I tiri di questa scheda fanno rotolare dadi 3D sullo schermo, che si fermano sul risultato già tirato. Il numero non cambia, è solo l\'animazione.'))}</p>`;
     };
     const disegna = () => {
-      d.innerHTML = `<h3>⚙ ${esc(tr('Avanzate'))} · <span data-noi18n>${esc(s.name)}</span></h3>
-        <label class="check avParty"><input type="checkbox" data-party ${s.f.party ? 'checked' : ''}> 🧑‍🤝‍🧑 ${esc(tr('Nel party (il master lo mette in campo con «Piazza il party»)'))}</label>
+      d.innerHTML = `<h3>⟦gear⟧ ${esc(tr('Avanzate'))} · <span data-noi18n>${esc(s.name)}</span></h3>
+        <label class="check avParty"><input type="checkbox" data-party ${s.f.party ? 'checked' : ''}> ⟦peopleHoldingHands⟧ ${esc(tr('Nel party (il master lo mette in campo con «Piazza il party»)'))}</label>
         <nav class="avSez">${SEZIONI.map(([k, n]) => `<button type="button" class="${k === cur ? 'on' : ''}" data-sez="${k}">${esc(tr(n))}</button>`).join('')}</nav>
         <div class="avSezCorpo">${corpo()}</div>
         <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn" data-a="ok">${esc(tr('Fatto'))}</button></div>`;
@@ -481,7 +481,7 @@
     if (temp > 0) { const via = Math.min(temp, resto); s.f.hpt = temp - via ? String(temp - via) : ''; resto -= via; }
     s.f.hp = String(Math.max(0, iv(s.f.hp) - resto));
     cambiata(s);
-    if (!chatSchedaMuta()) addChat({ kind: 'rule', soloMaster: true, title: `🩸 ${s.name}`, text: tr('Subisce {n} danni{t}{note} → {pf}/{max} PF', { n, t: nomeT ? ' ' + tr('da {t}', { t: nomeT }) : '', note: note.length ? ' (' + note.join(', ') + ')' : '', pf: s.f.hp, max: iv(s.f.hpmax) }) });
+    if (!chatSchedaMuta()) addChat({ kind: 'rule', soloMaster: true, title: `⟦dropOfBlood⟧ ${s.name}`, text: tr('Subisce {n} danni{t}{note} → {pf}/{max} PF', { n, t: nomeT ? ' ' + tr('da {t}', { t: nomeT }) : '', note: note.length ? ' (' + note.join(', ') + ')' : '', pf: s.f.hp, max: iv(s.f.hpmax) }) });
     chiediConcentrazione(s, n);
   }
   // Dopo un danno che non ti manda a 0 PF, se la casella «Concentrazione» è spuntata, il gioco chiede se tirare il tiro salvezza su Costituzione per la
@@ -517,7 +517,7 @@
     const mx = iv(s.f.hpmax), prima = iv(s.f.hp);
     s.f.hp = String(mx ? Math.min(mx, prima + n) : prima + n);
     cambiata(s);
-    if (!chatSchedaMuta()) addChat({ kind: 'rule', soloMaster: true, title: `💚 ${s.name}`, text: tr('Recupera {n} PF → {pf}/{max} PF', { n: iv(s.f.hp) - prima, pf: s.f.hp, max: mx }) });
+    if (!chatSchedaMuta()) addChat({ kind: 'rule', soloMaster: true, title: `⟦greenHeart⟧ ${s.name}`, text: tr('Recupera {n} PF → {pf}/{max} PF', { n: iv(s.f.hp) - prima, pf: s.f.hp, max: mx }) });
   }
   window.avanzSubisci = subisci;
   window._avanzate = { formula, riposo, subisci, cura, J };

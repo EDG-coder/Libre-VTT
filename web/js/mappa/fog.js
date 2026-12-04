@@ -223,15 +223,15 @@ const fogBox = mk('div', 'tool glass',
    <div class="tbody" inert>
      <label class="trow"><input id="fogOn" type="checkbox"> Nebbia accesa in questa scena</label>
      <div class="trow" id="fogModes">
-       <button type="button" data-m="reveal" class="on">☀ Scopri</button>
-       <button type="button" data-m="hide">☁ Copri</button>
+       <button type="button" data-m="reveal" class="on">⟦sun⟧ Scopri</button>
+       <button type="button" data-m="hide">⟦cloud⟧ Copri</button>
      </div>
-     <div class="trow" id="fogZone" title="Dove vale la luce dinamica (strumento 💡). Se non segni nessuna zona, vale su tutta la mappa.">
-       <button type="button" data-m="zona">💡 Zona luce</button>
-       <button type="button" data-m="nozona">✖ Togli zona</button>
+     <div class="trow" id="fogZone" title="Dove vale la luce dinamica (strumento ⟦lightBulb⟧). Se non segni nessuna zona, vale su tutta la mappa.">
+       <button type="button" data-m="zona">⟦lightBulb⟧ Zona luce</button>
+       <button type="button" data-m="nozona">⟦multiply⟧ Togli zona</button>
      </div>
      <div class="trow" id="fogShapes">
-       <button type="button" data-s="brush" class="on" title="Dipingi a mano libera">✏️ Pennello</button>
+       <button type="button" data-s="brush" class="on" title="Dipingi a mano libera">⟦pencil⟧ Pennello</button>
        <button type="button" data-s="rect" title="Trascina per fare un rettangolo">▭ Rettangolo</button>
        <button type="button" data-s="poly" title="Clic per ogni vertice, doppio clic o Invio per chiudere">⬟ Poligono</button>
      </div>
@@ -326,9 +326,9 @@ fogBox.querySelector('.tgrip').addEventListener('click', () => {
 
 function fogMenuExtra() {
   return [
-    { label: fogTool.shape === 'brush' ? '▭ Passa al rettangolo' : fogTool.shape === 'rect' ? '⬟ Passa al poligono' : '✏️ Passa al pennello',
+    { label: fogTool.shape === 'brush' ? '▭ Passa al rettangolo' : fogTool.shape === 'rect' ? '⬟ Passa al poligono' : '⟦pencil⟧ Passa al pennello',
       fn: () => { fogTool.shape = { brush: 'rect', rect: 'poly', poly: 'brush' }[fogTool.shape]; fogSync(); } },
-    { label: fogTool.mode === 'reveal' ? '☁ Passa a «copri»' : '☀ Passa a «scopri»', fn: () => { fogTool.mode = fogTool.mode === 'reveal' ? 'hide' : 'reveal'; fogSync(); } },
+    { label: fogTool.mode === 'reveal' ? '⟦cloud⟧ Passa a «copri»' : '⟦sun⟧ Passa a «scopri»', fn: () => { fogTool.mode = fogTool.mode === 'reveal' ? 'hide' : 'reveal'; fogSync(); } },
     { label: 'Scopri tutta la scena', fn: () => $('fogAll').click() },
     { label: 'Copri tutta la scena', fn: () => $('fogNone').click() }
   ];

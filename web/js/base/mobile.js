@@ -396,7 +396,7 @@
       const s = t && t.closest && t.closest('.sheetItem');
       if (items && s) {
         const sh = sheets.find(x => x.id === s.dataset.id);
-        if (sh) items.splice(1, 0, { label: '🎯 Metti sulla mappa', fn: () => {
+        if (sh) items.splice(1, 0, { label: '⟦bullseye⟧ Metti sulla mappa', fn: () => {
           tokenFromSheet(sh, (innerWidth / 2 - view.x) / view.s, (innerHeight / 2 - view.y) / view.s);
           if (telefono() && side.classList.contains('open')) sideToggle.click();
         } });

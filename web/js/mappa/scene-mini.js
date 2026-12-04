@@ -273,7 +273,7 @@
     let b = $('pubMostra');
     if (!b) {
       b = document.createElement('button'); b.type = 'button'; b.id = 'pubMostra';
-      b.textContent = tr('📌 Mostra ai giocatori');
+      b.textContent = tr('⟦pushpin⟧ Mostra ai giocatori');
       b.title = tr('I giocatori passano a questa scena');
       b.addEventListener('click', () => setPublicScene(cur.id));
       badge.after(b);
@@ -307,12 +307,12 @@
       const nm = document.createElement('b'); nm.textContent = sc.name;
       const info = document.createElement('small');
       const n = segnalini(sc).length;
-      info.textContent = (n === 1 ? tr('1 segnalino') : tr('{n} segnalini', { n })) + (settings.publicScene === sc.id ? ' · 👁' : '');
+      info.textContent = (n === 1 ? tr('1 segnalino') : tr('{n} segnalini', { n })) + (settings.publicScene === sc.id ? ' · ⟦eye⟧' : '');
       const az = document.createElement('div'); az.className = 'scAz';
       const bt = (t, tit, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.title = tr(tit); b.setAttribute('aria-label', tr(tit) + ' ' + sc.name); b.addEventListener('click', e => { e.stopPropagation(); fn(); }); return b; };
       az.append(
         bt('⧉', 'Duplica', () => duplica(sc)),
-        bt('📌', settings.publicScene === sc.id ? 'I giocatori la vedono già' : 'Mostra ai giocatori', () => { setPublicScene(sc.id); disegnaGriglia(); })
+        bt('⟦pushpin⟧', settings.publicScene === sc.id ? 'I giocatori la vedono già' : 'Mostra ai giocatori', () => { setPublicScene(sc.id); disegnaGriglia(); })
       );
       c.append(im, nm, info, az);
       c.addEventListener('click', () => { if (c._trascinata) return; dlg.close(); if (sc !== cur) switchScene(sc.id); });

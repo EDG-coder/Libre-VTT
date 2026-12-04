@@ -5,6 +5,7 @@
      IC.put(el, 'gameDie', 'Dadi')  → icona + testo, il testo come nodo di testo (sicuro con testi altrui)
      IC.el('gameDie')               → l'icona come elemento
      IC.rich(el, '⟦gameDie⟧ Dadi')  → una frase con icone ⟦nome⟧ (anche nelle traduzioni)
+     IC.h('<b>⟦gameDie⟧ Dadi</b>')  → markup con le icone al posto dei ⟦nome⟧ (per innerHTML)
      IC.piano('⟦gameDie⟧ Dadi')     → 'Dadi', per title/aria-label/alert                */
 (function () {
   "use strict";
@@ -147,6 +148,8 @@
     return out;
   }
   IC.el = nome => nuovo(nome);
+  // Per un markup HTML con ⟦icone⟧: le mette al loro posto (solo SVG del programma, mai altro).
+  IC.h = html => String(html).replace(/\u27e6(\w+)\u27e7/g, (m, n) => IC[n] || '');
   IC.rich = (el, testo) => { el.replaceChildren(...pezzi(testo == null ? '' : testo)); return el; };
   IC.put = function (el, nome, testo) {
     const v = [];

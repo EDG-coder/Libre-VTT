@@ -1069,7 +1069,7 @@ function netChat(msg) {
   if (msg && msg.kind === 'roll' && !msg.hidden && NET.me && msg.byId === NET.me.token) diceShowLast(msg);
   // il proprio tiro segreto: il risultato lo vede solo il master
   else if (msg && msg.kind === 'roll' && msg.hidden && msg.cieco && NET.me && msg.byId === NET.me.token && typeof diceLast !== 'undefined') {
-    diceLast.textContent = tr('🔒 Tiro segreto: il risultato lo vede solo il master.'); if (typeof fitDice === 'function') fitDice();
+    diceLast.textContent = tr('⟦locked⟧ Tiro segreto: il risultato lo vede solo il master.'); if (typeof fitDice === 'function') fitDice();
   }
 }
 
