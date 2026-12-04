@@ -149,18 +149,18 @@ const fogColor = () => ({ reveal: '#ffd93d', hide: '#4da6ff', zona: '#ffb000', n
 
 function drawRectPreview(a, b) {
   const [x1, y1] = toScreen(a.x, a.y), [x2, y2] = toScreen(b.x, b.y);
-  fogDraw.innerHTML = `<rect x="${Math.min(x1, x2)}" y="${Math.min(y1, y2)}" width="${Math.abs(x2 - x1)}" height="${Math.abs(y2 - y1)}"
-    fill="${fogColor()}" fill-opacity=".18" stroke="${fogColor()}" stroke-width="2" stroke-dasharray="7 5"/>`;
+  fogDraw.innerHTML = IC.h(`<rect x="${Math.min(x1, x2)}" y="${Math.min(y1, y2)}" width="${Math.abs(x2 - x1)}" height="${Math.abs(y2 - y1)}"
+    fill="${fogColor()}" fill-opacity=".18" stroke="${fogColor()}" stroke-width="2" stroke-dasharray="7 5"/>`);
 }
 function drawPolyPreview(pts, cursor) {
   const all = cursor ? pts.concat(cursor) : pts;
   const d = all.map(p => toScreen(p.x, p.y).join(',')).join(' ');
   const dots = pts.map((p, i) => {
     const [x, y] = toScreen(p.x, p.y);
-    return `<circle cx="${x}" cy="${y}" r="${i === 0 ? 7 : 5}" fill="${i === 0 ? fogColor() : '#fff'}" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>`;
+    return IC.h(`<circle cx="${x}" cy="${y}" r="${i === 0 ? 7 : 5}" fill="${i === 0 ? fogColor() : '#fff'}" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>`);
   }).join('');
   fogDraw.innerHTML =
-    `<polygon points="${d}" fill="${fogColor()}" fill-opacity=".16" stroke="${fogColor()}" stroke-width="2" stroke-dasharray="7 5" stroke-linejoin="round"/>` + dots;
+    IC.h(`<polygon points="${d}" fill="${fogColor()}" fill-opacity=".16" stroke="${fogColor()}" stroke-width="2" stroke-dasharray="7 5" stroke-linejoin="round"/>`) + dots;
 }
 function closePoly() {
   if (fogPoly && fogPoly.length >= 3 && fogFill(insidePoly(fogPoly))) fogPush();
@@ -215,7 +215,7 @@ addEventListener('keydown', e => {
 
 // ---------- Lo strumento nel menu ----------
 const fogBox = mk('div', 'tool glass',
-  `<button class="tgrip" type="button" aria-label="Nebbia di guerra" title="Nebbia di guerra">
+  IC.h(`<button class="tgrip" type="button" aria-label="Nebbia di guerra" title="Nebbia di guerra">
      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
        <path d="M4 15.5h10.5a3 3 0 100-6 4.5 4.5 0 00-8.6-1.3A3.4 3.4 0 004 15.5z"/><path d="M6 19h12"/>
      </svg>
@@ -223,15 +223,15 @@ const fogBox = mk('div', 'tool glass',
    <div class="tbody" inert>
      <label class="trow"><input id="fogOn" type="checkbox"> Nebbia accesa in questa scena</label>
      <div class="trow" id="fogModes">
-       <button type="button" data-m="reveal" class="on">☀ Scopri</button>
-       <button type="button" data-m="hide">☁ Copri</button>
+       <button type="button" data-m="reveal" class="on">⟦sun⟧ Scopri</button>
+       <button type="button" data-m="hide">⟦cloud⟧ Copri</button>
      </div>
-     <div class="trow" id="fogZone" title="Dove vale la luce dinamica (strumento 💡). Se non segni nessuna zona, vale su tutta la mappa.">
-       <button type="button" data-m="zona">💡 Zona luce</button>
-       <button type="button" data-m="nozona">✖ Togli zona</button>
+     <div class="trow" id="fogZone" title="Dove vale la luce dinamica (strumento ⟦lightBulb⟧). Se non segni nessuna zona, vale su tutta la mappa.">
+       <button type="button" data-m="zona">⟦lightBulb⟧ Zona luce</button>
+       <button type="button" data-m="nozona">⟦multiply⟧ Togli zona</button>
      </div>
      <div class="trow" id="fogShapes">
-       <button type="button" data-s="brush" class="on" title="Dipingi a mano libera">✏️ Pennello</button>
+       <button type="button" data-s="brush" class="on" title="Dipingi a mano libera">⟦pencil⟧ Pennello</button>
        <button type="button" data-s="rect" title="Trascina per fare un rettangolo">▭ Rettangolo</button>
        <button type="button" data-s="poly" title="Clic per ogni vertice, doppio clic o Invio per chiudere">⬟ Poligono</button>
      </div>
@@ -241,7 +241,7 @@ const fogBox = mk('div', 'tool glass',
      <div class="trow"><button id="fogAll" type="button">Scopri tutto</button><button id="fogNone" type="button">Copri tutto</button></div>
      <div class="trow"><button id="fogFit" type="button" title="Se hai cambiato la mappa, riadatta la nebbia al rettangolo">⤢ Adatta alla mappa</button></div>
      <p class="tnote">Per i giocatori la parte coperta è nera, e i segnalini che ci stanno sotto non gli vengono nemmeno mandati.</p>
-   </div>`);
+   </div>`));
 fogBox.id = 'fogBox';
 document.body.appendChild(fogBox);
 
@@ -326,9 +326,9 @@ fogBox.querySelector('.tgrip').addEventListener('click', () => {
 
 function fogMenuExtra() {
   return [
-    { label: fogTool.shape === 'brush' ? '▭ Passa al rettangolo' : fogTool.shape === 'rect' ? '⬟ Passa al poligono' : '✏️ Passa al pennello',
+    { label: fogTool.shape === 'brush' ? '▭ Passa al rettangolo' : fogTool.shape === 'rect' ? '⬟ Passa al poligono' : '⟦pencil⟧ Passa al pennello',
       fn: () => { fogTool.shape = { brush: 'rect', rect: 'poly', poly: 'brush' }[fogTool.shape]; fogSync(); } },
-    { label: fogTool.mode === 'reveal' ? '☁ Passa a «copri»' : '☀ Passa a «scopri»', fn: () => { fogTool.mode = fogTool.mode === 'reveal' ? 'hide' : 'reveal'; fogSync(); } },
+    { label: fogTool.mode === 'reveal' ? '⟦cloud⟧ Passa a «copri»' : '⟦sun⟧ Passa a «scopri»', fn: () => { fogTool.mode = fogTool.mode === 'reveal' ? 'hide' : 'reveal'; fogSync(); } },
     { label: 'Scopri tutta la scena', fn: () => $('fogAll').click() },
     { label: 'Copri tutta la scena', fn: () => $('fogNone').click() }
   ];

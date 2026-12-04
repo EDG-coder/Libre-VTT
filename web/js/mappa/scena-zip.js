@@ -212,15 +212,15 @@
   // nella finestra «Nuova scena»
   const dlgBtns = document.querySelector('#sceneForm .dialogBtns');
   if (dlgBtns) {
-    dlgBtns.insertAdjacentHTML('afterbegin', `<button type="button" id="sceneZipIn" class="btn ghost" title="${tr('Una scena esportata da un\'altra campagna (.libre-scena.zip)')}">${tr('📦 Importa una scena (.zip)')}</button><span style="flex:1"></span><input id="sceneZipFile" type="file" accept=".zip,application/zip" hidden>`);
+    dlgBtns.insertAdjacentHTML('afterbegin', IC.h(`<button type="button" id="sceneZipIn" class="btn ghost" title="${tr('Una scena esportata da un\'altra campagna (.libre-scena.zip)')}">${tr('⟦package⟧ Importa una scena (.zip)')}</button><span style="flex:1"></span><input id="sceneZipFile" type="file" accept=".zip,application/zip" hidden>`));
     $('sceneZipIn').addEventListener('click', () => $('sceneZipFile').click());
     $('sceneZipFile').addEventListener('change', async e => {
       const f = e.target.files && e.target.files[0]; e.target.value = '';
       if (!f) return;
       $('sceneDialog').close();
-      setStatus(tr('📦 Importo la scena…'));
-      try { const r = await importaScena(f); setStatus(tr('📦 Scena «{n}» importata: {i} immagini, {s} schede.', { n: r.sc.name, i: r.immagini, s: r.schede })); }
-      catch (err) { setStatus('❌ ' + err.message); alert(err.message); }
+      setStatus(tr('⟦package⟧ Importo la scena…'));
+      try { const r = await importaScena(f); setStatus(tr('⟦package⟧ Scena «{n}» importata: {i} immagini, {s} schede.', { n: r.sc.name, i: r.immagini, s: r.schede })); }
+      catch (err) { setStatus('⟦crossMark⟧ ' + err.message); alert(err.message); }
     });
   }
   // nel menu del clic destro sulla scena
@@ -231,10 +231,10 @@
       const sc = !row.dataset.cartella && scenes.find(s => s.id === row.dataset.id);
       if (!items || !sc || (typeof isMaster === 'function' && !isMaster())) return items;
       const i = items.indexOf('-');
-      const voce = { label: '📦 Esporta la scena…', fn: async () => {
-        setStatus(tr('📦 Preparo lo zip della scena…'));
-        try { const r = await esportaScena(sc); setStatus(tr('📦 Scena esportata: {i} immagini, {s} schede.', { i: r.immagini, s: r.schede })); }
-        catch (err) { setStatus('❌ ' + err.message); }
+      const voce = { label: '⟦package⟧ Esporta la scena…', fn: async () => {
+        setStatus(tr('⟦package⟧ Preparo lo zip della scena…'));
+        try { const r = await esportaScena(sc); setStatus(tr('⟦package⟧ Scena esportata: {i} immagini, {s} schede.', { i: r.immagini, s: r.schede })); }
+        catch (err) { setStatus('⟦crossMark⟧ ' + err.message); }
       } };
       if (i >= 0) items.splice(i, 0, voce); else items.push(voce);
       return items;

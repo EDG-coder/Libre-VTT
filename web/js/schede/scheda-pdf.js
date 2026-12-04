@@ -385,7 +385,7 @@
     const b = document.createElement('button');
     b.type = 'button'; b.id = 'sheetImportPdf'; b.className = 'btn ghost';
     b.title = 'Una scheda in PDF: compilabile (ufficiale 2014, MorePurpleMoreBetter, schede italiane e tedesche e di altri siti) o stampata (Roll20 e altri)';
-    b.textContent = '📄 Da un PDF…';
+    IC.rich(b, '⟦pageFacingUp⟧ Da un PDF…');
     imp.after(b);
     b.addEventListener('click', () => {
       const i = document.createElement('input');

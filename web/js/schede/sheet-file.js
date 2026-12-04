@@ -247,7 +247,7 @@ function collega(s, e) {
   SINCRO.set(s.id, e);
   salvaCollegamento(s.id, e);
   segnaStato(s.id, e, 'ok');
-  avvisoScheda(`🔗 La scheda «${s.name}» è sincronizzata con il file «${e.nome}».`);
+  avvisoScheda(`La scheda «${s.name}» è sincronizzata con il file «${e.nome}».`);
 }
 function scollega(s) {
   SINCRO.delete(s.id); registro('del', s.id);
@@ -257,17 +257,17 @@ function scollega(s) {
 // ---------- Il menu della finestra ----------
 function vociFileScheda(w) {
   const s = w._sheet, e = SINCRO.get(s.id), out = ['-'];
-  out.push({ label: '💾 Salva in un file…', fn: () => salvaSuFile(s).catch(err => avvisoScheda('Non sono riuscito a salvare la scheda: ' + err.message)) });
-  if (typeof window.esportaSchedaPdf === 'function') out.push({ label: '📄 Esporta in PDF…', fn: () => window.esportaSchedaPdf(s).catch(err => avvisoScheda(tr('Non sono riuscito a fare il PDF: {e}', { e: err.message }))) });
+  out.push({ label: '⟦floppyDisk⟧ Salva in un file…', fn: () => salvaSuFile(s).catch(err => avvisoScheda('Non sono riuscito a salvare la scheda: ' + err.message)) });
+  if (typeof window.esportaSchedaPdf === 'function') out.push({ label: '⟦pageFacingUp⟧ Esporta in PDF…', fn: () => window.esportaSchedaPdf(s).catch(err => avvisoScheda(tr('Non sono riuscito a fare il PDF: {e}', { e: err.message }))) });
   if (e) {
-    if (e.stato === 'permesso') out.push({ label: '🔗 Riattiva la sincronizzazione', fn: async () => {
+    if (e.stato === 'permesso') out.push({ label: '⟦link⟧ Riattiva la sincronizzazione', fn: async () => {
       if (await permesso(e, true)) { e.controllato = false; segnaStato(s.id, e, 'ok'); giroSincro(); } else avvisoScheda('Senza il permesso di scrivere il file la sincronizzazione resta in pausa.');
     } });
     out.push({ label: `⟳ Ricarica dal file «${e.nome}»`, fn: async () => {
       try { if (!(await permesso(e, true))) return; applicaFile(s, leggiScheda(await leggiCollegato(e)), e); }
       catch (err) { avvisoScheda('Non riesco a leggere il file: ' + err.message); }
     } });
-    out.push({ label: '⛓ Smetti di sincronizzare', fn: () => { scollega(s); avvisoScheda(`La scheda «${s.name}» non è più collegata al file «${e.nome}».`); } });
+    out.push({ label: '⟦chains⟧ Smetti di sincronizzare', fn: () => { scollega(s); avvisoScheda(`La scheda «${s.name}» non è più collegata al file «${e.nome}».`); } });
   }
   return out;
 }

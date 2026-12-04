@@ -97,7 +97,7 @@
     const sez = SEZIONE_IMP[t.id];
     if (sez) {                                       // la rotellina porta alle impostazioni di questo strumento
       const imp = document.createElement('button');
-      imp.type = 'button'; imp.className = 'finX finImp'; imp.textContent = '⚙'; imp.setAttribute('aria-label', 'Impostazioni di questo strumento'); imp.title = 'Impostazioni di questo strumento';
+      imp.type = 'button'; imp.className = 'finX finImp'; IC.rich(imp, '⟦gear⟧'); imp.setAttribute('aria-label', 'Impostazioni di questo strumento'); imp.title = 'Impostazioni di questo strumento';
       imp.addEventListener('click', e => { e.stopPropagation(); if (window.apriImpostazioni) window.apriImpostazioni(sez); });
       barra.append(titolo, imp, x);
     } else barra.append(titolo, x);

@@ -266,7 +266,7 @@ body.menu-open #sideToggle svg { transform: rotate(180deg); }
 .asset:hover { border-color: #ff9f43; }
 .asset img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; pointer-events: none; }
 .asset video { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; pointer-events: none; background: #000; }
-.assetVideo::after { content: '▶'; position: absolute; left: 6px; bottom: 4px; font-size: 13px; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.assetVideo::after { content: ""; position: absolute; left: 6px; bottom: 4px; width: 14px; height: 14px; background: #fff; filter: drop-shadow(0 1px 2px #000); pointer-events: none; -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolygon%20points%3D%227%204%2020%2012%207%2020%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolygon%20points%3D%227%204%2020%2012%207%2020%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat; }
 .asset .del {
   position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; padding: 0;
   border: 0; border-radius: 50%; background: rgba(0, 0, 0, .7); color: #fff; font-size: 15px; line-height: 1;

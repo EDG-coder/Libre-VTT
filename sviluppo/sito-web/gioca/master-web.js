@@ -383,14 +383,14 @@
   document.head.append(st);
   const box = document.createElement('div');
   box.id = 'masterWeb'; box.className = 'mwBox';
-  box.innerHTML = `
+  box.innerHTML = IC.h(`
   <div class="mwCard" id="mwApri">
     <h1>LIBRE <span>VTT</span></h1>
     <p data-t="Conduci la partita da qui, senza installare niente. La campagna resta in una cartella del tuo computer: il sito non tiene niente.">Conduci la partita da qui, senza installare niente. La campagna resta in una cartella del tuo computer: il sito non tiene niente.</p>
     <button type="button" id="mwRiapri" hidden></button>
-    <button type="button" id="mwCartella"><span data-t="📂 Apri la cartella di una campagna">📂 Apri la cartella di una campagna</span><small data-t="Quella dell'app va benissimo: il codice per i giocatori resta lo stesso.">Quella dell'app va benissimo: il codice per i giocatori resta lo stesso.</small></button>
-    <button type="button" id="mwNuova"><span data-t="✨ Nuova campagna">✨ Nuova campagna</span><small id="mwNuovaNota" data-t="Scegli dove metterla: ci faccio una cartella con il suo nome.">Scegli dove metterla: ci faccio una cartella con il suo nome.</small></button>
-    <button type="button" id="mwZip"><span data-t="🗜️ Apri una campagna da un .zip">🗜️ Apri una campagna da un .zip</span><small data-t="Alla fine la scarichi di nuovo, con tutte le modifiche.">Alla fine la scarichi di nuovo, con tutte le modifiche.</small></button>
+    <button type="button" id="mwCartella"><span>⟦openFileFolder⟧ <span data-t="Apri la cartella di una campagna">Apri la cartella di una campagna</span></span><small data-t="Quella dell'app va benissimo: il codice per i giocatori resta lo stesso.">Quella dell'app va benissimo: il codice per i giocatori resta lo stesso.</small></button>
+    <button type="button" id="mwNuova"><span>⟦sparkles⟧ <span data-t="Nuova campagna">Nuova campagna</span></span><small id="mwNuovaNota" data-t="Scegli dove metterla: ci faccio una cartella con il suo nome.">Scegli dove metterla: ci faccio una cartella con il suo nome.</small></button>
+    <button type="button" id="mwZip"><span>⟦clamp⟧ <span data-t="Apri una campagna da un .zip">Apri una campagna da un .zip</span></span><small data-t="Alla fine la scarichi di nuovo, con tutte le modifiche.">Alla fine la scarichi di nuovo, con tutte le modifiche.</small></button>
     <input type="file" id="mwZipFile" accept=".zip,application/zip" hidden>
     <div id="mwNome" hidden>
       <label for="mwNomeIn" data-t="Nome della campagna">Nome della campagna</label>
@@ -414,13 +414,13 @@
     <p class="piccolo" id="mwMemoria" hidden data-t="La campagna è solo in questa pagina: prima di chiuderla scaricala con «Salva la campagna (.zip)», in basso a sinistra.">La campagna è solo in questa pagina: prima di chiuderla scaricala con «Salva la campagna (.zip)», in basso a sinistra.</p>
     <p class="piccolo" data-t="Tieni aperta questa scheda finché giocate: la partita gira qui. Il codice e i giocatori li ritrovi nel pannello della sessione (Impostazioni › Sessione).">Tieni aperta questa scheda finché giocate: la partita gira qui. Il codice e i giocatori li ritrovi nel pannello della sessione (Impostazioni › Sessione).</p>
     <button type="button" class="forte" id="mwTavolo" data-t="Al tavolo">Al tavolo</button>
-  </div>`;
+  </div>`);
   document.body.append(box);
   const salvaBtn = document.createElement('button');
-  salvaBtn.type = 'button'; salvaBtn.className = 'mwSalva'; salvaBtn.hidden = true; salvaBtn.dataset.t = '⬇️ Salva la campagna (.zip)';
-  salvaBtn.textContent = '⬇️ Salva la campagna (.zip)';
+  salvaBtn.type = 'button'; salvaBtn.className = 'mwSalva'; salvaBtn.hidden = true; salvaBtn.dataset.t = '⟦downArrow⟧ Salva la campagna (.zip)';
+  IC.rich(salvaBtn, '⟦downArrow⟧ Salva la campagna (.zip)');
   document.body.append(salvaBtn);
-  for (const el of [...box.querySelectorAll('[data-t]'), salvaBtn]) el.textContent = tr(el.dataset.t);
+  for (const el of [...box.querySelectorAll('[data-t]'), salvaBtn]) IC.rich(el, tr(el.dataset.t));
   // (i pulsanti con la riga piccola: il testo sta negli span)
   const errore = t => { $('mwErr').textContent = t || ''; };
   const occupato = si => { for (const b of $('mwApri').querySelectorAll('button')) b.disabled = si; };
@@ -440,7 +440,7 @@
     if (!h || !h.name) return;
     ultima = h;
     $('mwRiapri').innerHTML = '<span></span><small></small>';
-    $('mwRiapri').firstChild.textContent = tr('↩️ Riapri «{n}»', { n: h.name });
+    IC.rich($('mwRiapri').firstChild, tr('⟦rightArrowCurvingLeft⟧ Riapri «{n}»', { n: h.name }));
     $('mwRiapri').lastChild.textContent = tr('L\'ultima campagna aperta da questo browser.');
     $('mwRiapri').hidden = false;
   });
