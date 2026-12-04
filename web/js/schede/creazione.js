@@ -120,7 +120,7 @@
         const spesi = CAR.reduce((x, [k]) => x + (COSTO[st.punti[k]] ?? 99), 0);
         h += `<p class="note">${esc(tr('Punti spesi: {n} su 27', { n: spesi }))}</p>`;
       }
-      if (st.metodo === 'tiro') h += `<p><button type="button" class="btn ghost" data-a="tira">⟦gameDie⟧ ${esc(tr(st.tirati.length ? 'Tira di nuovo' : 'Tira le sei caratteristiche'))}</button> <span class="note">${esc(st.tirati.join(', '))}</span></p>`;
+      if (st.metodo === 'tiro') h += IC.h(`<p><button type="button" class="btn ghost" data-a="tira">⟦gameDie⟧ ${esc(tr(st.tirati.length ? 'Tira di nuovo' : 'Tira le sei caratteristiche'))}</button> <span class="note">${esc(st.tirati.join(', '))}</span></p>`);
       const valori = st.metodo === 'tiro' ? st.tirati : STANDARD;
       h += '<table class="compTab creaCar"><tr><th></th><th>' + esc(tr('Base')) + '</th><th>' + esc(tr('Aumenti')) + '</th><th>' + esc(tr('Totale')) + '</th></tr>' + CAR.map(([k, s, n]) => {
         const cella = st.metodo === 'punti'

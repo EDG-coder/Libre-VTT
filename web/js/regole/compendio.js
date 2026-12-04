@@ -439,7 +439,7 @@
   const lbKg = lb => lb == null ? '' : `${String(lb).replace('.', ',')} lb (${String(Math.round(lb * 0.5 * 100) / 100).replace('.', ',')} kg)`;
   const mod = n => Math.floor((n - 10) / 2), sg = n => (n >= 0 ? '+' : '−') + Math.abs(n);
   const CARN = { str: 'FOR', dex: 'DES', con: 'COS', int: 'INT', wis: 'SAG', cha: 'CAR' };
-  const tira = (expr, nome) => `<button type="button" class="chipRoll" data-tiro="${esc(expr)}" data-nome="${esc(nome)}" title="${esc(expr)}">⟦gameDie⟧ ${esc(nome)}</button>`;
+  const tira = (expr, nome) => IC.h(`<button type="button" class="chipRoll" data-tiro="${esc(expr)}" data-nome="${esc(nome)}" title="${esc(expr)}">⟦gameDie⟧ ${esc(nome)}</button>`);
   // HTML già pronto (fatto da noi, con i valori già «escaped») solo se arriva come { html }: un testo del
   // pacchetto che comincia con «<» resta testo, anche se viene da un .librepack scaricato da internet
   const gia = html => ({ html });
@@ -520,7 +520,7 @@
     }
     const p = C.pacchetti.find(x => x.id === v._p);
     if (p && p.licenza) h += `<p class="cvLic">${esc(p.licenza)}</p>`;
-    if (privatoP(p)) h += `<p class="cvLic">⟦locked⟧ ${esc(tr('Dal tuo manuale: resta solo su questo dispositivo, non la vede nessun altro.'))}</p>`;
+    if (privatoP(p)) h += IC.h(`<p class="cvLic">⟦locked⟧ ${esc(tr('Dal tuo manuale: resta solo su questo dispositivo, non la vede nessun altro.'))}</p>`);
     return h;
   }
   function pulsantiVoce(v) {
@@ -542,7 +542,7 @@
     if (vecchia && vecchia.isConnected) { bringWin(vecchia); return vecchia; }
     const w = makeFrame('voce:' + k, 'vocWin');
     w._name.textContent = v.nome;
-    w._ic.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#3db8ff"/><text x="20" y="27" font-size="20" text-anchor="middle">${({ mostro: '⟦dragon⟧', incantesimo: '⟦sparkles⟧', oggetto: '⟦dagger⟧', talento: '⟦star⟧', classe: '⟦shield⟧', sottoclasse: '⟦shield⟧', specie: '⟦elf⟧', background: '⟦scroll⟧', condizione: '⟦warning⟧', regola: '⟦openBook⟧' })[v.tipo] || '⟦openBook⟧'}</text></svg>`);
+    w._ic.src = 'data:image/svg+xml,' + encodeURIComponent(IC.h(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#3db8ff"/><text x="20" y="27" font-size="20" text-anchor="middle">${({ mostro: '⟦dragon⟧', incantesimo: '⟦sparkles⟧', oggetto: '⟦dagger⟧', talento: '⟦star⟧', classe: '⟦shield⟧', sottoclasse: '⟦shield⟧', specie: '⟦elf⟧', background: '⟦scroll⟧', condizione: '⟦warning⟧', regola: '⟦openBook⟧' })[v.tipo] || '⟦openBook⟧'}</text></svg>`));
     const barra = document.createElement('div'); barra.className = 'cvBarra';
     for (const [ic, nome, fn] of pulsantiVoce(v)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = ic + ' ' + tr(nome); b.addEventListener('click', fn); barra.append(b); }
     const corpo = document.createElement('div'); corpo.className = 'cvCorpo'; corpo.innerHTML = corpoVoce(v);

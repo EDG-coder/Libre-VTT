@@ -43,7 +43,7 @@ function parkChip(w) {
   chip.title = 'Riapri «' + name + '»';
   const im = new Image();
   im.src = w._sheet ? iconOf(w._sheet) : 'data:image/svg+xml;utf8,' +
-    encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#7c5cff"/><text x="12" y="17" text-anchor="middle" font-size="13" fill="#fff">⟦speechBalloon⟧</text></svg>');
+    encodeURIComponent(IC.h('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#7c5cff"/><text x="12" y="17" text-anchor="middle" font-size="13" fill="#fff">⟦speechBalloon⟧</text></svg>'));
   im.alt = ''; im.draggable = false;
   const nm = mk('span', 'parkName'); nm.textContent = name;
   chip.append(im, nm);

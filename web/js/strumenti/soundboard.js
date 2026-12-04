@@ -266,7 +266,7 @@ function sndImmagine(file) {
 
 // ---------- Lo strumento ----------
 const soundBox = mk('div', 'tool glass',
-  `<button class="tgrip" type="button" aria-label="Soundboard" title="Soundboard">
+  IC.h(`<button class="tgrip" type="button" aria-label="Soundboard" title="Soundboard">
      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
        <path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/>
      </svg>
@@ -291,7 +291,7 @@ const soundBox = mk('div', 'tool glass',
      <div class="trow mVol"><button id="sbMute" type="button" title="Silenzia (solo per te)" aria-label="Silenzia (solo per te)" aria-pressed="false">⟦speakerHighVolume⟧</button><label for="sbVol">Volume</label> <input id="sbVol" type="range" min="0" max="100" step="1"> <output id="sbVolOut"></output></div>
      <p class="tnote">Il volume è tuo e separato da quello della musica.</p>
      <p class="tnote" id="sbWarn" hidden></p>
-   </div>`);
+   </div>`));
 soundBox.id = 'soundBox';
 document.body.appendChild(soundBox);
 

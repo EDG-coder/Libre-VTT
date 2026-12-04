@@ -90,7 +90,7 @@
 
   // ---------- il pannello ----------
   const box = mk('div', 'tool glass',
-    `<button class="tgrip" type="button" aria-label="Ordine dei turni" title="Ordine dei turni">${ICON('<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/>')}</button>
+    IC.h(`<button class="tgrip" type="button" aria-label="Ordine dei turni" title="Ordine dei turni">${ICON('<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/>')}</button>
      <div class="tbody" inert>
        <div class="trow turniTesta"><b id="turniRound"></b><span class="sp"></span><label class="soloMaster"><input id="turniOn" type="checkbox"> Attivo</label></div>
        <div class="turniLista"><table id="turniTab"><tbody></tbody></table></div>
@@ -99,7 +99,7 @@
        <div class="trow soloMaster"><button id="turniAgg" type="button">＋ Segnalini della scena</button><button id="turniSvuota" type="button">Svuota</button></div>
        <label class="trow soloMaster" id="turniMovRiga" title="Senza la spunta i giocatori muovono i segnalini quanto vogliono (i muri contano lo stesso)"><input id="turniMov" type="checkbox"><span>Conta il movimento in questa mappa (Velocità della scheda)</span></label>
        <p class="tnote">Quando un giocatore tira «Iniziativa» dalla sua scheda, il risultato arriva qui da solo.</p>
-     </div>`);
+     </div>`));
   box.id = 'turniBox';
   document.body.appendChild(box);
 

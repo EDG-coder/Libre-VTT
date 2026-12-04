@@ -361,8 +361,8 @@
       const mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2;
       const titolo = chiave ? (io ? 'Porta chiusa a chiave: tasto destro (o «Chiave») per toglierla, un tocco la apre' : 'Porta chiusa a chiave')
         : aperta ? 'Porta aperta: tocca per chiuderla' : io ? 'Porta chiusa: tocca per aprirla, tasto destro (o «Chiave») per chiuderla a chiave' : 'Porta chiusa: tocca per aprirla';
-      h += `<g class="lPorta" data-id="${String(w.id || '').replace(/[^\w-]/g, '')}" transform="translate(${+mx || 0} ${+my || 0}) scale(${px(1)})"><title>${tr(titolo)}</title>
-        <circle r="13" class="${cl}"/><text y="5" text-anchor="middle">${aperta ? '◫' : chiave ? '⟦locked⟧' : '▮'}</text></g>`;
+      h += IC.h(`<g class="lPorta" data-id="${String(w.id || '').replace(/[^\w-]/g, '')}" transform="translate(${+mx || 0} ${+my || 0}) scale(${px(1)})"><title>${tr(titolo)}</title>
+        <circle r="13" class="${cl}"/><text y="5" text-anchor="middle">${aperta ? '◫' : chiave ? '⟦locked⟧' : '▮'}</text></g>`);
     }
     segni.innerHTML = h;
   }
@@ -754,7 +754,7 @@
     ['penombra', '⟦sunBehindCloud⟧ Penombra', 'Si vede tutto, ma scuro: le luci e la scurovisione fanno vedere meglio.'],
     ['buio', '⟦newMoon⟧ Buio', 'Si vede solo dove arrivano le luci o la scurovisione.']
   ];
-  const box = mk('div', 'tool glass', `<button class="tgrip" type="button" aria-label="${tr('Visibilità')}" title="${tr('Visibilità: nebbia, luci, muri')}">${ICONA}</button>
+  const box = mk('div', 'tool glass', IC.h(`<button class="tgrip" type="button" aria-label="${tr('Visibilità')}" title="${tr('Visibilità: nebbia, luci, muri')}">${ICONA}</button>
     <div class="tbody" inert>
       <div class="visTesta">
         <div class="lSeg visModi" id="visModi" role="radiogroup" aria-label="${tr('Come vedono i giocatori')}">${MODI_VISTA.map(([v, n]) => `<button type="button" role="radio" data-v="${v}">${tr(n)}</button>`).join('')}</div>
@@ -811,7 +811,7 @@
         <ul class="visParty" id="visParty"></ul>
       </div>
       <p class="tnote" id="luceTip"></p>
-    </div>`);
+    </div>`));
   box.id = 'luceBox';
   document.body.appendChild(box);
   const $l = id => document.getElementById(id);

@@ -99,11 +99,11 @@ function openPagIncantesimi() {
       <div class="oSpells"></div>
       <button type="button" class="oAdd">＋ ${L ? 'Aggiungi un incantesimo' : 'Aggiungi un trucchetto'}</button>
     </div>`).join('');
-  return `<div class="box oHead"><div class="hdr oHdr4">${fld('Classe da incantatore', 'sc_class')}${fld('Caratteristica', 'sc_ab')}${fld('CD tiro salvezza', 'spcd', 'number')}
+  return IC.h(`<div class="box oHead"><div class="hdr oHdr4">${fld('Classe da incantatore', 'sc_class')}${fld('Caratteristica', 'sc_ab')}${fld('CD tiro salvezza', 'spcd', 'number')}
       <div class="stat"><span class="lab">Bonus di attacco</span><span class="row2"><input type="number" data-f="spatk"><button type="button" class="rb" data-r="spatk" title="Tira l'attacco con incantesimo">Tira</button></span></div></div>
       <p class="oHint">Scrivi il nome di ogni incantesimo nella sua riga; tocca ▸ per scriverne la descrizione. Con ⟦speechBalloon⟧ la mandi in chat, con ⟦gameDie⟧ tiri i dadi scritti come <b>[[8d6 | Danni]]</b>. La casella a sinistra segna gli incantesimi preparati.</p></div>
     <div class="oSpGrid">${livelli}</div>
-    <div class="oSpNote">${oArea('Altri appunti sugli incantesimi', 'spells', 'Es. Dardo incantato [[3d4+3 | Dardo]]')}</div>`;
+    <div class="oSpNote">${oArea('Altri appunti sugli incantesimi', 'spells', 'Es. Dardo incantato [[3d4+3 | Dardo]]')}</div>`);
 }
 
 function dndHtml() {
@@ -131,7 +131,7 @@ function quantiIncantesimi(s, L) {
 
 function rigaIncantesimo(L, i) {
   const k = spK(L, i);
-  return `<div class="oSp" data-i="${i}">
+  return IC.h(`<div class="oSp" data-i="${i}">
     <div class="oSpHead">
       ${L ? `<input type="checkbox" data-f="spk_${L}_${i}" title="Preparato">` : ''}
       <button type="button" class="oTog" title="Mostra o nascondi la descrizione" aria-expanded="false">▸</button>
@@ -144,7 +144,7 @@ function rigaIncantesimo(L, i) {
       <textarea data-f="${k}_d" placeholder="Scuola · tempo di lancio · gittata · componenti · durata&#10;&#10;Cosa fa. Metti [[8d6 | Danni]] per avere il tiro pronto."></textarea>
       <label class="oAtkChk"><input type="checkbox" class="oAtkBox"> Richiede un tiro per colpire (mettilo tra gli attacchi)</label>
     </div>
-  </div>`;
+  </div>`);
 }
 
 // l'area della descrizione cresce con il testo (fino a un certo punto, poi scorre)

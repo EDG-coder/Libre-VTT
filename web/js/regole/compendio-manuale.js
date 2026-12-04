@@ -163,14 +163,14 @@
       return it > en ? 'it' : 'en';
     };
     function mostra() {
-      $d('lista').innerHTML = IC.h(voci.length ? voci.map((v, i) => `<details class="compManV" data-i="${i}"><summary><input type="checkbox" data-c="ok" ${v._no ? '' : 'checked'}>
+      $d('lista').innerHTML = IC.h(voci.length ? voci.map((v, i) => IC.h(`<details class="compManV" data-i="${i}"><summary><input type="checkbox" data-c="ok" ${v._no ? '' : 'checked'}>
           <select data-c="tipo">${Object.entries(NOMI_T).map(([k, n]) => `<option value="${k}" ${k === v.tipo ? 'selected' : ''}>${esc(tr(n))}</option>`).join('')}</select>
           <input data-c="nome" value="${esc(v.nome)}"> ${v._dubbi ? `<span class="compManDubbio" title="${esc(v._dubbi.join(' · '))}">⟦warning⟧</span>` : ''} <small>${esc(riassunto(v))}</small></summary>
           ${v._dubbi ? `<p class="note compManDubbi">⟦warning⟧ ${esc(tr('Da controllare:'))} ${esc(v._dubbi.join(' · '))}</p>` : ''}
           <textarea data-c="testo" rows="6">${esc(v.testo || '')}</textarea>
           ${v.tipo === 'mostro' ? `<p class="note">${esc(tr('Azioni lette:'))} ${esc([...(v.tratti || []), ...(v.azioni || []), ...(v.azioniBonus || []), ...(v.reazioni || []), ...(v.leggendarie || [])].map(a => a.nome).join(' · ') || '—')}</p>` : ''}
           ${v.tipo === 'specie' || v.tipo === 'sottoclasse' ? `<p class="note">${esc([...(v.tratti || []), ...(v.privilegi || [])].map(a => a.nome).join(' · ') || '—')}</p>` : ''}
-          <p class="note">${esc(tr('Il resto (per esempio le caratteristiche o le azioni) lo correggi dopo nel compendio, con «Modifica».'))}</p></details>`).join('')
+          <p class="note">${esc(tr('Il resto (per esempio le caratteristiche o le azioni) lo correggi dopo nel compendio, con «Modifica».'))}</p></details>`)).join('')
         : `<p class="note">${esc(tr('Non ho trovato voci. Prova a scegliere il tipo a mano (per esempio «Condizioni»), o un intervallo di pagine più preciso.'))}</p>`);
       dlg.querySelector('[data-a=salva]').hidden = !voci.length;
       dlg.querySelector('[data-a=tutti]').hidden = !voci.length;

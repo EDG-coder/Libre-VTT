@@ -215,7 +215,7 @@ addEventListener('keydown', e => {
 
 // ---------- Lo strumento nel menu ----------
 const fogBox = mk('div', 'tool glass',
-  `<button class="tgrip" type="button" aria-label="Nebbia di guerra" title="Nebbia di guerra">
+  IC.h(`<button class="tgrip" type="button" aria-label="Nebbia di guerra" title="Nebbia di guerra">
      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
        <path d="M4 15.5h10.5a3 3 0 100-6 4.5 4.5 0 00-8.6-1.3A3.4 3.4 0 004 15.5z"/><path d="M6 19h12"/>
      </svg>
@@ -241,7 +241,7 @@ const fogBox = mk('div', 'tool glass',
      <div class="trow"><button id="fogAll" type="button">Scopri tutto</button><button id="fogNone" type="button">Copri tutto</button></div>
      <div class="trow"><button id="fogFit" type="button" title="Se hai cambiato la mappa, riadatta la nebbia al rettangolo">⤢ Adatta alla mappa</button></div>
      <p class="tnote">Per i giocatori la parte coperta è nera, e i segnalini che ci stanno sotto non gli vengono nemmeno mandati.</p>
-   </div>`);
+   </div>`));
 fogBox.id = 'fogBox';
 document.body.appendChild(fogBox);
 

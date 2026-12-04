@@ -149,7 +149,9 @@
   }
   IC.el = nome => nuovo(nome);
   // Per un markup HTML con ⟦icone⟧: le mette al loro posto (solo SVG del programma, mai altro).
-  IC.h = html => String(html).replace(/\u27e6(\w+)\u27e7/g, (m, n) => IC[n] || '');
+  IC.h = html => String(html)
+    .replace(/<[^<>]*>/g, tag => tag.replace(/\s?\u27e6\w+\u27e7/g, ''))        // dentro un tag (title, aria-label…) niente SVG
+    .replace(/\u27e6(\w+)\u27e7/g, (m, n) => IC[n] || '');
   IC.rich = (el, testo) => { el.replaceChildren(...pezzi(testo == null ? '' : testo)); return el; };
   IC.put = function (el, nome, testo) {
     const v = [];

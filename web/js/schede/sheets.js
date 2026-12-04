@@ -886,7 +886,7 @@ function bindSheet(root, s) {
 
 // ---------- Modelli ----------
 const fld = (label, k, type = 'text') => `<label class="lab">${label}<input type="${type}" data-f="${k}"></label>`;
-const area = (label, k, ph = '') => `<div class="box"><h5>${label}<button type="button" class="sendRule" data-send="${k}" title="Invia questo testo in chat">⟦speechBalloon⟧</button></h5><textarea data-f="${k}" placeholder="${ph}"></textarea></div>`;
+const area = (label, k, ph = '') => IC.h(`<div class="box"><h5>${label}<button type="button" class="sendRule" data-send="${k}" title="Invia questo testo in chat">⟦speechBalloon⟧</button></h5><textarea data-f="${k}" placeholder="${ph}"></textarea></div>`);
 // dndHtml(): il modello «Open 5e» sta in sheet-open.js
 const simpleHtml = () => `<div class="sgrid">
   ${area('Descrizione', 'desc')}
@@ -904,10 +904,10 @@ function standardHtml() {
   const skills = STD_SKILLS.map(k => { const [, nm, a] = SKILLS.find(x => x[0] === k), sh = ABIL.find(x => x[0] === a)[1]; return `<div class="rl2">${ck('kp_' + k, 'Competenza')}<button type="button" class="rb" data-r="skill:${k}" data-c="skill:${k}"></button><span>${nm} <small>(${sh[0] + sh.slice(1).toLowerCase()})</small></span></div>`; }).join('');
   const lim = rows(6, i => `<div class="lf"><input type="text" data-f="lf${i}n" placeholder="Nome"><span class="rest">${ck('lf' + i + 'b', 'Riposo breve')}${ck('lf' + i + 'l', 'Riposo lungo')}${ck('lf' + i + 'a', 'Alba')}</span><input type="number" data-f="lf${i}t" placeholder="Tot"><input type="number" data-f="lf${i}u" placeholder="Usi"></div>`);
   const atk = rows(8, i => `<div class="atk"><input type="text" data-f="an${i}" placeholder="Arma"><input type="text" inputmode="text" data-f="ab${i}" placeholder="Bonus att." title="Bonus per colpire (es. +5), oppure la CD di un incantesimo a tiro salvezza (es. CD 13)"><input type="text" data-f="ad${i}" placeholder="Danni / tipo (1d8+3)"><div class="bt"><button type="button" class="rb" data-r="atk:${i}">Colpire</button><button type="button" class="rb" data-r="dmg:${i}">Danni</button></div></div>`);
-  const spl = rows(9, i => `<div class="box"><h5>Livello ${i + 1}<button type="button" class="sendRule" data-send="sp${i + 1}" title="Invia in chat">⟦speechBalloon⟧</button></h5>
-      <div class="row2">${fld('Slot totali', 'sl' + (i + 1) + 't', 'number')}${fld('Slot spesi', 'sl' + (i + 1) + 'u', 'number')}</div><textarea data-f="sp${i + 1}" placeholder="Es. Palla di fuoco [[8d6 | Danni]]"></textarea></div>`);
+  const spl = rows(9, i => IC.h(`<div class="box"><h5>Livello ${i + 1}<button type="button" class="sendRule" data-send="sp${i + 1}" title="Invia in chat">⟦speechBalloon⟧</button></h5>
+      <div class="row2">${fld('Slot totali', 'sl' + (i + 1) + 't', 'number')}${fld('Slot spesi', 'sl' + (i + 1) + 'u', 'number')}</div><textarea data-f="sp${i + 1}" placeholder="Es. Palla di fuoco [[8d6 | Danni]]"></textarea></div>`));
   const inv = Array.from({ length: 20 }, (_, i) => `<div class="iv"><input type="text" data-f="iv${i}n" placeholder="Oggetto"><input type="text" inputmode="decimal" data-f="iv${i}w" placeholder="kg"></div>`);
-  return `<div class="stabs"><button type="button" class="on" data-pg="1">Scheda</button><button type="button" data-pg="2">Personaggio</button><button type="button" data-pg="3">Incantesimi</button></div>
+  return IC.h(`<div class="stabs"><button type="button" class="on" data-pg="1">Scheda</button><button type="button" data-pg="2">Personaggio</button><button type="button" data-pg="3">Incantesimi</button></div>
   <div class="spage" data-pg="1"><div class="sgrid">
     <div class="box full"><div class="hdr">${fld('Classe', 'class')}${fld('Livello', 'level', 'number')}${fld('Nome giocatore', 'player')}${fld('Razza', 'race')}${fld('Background', 'bg')}${fld('Allineamento / sesso', 'align')}</div></div>
     <div class="box"><h5>Caratteristiche</h5><div class="abil">${abil}</div>
@@ -948,7 +948,7 @@ function standardHtml() {
   <div class="spage" data-pg="3" hidden><div class="sgrid">
     <div class="box full"><div class="hdr">${fld('Classe da incantatore', 'sc_class')}${fld('Caratteristica', 'sc_ab')}${fld('Bonus attacco', 'spatk', 'number')}${fld('CD tiro salvezza', 'spcd', 'number')}</div></div>
     ${area('Trucchetti', 'cantrips', 'Es. Dardo di fuoco [[1d10 | Danni]]')}${area('Incantesimi conosciuti', 'known')}${spl}
-  </div></div>`;
+  </div></div>`);
 }
 
 // ---------- Integrazione scheda ↔ segnalino (in lavorazione): barra dei PF ----------

@@ -45,7 +45,7 @@ const musicSaveVol = () => { try { localStorage.setItem(MUSIC_VOL_KEY, JSON.stri
 
 // ---------- Finestra dello strumento ----------
 const musicBox = mk('div', 'tool glass',
-  `<button class="tgrip" type="button" aria-label="Musica" title="Musica">
+  IC.h(`<button class="tgrip" type="button" aria-label="Musica" title="Musica">
      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
        <path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>
      </svg>
@@ -68,7 +68,7 @@ const musicBox = mk('div', 'tool glass',
        <div id="musicList" class="mList"></div>
      </div>
      <p class="tnote" id="musicWarn" hidden></p>
-   </div>`);
+   </div>`));
 musicBox.id = 'musicBox';
 document.body.appendChild(musicBox);
 // L'iframe di YouTube sta FUORI dal pannello, attaccato al documento: se lo si sposta nel DOM

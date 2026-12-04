@@ -58,7 +58,7 @@ const zsFld = (t, body, cls = '') => `<label class="zsFld ${cls}">${zsLab(t)}${b
 const zsCard = (t, body, cls = '') => `<section class="zsCard ${cls}"><h3>${t}</h3>${body}</section>`;
 const zsBox = (t, body) => `<div class="zsBox">${body}${zsLab(t)}</div>`;
 // area di testo: il titolo è il primo figlio (il 💬 lo usa come titolo del messaggio in chat)
-const zsTa = (k, t, cls = '') => `<div class="sTa zsTa ${cls}">${zsLab(t)}<textarea data-f="${k}"></textarea><button type="button" class="sendRule" data-send="${k}" title="Manda questo testo in chat">⟦speechBalloon⟧</button></div>`;
+const zsTa = (k, t, cls = '') => IC.h(`<div class="sTa zsTa ${cls}">${zsLab(t)}<textarea data-f="${k}"></textarea><button type="button" class="sendRule" data-send="${k}" title="Manda questo testo in chat">⟦speechBalloon⟧</button></div>`);
 const zsDado = (r, t, s = '◎') => `<button type="button" class="zsDie" data-r="${r}" title="${t}" aria-label="${t}">${s}</button>`;
 const zsName = () => `<div class="zsName"><input class="zsF zsBig" type="text" data-sname maxlength="40" autocomplete="off" aria-label="Nome del personaggio">${zsLab('Nome del personaggio')}</div>`;
 
@@ -128,7 +128,7 @@ function stdPagBio() {
 function stdPagIncantesimi() {
   const livello = L => {
     const slot = L ? `<div class="zsSlot">${zsLab('Slot totali')}${zsNum('sl' + L + 't', 'zsC')}${zsLab('spesi')}${zsNum('sl' + L + 'u', 'zsC')}</div>` : '';
-    const righe = rep(SPELL_LINES[L], i => `<div class="zsSp">${L ? zsChk(`spk_${L}_${i}`, '', 'Preparato') : ''}<span class="zsSpLine"><input class="zsF" type="text" data-f="sp${L}_${i}" autocomplete="off"><button type="button" class="sMore" data-more="sp${L}_${i}" title="Scrivi la descrizione">▾</button><button type="button" class="sDie" data-die="sp${L}_${i}" title="Tira, oppure manda in chat">⟦gameDie⟧</button></span></div>`);
+    const righe = rep(SPELL_LINES[L], i => IC.h(`<div class="zsSp">${L ? zsChk(`spk_${L}_${i}`, '', 'Preparato') : ''}<span class="zsSpLine"><input class="zsF" type="text" data-f="sp${L}_${i}" autocomplete="off"><button type="button" class="sMore" data-more="sp${L}_${i}" title="Scrivi la descrizione">▾</button><button type="button" class="sDie" data-die="sp${L}_${i}" title="Tira, oppure manda in chat">⟦gameDie⟧</button></span></div>`));
     return zsCard(L ? `Livello ${L}` : 'Trucchetti', `${slot}<div class="zsSpList" data-list="sp${L}">${righe}</div><button type="button" class="zsPlus" data-zs="more" data-for="sp${L}">＋ Righe</button>`, 'zsSpCard');
   };
   return `<header class="zsHead zsSpHead">${zsFld('Classe da incantatore', zsInp('sc_class', 'zsBig'))}

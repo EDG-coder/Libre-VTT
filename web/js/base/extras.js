@@ -193,7 +193,7 @@ const ICON = (d) => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none"
 const PEN_TOOLS = [['select', '⬚', 'Selezione: clic sugli oggetti disegnati'], ['pen', '⟦pencil⟧', 'Penna'], ['line', '╱', 'Linea'], ['rect', '▭', 'Rettangolo'],
   ['ellipse', '◯', 'Ellisse'], ['tri', '△', 'Triangolo'], ['text', 'T', 'Testo: scrivi con la tastiera, Invio per confermare'], ['erase', '⟦sponge⟧', 'Gomma']];
 const penBox = mk('div', 'tool glass',
-  `<button class="tgrip" type="button" aria-label="Penna" title="Penna e forme">${ICON('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>')}</button>
+  IC.h(`<button class="tgrip" type="button" aria-label="Penna" title="Penna e forme">${ICON('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>')}</button>
    <div class="tbody" inert>
      <div class="tnote" id="penLayer"></div>
      <div class="trow" id="penTools"></div>
@@ -201,7 +201,7 @@ const penBox = mk('div', 'tool glass',
      <label class="trow">Spessore <input id="penW" type="range" min="1" max="24" step="1"> <output id="penWOut"></output> px</label>
      <label class="trow"><input id="penFill" type="checkbox"> Riempi le forme</label>
      <div class="trow"><button id="penUndo" type="button">⟦rightArrowCurvingLeft⟧ Annulla</button><button id="penClear" type="button">⟦wastebasket⟧ Cancella livello</button></div>
-   </div>`);
+   </div>`));
 penBox.id = 'penBox'; document.body.appendChild(penBox);        // serve nel documento per trovare i suoi elementi
 const penGrip = penBox.querySelector('.tgrip');
 
