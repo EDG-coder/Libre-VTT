@@ -13,7 +13,7 @@
   let pronto = false, timerMie = 0, timerGruppo = 0, arrivata = null;
 
   const box = mk('div', 'tool glass',
-    `<button class="tgrip" type="button" aria-label="Note" title="Note">${ICON('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>')}</button>
+    `<button class="tgrip" type="button" aria-label="Note" title="Note">${ICON('<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8 9h8"/>')}</button>
      <div class="tbody" inert>
        <div class="trow noteTabs" role="tablist">
          <button type="button" role="tab" data-n="mie">Mie</button><button type="button" role="tab" data-n="gruppo">Del gruppo</button>
