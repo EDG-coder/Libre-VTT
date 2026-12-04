@@ -1897,7 +1897,7 @@ function pulsantiDanni(d, m, critico) {
   const inRete = typeof NET !== 'undefined' && NET.on;
   if (inRete && !(isMaster() || (NET.me && m.byId === NET.me.token))) return;
   const box = document.createElement('span'); box.className = 'rDanni';
-  const b = (t, crit) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = tr(t); if (crit) x.className = 'crit'; x.addEventListener('click', () => tiraDanni(m.rif, crit, m.cieco ? 'cieco' : !!m.secret)); return x; };
+  const b = (t, crit) => { const x = document.createElement('button'); x.type = 'button'; IC.rich(x, tr(t)); if (crit) x.className = 'crit'; x.addEventListener('click', () => tiraDanni(m.rif, crit, m.cieco ? 'cieco' : !!m.secret)); return x; };
   box.append(b('⟦dagger⟧ Danni', false));
   if (critico) box.append(b('⟦collision⟧ Danni critici', true));
   d.append(box);
