@@ -11,9 +11,26 @@
   var q = /[?&]lang=(it|en)\b/.exec(location.search);
   if (!l && q) { l = q[1]; try { localStorage.setItem('libre-lingua', l); } catch (e) {} }
   if (!l) { try { l = localStorage.getItem('libre-lingua') || ''; } catch (e) {} }
-  if (l !== 'it' && l !== 'en') l = /^it\b/i.test(navigator.language || '') ? 'it' : 'en';
+  // senza scelta: la prima lingua della lista del browser che conosciamo (it o en), non solo la prima in assoluto
+  // (chi ha «tedesco, italiano» vede l'italiano); se nessuna delle due, l'inglese
+  if (l !== 'it' && l !== 'en') {
+    l = 'en';
+    var lista = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+    for (var i0 = 0; i0 < lista.length; i0++) { var c = String(lista[i0] || '').toLowerCase().slice(0, 2); if (c === 'it' || c === 'en') { l = c; break; } }
+  }
   window.LIBRE_LINGUA = l;
   document.documentElement.lang = l;
+  // il selettore della lingua di tutte le pagine: «IT | EN» con quella in uso evidenziata (un solo pulsante: cambia l'altra)
+  window.LIBRE_LINGUA_BOTTONE = function (b, lin) {
+    if (!b) return;
+    b.textContent = '';
+    ['it', 'en'].forEach(function (k, i) {
+      if (i) b.appendChild(document.createTextNode(' | '));
+      var s = document.createElement('span'); s.textContent = k.toUpperCase(); s.className = k === lin ? 'su' : ''; s.lang = k; b.appendChild(s);
+    });
+    b.setAttribute('aria-label', lin === 'en' ? 'Language: English. Switch to Italiano' : 'Lingua: italiano. Passa a English');
+    b.title = lin === 'en' ? 'Italiano' : 'English';
+  };
   if (l !== 'en' || typeof MutationObserver !== 'function') return;
   // il nome si prende dall'elenco qui sotto, mai dalla pagina: nell'src finisce solo un indirizzo scritto qui
   var FOTO = ['bosco', 'cripta', 'scheda'];

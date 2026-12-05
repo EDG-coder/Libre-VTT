@@ -1694,6 +1694,15 @@ function segmented(root, get, set) {
   return sync;
 }
 const syncTheme = segmented($('themeSeg'), () => settings.theme, v => { settings.theme = v; settings.prefT = Date.now(); applyTheme(); scheduleBoardSave(); });
+// la lingua dell'interfaccia, anche in partita: ognuno la sua (vale per questo dispositivo)
+if (window.LIBRE_I18N && $('linguaSeg')) {
+  const I = window.LIBRE_I18N;
+  $('linguaSeg').replaceChildren(...Object.entries(I.lingue).map(([k, nome]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.v = k; b.lang = k; b.textContent = nome; b.setAttribute('data-noi18n', ''); return b;
+  }));
+  const syncLingua = segmented($('linguaSeg'), () => I.lingua, v => I.imposta(v));
+  syncLingua(); addEventListener('lingua', syncLingua);
+}
 let uploadAs = 'token';
 const syncUploadAs = segmented($('uploadAs'), () => uploadAs, v => { uploadAs = v; });
 syncUploadAs();
