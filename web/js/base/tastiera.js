@@ -64,7 +64,7 @@
         if (Array.isArray(k)) {
           const [et, az, w] = k;
           b.dataset.azione = az; b.style.flexGrow = w;
-          b.textContent = az === 'spazio' ? tr('Spazio') : az === 'invio' ? tr('Invio') : et;
+          IC.rich(b, az === 'spazio' ? tr('Spazio') : az === 'invio' ? tr('Invio') : et);
           b.setAttribute('aria-label', { maiu: tr('Maiuscole'), canc: tr('Cancella'), simboli: tr('Simboli'), spazio: tr('Spazio'), sx: tr('Sinistra'), dx: tr('Destra'), invio: tr('Invio') }[az] || et);
           if (az === 'maiu' && maiu) b.classList.add('attivo');
         } else {
