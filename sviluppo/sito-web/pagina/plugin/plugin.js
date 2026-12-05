@@ -23,8 +23,7 @@
     for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
     for (const el of document.querySelectorAll('[data-p]')) el.placeholder = t(el.dataset.p);
     const b = $('lingua');
-    b.textContent = lingua === 'en' ? 'IT' : 'EN';
-    b.setAttribute('aria-label', lingua === 'en' ? 'Italiano' : 'English');
+    window.LIBRE_LINGUA_BOTTONE(b, lingua);
     disegna();
   }
   $('lingua').addEventListener('click', () => { lingua = lingua === 'en' ? 'it' : 'en'; ls.set(K_LINGUA, lingua); applica(); });
@@ -42,19 +41,21 @@
       const testa = el('div', 'plugin-testa');
       testa.append(el('h3', '', testo(p.name) || p.id), el('span', 'etichetta ' + (pieno ? 'rossa' : 'verde'), pieno ? t('Accesso completo') : p.access === 'none' ? t('Tema o dati') : t('Sandbox')));
       scheda.append(testa, el('p', 'descr', testo(p.description)));
-      const dati = el('p', 'dati', [p.author, 'v' + p.version, p.license, dimensione(p.bytes)].filter(Boolean).join(' · '));
+      const dati = el('p', 'dati', ''); const chi = el('a', '', '@' + p.author); chi.href = 'https://github.com/' + encodeURIComponent(p.author); chi.rel = 'noopener'; chi.title = t('Chi risponde del plugin');
+      dati.append(chi, document.createTextNode(' · ' + ['v' + p.version, p.license, dimensione(p.bytes)].filter(Boolean).join(' · ')));
       scheda.append(dati);
       if (pieno) scheda.append(el('p', 'rosso piccolo', '⚠ ' + t('Ha gli stessi poteri di LIBRE VTT.') + (p.fullAccessReason ? ' ' + p.fullAccessReason : '')));
       else if (p.permissions && p.permissions.length) scheda.append(el('p', 'piccolo', t('Permessi:') + ' ' + p.permissions.map(x => t(PERMESSI[x] || x)).join(', ')));
       const a = applicati[p.id];
       const vecchio = a && a.hash !== p.hash;
       const azioni = el('div', 'bottoni');
-      const sc = el('a', 'btn', '⬇ ' + t('Scarica'));
+      const sc = el('a', 'btn', '⬇ ' + t('Installa'));
       sc.href = BASE + p.zip; sc.setAttribute('download', '');
       const ap = el('button', 'btn' + (a && !vecchio ? '' : ' primo'), a && !vecchio ? '✓ ' + t('Applicato: toglilo') : vecchio ? t('Aggiornato: applica di nuovo') : t('Applica'));
       ap.type = 'button';
       ap.addEventListener('click', () => a && !vecchio ? togli(p) : chiedi(p));
-      azioni.append(sc, ap);
+      const cod = el('a', 'btn', '👁 ' + t('Guarda')); cod.href = 'analizza/?id=' + encodeURIComponent(p.id);
+      azioni.append(sc, ap, cod); sc.title = t('Scarica il .zip e installalo nell\'app'); cod.title = t('Leggi tutto il codice del plugin prima di usarlo');
       scheda.append(azioni);
       box.append(scheda);
     }

@@ -19,7 +19,7 @@
   <nav>
     <a href="../" data-t="Home">Home</a>
     <a href="../plugin/" data-t="Plugin">Plugin</a>
-    <a href="../#scarica" data-t="Scarica">Scarica</a>
+    <a href="../scarica/" data-t="Scarica">Scarica</a>
     <a href="https://github.com/EDG-coder/Libre-VTT" rel="noopener">GitHub</a>
     <button id="lingua" type="button" aria-label="English">EN</button>
   </nav>
@@ -41,7 +41,7 @@
       <input id="nome" maxlength="40" autocomplete="nickname" data-p="Come ti vedranno gli altri" placeholder="Come ti vedranno gli altri">
       <p class="err" id="codiceErr" role="alert"></p>
       <button class="btn primo" type="submit" data-t="Entra">Entra</button>
-      <p class="nota"><span data-t="Il master conduce dall'app (con «Partita pubblica» accesa) o direttamente dal browser.">Il master conduce dall'app (con «Partita pubblica» accesa) o direttamente dal browser.</span> <a href="../gioca/?master" data-t="Sei il master? Conduci dal browser">Sei il master? Conduci dal browser</a></p>
+      <p class="nota"><span data-t="Il master conduce dall'app (con «Partita pubblica» accesa) o direttamente dal browser.">Il master conduce dall'app (con «Partita pubblica» accesa) o direttamente dal browser.</span> <button class="collega" type="button" id="apriMaster" data-t="Sei il master? Conduci dal browser">Sei il master? Conduci dal browser</button></p>
     </form>
   </section>
 
@@ -68,10 +68,22 @@
   </section>
 </main>
 
+<div id="masterFin" class="master-fin" hidden>
+  <div class="master-testa">
+    <strong data-t="Conduci la partita">Conduci la partita</strong>
+    <span class="spazio"></span>
+    <button type="button" class="btn" id="masterRiduci" data-t="Riduci">Riduci</button>
+    <button type="button" class="btn" id="masterChiudi" data-t="Chiudi la partita">Chiudi la partita</button>
+  </div>
+  <iframe id="masterFrame" title="LIBRE VTT master" allow="fullscreen; clipboard-read; clipboard-write; autoplay"></iframe>
+</div>
+<button type="button" id="masterPillola" class="master-pillola" hidden data-t="Partita del master in corso: riapri">Partita del master in corso: riapri</button>
+
 <footer class="piede">
   <p><span data-t="LIBRE VTT è software libero (AGPL-3.0).">LIBRE VTT è software libero (AGPL-3.0).</span> <a href="https://github.com/EDG-coder/Libre-VTT" rel="noopener" data-t="Codice e segnalazioni su GitHub">Codice e segnalazioni su GitHub</a></p>
 </footer>
 <script src="../pagina-en.js"></script>
 <script src="gioca-ora.js"></script>
+<script src="master-finestra.js"></script>
 </body>
 </html>

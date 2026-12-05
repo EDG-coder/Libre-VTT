@@ -7,7 +7,7 @@
 //   node sviluppo/strumenti/catalogo/catalogo.js indice [--root <repo>]      (rewrites indice.json)
 //   node sviluppo/strumenti/catalogo/catalogo.js includi [--root <repo>] [--dest <cartella>]   (copia i plugin accettati in plugins-inclusi/, per le app per telefono)
 //   node sviluppo/strumenti/catalogo/catalogo.js paths <file-with-changed-paths>
-//   node sviluppo/strumenti/catalogo/catalogo.js dco <base-sha> <head-sha> [--root <repo>]
+//   node sviluppo/strumenti/catalogo/catalogo.js dco <base-sha> <head-sha> [--root <repo>] [--author <github-user>]
 //
 // SECURITY: in a pull request from a fork this script comes from the BASE branch and only READS the
 // plugin files of the pull request as data. Nothing from the plugin is ever executed here.
@@ -25,6 +25,7 @@ const LICENSES = ['AGPL-3.0-only', 'AGPL-3.0-or-later', 'GPL-3.0-only', 'GPL-3.0
 const MAX_PLUGIN_BYTES = 2 * 1024 * 1024;   // the whole folder
 const MAX_FILE_BYTES = 1024 * 1024;         // one file
 const MAX_FILES = 60;
+const GITHUB_USER = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;   // what a GitHub username can look like
 const ALLOWED_EXT = ['.json', '.js', '.css', '.md', '.txt', '.png', '.webp', '.jpg', '.jpeg', '.svg', '.woff2', '.mp3', '.ogg'];
 const NO_EXT_OK = ['LICENSE', 'LICENCE', 'NOTICE'];
 
@@ -96,13 +97,13 @@ function checkPlugin(p, root) {
   // manifest
   const m = readJson(path.join(folder, 'plugin.json'), {});
   if (!/^\d+\.\d+\.\d+$/.test(m.version || '')) errors.push('«version» must be like 1.0.0');
-  if (typeof m.author !== 'string' || m.author.trim().length < 2) errors.push('«author» is missing: say who is responsible for the plugin');
+  // the author is the person who answers for the plugin: their GitHub username, and nothing else
+  if (typeof m.author !== 'string' || !GITHUB_USER.test(m.author)) errors.push('«author» must be the GitHub username of the person who answers for the plugin, and nothing else (no real name, no email, no team name)');
   const hasText = v => typeof v === 'string' ? v.trim().length >= 5 : v && typeof v === 'object' && Object.values(v).some(s => typeof s === 'string' && s.trim().length >= 5);
   if (!hasText(m.name)) errors.push('«name» is missing');
   if (!hasText(m.description)) errors.push('«description» is missing');
   if (!(m.description && typeof m.description === 'object' && m.description.en) && typeof m.description !== 'string') errors.push('«description» needs an English text: {"en": "…"}');
   if (!LICENSES.includes(m.license)) errors.push(`«license» is «${m.license || 'missing'}»: use an SPDX name of free software compatible with the AGPL-3.0 (${LICENSES.join(', ')})`);
-  if (!/^[^\s@]+$/.test(String(m.author || '')) && !String(m.author || '').trim()) errors.push('«author» is empty');
   if (!(typeof m.source === 'string' && /^https:\/\//.test(m.source))) errors.push('«source» must be the https address of the repository where the plugin lives');
   if (typeof m.libreVtt !== 'string' || !m.libreVtt.trim() || m.libreVtt.trim() === '*') errors.push('«libreVtt» is missing: say which versions it works with, e.g. ">=3.8"');
   else if (!satisfies(appVersion(), m.libreVtt)) errors.push(`«libreVtt» (${m.libreVtt}) does not include the current version ${appVersion()}`);
@@ -171,6 +172,7 @@ function readBlocklist(root) {
 
 // ---------- commands ----------
 function cmdCheck() {
+  const WHO = arg('--author', '');
   const root = path.resolve(arg('--root', TOOL_ROOT));
   const baseRoot = arg('--base') && path.resolve(arg('--base'));
   const list = readCatalog(root);
@@ -205,6 +207,8 @@ function cmdCheck() {
       if (!pinned) r.errors.push('it is not in indice.json: run  node sviluppo/strumenti/catalogo/catalogo.js indice  and commit the result');
       else if (JSON.stringify(pinned) !== JSON.stringify(entryOf(p))) r.errors.push(`indice.json does not match the files (the hash is ${p.hash.slice(0, 12)}…): run  node sviluppo/strumenti/catalogo/catalogo.js indice  and commit the result`);
       const before = baseById.get(p.id);
+      // a new or changed plugin must be signed with the username of the person who sends it
+      if (WHO && (!before || before.hash !== p.hash) && String(p.author).toLowerCase() !== WHO.toLowerCase()) r.errors.push(`«author» is «${p.author}» but the pull request is sent by «${WHO}»: the author must be the GitHub username of whoever sends the plugin and takes responsibility for it`);
       if (before && before.hash !== p.hash) {
         if (!satisfies(p.version, '>' + before.version)) r.errors.push(`the files changed but the version is still ${p.version} (it was ${before.version}): raise «version»`);
         else r.notes.push(`UPDATE of an accepted plugin: ${before.version} → ${p.version}. Review the whole difference`);
@@ -287,18 +291,20 @@ function cmdDco() {
   const cwd = path.resolve(arg('--root', process.cwd()));
   const r = spawnSync('git', ['log', '--no-merges', '--format=%H%x1f%an%x1f%ae%x1f%B%x1e', `${base}..${head}`], { cwd, encoding: 'utf8' });
   if (r.status !== 0) { console.error(r.stderr); process.exit(2); }
-  const bad = [];
+  const bad = [], WHO = arg('--author', '');
   let n = 0;
   for (const rec of r.stdout.split('\x1e').map(s => s.trim()).filter(Boolean)) {
     const [sha, an, ae, body] = rec.split('\x1f');
     n++;
-    const ok = /^Signed-off-by: .+ <[^<>\s]+@[^<>\s]+>\s*$/m.test(body || '');
+    const sign = [...String(body || '').matchAll(/^Signed-off-by: (.+) <[^<>\s]+@[^<>\s]+>\s*$/gm)].map(x => x[1].trim());
+    // signed off with the GitHub username of the person who sends the plugin, and nothing else
+    const ok = WHO ? sign.some(x => x.toLowerCase() === WHO.toLowerCase()) : sign.length > 0;
     if (!ok) bad.push(`${sha.slice(0, 10)} (${an})`);
   }
   if (bad.length) {
-    console.log('These commits have no «Signed-off-by» line (Developer Certificate of Origin, https://developercertificate.org):');
+    console.log(WHO ? `These commits are not signed off with your GitHub username «${WHO}» (Developer Certificate of Origin, https://developercertificate.org): the line must be  Signed-off-by: ${WHO} <your email>` : 'These commits have no «Signed-off-by» line (Developer Certificate of Origin, https://developercertificate.org):');
     bad.forEach(b => console.log('  ✗ ' + b));
-    console.log('\nFix: git rebase --signoff <base>  and  git push --force-with-lease   (or commit with  git commit -s )');
+    console.log('\nFix: set  git config user.name "<your GitHub username>"  then  git rebase --signoff <base>  and  git push --force-with-lease   (or commit with  git commit -s )');
     process.exit(1);
   }
   console.log(`OK: ${n} commit(s), all signed off.`);
