@@ -135,9 +135,12 @@
 .zsMorte > span:not(.zsLab) { display: flex; gap: 6px; }
 
 /* attacchi, inventario, munizioni, privilegi limitati: righe a colonne fisse */
-.zsAtkHead, .zsAtkRow { display: grid; grid-template-columns: minmax(0, 1.5fr) 3.4em minmax(0, 1.6fr) 24px 24px; gap: 4px; align-items: center; }
+.zsAtkHead, .zsAtkRow { display: grid; grid-template-columns: minmax(0, 1.5fr) 3.4em minmax(0, 1.6fr) 24px 24px 24px; gap: 4px; align-items: center; }
 .zsAtkHead { margin-bottom: 2px; }
 .zsAtkHead > :nth-child(3) { grid-column: 3 / -1; }
+.zsDel, .zsSpLine .sDel { flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; opacity: .4; font: inherit; line-height: 1; }
+.zsDel:hover, .zsSpLine .sDel:hover { opacity: 1; color: #e5484d; background: color-mix(in srgb, #e5484d 14%, transparent); }
+.ui-touch .zsDel, .ui-touch .zsSpLine .sDel { width: 32px; height: 32px; }
 .zsAtkRow { margin-bottom: 3px; }
 .zsInvHead, .zsInvRow, .zsAmmoHead { display: grid; grid-template-columns: minmax(0, 1fr) 4em; gap: 6px; align-items: end; }
 .zsAmmoHead { margin-top: 10px; }
@@ -195,7 +198,7 @@ html:not(.conFollia) .folliaBox { display: none !important; }
 
 /* sul telefono i pulsanti si toccano col dito */
 .ui-touch .sheetWin .zsPage .zsDie, .ui-touch .zsSpLine .sMore, .ui-touch .zsSpLine .sDie { width: 32px; height: 32px; }
-.ui-touch .zsAtkHead, .ui-touch .zsAtkRow { grid-template-columns: minmax(0, 1.5fr) 3.4em minmax(0, 1.6fr) 32px 32px; }
+.ui-touch .zsAtkHead, .ui-touch .zsAtkRow { grid-template-columns: minmax(0, 1.5fr) 3.4em minmax(0, 1.6fr) 32px 32px 32px; }
 .ui-touch .sheetWin .zsPage .zsK { width: 18px; height: 18px; }
 
 /* immagini (ritratto e simbolo) */

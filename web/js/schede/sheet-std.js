@@ -62,7 +62,7 @@ const zsTa = (k, t, cls = '') => IC.h(`<div class="sTa zsTa ${cls}">${zsLab(t)}<
 const zsDado = (r, t, s = '◎') => IC.h(`<button type="button" class="zsDie" data-r="${r}" title="${t}" aria-label="${t}">${s}</button>`);
 const zsName = () => IC.h(`<div class="zsName"><input class="zsF zsBig" type="text" data-sname maxlength="40" autocomplete="off" aria-label="Nome del personaggio">${zsLab('Nome del personaggio')}</div>`);
 
-const zsAtkRow = i => IC.h(`<div class="zsAtkRow">${zsInp('an' + i)}${zsInp('ab' + i, 'zsC')}${zsInp('ad' + i)}${zsDado('atk:' + i, 'Tira per colpire')}${zsDado('dmg:' + i, 'Tira i danni', '◆')}</div>`);
+const zsAtkRow = i => IC.h(`<div class="zsAtkRow">${zsInp('an' + i)}${zsInp('ab' + i, 'zsC')}${zsInp('ad' + i)}${zsDado('atk:' + i, 'Tira per colpire')}${zsDado('dmg:' + i, 'Tira i danni', '◆')}<button type="button" class="zsDel" data-del-atk="${i}" title="Togli questo attacco" aria-label="Togli questo attacco">✕</button></div>`);
 const zsInvRow = i => IC.h(`<div class="zsInvRow">${zsInp('iv' + i + 'n')}${zsInp('iv' + i + 'w', 'zsC')}</div>`);
 
 function stdPagBase() {
@@ -128,7 +128,7 @@ function stdPagBio() {
 function stdPagIncantesimi() {
   const livello = L => {
     const slot = L ? IC.h(`<div class="zsSlot">${zsLab('Slot totali')}${zsNum('sl' + L + 't', 'zsC')}${zsLab('spesi')}${zsNum('sl' + L + 'u', 'zsC')}</div>`) : '';
-    const righe = rep(SPELL_LINES[L], i => IC.h(`<div class="zsSp">${L ? zsChk(`spk_${L}_${i}`, '', 'Preparato') : ''}<span class="zsSpLine"><input class="zsF" type="text" data-f="sp${L}_${i}" autocomplete="off"><button type="button" class="sMore" data-more="sp${L}_${i}" title="Scrivi la descrizione">▾</button><button type="button" class="sDie" data-die="sp${L}_${i}" title="Tira, oppure manda in chat">⟦gameDie⟧</button></span></div>`));
+    const righe = rep(SPELL_LINES[L], i => IC.h(`<div class="zsSp">${L ? zsChk(`spk_${L}_${i}`, '', 'Preparato') : ''}<span class="zsSpLine"><input class="zsF" type="text" data-f="sp${L}_${i}" autocomplete="off"><button type="button" class="sMore" data-more="sp${L}_${i}" title="Scrivi la descrizione">▾</button><button type="button" class="sDie" data-die="sp${L}_${i}" title="Tira, oppure manda in chat">⟦gameDie⟧</button><button type="button" class="sDel" data-del-sp="${L}_${i}" title="Togli questo incantesimo" aria-label="Togli questo incantesimo">✕</button></span></div>`));
     return zsCard(L ? `Livello ${L}` : 'Trucchetti', IC.h(`${slot}<div class="zsSpList" data-list="sp${L}">${righe}</div><button type="button" class="zsPlus" data-zs="more" data-for="sp${L}">＋ Righe</button>`), 'zsSpCard');
   };
   return IC.h(`<header class="zsHead zsSpHead">${zsFld('Classe da incantatore', zsInp('sc_class', 'zsBig'))}
@@ -206,6 +206,57 @@ function schedaBindListe(root, s) {
   schedaListe(root, s);
 }
 
+
+// ---------- Togliere un attacco o un incantesimo ----------
+// Le righe dopo scalano di uno (niente buchi). Se la riga ha qualcosa scritto si chiede conferma.
+// Le righe vuote tra quelle scritte si tolgono senza domande.
+const aggiornaRighe = (lista, s) => lista.querySelectorAll('[data-f]').forEach(el => {
+  const k = el.dataset.f;
+  if (el.type === 'checkbox') el.checked = !!s.f[k]; else el.value = s.f[k] ?? '';
+});
+function stdTogliAttacco(root, s, i) {
+  const piena = ['an', 'ab', 'ad'].some(p => String(s.f[p + i] ?? '').trim());
+  if (piena && !confirm(`Togliere l'attacco «${String(s.f['an' + i] || '').trim() || 'senza nome'}»?`)) return;
+  const lista = root.querySelector('.zsAtk, .oAtk');
+  const n = Math.max(quantiAttacchi(s), i + 1);
+  for (let j = i; j < n; j++) for (const p of ['an', 'ab', 'ad']) {
+    const da = p + (j + 1);
+    if (s.f[da] !== undefined) s.f[p + j] = s.f[da]; else delete s.f[p + j];
+  }
+  // gli incantesimi che puntavano a questa riga la perdono; quelli che puntavano dopo si spostano di uno
+  for (const k of Object.keys(s.f)) {
+    const m = /^(sp\d_\d+)_atk$/.exec(k);
+    if (!m || s.f[k] === '' || s.f[k] == null) continue;
+    const v = +s.f[k];
+    if (v === i) { delete s.f[k]; delete s.f[m[1] + '_att']; }
+    else if (v > i) s.f[k] = String(v - 1);
+  }
+  if (lista) {
+    while (lista.children.length > Math.max(5, quantiAttacchi(s)) && lista.children.length > i) lista.lastElementChild.remove();
+    aggiornaRighe(lista, s);
+  }
+  if (root._ridisegnaLivelli) root._ridisegnaLivelli();
+  schedaCambiata(s);
+}
+function stdTogliIncantesimo(root, s, L, i) {
+  const k = `sp${L}_${i}`;
+  const piena = String(s.f[k] ?? '').trim() || String(s.f[k + '_d'] ?? '').trim();
+  if (piena && !confirm(`Togliere «${String(s.f[k] || '').trim() || 'questo incantesimo'}»?`)) return;
+  const lista = root.querySelector(`[data-list="sp${L}"]`);
+  let n = lista ? lista.children.length : i + 1;
+  for (const key of Object.keys(s.f)) { const m = new RegExp(`^(?:sp|spk_)${L}_(\\d+)`).exec(key); if (m) n = Math.max(n, +m[1] + 1); }
+  for (let j = i; j < n; j++) {
+    for (const suf of ['', '_d', '_att', '_atk']) {
+      const da = `sp${L}_${j + 1}${suf}`, a = `sp${L}_${j}${suf}`;
+      if (s.f[da] !== undefined) s.f[a] = s.f[da]; else delete s.f[a];
+    }
+    const pa = `spk_${L}_${j}`, pb = `spk_${L}_${j + 1}`;
+    if (s.f[pb] !== undefined) s.f[pa] = s.f[pb]; else delete s.f[pa];
+  }
+  if (lista) { aggiornaRighe(lista, s); stdMarkLines(root, s); schedaListe(root, s); }
+  schedaCambiata(s);
+}
+
 // ---------- Attacchi: quanti ne servono ----------
 const ATK_RE = /^a[nbd](\d+)$/;
 function quantiAttacchi(s) {                       // righe usate: l'ultima che ha qualcosa scritto
@@ -228,6 +279,8 @@ function stdBindAttacchi(root, s) {
   root._addAtk = aggiungi;                          // anche l'incantesimo con tiro per colpire ne aggiunge una
   aggiungi(quantiAttacchi(s));                      // tutte quelle già scritte, almeno cinque
   root.addEventListener('click', e => {
+    const del = e.target.closest('[data-del-atk]');
+    if (del) { const r = del.closest('.zsAtkRow'); stdTogliAttacco(root, s, [...lista.children].indexOf(r)); return; }
     if (!e.target.closest('[data-zs="atk"]')) return;
     const n = lista.children.length;
     if (n >= 200) return;
@@ -347,6 +400,8 @@ function stdBindLines(root, s) {
   root.addEventListener('click', e => {
     const d = e.target.closest('.sDie');
     if (d) { stdFire(s, d.dataset.die); return; }
+    const x = e.target.closest('.sDel');
+    if (x) { const [L, i] = x.dataset.delSp.split('_').map(Number); stdTogliIncantesimo(root, s, L, i); return; }
     const m = e.target.closest('.sMore');
     if (m) { stdOpenSpell(s, m.dataset.more, m, root); return; }
   });
