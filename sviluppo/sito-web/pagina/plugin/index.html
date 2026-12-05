@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plugin · LIBRE VTT</title>
+<meta name="description" content="I plugin di LIBRE VTT accettati dal progetto: scaricali per il computer o applicali quando giochi dal browser.">
+<meta name="theme-color" content="#12151c">
+<link rel="canonical" href="https://libre-vtt.pages.dev/plugin/">
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../pagina.css">
+<script src="../lingua.js"></script>
+</head>
+<body>
+<header class="testa">
+  <a class="marchio" href="../"><img src="../favicon.svg" alt="" width="28" height="28"> LIBRE VTT</a>
+  <nav>
+    <a href="../" data-t="Home">Home</a>
+    <a href="../gioca-ora/" data-t="Gioca ora">Gioca ora</a>
+    <a href="../#scarica" data-t="Scarica">Scarica</a>
+    <a href="https://github.com/EDG-coder/Libre-VTT" rel="noopener">GitHub</a>
+    <button id="lingua" type="button" aria-label="English">EN</button>
+  </nav>
+</header>
+
+<main>
+  <section class="plugin">
+    <h1 data-t="Plugin">Plugin</h1>
+    <p class="sotto" data-t="I plugin accettati dal progetto. «Scarica» ti dà il file .zip per il computer; «Applica» li usa quando giochi dal browser.">I plugin accettati dal progetto. «Scarica» ti dà il file .zip per il computer; «Applica» li usa quando giochi dal browser.</p>
+    <p class="avviso" data-t="Ogni plugin è stato guardato dall'amministratore solo in modo veloce, senza nessuna garanzia: chi lo ha scritto ne resta responsabile. Quelli ad accesso completo hanno gli stessi poteri di LIBRE VTT: applicali solo se ti fidi di chi li ha scritti.">Ogni plugin è stato guardato dall'amministratore solo in modo veloce, senza nessuna garanzia: chi lo ha scritto ne resta responsabile. Quelli ad accesso completo hanno gli stessi poteri di LIBRE VTT: applicali solo se ti fidi di chi li ha scritti.</p>
+
+    <div class="cerca" role="search">
+      <input id="cerca" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="suggerimenti" aria-autocomplete="list" data-p="Cerca un plugin: nome, autore, comando, tema…" placeholder="Cerca un plugin: nome, autore, comando, tema…" aria-label="Cerca">
+      <ul id="suggerimenti" class="suggerimenti" role="listbox" hidden></ul>
+    </div>
+    <p id="nessuno" class="vuoto" hidden></p>
+
+    <div id="elenco" class="plugins" aria-live="polite"></div>
+    <p id="vuoto" class="vuoto" hidden data-t="Ancora nessun plugin nel catalogo.">Ancora nessun plugin nel catalogo.</p>
+    <p id="errore" class="vuoto" hidden data-t="Non riesco a leggere il catalogo: riprova fra poco.">Non riesco a leggere il catalogo: riprova fra poco.</p>
+  </section>
+
+  <section class="modi">
+    <h2 data-t="Come si usano">Come si usano</h2>
+    <div class="tre">
+      <article>
+        <span class="num">1</span>
+        <h3 data-t="Sul computer: Scarica">Sul computer: Scarica</h3>
+        <p data-t="Salva il .zip, poi nell'app apri ⚙ › Plugin › «Installa da .zip…». Da lì lo accendi quando vuoi.">Salva il .zip, poi nell'app apri ⚙ › Plugin › «Installa da .zip…». Da lì lo accendi quando vuoi.</p>
+      </article>
+      <article>
+        <span class="num">2</span>
+        <h3 data-t="Dal browser: Applica">Dal browser: Applica</h3>
+        <p data-t="La scelta resta in questo browser. Quando apri una partita dal sito, il plugin viene preso ogni volta dal catalogo: se viene tolto o aggiornato, lo vedi subito.">La scelta resta in questo browser. Quando apri una partita dal sito, il plugin viene preso ogni volta dal catalogo: se viene tolto o aggiornato, lo vedi subito.</p>
+      </article>
+      <article>
+        <span class="num">3</span>
+        <h3 data-t="Hai scritto un plugin?">Hai scritto un plugin?</h3>
+        <p data-t="Fai un fork del progetto e apri una pull request: i controlli automatici verificano licenza, permessi e dimensioni, poi lo guarda l'amministratore.">Fai un fork del progetto e apri una pull request: i controlli automatici verificano licenza, permessi e dimensioni, poi lo guarda l'amministratore.</p>
+        <a class="btn" href="https://github.com/EDG-coder/Libre-VTT/blob/main/docs/plugin-catalog.md" rel="noopener" data-t="Come proporlo">Come proporlo</a>
+      </article>
+    </div>
+    <p class="nota" data-t="Giocando dal browser come master, un plugin ad accesso completo si applica solo dopo una conferma in cui scrivi il nome della cartella della tua campagna: potrebbe leggerla e scriverla.">Giocando dal browser come master, un plugin ad accesso completo si applica solo dopo una conferma in cui scrivi il nome della cartella della tua campagna: potrebbe leggerla e scriverla.</p>
+  </section>
+</main>
+
+<dialog id="avviso" class="dialogo">
+  <form method="dialog" id="avvisoForm">
+    <h2 id="avvisoTitolo"></h2>
+    <p class="rosso" data-t="1. Un plugin ad accesso completo ha gli stessi poteri di LIBRE VTT: può leggere tutto quello che vede la pagina (chat, tiri, schede, codice della partita) e cambiarlo.">1. Un plugin ad accesso completo ha gli stessi poteri di LIBRE VTT: può leggere tutto quello che vede la pagina (chat, tiri, schede, codice della partita) e cambiarlo.</p>
+    <p class="rosso" data-t="2. L'amministratore lo ha guardato solo in modo veloce e senza garanzie. Applicalo solo se ti fidi di chi lo ha scritto.">2. L'amministratore lo ha guardato solo in modo veloce e senza garanzie. Applicalo solo se ti fidi di chi lo ha scritto.</p>
+    <p id="avvisoMotivo" class="nota"></p>
+    <label for="avvisoNome" data-t="Per confermare scrivi il nome del plugin:">Per confermare scrivi il nome del plugin:</label>
+    <input id="avvisoNome" autocomplete="off" spellcheck="false">
+    <div class="bottoni">
+      <button class="btn" value="no" data-t="Annulla">Annulla</button>
+      <button class="btn primo" value="si" id="avvisoOk" disabled data-t="Applica comunque">Applica comunque</button>
+    </div>
+  </form>
+</dialog>
+
+<footer class="piede">
+  <p><span data-t="LIBRE VTT è software libero (AGPL-3.0).">LIBRE VTT è software libero (AGPL-3.0).</span> <a href="https://github.com/EDG-coder/Libre-VTT" rel="noopener" data-t="Codice e segnalazioni su GitHub">Codice e segnalazioni su GitHub</a></p>
+</footer>
+<script src="../pagina-en.js"></script>
+<script src="plugin.js"></script>
+</body>
+</html>

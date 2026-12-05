@@ -57,7 +57,7 @@ const text = v => typeof v === 'string' ? v.slice(0, 300)
   : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k, s]) => /^[a-z]{2}$/.test(k) && typeof s === 'string').map(([k, s]) => [k, s.slice(0, 300)]))
   : '';
 
-function createPlugins({ dir, stateFile, appVersion }) {
+function createPlugins({ dir, stateFile, appVersion, blocklist }) {
   const safeJoin = (base, rel) => {
     const f = path.resolve(base, rel);
     return f === base || f.startsWith(base + path.sep) ? f : null;
@@ -150,6 +150,10 @@ function createPlugins({ dir, stateFile, appVersion }) {
     if (p.api > API_VERSION) p.errors.push(`usa l'API dei plugin ${p.api}: questa versione di LIBRE VTT conosce la ${API_VERSION}`);
     if (appVersion && !satisfies(appVersion, p.libreVtt)) p.errors.push(`serve LIBRE VTT ${p.libreVtt}`);
     p.hash = hashOf(root, files);
+    // the project's blocklist (catalogo-plugins/lista-nera.json, read from the website): a blocked plugin never runs,
+    // even a copy downloaded earlier or one shipped inside the app
+    const bad = blocklist && (blocklist() || []).find(b => b && b.id === p.id && (!b.hash || b.hash === p.hash));
+    if (bad) p.errors.push('disattivato dal progetto' + (typeof bad.reason === 'string' && bad.reason ? ': ' + bad.reason.slice(0, 200) : ''));
     p.files = files.length;
     p.bytes = files.reduce((n, f) => { try { return n + fs.statSync(path.join(root, f)).size; } catch { return n; } }, 0);
     return p;

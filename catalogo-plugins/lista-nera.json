@@ -1,0 +1,5 @@
+{
+  "format": 1,
+  "_": "Blocklist. Each entry disables a plugin everywhere the app and the site read this file, even if it was downloaded before: { \"id\": \"plugin-id\", \"hash\": \"optional: only these exact files\", \"reason\": \"why\", \"date\": \"YYYY-MM-DD\" }",
+  "blocked": []
+}

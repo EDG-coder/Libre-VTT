@@ -1,0 +1,4 @@
+# The catalogue of plugins: every change needs the admin's review
+/catalogo-plugins/ @EDG-coder
+/sviluppo/strumenti/catalogo/ @EDG-coder
+/.github/workflows/catalogo-plugin.yml @EDG-coder

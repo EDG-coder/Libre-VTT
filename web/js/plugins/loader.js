@@ -236,15 +236,21 @@
   async function load(info) {
     const key = info.id + '@' + info.hash;
     if (loaded.has(key)) return loaded.get(key);
-    const base = 'plugins/' + encodeURIComponent(info.id) + '/';
+    const base = info.fromSite ? info.siteBase + 'archivio/' + encodeURIComponent(info.id) + '/' : 'plugins/' + encodeURIComponent(info.id) + '/';
     const rec = info.fromMaster ? received.get(info.id) : null;
+    if (info.fromSite) await verifySite(info, base);          // the files are the ones the catalogue pinned, or nothing runs
     const get = rec
       ? async (f, as) => {                       // from memory: what the master sent (checked against its fingerprint)
         const b = rec.files.get(f); if (!b) throw new Error(f + ': 404');
         const t = new TextDecoder().decode(b);
         return as === 'json' ? JSON.parse(t) : /\.css$/i.test(f) ? cleanCss(t) : t;
       }
-      : async (f, as) => { const r = await fetch(base + f + '?v=' + info.hash.slice(0, 12), { cache: 'no-store' }); if (!r.ok) throw new Error(f + ': ' + r.status); return as === 'json' ? r.json() : r.text(); };
+      : info.fromSite
+        ? async (f, as) => {                     // from the website's catalogue, already checked against the pinned hash
+          const t = siteFiles.get(info.id + '@' + info.hash).get(f); if (t == null) throw new Error(f + ': 404');
+          return as === 'json' ? JSON.parse(t) : /\.css$/i.test(f) ? cleanCss(t) : t;
+        }
+        : async (f, as) => { const r = await fetch(base + f + '?v=' + info.hash.slice(0, 12), { cache: 'no-store' }); if (!r.ok) throw new Error(f + ': ' + r.status); return as === 'json' ? r.json() : r.text(); };
     const L = { info, strings: {} };
     await Promise.all((info.locales || []).map(async l => { try { L.strings[l] = await get('locales/' + l + '.json', 'json'); } catch {} }));
     if (info.style) {
@@ -256,7 +262,8 @@
     if (info.client && info.access === 'full') {
       if (rec && !fullFromMaster) throw new Error(tr('qui i plugin con accesso completo del master non si possono usare'));
       // the master's: from the copy in memory that this computer's LIBRE VTT keeps for the session (server.js)
-      L.module = await import(rec ? '/plugins-ricevuti/' + encodeURIComponent(info.id) + '/' + info.hash + '/' + info.client
+      if (info.fromSite) L.module = await import(new URL(base + info.client, location.href).href + '?v=' + info.hash.slice(0, 12));
+      else L.module = await import(rec ? '/plugins-ricevuti/' + encodeURIComponent(info.id) + '/' + info.hash + '/' + info.client
         : '/' + base + info.client + '?v=' + info.hash.slice(0, 12));
     }
     for (const k of [...loaded.keys()]) if (k.startsWith(info.id + '@')) loaded.delete(k);   // older versions out of memory
@@ -319,15 +326,109 @@
     }
   }
 
+
+  // ---------- the website's catalogue (site/plugin/): what this browser chose with «Apply» ----------
+  // On the website the plugins are not on this computer: the page /plugin/ saved the choice in localStorage
+  // («libre-web-plugin»: id -> { hash }) and every time a game is opened the table asks the catalogue again
+  // (catalogo.json and lista-nera.json, never cached): a plugin that was removed, blocked or changed stops
+  // here at once. The files are fetched, their SHA-256 must be the one the catalogue pinned (the same
+  // fingerprint as server/plugins.js), and only then they run.
+  // Full access: a player gets it as chosen on the page (two warnings and the name typed there); the GM of
+  // a game run from the website must also confirm here, typing the name of the campaign folder, because the
+  // plugin could read and write it. Without that confirmation only sandbox and themes are applied.
+  const siteFiles = new Map();       // `${id}@${hash}` -> Map(file -> text), checked
+  const K_SITE = 'libre-web-plugin', K_SITE_MASTER = 'libre-web-plugin-master';
+  const isMaster = () => !!window.LIBRE_WEB_MASTER;
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
+  const sha256 = async text => { const d = await crypto.subtle.digest('SHA-256', text); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); };
+  async function verifySite(info, base) {
+    const key = info.id + '@' + info.hash;
+    if (siteFiles.has(key)) return;
+    if (!window.isSecureContext || !crypto.subtle) throw new Error(tr('serve una connessione sicura (https) per controllare il plugin'));
+    const names = Array.isArray(info.fileList) ? info.fileList : [];
+    const buf = await Promise.all(names.map(async f => { const r = await fetch(base + f.split('/').map(encodeURIComponent).join('/') + '?v=' + info.hash.slice(0, 12), { cache: 'no-store' }); if (!r.ok) throw new Error(f + ': ' + r.status); return new Uint8Array(await r.arrayBuffer()); }));
+    const enc = new TextEncoder(), parts = [];
+    names.forEach((f, i) => { parts.push(enc.encode(f + '\0'), buf[i], enc.encode('\0')); });
+    const all = new Uint8Array(parts.reduce((n, x) => n + x.length, 0));
+    let o = 0; for (const x of parts) { all.set(x, o); o += x.length; }
+    if (await sha256(all) !== info.hash) throw new Error(tr('i file non corrispondono all\'impronta del catalogo: non li uso'));
+    const dec = new TextDecoder(), m = new Map();
+    names.forEach((f, i) => { if (/\.(json|js|css|md|txt|svg)$/i.test(f)) m.set(f, dec.decode(buf[i])); });
+    siteFiles.set(key, m);
+  }
+  // the GM's confirmation for full access: type the name of the campaign folder
+  const asked = new Set();
+  function askMasterFolder(info, folder) {
+    const key = info.id + '@' + info.hash;
+    if (asked.has(key)) return;
+    asked.add(key);
+    const box = document.createElement('div');
+    box.id = 'plgMasterAsk';
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    const h = document.createElement('p'), p1 = document.createElement('p'), inp = document.createElement('input'), row = document.createElement('div');
+    h.style.fontWeight = '700'; h.textContent = tr('Plugin con accesso completo: «{nome}»', { nome: nameOf(info) });
+    p1.textContent = tr('Stai conducendo dal sito: questo plugin ha gli stessi poteri di LIBRE VTT e potrebbe leggere e scrivere la cartella della campagna «{cartella}». Per applicarlo scrivi il nome di quella cartella.', { cartella: folder.nome });
+    inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('aria-label', tr('Nome della cartella della campagna'));
+    const no = document.createElement('button'), yes = document.createElement('button');
+    no.type = yes.type = 'button'; no.textContent = tr('Non applicare'); yes.textContent = tr('Applica'); yes.className = 'plgDotYes'; yes.disabled = true;
+    row.append(no, yes); box.append(h, p1, inp, row);
+    document.body.appendChild(box); inp.focus();
+    inp.addEventListener('input', () => { yes.disabled = inp.value.trim() !== folder.nome; });
+    no.addEventListener('click', () => box.remove());
+    yes.addEventListener('click', e => {
+      if (!e.isTrusted || inp.value.trim() !== folder.nome) return;
+      const c = lsGet(K_SITE_MASTER); c[info.hash] = folder.nome;
+      try { localStorage.setItem(K_SITE_MASTER, JSON.stringify(c)); } catch {}
+      box.remove(); asked.delete(key); lastList = ''; sync();
+    });
+  }
+  async function siteList() {
+    const chosen = lsGet(K_SITE);
+    if (!Object.keys(chosen).length) return [];
+    let cat = [], black = [], siteBase = null;
+    const bases = [];
+    try { const j = await fetch('../plugin-base.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null); if (j && /^https:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/i.test(String(j.url || ''))) bases.push(j.url.replace(/\/+$/, '') + '/'); } catch {}
+    bases.push(new URL('../plugin/', location.href).href);              // the copy inside the site itself
+    for (const b of bases) {
+      try {
+        const [c, n] = await Promise.all([
+          fetch(b + 'catalogo.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()),
+          fetch(b + 'lista-nera.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : { blocked: [] }).catch(() => ({ blocked: [] }))
+        ]);
+        cat = Array.isArray(c.plugins) ? c.plugins : []; black = Array.isArray(n.blocked) ? n.blocked : []; siteBase = b; break;
+      } catch {}
+    }
+    if (siteBase === null) return null;              // no catalogue (offline): leave what runs as it is
+    const out = [];
+    for (const p of cat) {
+      const pick = chosen[p.id];
+      if (!pick || pick.hash !== p.hash) continue;                                      // not chosen, or changed since: choose again on /plugin/
+      if (black.some(x => x && x.id === p.id && (!x.hash || x.hash === p.hash))) continue;
+      const info = { id: p.id, name: p.name, description: p.description, version: p.version, hash: p.hash, access: p.access, permissions: p.permissions || [],
+        style: p.style, client: p.client, locales: p.locales || [], fileList: p.fileList || [], fromSite: true, siteBase };
+      if (info.access === 'full' && isMaster()) {
+        const folder = window.LIBRE_WEB_CARTELLA && window.LIBRE_WEB_CARTELLA();
+        if (!folder) continue;                                                           // the campaign is not open yet: it will be asked then
+        if (lsGet(K_SITE_MASTER)[p.hash] !== folder.nome) { askMasterFolder(info, folder); continue; }
+      }
+      out.push(info);
+    }
+    return out;
+  }
+
   // ---------- follow the home ----------
   let busy = false, again = false;
   async function sync() {
     if (busy) { again = true; return; }
     busy = true;
     try {
-      // on the website there is no LIBRE VTT on this computer: only the master's plugins
+      // on the website there is no LIBRE VTT on this computer: the catalogue's plugins chosen in this browser, and the master's
       let list = [];
-      if (!window.LIBRE_WEB) {
+      if (window.LIBRE_WEB) {
+        const s = await siteList();
+        if (s === null) list = [...applied.values()].filter(a => a.info.fromSite).map(a => a.info);   // offline: keep them
+        else list = s;
+      } else {
         let j = null;
         try { const r = await fetch('api/plugins', { cache: 'no-store' }); if (r.ok) j = await r.json(); } catch {}
         if (!j && !received.size && ![...applied.values()].some(a => a.info.fromMaster)) return;
@@ -335,7 +436,7 @@
       }
       // the master's plugins come after this computer's ones; with the same id, the master's version wins
       list = list.filter(p => !received.has(p.id)).concat([...received.values()].map(x => x.info));
-      const sig = JSON.stringify(list.map(p => p.id + '@' + p.hash + (p.fromMaster ? '@m' : '')));
+      const sig = JSON.stringify(list.map(p => p.id + '@' + p.hash + (p.fromMaster ? '@m' : p.fromSite ? '@s' : '')));
       if (sig === lastList) return;
       lastList = sig;
       coreHooks();
@@ -359,6 +460,9 @@
   if (!window.LIBRE_WEB) setInterval(() => { if (!document.hidden) sync(); }, 4000);   // a scheda nascosta non si chiede niente
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   addEventListener('focus', sync);
+  addEventListener('libre-cartella', () => { lastList = ''; sync(); });          // the GM opened the campaign (website)
+  addEventListener('storage', e => { if (e.key === 'libre-web-plugin') sync(); });  // chosen or removed in another tab
+  if (window.LIBRE_WEB) setInterval(() => { if (!document.hidden) sync(); }, 300000);  // the catalogue again every 5 minutes
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 
   window.LIBRE = window.LIBRE || {};

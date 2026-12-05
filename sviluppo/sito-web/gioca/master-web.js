@@ -542,6 +542,9 @@
   // ======================= la partita =======================
   async function avvia(c) {
     C = c;
+    // il nome della cartella: i plugin ad accesso completo del catalogo si applicano solo dopo una conferma che lo nomini
+    window.LIBRE_WEB_CARTELLA = () => C ? { nome: String(C.nome || ''), tipo: C.tipo } : null;
+    window.dispatchEvent(new Event('libre-cartella'));
     try { nomeCampagna = String((JSON.parse(decod.decode(await C.leggi('campagna.json') || cod.encode('{}'))) || {}).nome || C.nome || '').slice(0, 80); } catch { nomeCampagna = C.nome || ''; }
     await caricaDati();
     chiave = await chiaveCampagna(false);

@@ -3287,4 +3287,11 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Il documento si è chiuso: {m}": "The document closed: {m}",
 "non lo vedi più": "you can't see it any more",
 "chi l'ha creato non lo condivide più con te": "its creator no longer shares it with you",
+"serve una connessione sicura (https) per controllare il plugin": "a secure connection (https) is needed to check the plugin",
+"i file non corrispondono all'impronta del catalogo: non li uso": "the files do not match the catalogue's fingerprint: I won't use them",
+"Plugin con accesso completo: «{nome}»": "Full-access plugin: “{nome}”",
+"Stai conducendo dal sito: questo plugin ha gli stessi poteri di LIBRE VTT e potrebbe leggere e scrivere la cartella della campagna «{cartella}». Per applicarlo scrivi il nome di quella cartella.": "You are running the game from the website: this plugin has the same powers as LIBRE VTT and could read and write the campaign folder “{cartella}”. To apply it, type that folder's name.",
+"Nome della cartella della campagna": "Campaign folder name",
+"Applica": "Apply",
+"Non applicare": "Don't apply",
 });

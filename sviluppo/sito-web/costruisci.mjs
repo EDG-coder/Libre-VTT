@@ -8,6 +8,7 @@
 //   /gioca/       il tavolo (web/) con accanto condiviso/, sistemi/ e gli sfondi: gira tutto nel
 //                 browser, senza programma, e salva solo in quel browser
 //   /gioca-ora/  le partite a cui ti sei unito da questo browser (riquadri con la foto) e il codice per una nuova
+//   /plugin/      il catalogo dei plugin (catalogo-plugins/): elenco, .zip da scaricare e i file per «Applica»
 //   /immagini/    le foto della pagina (docs/immagini/)
 //
 // Sul sito non va la home delle campagne (launcher.html), che parla solo col programma; il pannello del master
@@ -17,6 +18,7 @@ import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, readdirSync, st
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { costruisciCatalogo } from './catalogo-plugin.mjs';
 
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = resolve(process.argv[2] || join(RADICE, '_site'));
@@ -116,7 +118,7 @@ function pagina(lingua) {                       // '' (da sola) | 'it' | 'eng'
     .replace('content="immagini/bosco.webp"', `content="${URL_SITO}/immagini/bosco.webp"`);
   if (!dir) return h;
   // nelle sottocartelle i file della pagina e il tavolo stanno un livello più su
-  h = h.replace(/(\b(?:src|href|action)=")(pagina\.css|lingua\.js|pagina\.js|pagina-en\.js|favicon\.ico|favicon\.svg|apple-touch-icon\.png|gioca-ora\/|gioca\/|immagini\/)/g, '$1../$2')
+  h = h.replace(/(\b(?:src|href|action)=")(pagina\.css|lingua\.js|pagina\.js|pagina-en\.js|favicon\.ico|favicon\.svg|apple-touch-icon\.png|gioca-ora\/|plugin\/|gioca\/|immagini\/)/g, '$1../$2')
     .replace('href="./"', `href="../${dir}/"`)
     .replaceAll('href="../gioca-ora/"', `href="../gioca-ora/?lang=${dir === 'eng' ? 'en' : 'it'}"`);
   h = h.replace('<html lang="it">', `<html lang="${dir === 'eng' ? 'en' : 'it'}">`);
@@ -137,6 +139,15 @@ function pagina(lingua) {                       // '' (da sola) | 'it' | 'eng'
 writeFileSync(join(OUT, 'index.html'), pagina(''));
 for (const d of ['it', 'eng']) { mkdirSync(join(OUT, d), { recursive: true }); writeFileSync(join(OUT, d, 'index.html'), pagina(d)); }
 
+// ---------- il catalogo dei plugin (/plugin/) ----------
+// Lo costruisce catalogo-plugin.mjs. Se c'è SITO_PLUGIN_URL il catalogo vive anche in un progetto Pages a parte
+// (si aggiorna da solo a ogni plugin unito, senza ridistribuire il sito: workflow «Plugin del sito») e
+// plugin-base.json dice dove: la pagina Plugin, il tavolo e l'app leggono da lì; senza, usano questa copia.
+costruisciCatalogo(RADICE, versione, join(OUT, 'plugin'));
+const PLUGIN_URL = (process.env.SITO_PLUGIN_URL || '').trim().replace(/\/+$/, '');
+if (PLUGIN_URL && !/^https:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/i.test(PLUGIN_URL)) { console.error('SITO_PLUGIN_URL non valido: ' + PLUGIN_URL); process.exit(1); }
+if (PLUGIN_URL) writeFileSync(join(OUT, 'plugin-base.json'), JSON.stringify({ url: PLUGIN_URL }) + '\n');
+
 // ---------- per i motori di ricerca e per Cloudflare ----------
 if (RELAY) writeFileSync(join(OUT, 'relay.json'), JSON.stringify({ relay: RELAY }) + '\n');
 else console.warn('Attenzione: SITO_RELAY non c\'è, dal sito non si potrà entrare nelle partite.');
@@ -144,7 +155,7 @@ writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${UR
 // le pagine di presentazione (senza lingua, /it/ e /eng/); il tavolo /gioca/ è noindex
 writeFileSync(join(OUT, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  `  <url><loc>${URL_SITO}/</loc></url>\n  <url><loc>${URL_SITO}/gioca-ora/</loc></url>\n  <url><loc>${URL_SITO}/it/</loc></url>\n  <url><loc>${URL_SITO}/eng/</loc></url>\n</urlset>\n`);
+  `  <url><loc>${URL_SITO}/</loc></url>\n  <url><loc>${URL_SITO}/gioca-ora/</loc></url>\n  <url><loc>${URL_SITO}/plugin/</loc></url>\n  <url><loc>${URL_SITO}/it/</loc></url>\n  <url><loc>${URL_SITO}/eng/</loc></url>\n</urlset>\n`);
 // la cornice dove gira il codice dei plugin del master in sandbox: come la serve il programma (server/server.js),
 // senza rete e senza origine, con solo il suo script
 const sandboxHtml = readFileSync(da('web/plugin-sandbox.html'), 'utf8');
@@ -173,6 +184,18 @@ writeFileSync(join(OUT, '_headers'), [
   '  Cache-Control: public, max-age=3600',
   '/gioca/condiviso/token-srd/*',
   '  Cache-Control: public, max-age=86400',
+  // il catalogo dei plugin: il browser lo ricontrolla a ogni apertura (un plugin tolto o cambiato non resta in cache)
+  '/plugin-base.json',
+  '  Access-Control-Allow-Origin: *',
+  '  Cache-Control: no-cache',
+  '/plugin/catalogo.json',
+  '  Cache-Control: no-cache',
+  '/plugin/lista-nera.json',
+  '  Cache-Control: no-cache',
+  '/plugin/archivio/*',
+  '  Cache-Control: no-cache',
+  '/plugin/zip/*',
+  '  Cache-Control: no-cache',
   '/immagini/*',
   '  Cache-Control: public, max-age=86400',
   ''
