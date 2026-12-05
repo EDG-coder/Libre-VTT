@@ -28,4 +28,4 @@ Tavolo virtuale (VTT) in Node 22+, **zero dipendenze** (niente `npm install`, no
 - Il «cruscotto» Cloudflare non si tocca. Limite 50 MP delle immagini: non toccare.
 - Modifiche grafiche al sito o all'interfaccia: foto di anteprima e attendere conferma.
 - PR: seguire `.github/pull_request_template.md`; le PR le unisce l'utente. Il ramo `plugin-catalogo-sito` è fuori release: le PR di quel lavoro vanno verso quel ramo, non verso main.
-- Risposte brevi, non prolisse.
+- Risposte brevi, non prolisse
