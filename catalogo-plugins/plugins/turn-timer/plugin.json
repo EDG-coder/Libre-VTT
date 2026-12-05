@@ -1,0 +1,19 @@
+{
+  "id": "turn-timer",
+  "name": {
+    "it": "Timer del turno",
+    "en": "Turn timer"
+  },
+  "description": {
+    "it": "Un timer con tempo predefinito e tasto per farlo ripartire, mostrato sotto la barra dei turni.",
+    "en": "A timer with a preset time and a restart button, shown under the turn bar."
+  },
+  "version": "1.0.0",
+  "author": "EDG-coder",
+  "license": "MIT",
+  "source": "https://github.com/EDG-coder/Libre-VTT",
+  "libreVtt": ">=3.8",
+  "api": 1,
+  "access": "full",
+  "fullAccessReason": "It draws its own panel directly in the table page, under the turn bar, and plays a sound with the browser audio: the sandbox has neither page access nor sound."
+}
