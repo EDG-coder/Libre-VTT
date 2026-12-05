@@ -1,4 +1,4 @@
-# Il catalogo dei plugin online, da solo: a ogni plugin unito in main (cambia catalogo-plugins/) pubblica SOLO il
+# Il catalogo dei plugin online, da solo (a mano, non automatico): pubblica SOLO il
 # catalogo (catalogo.json, lista nera, .zip e file di «Applica») in un progetto Cloudflare Pages a parte, senza
 # ridistribuire il sito né il relay. Il sito, il tavolo e le app leggono da lì (plugin-base.json).
 #
@@ -11,15 +11,10 @@
 # Usa gli stessi segreti del sito (ambiente «cloudflare»): non serve altro.
 name: Plugin del sito
 
+# SOLO A MANO. La pagina dei plugin è /plugin/ del sito (la pubblica «Sito web»). Questo workflow serve soltanto se
+# un giorno si vorrà un archivio dati separato per aggiornare i plugin senza ridistribuire il sito: non è attivo.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'catalogo-plugins/**'
-      - 'sviluppo/sito-web/catalogo-plugin.mjs'
-      - 'sviluppo/sito-web/costruisci-plugin.mjs'
-      - '.github/workflows/plugin-sito.yml'
 
 permissions:
   contents: read
