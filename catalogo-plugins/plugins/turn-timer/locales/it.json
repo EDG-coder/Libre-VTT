@@ -10,5 +10,8 @@
   "invalid": "Scrivi un tempo valido: 90, 1:30 o 2m.",
   "done": "Tempo scaduto",
   "soundOn": "Suono attivo: tocca per spegnerlo",
-  "soundOff": "Suono spento: tocca per attivarlo"
+  "soundOff": "Suono spento: tocca per attivarlo",
+  "following": "Segui il timer del master",
+  "syncOn": "Sincronizzato con i giocatori: clicca per smettere (solo tu comandi il timer)",
+  "syncOff": "Sincronizza con i giocatori: seguono il tuo timer e solo tu lo comandi"
 }

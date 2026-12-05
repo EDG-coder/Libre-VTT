@@ -2,6 +2,9 @@
 // Draws a small box under the turn bar (#turniBarra) and under the plugin buttons (#pluginDock),
 // moving it down whenever they grow (for example when the turn list is opened), so it never covers them.
 // Chat: /timer shows or hides the box; /timer 1:30 sets that time and starts it.
+// Sync (optional): in a network game the master has a link button. While it is on, the timer of everybody who has
+// the plugin follows the master's (only the master can touch it); switched off, every timer is local again.
+// The messages travel as invisible chat lines (zero-width characters) that the plugin hides.
 
 let cleanupNow = null;
 
@@ -20,7 +23,9 @@ export function activate(vtt) {
 
   // ---------- state ----------
   let remMs = duration * 1000, endAt = 0, running = false, finished = false;
-  let loop = null, placeLoop = null, audio = null, closed = false, lastTop = '';
+  let loop = null, audio = null, closed = false, lastTop = '';
+  let synced = false;        // master: sharing the timer with the players
+  let follow = false;        // player: following the master's timer
 
   // ---------- time text ----------
   function fmt(sec) {
@@ -53,6 +58,10 @@ export function activate(vtt) {
 #plgTurnTimer .ttTime { min-width: 4.4ch; padding: 0 6px; text-align: center; font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 #plgTurnTimer .ttBtn { min-height: 36px; min-width: 36px; padding: 4px 8px; border-radius: 10px; font: inherit; cursor: pointer;
   border: 1px solid var(--line, #3a4150); background: transparent; color: inherit; }
+#plgTurnTimer .ttBtn[hidden] { display: none; }
+#plgTurnTimer .ttBtn:disabled { opacity: .45; cursor: default; }
+#plgTurnTimer .ttBtn:disabled:hover { border-color: var(--line, #3a4150); }
+#plgTurnTimer .ttBtn.on { border-color: var(--accent, #ffd23f); background: rgb(255 210 63 / .18); }
 #plgTurnTimer .ttBtn:hover { border-color: var(--accent, #ffd23f); }
 #plgTurnTimer .ttBtn:focus-visible, #plgTurnTimer .ttInput:focus-visible { outline: 2px solid var(--accent, #ffd23f); outline-offset: 2px; }
 #plgTurnTimer.run { border-color: var(--accent, #ffd23f); }
@@ -89,6 +98,8 @@ export function activate(vtt) {
     return b;
   };
   const label = (b, text) => { b.title = text; b.setAttribute('aria-label', text); };
+  const IC = window.IC;
+  const icon = (b, name, fallback) => { if (IC && IC[name]) IC.put(b, name); else b.textContent = fallback; };
 
   const root = el('div', '', { id: 'plgTurnTimer', role: 'timer', 'aria-label': t('title') });
   root.dataset.noi18n = '';                                    // texts are already in the table's language
@@ -96,11 +107,14 @@ export function activate(vtt) {
 
   const row = el('div', 'ttRow');
   const timeEl = el('span', 'ttTime');
-  const playBtn = button('▶', 'ttPlay', () => (running ? pause() : start()));
-  const restartBtn = button('↻', 'ttRestart', restart);
-  const setBtn = button('⏱', 'ttSetBtn', () => openSetter());
-  const soundBtn = button('🔔', 'ttSound', () => { muted = !muted; vtt.storage.set('muted', muted); render(); });
-  row.append(timeEl, playBtn, restartBtn, setBtn, soundBtn);
+  const playBtn = button('', 'ttPlay', () => (running ? pause() : start()));
+  const restartBtn = button('', 'ttRestart', restart);
+  const setBtn = button('', 'ttSetBtn', () => openSetter());
+  const soundBtn = button('', 'ttSound', () => { muted = !muted; vtt.storage.set('muted', muted); render(); });
+  const syncBtn = button('', 'ttSync', toggleSync);
+  syncBtn.hidden = true;
+  icon(restartBtn, 'repeatButton', '↻'); icon(setBtn, 'hourglassNotDone', '⏱'); icon(syncBtn, 'link', '⇄');
+  row.append(timeEl, playBtn, restartBtn, setBtn, soundBtn, syncBtn);
   label(restartBtn, t('restart'));
   label(setBtn, t('set'));
 
@@ -110,7 +124,8 @@ export function activate(vtt) {
   const form = el('form', 'ttSet', { novalidate: '' });
   const input = el('input', 'ttInput', { type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-label': t('timeLabel'), placeholder: t('timeLabel') });
   const okBtn = button(t('ok'), 'ttOk'); okBtn.type = 'submit';
-  const cancelBtn = button('✕', 'ttCancel', () => closeSetter());
+  const cancelBtn = button('', 'ttCancel', () => closeSetter());
+  icon(cancelBtn, 'crossMark', '✕');
   label(cancelBtn, t('cancel'));
   const errEl = el('div', 'ttErr', { role: 'alert' });
   form.append(input, okBtn, cancelBtn);
@@ -145,16 +160,20 @@ export function activate(vtt) {
     root.classList.toggle('run', running);
     root.classList.toggle('low', running && sec <= 10);
     root.classList.toggle('fine', finished);
-    playBtn.textContent = running ? '⏸' : '▶';
+    icon(playBtn, running ? 'pauseButton' : 'playButton', running ? '⏸' : '▶');
     label(playBtn, running ? t('pause') : t('start'));
-    const done = finished ? t('done') : '';
+    for (const b of [playBtn, restartBtn, setBtn]) b.disabled = follow;
+    const done = finished ? t('done') : follow ? t('following') : '';
     if (msgEl.textContent !== done) msgEl.textContent = done;
-    soundBtn.textContent = muted ? '🔕' : '🔔';
+    icon(soundBtn, muted ? 'bellWithSlash' : 'bell', muted ? '🔕' : '🔔');
+    syncBtn.classList.toggle('on', synced);
+    syncBtn.setAttribute('aria-pressed', String(synced));
+    label(syncBtn, synced ? t('syncOn') : t('syncOff'));
     label(soundBtn, muted ? t('soundOff') : t('soundOn'));
   }
   function stopLoop() { if (loop) { clearInterval(loop); loop = null; } }
   function step() {
-    if (running && Date.now() >= endAt) { running = false; remMs = 0; finished = true; stopLoop(); beep(); }
+    if (running && Date.now() >= endAt) { running = false; remMs = 0; finished = true; stopLoop(); beep(); if (!follow) share(); }
     render();
   }
   function start() {
@@ -162,16 +181,16 @@ export function activate(vtt) {
     wakeAudio();
     endAt = Date.now() + remMs; running = true;
     stopLoop(); loop = setInterval(step, 200);
-    render();
+    render(); share();
   }
   function pause() {
     if (!running) return;
-    remMs = Math.max(0, endAt - Date.now()); running = false; stopLoop(); render();
+    remMs = Math.max(0, endAt - Date.now()); running = false; stopLoop(); render(); share();
   }
   function restart() { remMs = duration * 1000; finished = false; running = false; start(); }
   function setDuration(sec) {
     duration = sec; vtt.storage.set('duration', sec);
-    running = false; finished = false; remMs = sec * 1000; stopLoop(); render();
+    running = false; finished = false; remMs = sec * 1000; stopLoop(); render(); share();
   }
   function setHidden(h) {
     hidden = h; root.hidden = h; vtt.storage.set('hidden', h);
@@ -198,6 +217,81 @@ export function activate(vtt) {
     } catch { /* ignore */ }
   }
 
+  // ---------- sync with the players (invisible chat lines) ----------
+  const PREFIX = '⁣⁣⁣', ZERO = '​', ONE = '‌';
+  const encode = o => PREFIX + [...new TextEncoder().encode(JSON.stringify(o))]
+    .map(b => b.toString(2).padStart(8, '0').replace(/0/g, ZERO).replace(/1/g, ONE)).join('');
+  function decode(text) {
+    if (typeof text !== 'string' || !text.startsWith(PREFIX)) return undefined;     // not ours
+    try {
+      const bits = text.slice(PREFIX.length).replace(new RegExp(ZERO, 'g'), '0').replace(new RegExp(ONE, 'g'), '1');
+      const bytes = new Uint8Array(bits.length >> 3);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+      const o = JSON.parse(new TextDecoder().decode(bytes));
+      return o && typeof o === 'object' ? o : null;
+    } catch { return null; }
+  }
+  const online = () => typeof netAs === 'function' && netAs() && typeof NET === 'object' && NET.on;
+  const isGM = () => online() && typeof isMaster === 'function' && isMaster();
+  const myToken = () => (NET.me && NET.me.token) || '';
+  const fromMaster = m => !!(m && m.byId && (NET.players || []).some(p => p.token === m.byId && p.role === 'master'));
+  let sending = false, asked = false;
+  function sendLine(o) {
+    if (!online()) return;
+    sending = true;
+    try { addChat({ kind: 'text', text: encode(o) }); } catch { /* ignore */ } finally { sending = false; }
+  }
+  function share() {                                 // the master tells everybody the state of the timer
+    if (!synced || !isGM()) return;
+    sendLine({ a: 's', r: Math.round(left()), u: running ? 1 : 0, d: duration, f: finished ? 1 : 0 });
+  }
+  function toggleSync() {
+    if (!isGM()) return;
+    synced = !synced;
+    if (synced) share(); else sendLine({ a: 'off' });
+    render();
+  }
+  function applyState(o) {                           // a player follows the master
+    follow = true;
+    duration = clamp(+o.d || duration);
+    finished = !!o.f; running = !!o.u && !finished;
+    remMs = Math.max(0, +o.r || 0); endAt = Date.now() + remMs;
+    stopLoop(); if (running) loop = setInterval(step, 200);
+    if (running) wakeAudio();
+    root.hidden = false;
+    render();
+  }
+  function unfollow() {
+    if (!follow) return;
+    follow = false; running = false; finished = false; remMs = duration * 1000; stopLoop(); render();
+  }
+  function onLine(m, o) {
+    if (!o || typeof o.a !== 'string') return;
+    if (m.byId && m.byId === myToken()) return;       // my own line coming back
+    if (o.a === 'ask') { if (isGM() && synced) setTimeout(share, 50); return; }   // after this line has been handled (the table is still delivering it)
+    if (isGM() || !fromMaster(m)) return;             // only the master's lines are obeyed
+    if (o.a === 's') applyState(o); else if (o.a === 'off') unfollow();
+  }
+  // lines are never drawn or stored here; the ones that arrive in the saved history are drawn empty
+  vtt.hook('chat.add', { before: m => {
+    const o = !sending && m && m.kind === 'text' ? decode(m.text) : undefined;
+    if (o === undefined) return;
+    onLine(m, o);
+    return { cancel: true, value: undefined };
+  } });
+  vtt.hook('msgEl', { replace: (original, m) => {
+    if (m && m.kind === 'text' && decode(m.text) !== undefined) { const d = document.createElement('div'); d.hidden = true; return d; }
+    return original(m);
+  } });
+  function netState() {                              // shows the sync button to the master only, in a network game
+    const gm = isGM();
+    if (syncBtn.hidden === gm) syncBtn.hidden = !gm;
+    if (!gm && synced) { synced = false; render(); }
+    if (!online()) { asked = false; if (follow) unfollow(); }
+    else if (!gm && !asked) { asked = true; sendLine({ a: 'ask' }); }   // joined (or came back): ask the master for the state
+  }
+  vtt.hook('net.receive', { after: netState });
+
   // ---------- position: under the turn bar and the plugin buttons, never over them ----------
   function blockersBottom() {
     let bottom = 0;
@@ -215,9 +309,22 @@ export function activate(vtt) {
     const top = b > 0 ? Math.round(b + GAP) + 'px' : 'calc(10px + env(safe-area-inset-top))';
     if (top !== lastTop) { root.style.top = top; lastTop = top; }
   }
-  placeLoop = setInterval(place, 250);
+  // no polling: the two blocks are watched (size and visibility) as soon as they exist
+  const watched = new Set();
+  const sizeWatch = new ResizeObserver(place);
+  const attrWatch = new MutationObserver(place);
+  function watchBlocks() {
+    for (const id of ['turniBarra', 'pluginDock']) {
+      const e = document.getElementById(id);
+      if (!e || watched.has(e)) continue;
+      watched.add(e); sizeWatch.observe(e); attrWatch.observe(e, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
+    }
+    place();
+  }
+  const bodyWatch = new MutationObserver(watchBlocks);          // only the direct children of <body>: the blocks are created there
+  bodyWatch.observe(document.body, { childList: true });
   addEventListener('resize', place);
-  place();
+  watchBlocks();
 
   // ---------- chat command ----------
   vtt.commands.add('timer', args => {
@@ -225,15 +332,17 @@ export function activate(vtt) {
     if (!a) { setHidden(!hidden); return; }
     const sec = parse(a);
     if (sec == null) { vtt.ui.notify(t('invalid')); return; }
+    if (follow) return;                                   // the master drives it
     setHidden(false); setDuration(sec); start();
   });
 
-  render();
+  render(); netState();
 
   cleanupNow = () => {
     if (closed) return;
     closed = true;
-    stopLoop(); clearInterval(placeLoop);
+    if (synced) { try { sendLine({ a: 'off' }); } catch { /* ignore */ } }
+    stopLoop(); sizeWatch.disconnect(); attrWatch.disconnect(); bodyWatch.disconnect();
     removeEventListener('resize', place);
     root.remove(); style.remove();
     if (audio) { try { audio.close(); } catch { /* ignore */ } audio = null; }
