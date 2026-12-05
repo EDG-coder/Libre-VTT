@@ -1039,7 +1039,7 @@ function renderChatTabs() {
   bar.hidden = ids.length < 2;
   bar.replaceChildren(...ids.map(id => {
     const b = mk('button', (id === chatTab ? 'active ' : '') + (unread.has(id) ? 'dot' : ''));
-    b.type = 'button'; b.textContent = CH_NAMES[id];
+    b.type = 'button'; IC.rich(b, CH_NAMES[id]);
     b.addEventListener('click', () => { chatTab = id; unread.delete(id); renderChatTabs(); renderChat.cambio = true; renderChat(); });
     return b;
   }));

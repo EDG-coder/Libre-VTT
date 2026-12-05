@@ -2250,7 +2250,7 @@ addEventListener('blur', closeCtx);
 // ---------- Assets: server (cartella assets/) oppure, se spento, solo questo browser ----------
 const folderBar = $('folderBar'), assetGrid = $('assetGrid'), storeStatus = $('storeStatus');
 let modeMsg = '';
-const setStatus = (msg = modeMsg) => { storeStatus.textContent = msg; };
+const setStatus = (msg = modeMsg) => { IC.rich(storeStatus, msg); };
 
 const serverStore = {
   async call(method, path, params = {}, body) {

@@ -235,7 +235,7 @@ $('sheetNew').addEventListener('click', () => {
   const opz = [['', tr('(fuori dalle cartelle)')]];
   const giu = (padre, liv) => { for (const c of figlieCartella(padre)) { opz.push([c.id, ' '.repeat(liv) + '⟦fileFolder⟧ ' + c.nome]); giu(c.id, liv + 1); } };
   giu(null, 0);
-  sel.replaceChildren(...opz.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; }));
+  sel.replaceChildren(...opz.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = IC.piano(t); return o; }));
   sel.value = qui;
 });
 // lasciando una scheda (o una cartella) sulla zona vuota dell'elenco, esce dalle cartelle

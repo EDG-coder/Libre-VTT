@@ -575,7 +575,7 @@ function musicRefresh() {
   lb.classList.toggle('on', lk !== 'false'); lb.classList.toggle('off', lk === 'false'); lb.classList.toggle('uno', lk === 'one');
   lb.setAttribute('aria-pressed', lk !== 'false');
   const tag = $('musicLoopTag');
-  tag.textContent = m.id ? (L.tag || 'una volta') : ''; tag.hidden = !m.id; tag.classList.toggle('acceso', !!L.tag);
+  IC.rich(tag, m.id ? (L.tag || 'una volta') : ''); tag.hidden = !m.id; tag.classList.toggle('acceso', !!L.tag);
   $('musicVol').value = music.muted ? 0 : music.vol;
   $('musicVolOut').textContent = music.muted ? 'muto' : music.vol + '%';
   const mb = $('musicMute'), mt = music.muted ? 'Riattiva l\'audio' : 'Silenzia (solo per te)';

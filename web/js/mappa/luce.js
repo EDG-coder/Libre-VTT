@@ -892,7 +892,7 @@
       c.addEventListener('change', () => { p.dataset.party = c.checked ? '1' : '0'; cambiata(); });
       const sc = p.dataset.scuro != null ? +p.dataset.scuro : C.scurovisione(sh && sh.f, settings.unit), lt = luceSegnalino(p);
       const info = [sc > 0 ? '⟦waxingCrescentMoon⟧ ' + +(sc * perCasella()).toFixed(1) + ' ' + unita() : '', lt && (lt.r || lt.rf) ? '⟦lightBulb⟧' : ''].filter(Boolean).join(' ');
-      const lab = document.createElement('label'); lab.append(c, ' ' + (p.dataset.name || (sh && sh.name) || tr('Segnalino')), info ? Object.assign(document.createElement('small'), { textContent: ' ' + info }) : '');
+      const lab = document.createElement('label'); lab.append(c, ' ' + (p.dataset.name || (sh && sh.name) || tr('Segnalino')), info ? IC.rich(document.createElement('small'), ' ' + info) : '');
       li.append(lab);
       return li;
     }));
