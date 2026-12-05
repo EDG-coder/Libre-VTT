@@ -233,11 +233,14 @@ export function activate(vtt) {
   }
   const online = () => typeof netAs === 'function' && netAs() && typeof NET === 'object' && NET.on;
   const isGM = () => online() && typeof isMaster === 'function' && isMaster();
-  const myToken = () => (NET.me && NET.me.token) || '';
-  const fromMaster = m => !!(m && m.byId && (NET.players || []).some(p => p.token === m.byId && p.role === 'master'));
+  const myToken = () => (typeof NET === 'object' && NET.me && NET.me.token) || '';
+  // internal globals of the table (not public API): every use is guarded, and without them the sync is just off
+  const chatList = () => (typeof chat !== 'undefined' && Array.isArray(chat) ? chat : []);
+  const canChat = () => typeof addChat === 'function';
+  const fromMaster = m => !!(m && m.byId && typeof NET === 'object' && (NET.players || []).some(p => p.token === m.byId && p.role === 'master'));
   let sending = false, asked = false;
   function sendLine(o) {
-    if (!online()) return;
+    if (!online() || !canChat()) return;
     sending = true;
     try { addChat({ kind: 'text', text: encode(o) }); } catch { /* ignore */ } finally { sending = false; }
   }
@@ -252,13 +255,13 @@ export function activate(vtt) {
     render();
   }
   function applyState(o) {                           // a player follows the master
+    if (!follow) { hidden = false; root.hidden = false; place(); }      // shown the first time only: hiding it afterwards is respected
     follow = true;
     duration = clamp(+o.d || duration);
     finished = !!o.f; running = !!o.u && !finished;
     remMs = Math.max(0, +o.r || 0); endAt = Date.now() + remMs;
     stopLoop(); if (running) loop = setInterval(step, 200);
     if (running) wakeAudio();
-    root.hidden = false;
     render();
   }
   function unfollow() {
@@ -279,29 +282,29 @@ export function activate(vtt) {
   function tidy() {
     clearTimeout(tidyT);
     tidyT = setTimeout(() => {
-      if (!isGM()) return;
       for (const id of [...junk]) {
         if (synced && id === keepId) continue;
         junk.delete(id);
-        try { deleteChat(id); } catch { /* ignore */ }
+        try { if (typeof deleteChat === 'function') deleteChat(id); } catch { /* ignore */ }
       }
     }, 4000);
   }
   function noteLine(m, o) {
-    if (!isGM() || !m.id) return;
+    if (!online() || !m.id || !m.byId || m.byId !== myToken()) return;     // only my own lines: each one tidies up its own
     junk.add(m.id);
-    if (o && o.a === 's' && m.byId === myToken()) { if (keepId) junk.add(keepId); keepId = m.id; }   // the newest state stays, the older ones go
+    if (o && o.a === 's') { if (keepId) junk.add(keepId); keepId = m.id; }   // the newest state stays, the older ones go
     tidy();
   }
   // lines are never drawn or stored here; the ones that arrive in the saved history are drawn empty
-  vtt.hook('chat.add', { before: m => {
+  const hookSafe = (name, h) => { try { vtt.hook(name, h); } catch { /* this table has no such function: no sync */ } };
+  hookSafe('chat.add', { before: m => {
     const o = !sending && m && m.kind === 'text' ? decode(m.text) : undefined;
     if (o === undefined) return;
     noteLine(m, o);
     onLine(m, o);
     return { cancel: true, value: undefined };
   } });
-  vtt.hook('msgEl', { replace: (original, m) => {
+  hookSafe('msgEl', { replace: (original, m) => {
     if (m && m.kind === 'text' && decode(m.text) !== undefined) { const d = document.createElement('div'); d.hidden = true; return d; }
     return original(m);
   } });
@@ -310,10 +313,10 @@ export function activate(vtt) {
     if (syncBtn.hidden === gm) syncBtn.hidden = !gm;
     if (!gm && synced) { synced = false; render(); }
     if (!online()) { asked = false; if (follow) unfollow(); }
-    else if (gm && !asked) { asked = true; for (const x of chat) if (x && x.kind === 'text' && x.id && decode(x.text) !== undefined) junk.add(x.id); tidy(); }   // leftovers of earlier sessions
+    else if (!asked && gm) { asked = true; for (const x of chatList()) if (x && x.kind === 'text' && x.id && x.byId === myToken() && decode(x.text) !== undefined) junk.add(x.id); tidy(); }   // leftovers of earlier sessions
     else if (!gm && !asked) { asked = true; sendLine({ a: 'ask' }); }   // joined (or came back): ask the master for the state
   }
-  vtt.hook('net.receive', { after: netState });
+  hookSafe('net.receive', { after: netState });
 
   // ---------- position: under the turn bar and the plugin buttons, never over them ----------
   function blockersBottom() {

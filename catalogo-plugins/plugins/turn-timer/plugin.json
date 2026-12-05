@@ -5,8 +5,8 @@
     "en": "Turn timer"
   },
   "description": {
-    "it": "Un timer con tempo predefinito e tasto per farlo ripartire, mostrato sotto la barra dei turni.",
-    "en": "A timer with a preset time and a restart button, shown under the turn bar."
+    "it": "Un timer con tempo predefinito e tasto per farlo ripartire, mostrato sotto la barra dei turni. Il master può sincronizzarlo con i giocatori (con righe di chat invisibili, cancellate da sole).",
+    "en": "A timer with a preset time and a restart button, shown under the turn bar. The master can sync it with the players (through invisible chat lines, deleted automatically)."
   },
   "version": "1.0.0",
   "author": "EDG-coder",
@@ -15,5 +15,5 @@
   "libreVtt": ">=3.8",
   "api": 1,
   "access": "full",
-  "fullAccessReason": "It draws its own panel directly in the table page, under the turn bar, and plays a sound with the browser audio: the sandbox has neither page access nor sound."
+  "fullAccessReason": "It draws its own panel in the table page and plays a sound with the browser audio, and its optional master sync hooks the chat functions (it sends invisible chat lines, hides them and deletes its own); the sandbox can do none of this."
 }
