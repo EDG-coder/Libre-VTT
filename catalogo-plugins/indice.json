@@ -21,7 +21,7 @@
     {
       "id": "turn-timer",
       "version": "1.0.0",
-      "hash": "878132409fb110f73bff60fd331da61d085bae90dc35e12e8795b4ae60a52861",
+      "hash": "f3b76570ca20ae62b92198a91534049ac82e1d578141c507dd44b0f352024e77",
       "access": "full",
       "permissions": [],
       "kinds": [
@@ -30,7 +30,7 @@
       "license": "MIT",
       "author": "EDG-coder",
       "files": 6,
-      "bytes": 21617
+      "bytes": 22768
     }
   ]
 }

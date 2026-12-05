@@ -272,10 +272,32 @@ export function activate(vtt) {
     if (isGM() || !fromMaster(m)) return;             // only the master's lines are obeyed
     if (o.a === 's') applyState(o); else if (o.a === 'off') unfollow();
   }
+  // The master tidies the chat: a line that is no longer relevant (an older state, a question already answered,
+  // everything once the sync is off) is deleted a few seconds after, like any message of the chat.
+  const junk = new Set();
+  let keepId = '', tidyT = 0;
+  function tidy() {
+    clearTimeout(tidyT);
+    tidyT = setTimeout(() => {
+      if (!isGM()) return;
+      for (const id of [...junk]) {
+        if (synced && id === keepId) continue;
+        junk.delete(id);
+        try { deleteChat(id); } catch { /* ignore */ }
+      }
+    }, 4000);
+  }
+  function noteLine(m, o) {
+    if (!isGM() || !m.id) return;
+    junk.add(m.id);
+    if (o && o.a === 's' && m.byId === myToken()) { if (keepId) junk.add(keepId); keepId = m.id; }   // the newest state stays, the older ones go
+    tidy();
+  }
   // lines are never drawn or stored here; the ones that arrive in the saved history are drawn empty
   vtt.hook('chat.add', { before: m => {
     const o = !sending && m && m.kind === 'text' ? decode(m.text) : undefined;
     if (o === undefined) return;
+    noteLine(m, o);
     onLine(m, o);
     return { cancel: true, value: undefined };
   } });
@@ -288,6 +310,7 @@ export function activate(vtt) {
     if (syncBtn.hidden === gm) syncBtn.hidden = !gm;
     if (!gm && synced) { synced = false; render(); }
     if (!online()) { asked = false; if (follow) unfollow(); }
+    else if (gm && !asked) { asked = true; for (const x of chat) if (x && x.kind === 'text' && x.id && decode(x.text) !== undefined) junk.add(x.id); tidy(); }   // leftovers of earlier sessions
     else if (!gm && !asked) { asked = true; sendLine({ a: 'ask' }); }   // joined (or came back): ask the master for the state
   }
   vtt.hook('net.receive', { after: netState });
@@ -342,7 +365,7 @@ export function activate(vtt) {
     if (closed) return;
     closed = true;
     if (synced) { try { sendLine({ a: 'off' }); } catch { /* ignore */ } }
-    stopLoop(); sizeWatch.disconnect(); attrWatch.disconnect(); bodyWatch.disconnect();
+    stopLoop(); clearTimeout(tidyT); sizeWatch.disconnect(); attrWatch.disconnect(); bodyWatch.disconnect();
     removeEventListener('resize', place);
     root.remove(); style.remove();
     if (audio) { try { audio.close(); } catch { /* ignore */ } audio = null; }
