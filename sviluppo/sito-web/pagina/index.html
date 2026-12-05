@@ -27,7 +27,7 @@
     <a href="gioca-ora/" data-t="Gioca ora">Gioca ora</a>
     <a href="plugin/" data-t="Plugin">Plugin</a>
     <a href="#modi" data-t="Come funziona">Come funziona</a>
-    <a href="#scarica" data-t="Scarica">Scarica</a>
+    <a href="scarica/" data-t="Scarica">Scarica</a>
     <a href="https://github.com/EDG-coder/Libre-VTT" rel="noopener">GitHub</a>
     <button id="lingua" type="button" aria-label="English">EN</button>
   </nav>
@@ -40,7 +40,7 @@
       <p class="sotto" data-t="Mappe, segnalini, nebbia di guerra, luce dinamica, schede collegate ai segnalini e dadi in chat. Gratis, senza account, senza pubblicità.">Mappe, segnalini, nebbia di guerra, luce dinamica, schede collegate ai segnalini e dadi in chat. Gratis, senza account, senza pubblicità.</p>
       <div class="bottoni">
         <a class="btn primo" href="gioca-ora/" data-t="Gioca ora">Gioca ora</a>
-        <a class="btn" href="#scarica" data-t="Scarica l'app">Scarica l'app</a>
+        <a class="btn" href="scarica/" data-t="Scarica l'app">Scarica l'app</a>
       </div>
     </div>
     <figure class="eroe-foto">
@@ -51,17 +51,9 @@
   <section id="gioca" class="gioca">
     <div>
       <h2 data-t="Gioca ora, senza installare niente">Gioca ora, senza installare niente</h2>
-      <p class="sotto" data-t="Incolla il codice che ti ha mandato il tuo master. Niente account e niente download: si entra come giocatore, direttamente dal browser, anche dal telefono.">Incolla il codice che ti ha mandato il tuo master. Niente account e niente download: si entra come giocatore, direttamente dal browser, anche dal telefono.</p>
+      <p class="sotto" data-t="Dal browser, anche dal telefono, senza account e senza download: rientri nelle tue partite con un tocco, entri in una nuova con il codice del master o conduci tu stesso la partita.">Dal browser, anche dal telefono, senza account e senza download: rientri nelle tue partite con un tocco, entri in una nuova con il codice del master o conduci tu stesso la partita.</p>
     </div>
-    <form class="entra" id="entra" action="gioca/" novalidate>
-      <label for="codice" data-t="Codice della partita">Codice della partita</label>
-      <div class="riga">
-        <input id="codice" spellcheck="false" autocapitalize="off" autocomplete="off" data-p="Incolla qui il codice del master" placeholder="Incolla qui il codice del master">
-        <button class="btn primo" type="submit" data-t="Entra">Entra</button>
-      </div>
-      <p class="err" id="codiceErr" role="alert"></p>
-      <p class="nota"><span data-t="Il master conduce dall'app (con «Partita pubblica» accesa) o direttamente dal browser.">Il master conduce dall'app (con «Partita pubblica» accesa) o direttamente dal browser.</span> <a href="gioca/?master" data-t="Sei il master? Conduci dal browser">Sei il master? Conduci dal browser</a></p>
-    </form>
+    <div class="gioca-azione"><a class="btn primo" href="gioca-ora/" data-t="Gioca ora dal browser">Gioca ora dal browser</a></div>
   </section>
 
   <section class="griglia">
@@ -170,5 +162,6 @@
 </footer>
 <script src="pagina-en.js"></script>
 <script src="pagina.js"></script>
+<script src="zoom.js"></script>
 </body>
 </html>

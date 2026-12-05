@@ -1,5 +1,5 @@
 // La pagina di presentazione: italiano o inglese (come il tavolo, ricordato in questo browser), il riquadro
-// «Gioca ora» che porta al tavolo con il codice del master, e il sistema di chi guarda messo per primo.
+// il pulsante «Gioca ora dal browser» (verso /gioca-ora/), e il sistema di chi guarda messo per primo.
 (function () {
   const EN = window.PAGINA_EN || {};
   const $ = id => document.getElementById(id);
@@ -51,18 +51,6 @@
     location.assign(new URL(BASE + (nuova === 'en' ? 'eng/' : 'it/'), location.href).href);
   });
   applica();
-
-  // «Gioca ora»: al tavolo, con il codice (anche incollato dentro un link o un messaggio)
-  try { const c = localStorage.getItem('libre-web-codice'); if (c) $('codice').value = c; } catch {}
-  $('entra').addEventListener('submit', e => {
-    e.preventDefault();
-    const m = $('codice').value.toLowerCase().match(/[a-f0-9]{64}(?:[a-f0-9]{32})?/);
-    if (!m) { $('codiceErr').textContent = t('Il codice non va bene: un codice valido è lungo 96 caratteri (64 i vecchi), fatto di numeri e lettere da a a f; quello incollato ne ha {n}.').replace('{n}', ($('codice').value.match(/[a-f0-9]/gi) || []).length); $('codice').focus(); return; }
-    // il codice rifatto carattere per carattere da un alfabeto fisso: nell'indirizzo finiscono solo cifre esadecimali
-    const HEX = '0123456789abcdef', codice = Array.from(m[0], ch => HEX[HEX.indexOf(ch)]).join('');
-    try { localStorage.setItem('libre-web-codice', codice); } catch {}
-    location.assign(new URL(BASE + 'gioca/#' + codice, location.href).href);
-  });
 
   // il sistema di chi guarda per primo
   const ua = navigator.userAgent || '', piatt = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';

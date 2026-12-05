@@ -403,7 +403,7 @@
     </div>
     <p class="piccolo" id="mwSenzaCartelle" hidden data-t="Questo browser non può scrivere nelle cartelle del computer (succede con Safari, Firefox, i telefoni e Brave): la campagna si apre da un .zip e alla fine la scarichi con «Salva la campagna». Con Chrome o Edge sul computer invece si salva da sola nella cartella.">Questo browser non può scrivere nelle cartelle del computer (succede con Safari, Firefox, i telefoni e Brave): la campagna si apre da un .zip e alla fine la scarichi con «Salva la campagna». Con Chrome o Edge sul computer invece si salva da sola nella cartella.</p>
     <p class="err" id="mwErr" role="alert"></p>
-    <p class="piccolo"><a href="./" data-t="Sei un giocatore? Entra con il codice del master">Sei un giocatore? Entra con il codice del master</a> · <a href="../" data-t="Torna al sito">Torna al sito</a></p>
+    <p class="piccolo"><a href="../gioca-ora/" data-t="Sei un giocatore? Entra con il codice del master">Sei un giocatore? Entra con il codice del master</a> · <a href="../gioca-ora/" data-t="Torna a Gioca ora">Torna a Gioca ora</a></p>
   </div>
   <div class="mwCard" id="mwAperta" hidden>
     <h2 id="mwTitolo"></h2>
@@ -631,10 +631,15 @@
 
   // ---------- i link del tavolo: la home è il sito, il pannello si apre qui ----------
   const porta = $('netPortIn'); if (porta && porta.closest('label')) porta.closest('label').hidden = true;
+  // dentro la finestra del master di «Gioca ora» (iframe) «home» non cambia pagina: dice alla pagina di chiudere la finestra
+  const incorniciato = window.parent !== window;
+  const esci = e => { if (e) e.preventDefault(); try { window.parent.postMessage({ libre: 'chiudi-master' }, location.origin); } catch {} };
   for (const a of [$('netHome'), $('sceneHome')]) {
     if (!a) continue;
-    a.href = '../'; a.hidden = false; a.removeAttribute('target');
+    a.href = '../gioca-ora/'; a.hidden = false; a.removeAttribute('target');
+    if (incorniciato) a.addEventListener('click', esci, true);
   }
+  if (incorniciato) for (const a of box.querySelectorAll('a[href="../gioca-ora/"], a[href="./"]')) a.addEventListener('click', esci);
   const pn = $('netPanel');
   if (pn) { pn.removeAttribute('target'); pn.href = 'pannello.html'; pn.addEventListener('click', apriPannello, true); }
   // il master non si scollega da sé stesso: «Ricollegati» riapre il collegamento finto

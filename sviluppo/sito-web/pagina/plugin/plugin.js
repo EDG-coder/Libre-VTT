@@ -54,7 +54,8 @@
       const ap = el('button', 'btn' + (a && !vecchio ? '' : ' primo'), a && !vecchio ? '✓ ' + t('Applicato: toglilo') : vecchio ? t('Aggiornato: applica di nuovo') : t('Applica'));
       ap.type = 'button';
       ap.addEventListener('click', () => a && !vecchio ? togli(p) : chiedi(p));
-      azioni.append(sc, ap);
+      const cod = el('a', 'btn', '</> ' + t('Leggi il codice')); cod.href = 'analizza/?id=' + encodeURIComponent(p.id);
+      azioni.append(sc, ap, cod);
       scheda.append(azioni);
       box.append(scheda);
     }

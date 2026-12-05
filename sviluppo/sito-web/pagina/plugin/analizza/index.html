@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="it" data-titolo-en="Analyze a plugin · LIBRE VTT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Analizza un plugin · LIBRE VTT</title>
+<meta name="description" content="Apri un plugin di LIBRE VTT (.zip o dal catalogo) e leggine il codice, i permessi e i punti da guardare, senza eseguirlo.">
+<meta name="theme-color" content="#12151c">
+<link rel="canonical" href="https://libre-vtt.pages.dev/plugin/analizza/">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../pagina.css">
+<script src="../../lingua.js"></script>
+</head>
+<body>
+<header class="testa">
+  <a class="marchio" href="../../"><img src="../../favicon.svg" alt="" width="28" height="28"> LIBRE VTT</a>
+  <nav>
+    <a href="../../" data-t="Home">Home</a>
+    <a href="../" data-t="Plugin">Plugin</a>
+    <a href="../invia/" data-t="Invia un plugin">Invia un plugin</a>
+    <a href="https://github.com/EDG-coder/Libre-VTT" rel="noopener">GitHub</a>
+    <button id="lingua" type="button" aria-label="English">EN</button>
+  </nav>
+</header>
+
+<main>
+  <section class="plugin">
+    <h1 data-t="Analizza un plugin">Analizza un plugin</h1>
+    <p class="sotto" data-t="Apri un plugin e leggine il codice, i permessi e i punti da guardare. Tutto avviene nel tuo browser: il file non viene inviato a nessuno e il codice non viene mai eseguito.">Apri un plugin e leggine il codice, i permessi e i punti da guardare. Tutto avviene nel tuo browser: il file non viene inviato a nessuno e il codice non viene mai eseguito.</p>
+
+    <div class="scelta-an">
+      <div id="rilascia" class="rilascia" tabindex="0" role="button" aria-label="Scegli un file .zip">
+        <strong data-t="Trascina qui un plugin (.zip)">Trascina qui un plugin (.zip)</strong>
+        <span data-t="oppure clicca per scegliere il file">oppure clicca per scegliere il file</span>
+        <input id="file" type="file" accept=".zip,application/zip" hidden>
+      </div>
+      <div class="oppure">
+        <label for="dalCatalogo" data-t="Oppure scegli uno del catalogo:">Oppure scegli uno del catalogo:</label>
+        <select id="dalCatalogo"><option value="" data-t="— scegli —">— scegli —</option></select>
+      </div>
+    </div>
+    <p id="errore" class="rosso" hidden role="alert"></p>
+
+    <div id="risultato" hidden>
+      <div class="plugin-scheda" id="riepilogo"></div>
+
+      <h2 data-t="Cosa dice l'analisi">Cosa dice l'analisi</h2>
+      <ul id="rilievi" class="rilievi"></ul>
+
+      <h2 data-t="Il codice">Il codice</h2>
+      <div class="lettore">
+        <ul id="albero" class="albero" role="listbox" aria-label="File"></ul>
+        <div class="visore">
+          <div class="visore-testa"><strong id="nomeFile"></strong><span id="infoFile"></span><button class="btn" id="copia" type="button" data-t="Copia">Copia</button></div>
+          <pre id="codice" class="sorgente" tabindex="0"></pre>
+        </div>
+      </div>
+      <p class="nota" data-t="L'analisi cerca solo schemi noti: è un aiuto per leggere il codice, non una garanzia. Leggi sempre il codice prima di fidarti.">L'analisi cerca solo schemi noti: è un aiuto per leggere il codice, non una garanzia. Leggi sempre il codice prima di fidarti.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="piede">
+  <p><span data-t="LIBRE VTT è software libero (AGPL-3.0).">LIBRE VTT è software libero (AGPL-3.0).</span> <a href="https://github.com/EDG-coder/Libre-VTT" rel="noopener" data-t="Codice e segnalazioni su GitHub">Codice e segnalazioni su GitHub</a></p>
+</footer>
+<script src="../../pagina-en.js"></script>
+<script src="../comune.js"></script>
+<script src="analizza.js"></script>
+</body>
+</html>

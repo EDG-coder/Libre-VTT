@@ -170,7 +170,7 @@
     <div class="due"><button type="button" class="secondo" id="weAnnulla" data-t="Annulla" hidden>Annulla</button><button type="submit" id="weVai" data-t="Entra">Entra</button></div>
     <p class="stato" id="weStato" role="status" hidden></p>
     <p class="err" id="weErr" role="alert"></p>
-    <p class="piccolo"><span data-t="Sei il master?">Sei il master?</span> <a href="./?master" data-t="Conduci la partita dal browser">Conduci la partita dal browser</a> <span data-t="o">o</span> <a href="../#scarica" data-t="scarica l'app">scarica l'app</a>.</p>
+    <p class="piccolo"><span data-t="Sei il master?">Sei il master?</span> <a href="./?master" data-t="Conduci la partita dal browser">Conduci la partita dal browser</a> <span data-t="o">o</span> <a href="../scarica/" data-t="scarica l'app">scarica l'app</a>.</p>
   </form>`;
   document.body.append(box);
   for (const el of box.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
@@ -363,16 +363,16 @@
 
   // ---------- il riquadro «Sessione» delle impostazioni, per chi gioca dal sito ----------
   // Sul sito non c'è il programma: niente porta del server, niente pannello su 127.0.0.1. Il pannello qui è una
-  // finestra con chi c'è nella partita; «Torna alla home» esce dalla partita e va alla pagina del sito.
+  // finestra con chi c'è nella partita; «Torna alla home» esce dalla partita e va a «Gioca ora».
   const porta = $('netPortIn'); if (porta && porta.closest('label')) porta.closest('label').hidden = true;
   function allaHome(e) {
     if (e) e.preventDefault();
     if (NET.on || NET.ws) netDisconnect();
-    setTimeout(() => { location.href = '../'; }, 250);               // il tempo di salutare il master
+    setTimeout(() => { location.href = '../gioca-ora/'; }, 250);               // il tempo di salutare il master
   }
   for (const a of [$('netHome'), $('sceneHome')]) {
     if (!a) continue;
-    a.href = '../'; a.hidden = false; a.removeAttribute('target');
+    a.href = '../gioca-ora/'; a.hidden = false; a.removeAttribute('target');
     a.addEventListener('click', allaHome);
   }
   const rc = $('netReconnect');

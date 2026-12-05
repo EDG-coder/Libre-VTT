@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="it" data-titolo-en="Submit a plugin · LIBRE VTT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invia un plugin · LIBRE VTT</title>
+<meta name="description" content="Hai scritto un plugin per LIBRE VTT? Come inviarlo con una pull request e cosa controllano i controlli automatici.">
+<meta name="theme-color" content="#12151c">
+<link rel="canonical" href="https://libre-vtt.pages.dev/plugin/invia/">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../pagina.css">
+<script src="../../lingua.js"></script>
+</head>
+<body>
+<header class="testa">
+  <a class="marchio" href="../../"><img src="../../favicon.svg" alt="" width="28" height="28"> LIBRE VTT</a>
+  <nav>
+    <a href="../../" data-t="Home">Home</a>
+    <a href="../" data-t="Plugin">Plugin</a>
+    <a href="../analizza/" data-t="Analizza un plugin">Analizza un plugin</a>
+    <a href="https://github.com/EDG-coder/Libre-VTT" rel="noopener">GitHub</a>
+    <button id="lingua" type="button" aria-label="English">EN</button>
+  </nav>
+</header>
+
+<main>
+  <section class="plugin guida">
+    <h1 data-t="Hai scritto un plugin?">Hai scritto un plugin?</h1>
+    <p class="sotto" data-t="Fai un fork del progetto e apri una pull request: i controlli automatici verificano licenza, permessi e dimensioni, poi lo guarda l'amministratore.">Fai un fork del progetto e apri una pull request: i controlli automatici verificano licenza, permessi e dimensioni, poi lo guarda l'amministratore.</p>
+
+    <ol class="passi">
+      <li>
+        <h3 data-t="Fai il fork e crea la cartella">Fai il fork e crea la cartella</h3>
+        <p data-t="Dal pulsante «Fork» di GitHub crea la tua copia del progetto, poi aggiungi la cartella catalogo-plugins/plugins/<il-tuo-id>/. Il nome della cartella è l'id del plugin. Puoi partire dagli esempi in examples/plugins/.">Dal pulsante «Fork» di GitHub crea la tua copia del progetto, poi aggiungi la cartella catalogo-plugins/plugins/&lt;il-tuo-id&gt;/. Il nome della cartella è l'id del plugin. Puoi partire dagli esempi in examples/plugins/.</p>
+      </li>
+      <li>
+        <h3 data-t="Completa plugin.json">Completa plugin.json</h3>
+        <p data-t="Oltre ai campi di sempre il catalogo vuole: author (chi risponde del plugin), source (l'indirizzo https del tuo repository), license, libreVtt (le versioni compatibili) e una description anche in inglese. Se chiedi l'accesso completo serve anche fullAccessReason: perché la sandbox non basta.">Oltre ai campi di sempre il catalogo vuole: author (chi risponde del plugin), source (l'indirizzo https del tuo repository), license, libreVtt (le versioni compatibili) e una description anche in inglese. Se chiedi l'accesso completo serve anche fullAccessReason: perché la sandbox non basta.</p>
+      </li>
+      <li>
+        <h3 data-t="Aggiungi README e LICENSE">Aggiungi README e LICENSE</h3>
+        <p data-t="Nella cartella metti un README.md e il testo della licenza in un file LICENSE. La licenza deve essere compatibile con l'AGPL-3.0 (per esempio MIT, Apache-2.0, GPL-3.0, MPL-2.0).">Nella cartella metti un README.md e il testo della licenza in un file LICENSE. La licenza deve essere compatibile con l'AGPL-3.0 (per esempio MIT, Apache-2.0, GPL-3.0, MPL-2.0).</p>
+      </li>
+      <li>
+        <h3 data-t="Prova i controlli sul tuo computer">Prova i controlli sul tuo computer</h3>
+        <p data-t="Con Node.js 22, senza installare nulla, lancia i due comandi qui sotto: sono gli stessi controlli della pull request. Puoi anche guardare il tuo plugin con la pagina «Analizza un plugin».">Con Node.js 22, senza installare nulla, lancia i due comandi qui sotto: sono gli stessi controlli della pull request. Puoi anche guardare il tuo plugin con la pagina «Analizza un plugin».</p>
+        <pre class="codice">node sviluppo/strumenti/catalogo/catalogo.js indice
+node sviluppo/strumenti/catalogo/catalogo.js check</pre>
+      </li>
+      <li>
+        <h3 data-t="Fai il commit con la firma e apri la pull request">Fai il commit con la firma e apri la pull request</h3>
+        <p data-t="Ogni commit va fatto con git commit -s (la riga Signed-off-by). Una pull request per plugin, che tocca solo la cartella del plugin e indice.json. Apri la pull request con il modulo ?template=plugin.md.">Ogni commit va fatto con git commit -s (la riga Signed-off-by). Una pull request per plugin, che tocca solo la cartella del plugin e indice.json. Apri la pull request con il modulo ?template=plugin.md.</p>
+      </li>
+      <li>
+        <h3 data-t="Aspetta i controlli e la revisione">Aspetta i controlli e la revisione</h3>
+        <p data-t="I controlli automatici non eseguono mai il tuo codice: lo leggono soltanto. Se sono verdi, l'amministratore guarda il plugin e, se va bene, lo unisce. Da quel momento il codice è fissato dalla sua impronta (hash): ogni modifica è una nuova versione e una nuova revisione.">I controlli automatici non eseguono mai il tuo codice: lo leggono soltanto. Se sono verdi, l'amministratore guarda il plugin e, se va bene, lo unisce. Da quel momento il codice è fissato dalla sua impronta (hash): ogni modifica è una nuova versione e una nuova revisione.</p>
+      </li>
+    </ol>
+
+    <h2 data-t="Cosa verificano i controlli">Cosa verificano i controlli</h2>
+    <div class="tre">
+      <article>
+        <h3 data-t="Regole">Regole</h3>
+        <p data-t="Manifest valido, licenza libera compatibile, al massimo 2 MB, 1 MB per file e 60 file, solo tipi di file ammessi, niente file nascosti, collegamenti o programmi.">Manifest valido, licenza libera compatibile, al massimo 2 MB, 1 MB per file e 60 file, solo tipi di file ammessi, niente file nascosti, collegamenti o programmi.</p>
+      </article>
+      <article>
+        <h3 data-t="Permessi">Permessi</h3>
+        <p data-t="Un plugin in sandbox deve dichiarare ogni permesso che il suo codice usa (chat.read, chat.write, chat.commands, ui.buttons, ui.notify).">Un plugin in sandbox deve dichiarare ogni permesso che il suo codice usa (chat.read, chat.write, chat.commands, ui.buttons, ui.notify).</p>
+      </article>
+      <article>
+        <h3 data-t="Codice che carica altro codice">Codice che carica altro codice</h3>
+        <p data-t="eval, new Function, importScripts, import() remoti o dinamici e script esterni sono rifiutati: altrimenti l'impronta non vorrebbe dire niente.">eval, new Function, importScripts, import() remoti o dinamici e script esterni sono rifiutati: altrimenti l'impronta non vorrebbe dire niente.</p>
+      </article>
+    </div>
+    <p class="nota" data-t="Chiamate di rete, cookie, indirizzi web e testo nascosto non sono vietati, ma l'amministratore li guarda con più attenzione.">Chiamate di rete, cookie, indirizzi web e testo nascosto non sono vietati, ma l'amministratore li guarda con più attenzione.</p>
+
+    <div class="azioni-guida">
+      <a class="btn primo" href="../analizza/" data-t="Analizza un plugin">Analizza un plugin</a>
+      <a class="btn" href="https://github.com/EDG-coder/Libre-VTT/blob/main/docs/plugin-catalog.md" rel="noopener" data-t="Guida completa su GitHub">Guida completa su GitHub</a>
+      <a class="btn" href="https://github.com/EDG-coder/Libre-VTT/blob/main/docs/plugins.md" rel="noopener" data-t="Come si scrive un plugin">Come si scrive un plugin</a>
+    </div>
+  </section>
+</main>
+
+<footer class="piede">
+  <p><span data-t="LIBRE VTT è software libero (AGPL-3.0).">LIBRE VTT è software libero (AGPL-3.0).</span> <a href="https://github.com/EDG-coder/Libre-VTT" rel="noopener" data-t="Codice e segnalazioni su GitHub">Codice e segnalazioni su GitHub</a></p>
+</footer>
+<script src="../../pagina-en.js"></script>
+<script src="../comune.js"></script>
+</body>
+</html>

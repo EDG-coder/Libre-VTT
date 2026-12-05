@@ -3156,6 +3156,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Questo browser non può scrivere nelle cartelle del computer (succede con Safari, Firefox, i telefoni e Brave): la campagna si apre da un .zip e alla fine la scarichi con «Salva la campagna». Con Chrome o Edge sul computer invece si salva da sola nella cartella.": "This browser can't write to folders on your computer (this happens with Safari, Firefox, phones and Brave): the campaign opens from a .zip and at the end you download it with «Save the campaign». With Chrome or Edge on a computer it saves itself to the folder instead.",
 "Sei un giocatore? Entra con il codice del master": "Are you a player? Join with the GM's code",
 "Torna al sito": "Back to the website",
+"Torna a Gioca ora": "Back to Play now",
 "La partita è aperta. Manda questo codice ai giocatori: entrano dal sito (Gioca ora) o dall'app (Mi unisco).": "The game is open. Send this code to your players: they join from the website (Play now) or from the app (Join).",
 "Copia il codice": "Copy the code",
 "Copia il link": "Copy the link",
