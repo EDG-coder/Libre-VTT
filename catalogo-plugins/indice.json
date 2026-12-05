@@ -3,8 +3,8 @@
   "plugins": [
     {
       "id": "scegli-a-caso",
-      "version": "1.0.0",
-      "hash": "d000fdc1fcb0649936a4328beee3ab424fd634aa66e3d1506a97f0b4e9a9d34f",
+      "version": "1.0.1",
+      "hash": "695243028bbe676dadaecfe2a78b8df7e25832960be1e9a526246ac60d8371ed",
       "access": "sandbox",
       "permissions": [
         "chat.commands",
@@ -14,7 +14,7 @@
         "code"
       ],
       "license": "AGPL-3.0-or-later",
-      "author": "LIBRE VTT",
+      "author": "EDG-coder",
       "files": 6,
       "bytes": 36124
     }

@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const t = (s, v) => window.PLG.t(s, v);
   const LIM = { voci: 200, totale: 8 * 1024 * 1024, file: 4 * 1024 * 1024 };
-  const TESTO = /\.(json|js|mjs|css|md|txt|svg|html?)$/i;
+  const TESTO = /(\.(json|js|mjs|css|md|txt|svg|html?)|(^|\/)(LICENSE|LICENCE|NOTICE|COPYING)[^/]*)$/i;
   const PERMESSI = { 'chat.read': 'Leggere la chat', 'chat.write': 'Scrivere in chat', 'chat.commands': 'Comandi con /', 'ui.buttons': 'Pulsanti sul tavolo', 'ui.notify': 'Avvisi' };
   // le stesse regole di sviluppo/strumenti/catalogo/catalogo.js (USES, REMOTE_CODE, NEEDS_EYES)
   const USI = [
@@ -87,6 +87,7 @@
     const dichiarati = new Set(Array.isArray(m.permissions) ? m.permissions : []);
     const usati = new Set();
     for (const f of codiceJs) for (const [re, p] of USI) if (re.test(f.testo)) usati.add(p);
+    if (!/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/.test(String(m.author || ''))) rilievi.push({ livello: 'rosso', testo: t('«author» deve essere il nome utente GitHub di chi risponde del plugin, e nient\'altro.'), dove: [] });
     if (accesso !== 'full') {
       for (const p of usati) if (!dichiarati.has(p)) rilievi.push({ livello: 'rosso', testo: t('Il codice usa «{p}» ma il manifest non lo dichiara.', { p }), dove: [] });
       for (const p of dichiarati) if (!usati.has(p) && PERMESSI[p]) rilievi.push({ livello: 'giallo', testo: t('Il manifest dichiara «{p}» ma il codice non sembra usarlo.', { p }), dove: [] });
@@ -116,6 +117,11 @@
     const testa = el('div', 'plugin-testa'); testa.append(el('h3', '', testoDi(m.name) || m.id || '?'), el('span', 'etichetta ' + (accesso === 'full' ? 'rossa' : 'verde'), accesso === 'full' ? t('Accesso completo') : accesso === 'none' ? t('Tema o dati') : t('Sandbox')));
     r.append(testa, el('p', 'descr', testoDi(m.description)), el('p', 'dati', [m.id, m.author, m.version && 'v' + m.version, m.license, files.length + ' ' + t('file'), dimensione(tot)].filter(Boolean).join(' · ')));
     if (Array.isArray(m.permissions) && m.permissions.length) r.append(el('p', 'piccolo', t('Permessi:') + ' ' + m.permissions.map(x => t(PERMESSI[x] || x)).join(', ')));
+    const resp = el('p', 'dati'); resp.append(document.createTextNode(t('Chi risponde del plugin:') + ' '));
+    if (/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/.test(String(m.author || ''))) { const a = el('a', '', '@' + m.author); a.href = 'https://github.com/' + encodeURIComponent(m.author); a.rel = 'noopener'; resp.append(a); }
+    else resp.append(el('span', 'rosso', String(m.author || '?')));
+    if (typeof m.source === 'string' && /^https:\/\//.test(m.source)) { const g = el('a', '', t('Codice sorgente su GitHub')); g.href = m.source; g.rel = 'noopener'; resp.append(document.createTextNode(' · '), g); }
+    r.append(resp);
     r.append(el('p', 'dati hash', t('Impronta SHA-256:') + ' ' + hash));
     if (nota) r.append(el('p', 'piccolo ' + nota.classe, t(nota.testo)));
     const ul = $('rilievi'); ul.textContent = '';
@@ -133,7 +139,7 @@
       alb.append(li);
     }
     const prima = files.find(f => /^(client|main|index)\.m?js$/.test(f.nome)) || files.find(f => f.nome === 'plugin.json') || files[0];
-    apri(prima.nome);
+    if (new URLSearchParams(location.search).get('id')) apriTutti(); else apri(prima.nome);
   }
   function apri(nome, riga, livello) {
     const f = stato.files.find(x => x.nome === nome); if (!f) return;
@@ -150,6 +156,20 @@
     pre.append(frag);
     if (riga) { const r = $('r' + riga); if (r) r.scrollIntoView({ block: 'center' }); }
   }
+  function apriTutti() {
+    for (const li of $('albero').children) li.classList.remove('attivo');
+    $('nomeFile').textContent = t('Tutti i file'); $('infoFile').textContent = ' · ' + stato.files.length + ' ' + t('file'); $('copia').hidden = true;
+    const pre = $('codice'); pre.textContent = '';
+    for (const f of stato.files) {
+      const tit = el('span', 'riga-titolo', '── ' + f.nome + ' (' + dimensione(f.dati.length) + ') ──\n'); pre.append(tit);
+      if (f.testo == null) { pre.append(el('span', 'binario', t('File non di testo: non si può leggere qui.') + '\n\n')); continue; }
+      const segnate = new Map(); for (const x of stato.rilievi) for (const d of x.dove) if (d.file === f.nome) for (const n of d.righe) if (segnate.get(n) !== 'rosso') segnate.set(n, x.livello);
+      f.testo.split('\n').forEach((tx, i) => { const r = el('span', 'riga' + (segnate.has(i + 1) ? ' ' + segnate.get(i + 1) : '')); r.dataset.n = i + 1; r.append(document.createTextNode(tx + '\n')); pre.append(r); });
+      pre.append(document.createTextNode('\n'));
+    }
+    pre.scrollTop = 0;
+  }
+  $('tutti').addEventListener('click', apriTutti);
   $('copia').addEventListener('click', () => { const f = stato && stato.files.find(x => x.nome === $('nomeFile').textContent); if (f && f.testo != null && navigator.clipboard) navigator.clipboard.writeText(f.testo).catch(() => {}); });
 
   // ---------- entrate ----------

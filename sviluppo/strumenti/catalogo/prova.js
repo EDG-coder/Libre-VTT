@@ -90,6 +90,18 @@ ok('paths: touching the blocklist is refused', paths('catalogo-plugins/lista-ner
 ok('paths: two plugins are refused', paths('catalogo-plugins/plugins/a/x.css\ncatalogo-plugins/plugins/b/x.css\n').status === 1);
 ok('paths: .. is refused', paths('catalogo-plugins/plugins/a/../../../x\n').status === 1);
 
+// author = GitHub username of whoever sends the plugin
+for (const [nome, autore] of [['Mario Rossi', 'a real name'], ['mario@example.com', 'an email'], ['LIBRE VTT', 'a team name'], ['-mario', 'a bad username']]) {
+  const rr = catalog('autore-' + autore.replace(/\W+/g, ''), root => { add(root, 'tema-x', 'parchment-theme', { author: nome }); });
+  ok('author «' + nome + '» (' + autore + ') is refused', run(rr, 'indice').status === 1 || run(rr, 'check').status === 1);
+}
+{
+  const rr = catalog('autore-pr', root => { add(root, 'tema-x', 'parchment-theme', { author: 'mario-rossi' }); reindex(root); });
+  ok('author = PR sender passes', spawnSync('node', [TOOL, 'check', '--root', rr, '--base', rr, '--author', 'Mario-Rossi'], { encoding: 'utf8' }).status === 0);
+  const base = catalog('autore-base', root => {});
+  ok('author ≠ PR sender fails', spawnSync('node', [TOOL, 'check', '--root', rr, '--base', base, '--author', 'qualcun-altro'], { encoding: 'utf8' }).status === 1);
+}
+
 // dco
 const g = path.join(tmp, 'git'); fs.mkdirSync(g);
 const git = (...a) => spawnSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', ...a], { cwd: g, encoding: 'utf8' });
@@ -101,6 +113,11 @@ ok('dco: signed commit passes', spawnSync('node', [TOOL, 'dco', baseSha, head, '
 fs.writeFileSync(path.join(g, 'a'), '3'); git('commit', '-qa', '-m', 'not signed');
 head = git('rev-parse', 'HEAD').stdout.trim();
 ok('dco: unsigned commit fails', spawnSync('node', [TOOL, 'dco', baseSha, head, '--root', g], { encoding: 'utf8' }).status === 1);
+
+fs.writeFileSync(path.join(g, 'a'), '4'); spawnSync('git', ['-c', 'user.name=mario-rossi', '-c', 'user.email=m@example.com', 'commit', '-qa', '-s', '-m', 'mine'], { cwd: g });
+const h2 = git('rev-parse', 'HEAD').stdout.trim(), h1 = git('rev-parse', 'HEAD~1').stdout.trim();
+ok('dco: signed with the GitHub username passes', spawnSync('node', [TOOL, 'dco', h1, h2, '--root', g, '--author', 'Mario-Rossi'], { encoding: 'utf8' }).status === 0);
+ok('dco: signed with another name fails', spawnSync('node', [TOOL, 'dco', h1, h2, '--root', g, '--author', 'someone-else'], { encoding: 'utf8' }).status === 1);
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} FAILED` : '\nall good');

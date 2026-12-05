@@ -16,7 +16,7 @@ catalogo-plugins/
 1. **Fork** the repository and create `catalogo-plugins/plugins/<your-id>/` (start from `examples/plugins/`, see
    [docs/plugins.md](plugins.md)). The folder name is the plugin's `id`.
 2. In `plugin.json`, besides the usual fields, the catalogue **requires**:
-   - `author` (who answers for the plugin), `source` (the `https://` address of your repository),
+   - `author`: **your GitHub username, and nothing else** (no real name, no email, no team name). It is the person who answers for the plugin, and it must be the same user who sends the pull request; `source` (the `https://` address of your repository),
      `license` (an SPDX name, see below), `libreVtt` (the versions it works with, e.g. `">=3.8"`),
      `description` with an English text;
    - for `"access": "full"`, also `fullAccessReason`: a sentence on why the sandbox is not enough.
@@ -26,7 +26,7 @@ catalogo-plugins/
        node sviluppo/strumenti/catalogo/catalogo.js indice     # writes the fingerprint in indice.json
        node sviluppo/strumenti/catalogo/catalogo.js check      # the same checks as the pull request
 
-5. Commit **with `git commit -s`** (a `Signed-off-by` line in every commit) and open the pull request with the
+5. Sign every commit **with your GitHub username**: `git config user.name "<your-github-username>"`, then `git commit -s` (the `Signed-off-by: <your-github-username> <email>` line). The checks refuse any other name. Then open the pull request with the
    form `?template=plugin.md`. Change only your plugin's folder and `indice.json`: one plugin per pull request.
 6. To update an accepted plugin, send a new pull request with a higher `version`. Any change to the files
    needs a new review: the fingerprint in `indice.json` is what the site and the apps will trust.
@@ -44,7 +44,7 @@ catalogo-plugins/
 | Pin | `indice.json` must match the files (hash), and changed files need a higher version |
 | Blocklist | An id or a hash in `lista-nera.json` cannot be in the catalogue |
 | Scope of the PR | Only `catalogo-plugins/plugins/<id>/` and `catalogo-plugins/indice.json`; one plugin |
-| DCO | Every commit has `Signed-off-by: Name <email>` ([Developer Certificate of Origin](https://developercertificate.org)) |
+| Author and DCO | `author` in `plugin.json` is the GitHub username of whoever sends the pull request, and every commit has `Signed-off-by: <that username> <email>` ([Developer Certificate of Origin](https://developercertificate.org)) |
 
 The checks are made by `.github/workflows/catalogo-plugin.yml`. For pull requests from forks the workflow has no
 secrets, and the checking program always comes from the **base** branch: the plugin's files are only read, never run.

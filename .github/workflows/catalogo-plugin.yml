@@ -58,8 +58,11 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: node $TOOLS/sviluppo/strumenti/catalogo/catalogo.js dco "$BASE" "$HEAD" --root pr
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: node $TOOLS/sviluppo/strumenti/catalogo/catalogo.js dco "$BASE" "$HEAD" --root pr --author "$PR_AUTHOR"
       - name: Check the plugins
-        run: node $TOOLS/sviluppo/strumenti/catalogo/catalogo.js check --root pr --base base | tee "$GITHUB_STEP_SUMMARY"
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: node $TOOLS/sviluppo/strumenti/catalogo/catalogo.js check --root pr --base base --author "$PR_AUTHOR" | tee "$GITHUB_STEP_SUMMARY"
       - name: Self-test of the checker (base version)
         run: node $TOOLS/sviluppo/strumenti/catalogo/prova.js
