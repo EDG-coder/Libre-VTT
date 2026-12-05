@@ -1,0 +1,57 @@
+# Il catalogo dei plugin online, da solo: a ogni plugin unito in main (cambia catalogo-plugins/) pubblica SOLO il
+# catalogo (catalogo.json, lista nera, .zip e file di «Applica») in un progetto Cloudflare Pages a parte, senza
+# ridistribuire il sito né il relay. Il sito, il tavolo e le app leggono da lì (plugin-base.json).
+#
+# Una volta sola:
+#   1. Lancia questo workflow a mano (Actions → Plugin del sito → Run workflow): crea il progetto Pages
+#      «libre-vtt-plugin» (o il nome in SITO_PLUGIN_NOME) e lo riempie.
+#   2. Aggiungi la variabile del repository SITO_PLUGIN_URL = https://libre-vtt-plugin.pages.dev (il nome del
+#      progetto, con .pages.dev) e, alla prossima ridistribuzione del sito («Sito web»), il sito dice a tutti dove
+#      sta il catalogo. Finché non c'è, il sito usa la copia che ha dentro (si aggiorna solo con «Sito web»).
+# Usa gli stessi segreti del sito (ambiente «cloudflare»): non serve altro.
+name: Plugin del sito
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'catalogo-plugins/**'
+      - 'sviluppo/sito-web/catalogo-plugin.mjs'
+      - 'sviluppo/sito-web/costruisci-plugin.mjs'
+      - '.github/workflows/plugin-sito.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-sito
+  cancel-in-progress: false
+
+jobs:
+  pubblica:
+    if: contains(vars.SITO_WEB, 'cloudflare')
+    runs-on: ubuntu-latest
+    # i segreti stanno nell'ambiente «cloudflare», aperto solo a main e ai tag v*
+    environment: cloudflare
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Controlli del catalogo
+        run: node sviluppo/strumenti/catalogo/catalogo.js check
+      - name: Costruisci il catalogo
+        run: node sviluppo/sito-web/costruisci-plugin.mjs _plugin
+      - name: Pubblica su Cloudflare Pages (progetto a parte)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NOME: ${{ vars.SITO_PLUGIN_NOME || 'libre-vtt-plugin' }}
+        run: |
+          set -e
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Mancano i segreti CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID (vedi sito-web.yml)."
+            exit 1
+          fi
+          W="npx --yes wrangler@4.149.0"
+          $W pages project create "$NOME" --production-branch=main 2>/dev/null || true
+          $W pages deploy _plugin --project-name="$NOME" --branch=main --commit-dirty=true
+          echo "Catalogo pubblicato: https://$NOME.pages.dev" | tee -a "$GITHUB_STEP_SUMMARY"

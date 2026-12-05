@@ -18,7 +18,7 @@ import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, readdirSync, st
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { createRequire } from 'node:module';
+import { costruisciCatalogo } from './catalogo-plugin.mjs';
 
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = resolve(process.argv[2] || join(RADICE, '_site'));
@@ -140,52 +140,13 @@ writeFileSync(join(OUT, 'index.html'), pagina(''));
 for (const d of ['it', 'eng']) { mkdirSync(join(OUT, d), { recursive: true }); writeFileSync(join(OUT, d, 'index.html'), pagina(d)); }
 
 // ---------- il catalogo dei plugin (/plugin/) ----------
-// Entrano solo i plugin della cartella catalogo-plugins/ che i controlli accettano, che sono nell'indice con
-// l'hash giusto (il «fissato») e che non sono nella lista nera. Per ognuno: il .zip da scaricare, i file
-// (/plugin/archivio/<id>/… per «Applica») e una riga in catalogo.json.
-{
-  const richiedi = createRequire(import.meta.url);
-  const { createPlugins } = richiedi(da('server/plugins.js'));
-  const { creaZipDaVoci } = richiedi(da('server/zip.js'));
-  const base = join(RADICE, 'catalogo-plugins');
-  const leggiJson = (f, d) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return d; } };
-  const indice = new Map((leggiJson(join(base, 'indice.json'), { plugins: [] }).plugins || []).map(e => [e.id, e]));
-  const nera = (leggiJson(join(base, 'lista-nera.json'), { blocked: [] }).blocked || []).filter(b => b && typeof b.id === 'string');
-  const dirPlugin = join(base, 'plugins');
-  const PL = join(OUT, 'plugin');
-  mkdirSync(join(PL, 'zip'), { recursive: true });
-  const voci = [];
-  if (existsSync(dirPlugin)) {
-    const tutti = createPlugins({ dir: dirPlugin, stateFile: join(OUT, '.senza-stato.json'), appVersion: versione }).list();
-    for (const p of tutti) {
-      const fissato = indice.get(p.id);
-      const motivo = p.errors.length ? p.errors[0] : !fissato ? 'non è nell\'indice' : fissato.hash !== p.hash ? 'l\'hash non corrisponde all\'indice' :
-        nera.some(b => b.id === p.id && (!b.hash || b.hash === p.hash)) ? 'è nella lista nera' : '';
-      if (motivo) { console.warn(`Plugin «${p.folder}» non pubblicato: ${motivo}`); continue; }
-      const cartella = join(dirPlugin, p.folder);
-      const file = [];
-      (function giro(d, r) { for (const x of readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-        if (x.name.startsWith('.') || x.isSymbolicLink()) continue;
-        if (x.isDirectory()) giro(join(d, x.name), r + x.name + '/'); else if (x.isFile()) file.push(r + x.name);
-      } })(cartella, '');
-      file.sort();                                                           // lo stesso ordine con cui server/plugins.js calcola l'hash
-      const zip = `zip/${p.id}-${p.version}.zip`;
-      const fisso = new Date('2024-01-01T00:00:00Z');                       // lo stesso .zip a ogni costruzione
-      creaZipDaVoci(join(PL, zip), file.map(rel => ({ rel, dati: () => readFileSync(join(cartella, rel)), mtime: fisso })), { radice: p.id, livello: 9 });
-      for (const rel of file) { mkdirSync(dirname(join(PL, 'archivio', p.id, rel)), { recursive: true }); cpSync(join(cartella, rel), join(PL, 'archivio', p.id, rel)); }
-      const m = leggiJson(join(cartella, 'plugin.json'), {});
-      voci.push({ id: p.id, name: p.name, description: p.description, version: p.version, author: p.author, license: p.license,
-        source: typeof m.source === 'string' ? m.source : '', access: p.access, permissions: p.access === 'sandbox' ? p.permissions : [],
-        fullAccessReason: p.access === 'full' && typeof m.fullAccessReason === 'string' ? m.fullAccessReason.slice(0, 400) : '',
-        kinds: p.kinds, hash: p.hash, files: p.files, bytes: p.bytes, zip,
-        // per il tavolo del sito (js/plugins/loader.js): i file, in ordine, per ricalcolare l'hash prima di usarli
-        style: p.style, client: p.client, locales: p.locales, fileList: file });
-    }
-  }
-  writeFileSync(join(PL, 'catalogo.json'), JSON.stringify({ format: 1, plugins: voci }, null, 2) + '\n');
-  writeFileSync(join(PL, 'lista-nera.json'), JSON.stringify({ format: 1, blocked: nera.map(b => ({ id: b.id, hash: b.hash || undefined, reason: b.reason })) }) + '\n');
-  console.log(`Catalogo dei plugin: ${voci.length} pubblicati.`);
-}
+// Lo costruisce catalogo-plugin.mjs. Se c'è SITO_PLUGIN_URL il catalogo vive anche in un progetto Pages a parte
+// (si aggiorna da solo a ogni plugin unito, senza ridistribuire il sito: workflow «Plugin del sito») e
+// plugin-base.json dice dove: la pagina Plugin, il tavolo e l'app leggono da lì; senza, usano questa copia.
+costruisciCatalogo(RADICE, versione, join(OUT, 'plugin'));
+const PLUGIN_URL = (process.env.SITO_PLUGIN_URL || '').trim().replace(/\/+$/, '');
+if (PLUGIN_URL && !/^https:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/i.test(PLUGIN_URL)) { console.error('SITO_PLUGIN_URL non valido: ' + PLUGIN_URL); process.exit(1); }
+if (PLUGIN_URL) writeFileSync(join(OUT, 'plugin-base.json'), JSON.stringify({ url: PLUGIN_URL }) + '\n');
 
 // ---------- per i motori di ricerca e per Cloudflare ----------
 if (RELAY) writeFileSync(join(OUT, 'relay.json'), JSON.stringify({ relay: RELAY }) + '\n');
@@ -224,6 +185,9 @@ writeFileSync(join(OUT, '_headers'), [
   '/gioca/condiviso/token-srd/*',
   '  Cache-Control: public, max-age=86400',
   // il catalogo dei plugin: il browser lo ricontrolla a ogni apertura (un plugin tolto o cambiato non resta in cache)
+  '/plugin-base.json',
+  '  Access-Control-Allow-Origin: *',
+  '  Cache-Control: no-cache',
   '/plugin/catalogo.json',
   '  Cache-Control: no-cache',
   '/plugin/lista-nera.json',

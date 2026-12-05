@@ -1342,7 +1342,10 @@ let listaNera = [];
 }
 async function aggiornaListaNera() {
   try {
-    const j = JSON.parse(await scaricaTesto(SITO_WEB + '/plugin/lista-nera.json') || 'null');
+    // the catalogue may live in a Pages project of its own (the site says where in plugin-base.json)
+    let base = SITO_WEB + '/plugin';
+    try { const b = JSON.parse(await scaricaTesto(SITO_WEB + '/plugin-base.json') || 'null'); if (b && /^https:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/i.test(String(b.url || ''))) base = b.url.replace(/\/+$/, ''); } catch {}
+    const j = JSON.parse(await scaricaTesto(base + '/lista-nera.json') || 'null');
     if (!j || j.format !== 1 || !Array.isArray(j.blocked)) return;
     listaNera = j.blocked.filter(b => b && typeof b.id === 'string').slice(0, 500);
     try { fs.mkdirSync(USERDIR, { recursive: true }); fs.writeFileSync(LISTA_NERA_FILE, JSON.stringify({ format: 1, blocked: listaNera })); } catch {}

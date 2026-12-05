@@ -49,7 +49,20 @@ catalogo-plugins/
 The checks are made by `.github/workflows/catalogo-plugin.yml`. For pull requests from forks the workflow has no
 secrets, and the checking program always comes from the **base** branch: the plugin's files are only read, never run.
 
-## Review (admin)
+## Publishing the catalogue online
+
+The site is static, so the catalogue has to be published. Two ways, which can coexist:
+
+- **Inside the site** (`/plugin/`): built by the «Sito web» workflow (`costruisci.mjs`). It is always there as a copy,
+  but it is only updated when the whole site is redeployed.
+- **In a Pages project of its own** (recommended): the «Plugin del sito» workflow (`.github/workflows/plugin-sito.yml`)
+  runs by itself every time a plugin is merged into `main` (anything under `catalogo-plugins/` changes), runs the
+  checks, and publishes only the catalogue (`sviluppo/sito-web/costruisci-plugin.mjs`) to `libre-vtt-plugin.pages.dev`,
+  without redeploying the site or the relay. One-time setup, in the workflow's header: run it once by hand, then set
+  the repository variable `SITO_PLUGIN_URL`; at the next site deploy the site writes `plugin-base.json` and the Plugin
+  page, the table and the apps read the catalogue from there (and fall back to the copy inside the site if it is
+  unreachable).
+
 
 The checks do the boring part. The admin still reads the code, above all of **full-access** plugins (they have the
 same powers as LIBRE VTT itself), and looks at the notes the check prints (`FULL ACCESS`, `NEW PERMISSIONS`,

@@ -236,7 +236,7 @@
   async function load(info) {
     const key = info.id + '@' + info.hash;
     if (loaded.has(key)) return loaded.get(key);
-    const base = info.fromSite ? '../plugin/archivio/' + encodeURIComponent(info.id) + '/' : 'plugins/' + encodeURIComponent(info.id) + '/';
+    const base = info.fromSite ? info.siteBase + 'archivio/' + encodeURIComponent(info.id) + '/' : 'plugins/' + encodeURIComponent(info.id) + '/';
     const rec = info.fromMaster ? received.get(info.id) : null;
     if (info.fromSite) await verifySite(info, base);          // the files are the ones the catalogue pinned, or nothing runs
     const get = rec
@@ -385,21 +385,27 @@
   async function siteList() {
     const chosen = lsGet(K_SITE);
     if (!Object.keys(chosen).length) return [];
-    let cat = [], black = [];
-    try {
-      const [c, b] = await Promise.all([
-        fetch('../plugin/catalogo.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()),
-        fetch('../plugin/lista-nera.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : { blocked: [] }).catch(() => ({ blocked: [] }))
-      ]);
-      cat = Array.isArray(c.plugins) ? c.plugins : []; black = Array.isArray(b.blocked) ? b.blocked : [];
-    } catch { return null; }                       // no catalogue (offline): leave what runs as it is
+    let cat = [], black = [], siteBase = null;
+    const bases = [];
+    try { const j = await fetch('../plugin-base.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null); if (j && /^https:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/i.test(String(j.url || ''))) bases.push(j.url.replace(/\/+$/, '') + '/'); } catch {}
+    bases.push(new URL('../plugin/', location.href).href);              // the copy inside the site itself
+    for (const b of bases) {
+      try {
+        const [c, n] = await Promise.all([
+          fetch(b + 'catalogo.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()),
+          fetch(b + 'lista-nera.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : { blocked: [] }).catch(() => ({ blocked: [] }))
+        ]);
+        cat = Array.isArray(c.plugins) ? c.plugins : []; black = Array.isArray(n.blocked) ? n.blocked : []; siteBase = b; break;
+      } catch {}
+    }
+    if (siteBase === null) return null;              // no catalogue (offline): leave what runs as it is
     const out = [];
     for (const p of cat) {
       const pick = chosen[p.id];
       if (!pick || pick.hash !== p.hash) continue;                                      // not chosen, or changed since: choose again on /plugin/
       if (black.some(x => x && x.id === p.id && (!x.hash || x.hash === p.hash))) continue;
       const info = { id: p.id, name: p.name, description: p.description, version: p.version, hash: p.hash, access: p.access, permissions: p.permissions || [],
-        style: p.style, client: p.client, locales: p.locales || [], fileList: p.fileList || [], fromSite: true };
+        style: p.style, client: p.client, locales: p.locales || [], fileList: p.fileList || [], fromSite: true, siteBase };
       if (info.access === 'full' && isMaster()) {
         const folder = window.LIBRE_WEB_CARTELLA && window.LIBRE_WEB_CARTELLA();
         if (!folder) continue;                                                           // the campaign is not open yet: it will be asked then

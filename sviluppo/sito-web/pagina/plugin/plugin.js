@@ -50,7 +50,7 @@
       const vecchio = a && a.hash !== p.hash;
       const azioni = el('div', 'bottoni');
       const sc = el('a', 'btn', '⬇ ' + t('Scarica'));
-      sc.href = p.zip; sc.setAttribute('download', '');
+      sc.href = BASE + p.zip; sc.setAttribute('download', '');
       const ap = el('button', 'btn' + (a && !vecchio ? '' : ' primo'), a && !vecchio ? '✓ ' + t('Applicato: toglilo') : vecchio ? t('Aggiornato: applica di nuovo') : t('Applica'));
       ap.type = 'button';
       ap.addEventListener('click', () => a && !vecchio ? togli(p) : chiedi(p));
@@ -165,16 +165,29 @@
   $('avvisoNome').addEventListener('input', () => { $('avvisoOk').disabled = !inAttesa || $('avvisoNome').value.trim().toLowerCase() !== (testo(inAttesa.name) || inAttesa.id).toLowerCase(); });
   dlg.addEventListener('close', () => { if (dlg.returnValue === 'si' && inAttesa) metti(inAttesa); inAttesa = null; dlg.returnValue = ''; });
 
+  // dove sta il catalogo: in un progetto a parte se il sito lo dice (plugin-base.json), altrimenti qui accanto
+  let BASE = '';
+  async function basi() {
+    const out = [];
+    try { const j = await fetch('../plugin-base.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); if (j && /^https:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/i.test(String(j.url || ''))) out.push(j.url.replace(/\/+$/, '') + '/'); } catch {}
+    out.push('');
+    return out;
+  }
   async function carica() {
     leggi();
-    try {
-      const [c, n] = await Promise.all([
-        fetch('catalogo.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()),
-        fetch('lista-nera.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : { blocked: [] }).catch(() => ({ blocked: [] }))
-      ]);
-      catalogo = Array.isArray(c.plugins) ? c.plugins : [];
-      lista = Array.isArray(n.blocked) ? n.blocked : [];
-    } catch { $('errore').hidden = false; $('errore').dataset.si = '1'; }
+    let ok = false;
+    for (const b of await basi()) {
+      try {
+        const [c, n] = await Promise.all([
+          fetch(b + 'catalogo.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()),
+          fetch(b + 'lista-nera.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : { blocked: [] }).catch(() => ({ blocked: [] }))
+        ]);
+        catalogo = Array.isArray(c.plugins) ? c.plugins : [];
+        lista = Array.isArray(n.blocked) ? n.blocked : [];
+        BASE = b; ok = true; break;
+      } catch {}
+    }
+    if (!ok) { $('errore').hidden = false; $('errore').dataset.si = '1'; }
     applica();
   }
   carica();

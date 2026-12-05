@@ -70,6 +70,7 @@ jobs:
       - name: Costruisci il sito
         env:
           SITO_URL: ${{ vars.SITO_URL }}
+          SITO_PLUGIN_URL: ${{ vars.SITO_PLUGIN_URL }}   # se il catalogo dei plugin sta in un progetto a parte (workflow «Plugin del sito»)
           SITO_RELAY: ${{ needs.relay.outputs.url || vars.SITO_RELAY }}
         run: node sviluppo/sito-web/costruisci.mjs _site
       - name: Il sito, scaricabile dalla pagina dell'esecuzione
