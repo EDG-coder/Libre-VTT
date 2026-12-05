@@ -451,7 +451,7 @@
     "La barra dei turni": "The turn bar",
     "Mostra a tutti di chi è il turno e chi viene dopo, durante il combattimento.": "Shows everyone whose turn it is and who comes next, during combat.",
     "Il collegamento": "The connection",
-    "Lo stato della partita in rete: se sei collegato e chi c'è.": "The state of the online game: whether you are connected and who is there.",
+    "Lo stato della partita in rete: se sei collegato e chi c'è. Se chi conduce vede che i giocatori laggano per colpa del suo computer o della sua linea, qui compare un avviso con il consiglio.": "The state of the online game: whether you are connected and who is there. If the host sees players lagging because of their computer or connection, a warning with advice appears here.",
     "⟦graduationCap⟧ Tutorial": "⟦graduationCap⟧ Tutorial",
     "Rifai la guida, fatti spiegare quello che hai davanti, accendi o spegni le spiegazioni": "Take the guide again, have what is on screen explained, turn the explanations on or off",
     "Qui non c'è niente di nuovo da spiegare: apri un pannello o una finestra e riprova.": "Nothing new to explain here: open a panel or a window and try again.",

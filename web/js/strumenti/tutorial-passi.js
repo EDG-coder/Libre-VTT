@@ -818,7 +818,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.turniBarra.t": "La barra dei turni",
     "v.turniBarra": "Mostra a tutti di chi è il turno e chi viene dopo, durante il combattimento.",
     "v.rete.t": "Il collegamento",
-    "v.rete": "Lo stato della partita in rete: se sei collegato e chi c'è.",
+    "v.rete": "Lo stato della partita in rete: se sei collegato e chi c'è. Se chi conduce vede che i giocatori laggano per colpa del suo computer o della sua linea, qui compare un avviso con il consiglio.",
     "ui.menu.titolo": "Tutorial",
     "ui.tavoloBottone": "⟦graduationCap⟧ Tutorial",
     "ui.tavoloBottone.tip": "Rifai la guida, fatti spiegare quello che hai davanti, accendi o spegni le spiegazioni",

@@ -10,6 +10,7 @@
 // entra(c) / esce(c): il server di gioco aggiunge e toglie il collegamento c, che ha send(msg), close(),
 // ingorgo() e riceve i messaggi con c.onRaw(testo) (lo imposta il server).
 'use strict';
+const ZIP = require('../condiviso/compressione.js');
 const fs = require('fs'), crypto = require('crypto');
 
 const VERSIONE = 'v1';
@@ -60,7 +61,7 @@ module.exports = function relayHost({ entra, esce, avvisa }) {
         const id = d.slice(1, 9);
         const c = {
           kind: 'link', web: true, relayId: id,
-          send(msg) { try { if (ws === w && w.readyState === 1) w.send(id + '\n' + JSON.stringify(msg)); } catch {} },
+          send(msg) { try { if (ws === w && w.readyState === 1) { const t = JSON.stringify(msg); w.send(id + '\n' + (c.z && msg.t !== 'asset.data' ? ZIP.impacchetta(t) : t)); } } catch {} },
           close() { try { if (ws === w && w.readyState === 1) w.send('x' + id); } catch {} },
           ingorgo: () => w.bufferedAmount || 0
         };
