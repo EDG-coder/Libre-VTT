@@ -596,7 +596,7 @@
     const tasto = k => {
       const t = document.createElement('span');
       t.className = 'padT ' + (typeof k === 'number' ? 'b' + k + ' ' + fam : 'stick');
-      t.textContent = typeof k === 'number' ? N[k] : N[k];
+      IC.rich(t, N[k]);
       return t;
     };
     aiutiEl.replaceChildren(...voci.map(([ks, testo]) => {
