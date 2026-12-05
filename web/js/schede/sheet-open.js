@@ -113,7 +113,7 @@ function dndHtml() {
 }
 
 // una riga di attacco (le stesse chiavi an/ab/ad della scheda Standard)
-const rigaAttacco = i => IC.h(`<div class="atk"><input type="text" data-f="an${i}" placeholder="Arma o attacco"><input type="text" inputmode="text" data-f="ab${i}" placeholder="Bonus att." title="Bonus per colpire (es. +5), oppure la CD di un incantesimo a tiro salvezza (es. CD 13)"><input type="text" data-f="ad${i}" placeholder="Danni / tipo (1d8+3)"><div class="bt"><button type="button" class="rb" data-r="atk:${i}">Tira per colpire</button><button type="button" class="rb" data-r="dmg:${i}">Tira i danni</button></div></div>`);
+const rigaAttacco = i => IC.h(`<div class="atk"><input type="text" data-f="an${i}" placeholder="Arma o attacco"><input type="text" inputmode="text" data-f="ab${i}" placeholder="Bonus att." title="Bonus per colpire (es. +5), oppure la CD di un incantesimo a tiro salvezza (es. CD 13)"><input type="text" data-f="ad${i}" placeholder="Danni / tipo (1d8+3)"><div class="bt"><button type="button" class="rb" data-r="atk:${i}">Tira per colpire</button><button type="button" class="rb" data-r="dmg:${i}">Tira i danni</button><button type="button" class="rb atkDel" data-del-atk="${i}" title="Togli questo attacco">✕ Togli</button></div></div>`);
 
 // ---------- Gli incantesimi: un elenco che si allunga ----------
 // Usano le stesse chiavi della scheda Standard: sp<livello>_<n> il nome, sp<livello>_<n>_d la
@@ -190,12 +190,15 @@ function openSetup(w, root, s) {
     return nuove[0];
   };
   if (atkBox) atkRighe(quantiAttacchi(s));
+  root._ridisegnaLivelli = () => root.querySelectorAll('.oLiv').forEach(disegnaLivello);
   if (atkBox) root._addAtk = atkRighe;               // per l'incantesimo con tiro per colpire
   schedaBindListe(root, s);                          // inventario: le righe vuote in fondo restano nascoste
 
   root.addEventListener('click', e => {
     const info = e.target.closest('.oInfo');
     if (info) { alert(info.title); return; }
+    const delA = e.target.closest('[data-del-atk]');
+    if (delA) { stdTogliAttacco(root, s, [...atkBox.children].indexOf(delA.closest('.atk'))); return; }
     if (e.target.closest('.oAtkAdd')) {
       const n = atkBox.querySelectorAll('.atk').length;
       if (n >= 200) return;

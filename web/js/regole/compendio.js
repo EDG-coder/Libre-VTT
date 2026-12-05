@@ -699,6 +699,12 @@
   const iv = x => parseInt(x, 10) || 0;
   function aggiungiAScheda(s, v) {
     const f = s.f;
+    // già nella scheda? Si chiede prima, così non nascono doppioni
+    const norm = x => String(x || '').replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const gia = v.tipo === 'incantesimo'
+      ? Object.keys(f).some(k => new RegExp('^sp' + (v.livello || 0) + '_\\d+$').test(k) && norm(f[k]) === norm(v.nome))
+      : v.tipo === 'oggetto' && v.arma && v.danno && Object.keys(f).some(k => /^an\d+$/.test(k) && norm(f[k]) === norm(v.nome));
+    if (gia && !confirm(tr('«{n}» è già nella scheda. Aggiungerlo lo stesso?', { n: v.nome }))) return;
     if (v.tipo === 'oggetto') {
       let i = 0; while (i < 200 && (f['iv' + i + 'n'] || '').trim()) i++;
       f['iv' + i + 'n'] = v.nome; if (v.peso != null) f['iv' + i + 'w'] = String(Math.round(v.peso * 0.5 * 100) / 100).replace('.', ',');

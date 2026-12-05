@@ -330,6 +330,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'v.scheda.avanzate', el: '.sheetWin .tiroAvanzate' },
       { id: 'v.scheda.livello', el: '.sheetWin .livSu' },
       { id: 'v.scheda.risorse', el: '.sheetWin .avPanel' },
+      { id: 'v.scheda.tolgi', el: '.sheetWin [data-del-atk]', before: [{ scroll: '.sheetWin [data-del-atk]' }] },
       { id: 'v.scheda.conc', el: ['.sheetWin .zsBox:has([data-f="conc"])', '.sheetWin label:has([data-f="conc"])'], before: [{ scroll: '.sheetWin [data-f="conc"]' }] },
       { id: 'v.scheda.pagine', el: '.sheetWin .stabs' },
       { id: 'v.scheda.tiri', el: '.sheetWin .sRoll' }
@@ -869,6 +870,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.impController": "Chi ha un controller (Xbox, PlayStation, Steam Deck…) può giocare senza mouse. È in **beta**: va provato e può avere difetti. Si accende qui; poi la **croce** si muove tra i pulsanti, **A** preme e **B** torna indietro. I tasti sono elencati nella sezione.",
     "i.impTastiera.t": "La tastiera sullo schermo",
     "i.impTastiera": "Con il controller, scrivere in chat o dare un nome sarebbe scomodo: per questo c'è una **tastiera sullo schermo**, una funzione a parte che si accende e spegne da sola. Compare quando entri in un campo di testo.",
+    "v.scheda.tolgi.t": "Togli un attacco o un incantesimo",
+    "v.scheda.tolgi": "Con la **✕** a fine riga togli un attacco o un incantesimo sbagliato o doppio. Se la riga ha qualcosa scritto ti chiedo conferma, e le righe sotto salgono di uno. Non si cancella mai niente da solo.",
     "v.scheda.conc.t": "Concentrazione",
     "v.scheda.conc": "Spunta **Concentrazione** quando mantieni un incantesimo a concentrazione (si spunta da sola quando lo lanci). Se subisci danni, il gioco ti chiede il tiro salvezza su Costituzione; la casella si toglie a 0 PF. Accanto c'è **Reazione**, da spuntare a mano.",
     "i.impTutorial.t": "Il tutorial",
