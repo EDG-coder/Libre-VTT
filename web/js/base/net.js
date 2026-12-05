@@ -207,11 +207,28 @@ function netConnect() {
     if (NET.ws !== ws) return;
     NET.ultimo = Date.now();
     if (e.data === 'pong') { clearTimeout(NET._eco); NET._eco = 0; return; }   // la risposta del relay al «ping» (vedi netControlla)
+    if (NET.relay && NET._zOk) { netZCoda(ws, e.data); return; }   // dal sito le righe lunghe arrivano compresse («~…»): si apre una alla volta, in ordine
     let m; try { m = JSON.parse(e.data); } catch { return; }
     netHandle(m);
   };
   ws.onclose = e => netCaduto(ws, e);
   ws.onerror = () => {};
+}
+// ---------- Righe compresse (dal sito) ----------
+// L'host comprime le righe lunghe (mondo, compendio…) per chi lo chiede con «z: 1» nel saluto: «~» + deflate in base64.
+// Aprirle è asincrono, quindi tutto passa da una coda sola, così l'ordine dei messaggi resta quello di partenza.
+NET._zOk = (() => { try { new DecompressionStream('deflate-raw'); return true; } catch { return false; } })();
+async function netZApri(b64) {
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  return await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+}
+function netZCoda(ws, dati) {
+  NET._zc = (NET._zc || Promise.resolve()).then(async () => {
+    if (NET.ws !== ws) return;
+    let m;
+    try { m = JSON.parse(typeof dati === 'string' && dati.charCodeAt(0) === 126 ? await netZApri(dati.slice(1)) : dati); } catch { return; }
+    netHandle(m);
+  }).catch(e => console.error(e));                     // (un errore in un messaggio non ferma la coda)
 }
 /** Da che apparecchio si gioca, per il pannello del master: telefono, tablet o computer, e il sistema.
  *  (Se si arriva dal sito o dall'app lo decide il server, che lo sa da sé: qui non serve dirlo.) */
@@ -237,7 +254,7 @@ function netSaluta(ws = NET.ws) {
   // NET.account (solo dal sito, vedi gioca-web.js): codice e impronta della password, tenuti solo in memoria
   // plugins: sappiamo ricevere i plugin del master; pluginsOk: quelli a cui abbiamo già dato il consenso
   const C = window.LIBRE && window.LIBRE.condivisi;
-  ws.send(JSON.stringify({ t: 'hello', token: netToken(), firma: netFirma(), name: netName(), client: 'LIBRE VTT 2', delta: 1, ver: NET.ver || 0, chatDa: NET.chatUltimo || '', account: NET.account || undefined, invito: NET.parolaInvito || undefined,
+  ws.send(JSON.stringify({ t: 'hello', token: netToken(), firma: netFirma(), name: netName(), client: 'LIBRE VTT 2', delta: 1, z: NET.relay && NET._zOk ? 1 : undefined, ver: NET.ver || 0, chatDa: NET.chatUltimo || '', account: NET.account || undefined, invito: NET.parolaInvito || undefined,
     plugins: C ? 1 : undefined, pluginsOk: C ? C.perSaluto() : undefined, dispositivo: netDispositivo() }));
 }
 /** Il collegamento locale è caduto (o lo diamo per morto noi): ci si ricollega. */

@@ -41,6 +41,7 @@ fs.mkdirSync(DATA, { recursive: true });
 // le chiavi e i pezzi che ci sono solo in Node.
 fs.mkdirSync(path.join(DATA, 'assets'), { recursive: true });
 const SVG = require('../condiviso/svg-pulito.js');
+const ZIP = require('../condiviso/compressione.js');
 const MANUALI = require('./manuali-privati.js');
 const { intestazioniPagina, segretoOk } = require('./csp.js');
 /** Un file dentro la cartella dei dati (mai fuori). */
@@ -189,7 +190,7 @@ function startLinkServer() {
     let buf = '';
     const c = {
       id: nuovoId(), kind: 'link', token: '', name: '', role: 'player', peer: null,
-      send(msg) { try { sock.write(JSON.stringify(msg) + '\n'); } catch {} },
+      send(msg) { try { const t = JSON.stringify(msg); sock.write((c.z && msg.t !== 'asset.data' ? ZIP.impacchetta(t) : t) + '\n'); } catch {} },   // (le immagini sono già compresse)
       close() { try { sock.end(); } catch {} },
       ingorgo: () => sock.writableLength                    // quanto aspetta ancora di partire
     };
@@ -320,7 +321,7 @@ function bridgeConnect() {
     while ((i = bridgeBuf.indexOf('\n')) >= 0) {
       const line = bridgeBuf.slice(0, i); bridgeBuf = bridgeBuf.slice(i + 1);
       if (!line.trim()) continue;
-      let msg; try { msg = JSON.parse(line); } catch { continue; }
+      let msg; try { msg = JSON.parse(line[0] === '~' ? ZIP.spacchetta(line) : line); } catch { continue; }   // «~»: riga compressa dall'host
       if (msg.t === 'asset.data' || msg.t === 'asset.miss') { bridgeAsset(msg); continue; }   // roba nostra
       if (msg.t === 'beat') { bridgeSend({ t: 'pong' }); continue; }   // il ponte è vivo anche senza browser
       if (msg.t === 'eco') continue;                        // la risposta al nostro «ci sei?»: basta che sia arrivata
@@ -736,7 +737,7 @@ if (MODE === 'join') {
     // la parola d'invito (la seconda metà del codice scritto entrando): serve all'host finché non ci conosce
     if (m.t === 'hello' && !m.canale && JOIN_PAROLA) m = { ...m, invito: JOIN_PAROLA };
     // l'ID di chi gioca (uguale in tutte le campagne) e il nome che ha in questa: il browser non ne sa niente
-    if (m.t === 'hello' && !m.canale) m = { ...m, idUtente: ID_UTENTE || undefined, name: nomeQui || m.name || ID_UTENTE || undefined };
+    if (m.t === 'hello' && !m.canale) m = { ...m, z: 1, idUtente: ID_UTENTE || undefined, name: nomeQui || m.name || ID_UTENTE || undefined };
     if (OFF && m.t === 'offline.passa') { entraOffline(c, true); return; }   // chi gioca sceglie di continuare da solo
     if (OFF && OFF.inCorso && m.t === 'intent') { OFF.intento(c, m); return; }
     // la copia va tenuta al passo con le differenze: se non abbiamo il mondo in memoria (il ponte è appena

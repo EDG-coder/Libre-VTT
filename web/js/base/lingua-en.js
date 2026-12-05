@@ -3282,6 +3282,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Collegato: le modifiche arrivano subito": "Connected: changes arrive instantly",
 "Sola lettura: puoi guardare ma non modificare.": "Read only: you can look but not edit.",
 "Con te:": "With you:",
+"I giocatori stanno laggando: il tuo computer è occupato e non riesce a stare dietro alla partita. Chiudi quello che non serve e, se puoi, spegni la grafica pesante.": "Players are lagging: your computer is busy and can't keep up with the game. Close what you don't need and, if you can, turn off heavy graphics.",
+"I giocatori stanno laggando: la tua connessione fa fatica a mandare i dati a tutti. Chi gioca è passato alla modalità leggera; se continua, prova a ridurre le mappe grandi o a usare un cavo di rete.": "Players are lagging: your connection is struggling to send data to everyone. Players have switched to light mode; if it goes on, try reducing big maps or use a network cable.",
 "Il documento si è chiuso: {m}": "The document closed: {m}",
 "non lo vedi più": "you can't see it any more",
 "chi l'ha creato non lo condivide più con te": "its creator no longer shares it with you",
