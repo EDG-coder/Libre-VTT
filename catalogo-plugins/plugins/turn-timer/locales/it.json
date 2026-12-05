@@ -1,0 +1,17 @@
+{
+  "title": "Timer del turno",
+  "start": "Avvia",
+  "pause": "Pausa",
+  "restart": "Riparti dal tempo impostato",
+  "set": "Imposta il tempo",
+  "timeLabel": "Tempo (es. 90, 1:30, 2m)",
+  "ok": "OK",
+  "cancel": "Annulla",
+  "invalid": "Scrivi un tempo valido: 90, 1:30 o 2m.",
+  "done": "Tempo scaduto",
+  "soundOn": "Suono attivo: tocca per spegnerlo",
+  "soundOff": "Suono spento: tocca per attivarlo",
+  "following": "Segui il timer del master",
+  "syncOn": "Sincronizzato con i giocatori: clicca per smettere (solo tu comandi il timer)",
+  "syncOff": "Sincronizza con i giocatori: seguono il tuo timer e solo tu lo comandi"
+}

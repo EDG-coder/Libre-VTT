@@ -1,0 +1,17 @@
+{
+  "title": "Turn timer",
+  "start": "Start",
+  "pause": "Pause",
+  "restart": "Restart from the preset time",
+  "set": "Set the time",
+  "timeLabel": "Time (e.g. 90, 1:30, 2m)",
+  "ok": "OK",
+  "cancel": "Cancel",
+  "invalid": "Type a valid time: 90, 1:30 or 2m.",
+  "done": "Time's up",
+  "soundOn": "Sound on: tap to mute",
+  "soundOff": "Sound off: tap to unmute",
+  "following": "Following the master's timer",
+  "syncOn": "Synced with the players: click to stop (only you control the timer)",
+  "syncOff": "Sync with the players: they follow your timer and only you control it"
+}
