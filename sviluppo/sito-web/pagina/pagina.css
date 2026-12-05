@@ -246,3 +246,7 @@ body.master-aperto { overflow: hidden; }
 
 .sorgente .riga-titolo { display: block; padding: 8px 12px; margin: 6px 0 4px; background: var(--panel-3); color: var(--soft); font-weight: 700; position: sticky; top: 0; }
 .dati a, .plugin-scheda .dati a { color: var(--accent-2); }
+
+/* il selettore della lingua: «IT | EN», quella in uso in evidenza */
+#lingua span { opacity: .55; }
+#lingua span.su { opacity: 1; font-weight: 800; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }

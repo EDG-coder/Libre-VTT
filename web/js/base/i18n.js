@@ -15,15 +15,23 @@
 
   const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
                set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-  const daBrowser = () => /^it\b/i.test(navigator.language || '') ? 'it' : 'en';
+  // la prima lingua della lista del browser che conosciamo (chi ha «tedesco, italiano» vede l'italiano); altrimenti inglese
+  const daBrowser = () => {
+    for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])) { const c = String(l || '').toLowerCase().slice(0, 2); if (LINGUE[c]) return c; }
+    return 'en';
+  };
   const valida = l => LINGUE[l] ? l : null;
 
   // La lingua arriva (in ordine) dall'indirizzo (?lang=, la passa la finestra di avvio), da quella
   // salvata, dal sistema. scelta = false finché la persona non l'ha mai scelta davvero.
   let lingua, scelta;
   {
-    const q = new URLSearchParams(location.search).get('lang');
-    if (valida(q)) { lingua = q; scelta = true; ls.set(CHIAVE, q); }
+    const P = new URLSearchParams(location.search), q = P.get('lang');
+    let prefT = 0; try { prefT = +(JSON.parse(P.get('pref')) || {}).t || 0; } catch {}
+    const mia = valida(ls.get(CHIAVE)), miaT = +ls.get(CHIAVE + '-t') || 0;
+    // la lingua scelta durante la partita (impostazioni del tavolo) vale finché dalla home non se ne sceglie un'altra dopo
+    if (valida(q) && mia && mia !== q && miaT > prefT) { lingua = mia; scelta = true; }
+    else if (valida(q)) { lingua = q; scelta = true; ls.set(CHIAVE, q); }
     else if (valida(ls.get(CHIAVE))) { lingua = ls.get(CHIAVE); scelta = true; }
     else { lingua = daBrowser(); scelta = false; }
   }
@@ -170,7 +178,7 @@
     l = valida(l); if (!l) return;
     const cambia = l !== lingua;
     lingua = l; scelta = true; if (l !== 'it') haTradotto = true;
-    if (salva) ls.set(CHIAVE, l);
+    if (salva) { ls.set(CHIAVE, l); if (cambia) ls.set(CHIAVE + '-t', String(Date.now())); }
     delete modelli[l]; delete norm[l];
     inCorso = true; try { pagina(); } finally { inCorso = false; }
     if (cambia) dispatchEvent(new CustomEvent('lingua', { detail: l }));

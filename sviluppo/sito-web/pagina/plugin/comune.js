@@ -12,8 +12,7 @@
     for (const el of document.querySelectorAll('[data-t]')) el.textContent = PLG.t(el.dataset.t);
     for (const el of document.querySelectorAll('[data-p]')) el.placeholder = PLG.t(el.dataset.p);
     const b = document.getElementById('lingua');
-    b.textContent = PLG.lingua === 'en' ? 'IT' : 'EN';
-    b.setAttribute('aria-label', PLG.lingua === 'en' ? 'Italiano' : 'English');
+    window.LIBRE_LINGUA_BOTTONE(b, PLG.lingua);
     for (const f of PLG.ascolta) f();
   };
   document.addEventListener('DOMContentLoaded', () => {

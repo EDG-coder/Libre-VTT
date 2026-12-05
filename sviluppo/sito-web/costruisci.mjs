@@ -123,7 +123,9 @@ function pagina(lingua) {                       // '' (da sola) | 'it' | 'eng'
   // nelle sottocartelle i file della pagina e il tavolo stanno un livello più su
   h = h.replace(/(\b(?:src|href|action)=")(pagina\.css|lingua\.js|pagina\.js|zoom\.js|pagina-en\.js|favicon\.ico|favicon\.svg|apple-touch-icon\.png|gioca-ora\/|plugin\/|scarica\/|gioca\/|immagini\/)/g, '$1../$2')
     .replace('href="./"', `href="../${dir}/"`)
-    .replaceAll('href="../gioca-ora/"', `href="../gioca-ora/?lang=${dir === 'eng' ? 'en' : 'it'}"`);
+    .replaceAll('href="../gioca-ora/"', `href="../gioca-ora/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
+    .replaceAll('href="../plugin/"', `href="../plugin/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
+    .replaceAll('href="../scarica/"', `href="../scarica/?lang=${dir === 'eng' ? 'en' : 'it'}"`);
   h = h.replace('<html lang="it">', `<html lang="${dir === 'eng' ? 'en' : 'it'}">`);
   if (dir === 'eng') {
     // l'inglese già scritto nel file (chi indicizza e chi ha JavaScript spento lo vede); pagina.js poi lo conferma
@@ -135,7 +137,7 @@ function pagina(lingua) {                       // '' (da sola) | 'it' | 'eng'
     h = h.replace(/(<[^<>]*\bdata-t="([^"]*)"[^<>]*>)([^<]*)(<\/)/g, (m, apre, chiave, testo, chiude) => EN[dec(chiave)] ? apre + esc(EN[dec(chiave)]).replace(/&quot;/g, '"') + chiude : m);
     h = h.replace(/(\balt=")([^"]*)("[^<>]*\bdata-ta="([^"]*)")/g, (m, a, v, c, chiave) => EN[dec(chiave)] ? a + esc(EN[dec(chiave)]) + c : m);
     h = h.replace(/(\bsrc="\.\.\/immagini\/\w+)(\.webp"[^<>]*\bdata-foto=)/g, '$1-en$2');
-    h = h.replace('id="lingua" type="button" aria-label="English">EN<', 'id="lingua" type="button" aria-label="Italiano">IT<');
+    h = h.replace('id="lingua" type="button" aria-label="English">EN<', 'id="lingua" type="button" aria-label="Italiano">IT<');   // (poi lo ridisegna lingua.js: «IT | EN»)
   }
   return h;
 }

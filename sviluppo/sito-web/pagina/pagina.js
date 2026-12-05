@@ -7,7 +7,7 @@
   const CHIAVE = 'libre-lingua';                     // la stessa del tavolo (web/js/base/i18n.js)
   let lingua = window.LIBRE_LINGUA || '';             // la decide lingua.js nel <head>, prima delle foto
   if (lingua !== 'it' && lingua !== 'en') { try { lingua = localStorage.getItem(CHIAVE) || ''; } catch {} }
-  if (lingua !== 'it' && lingua !== 'en') lingua = /^it\b/i.test(navigator.language || '') ? 'it' : 'en';
+  if (lingua !== 'it' && lingua !== 'en') lingua = 'en';             // (lingua.js ha già scelto: questo è solo un riparo)
 
   // Le foto del tavolo hanno una versione per lingua (data-foto = il nome, dall'elenco FOTO; «-en» per l'inglese).
   // Al cambio di lingua la foto nuova si scarica e si decodifica a parte, e solo quando è pronta prende il posto
@@ -41,8 +41,7 @@
     for (const el of document.querySelectorAll('[data-p]')) el.placeholder = t(el.dataset.p);
     foto();
     const b = $('lingua');
-    b.textContent = lingua === 'en' ? 'IT' : 'EN';
-    b.setAttribute('aria-label', lingua === 'en' ? 'Italiano' : 'English');
+    window.LIBRE_LINGUA_BOTTONE(b, lingua);
   }
   // il pulsante porta a un altro indirizzo: /it/ o /eng/ (e ricorda la scelta per la pagina senza lingua)
   $('lingua').addEventListener('click', () => {

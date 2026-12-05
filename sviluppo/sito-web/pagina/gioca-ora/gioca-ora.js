@@ -18,8 +18,7 @@
     for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
     for (const el of document.querySelectorAll('[data-p]')) el.placeholder = t(el.dataset.p);
     const b = $('lingua');
-    b.textContent = lingua === 'en' ? 'IT' : 'EN';
-    b.setAttribute('aria-label', lingua === 'en' ? 'Italiano' : 'English');
+    window.LIBRE_LINGUA_BOTTONE(b, lingua);
     disegna();
   }
   $('lingua').addEventListener('click', () => { lingua = lingua === 'en' ? 'it' : 'en'; ls.set(CHIAVE, lingua); applica(); });
