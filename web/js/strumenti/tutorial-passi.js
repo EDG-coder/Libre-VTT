@@ -864,7 +864,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.imp.controller.t": "Controller (beta)",
     "v.imp.controller": "Si gioca anche con il controller (Xbox, PlayStation, Steam Deck…). È ancora in **beta**: provalo e segnala cosa non va. **Levetta sinistra** muove il segnalino, **destra** la vista, **LT/RT** lo zoom, **LB/RB** cambiano segnalino e **A** apre il suo menu. La **croce** si muove tra i pulsanti, **A** preme e **B** torna indietro; **X** apre i dadi, **Y** la scheda. Premendo la levetta sinistra hai un cursore come quello del mouse. Qui scegli la velocità, i tasti in basso e la vibrazione.",
     "v.imp.tastiera.t": "Tastiera sullo schermo",
-    "v.imp.tastiera": "Quando col controller entri in un campo di testo (chat, nomi, numeri) compare una **tastiera sullo schermo** da usare con croce e A. È una funzione a parte: se la spegni resta quella del sistema (per esempio sulla Xbox).",
+    "v.imp.tastiera": "Quando col controller entri in un campo di testo (chat, nomi, numeri) compare una **tastiera sullo schermo** da usare con croce e A. È una funzione a parte: se la spegni resta quella del sistema (per esempio sulla Xbox). Se la accendi tu a mano, compare anche quando clicchi un campo col mouse.",
     "i.impController.t": "Giocare con il controller (beta)",
     "i.impController": "Chi ha un controller (Xbox, PlayStation, Steam Deck…) può giocare senza mouse. È in **beta**: va provato e può avere difetti. Si accende qui; poi la **croce** si muove tra i pulsanti, **A** preme e **B** torna indietro. I tasti sono elencati nella sezione.",
     "i.impTastiera.t": "La tastiera sullo schermo",

@@ -233,6 +233,14 @@
       scegli(meglio);
     }
   }
+  // Col mouse la tastiera si apre su un clic in un campo di testo solo se l'interruttore è stato acceso a mano
+  // (di base è acceso solo per il controller, così chi ha mouse e tastiera vera non la vede comparire).
+  const accesaAMano = () => { try { return localStorage.getItem(CHIAVE) === '1'; } catch { return false; } };
+  document.addEventListener('click', e => {
+    if (!e.isTrusted || e.pointerType !== 'mouse' || !accesaAMano()) return;
+    const el = e.target.closest && e.target.closest('input, textarea, [contenteditable]');
+    if (el && el !== campo && scrivibile(el)) apri(el);
+  }, true);
   window.LibreTastiera = { apri, chiudi, aperta, muovi, premi: () => premi(), comando: az => esegui(az), automatica, scrivibile, campo: () => campo };
 
   // ---------- Impostazioni › Tastiera sullo schermo ----------
