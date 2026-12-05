@@ -26,10 +26,10 @@
     'LIBRE VTT può leggere ad alta voce.': 'LIBRE VTT can read aloud.',
     'Vuoi tenere il lettore dello schermo? Legge quello che tocchi, su cui vai con Tab o su cui fermi il mouse, le finestre che si aprono, gli avvisi e i nuovi messaggi della chat.': 'Do you want to keep the screen reader? It reads what you tap, move to with Tab or rest the mouse on, the windows that open, notices and new chat messages.',
     'Altrimenti resta solo la lettura dei nuovi messaggi della chat, che puoi spegnere quando vuoi.': 'Otherwise only new chat messages are read aloud, and you can switch that off at any time.',
-    '🔊 Sì, tieni il lettore dello schermo': '🔊 Yes, keep the screen reader',
-    '💬 No, leggi solo la chat': '💬 No, read only the chat',
+    '⟦speakerHighVolume⟧ Sì, tieni il lettore dello schermo': '⟦speakerHighVolume⟧ Yes, keep the screen reader',
+    '⟦speechBalloon⟧ No, leggi solo la chat': '⟦speechBalloon⟧ No, read only the chat',
     'Niente voce': 'No voice',
-    'Se usi già VoiceOver, TalkBack o un altro lettore del sistema, scegli «Niente voce» per non sentire tutto due volte. Puoi cambiare idea dalla rotellina ⚙.': 'If you already use VoiceOver, TalkBack or another system screen reader, choose «No voice» so you do not hear everything twice. You can change your mind from the ⚙ gear.',
+    'Se usi già VoiceOver, TalkBack o un altro lettore del sistema, scegli «Niente voce» per non sentire tutto due volte. Puoi cambiare idea dalla rotellina ⟦gear⟧.': 'If you already use VoiceOver, TalkBack or another system screen reader, choose «No voice» so you do not hear everything twice. You can change your mind from the ⟦gear⟧ gear.',
     'Lettore dello schermo acceso.': 'Screen reader on.',
     'Lettura della chat accesa.': 'Chat reading on.',
     'Voce': 'Voice',
@@ -45,8 +45,8 @@
     'Volume': 'Volume',
     'Prova': 'Test',
     'Questa è la voce del tavolo.': 'This is the voice of the table.',
-    '▶ Leggi lo schermo': '▶ Read the screen',
-    '⏯ Pausa': '⏯ Pause',
+    '⟦playButton⟧ Leggi lo schermo': '⟦playButton⟧ Read the screen',
+    '⟦playOrPauseButton⟧ Pausa': '⟦playOrPauseButton⟧ Pause',
     '■ Stop': '■ Stop',
     'Alt+Maiusc+L legge lo schermo · Alt+Maiusc+S la selezione · Alt+Maiusc+P pausa · Esc ferma. In chat: /leggi e /silenzio.': 'Alt+Shift+L reads the screen · Alt+Shift+S the selection · Alt+Shift+P pause · Esc stops. In chat: /leggi and /silenzio.',
     'Lettura della chat: accesa (clic per spegnerla)': 'Chat reading: on (click to switch it off)',
@@ -432,23 +432,23 @@
     d.id = 'voceScelta'; d.className = CASA ? 'pref' : 'voceFinestra';
     d.setAttribute('aria-labelledby', 'voceSceltaTit'); d.setAttribute('aria-describedby', 'voceSceltaTesto');
     const btn = CASA ? 'b' : 'btn';
-    d.innerHTML = `<h2 id="voceSceltaTit"></h2>
+    d.innerHTML = IC.h(`<h2 id="voceSceltaTit"></h2>
       <div id="voceSceltaTesto"><p></p><p></p><p></p></div>
       <div class="voceBottoni">
         <button type="button" class="${btn} go" data-v="schermo"></button>
         <button type="button" class="${btn}${CASA ? '' : ' ghost'}" data-v="chat"></button>
       </div>
       <button type="button" class="voceNiente" data-v="no"></button>
-      <p class="${CASA ? 'nota' : 'note'}"></p>`;
+      <p class="${CASA ? 'nota' : 'note'}"></p>`);
     d.querySelector('h2').textContent = tr('Lettore dello schermo');
     const ps = d.querySelectorAll('#voceSceltaTesto p');
     ps[0].textContent = tr('LIBRE VTT può leggere ad alta voce.');
     ps[1].textContent = tr('Vuoi tenere il lettore dello schermo? Legge quello che tocchi, su cui vai con Tab o su cui fermi il mouse, le finestre che si aprono, gli avvisi e i nuovi messaggi della chat.');
     ps[2].textContent = tr('Altrimenti resta solo la lettura dei nuovi messaggi della chat, che puoi spegnere quando vuoi.');
-    d.querySelector('[data-v="schermo"]').textContent = tr('🔊 Sì, tieni il lettore dello schermo');
-    d.querySelector('[data-v="chat"]').textContent = tr('💬 No, leggi solo la chat');
+    IC.rich(d.querySelector('[data-v="schermo"]'), tr('⟦speakerHighVolume⟧ Sì, tieni il lettore dello schermo'));
+    IC.rich(d.querySelector('[data-v="chat"]'), tr('⟦speechBalloon⟧ No, leggi solo la chat'));
     d.querySelector('[data-v="no"]').textContent = tr('Niente voce');
-    d.querySelector('p.nota, p.note').textContent = tr('Se usi già VoiceOver, TalkBack o un altro lettore del sistema, scegli «Niente voce» per non sentire tutto due volte. Puoi cambiare idea dalla rotellina ⚙.');
+    IC.rich(d.querySelector('p.nota, p.note'), tr('Se usi già VoiceOver, TalkBack o un altro lettore del sistema, scegli «Niente voce» per non sentire tutto due volte. Puoi cambiare idea dalla rotellina ⟦gear⟧.'));
     if (!puo) d.querySelector('[data-v="schermo"]').hidden = true;
     d.addEventListener('cancel', e => e.preventDefault());           // una scelta va fatta
     d.addEventListener('click', e => {
@@ -533,7 +533,7 @@
   if (sect) {
     const box = document.createElement('div'); box.className = 'voceSect';
     (sect.querySelector('.sectContent') || sect).append(box);
-    const el = (tag, props = {}, ...figli) => { const n = Object.assign(document.createElement(tag), props); figli.forEach(f => f != null && n.append(f)); return n; };
+    const el = (tag, props = {}, ...figli) => { const n = Object.assign(document.createElement(tag), props); if (typeof props.textContent === 'string' && props.textContent.includes('\u27e6')) IC.rich(n, props.textContent); figli.forEach(f => f != null && n.append(f)); return n; };
     const modo = el('div', { className: 'seg voceSeg', role: 'group' }); modo.setAttribute('aria-label', tr('Voce')); bottoniModo(modo);
     const spunta = (k, testo) => {
       const i = el('input', { type: 'checkbox', checked: !!imp[k] });
@@ -558,8 +558,8 @@
       sel.value = tutte.some(v => v.voiceURI === imp.voce) ? imp.voce : '';
     };
     const tasti = el('div', { className: 'voceTasti' },
-      el('button', { type: 'button', className: 'btn', textContent: tr('▶ Leggi lo schermo'), onclick: leggiSchermo }),
-      synth ? el('button', { type: 'button', className: 'btn ghost', textContent: tr('⏯ Pausa'), onclick: pausa }) : null,
+      el('button', { type: 'button', className: 'btn', textContent: tr('⟦playButton⟧ Leggi lo schermo'), onclick: leggiSchermo }),
+      synth ? el('button', { type: 'button', className: 'btn ghost', textContent: tr('⟦playOrPauseButton⟧ Pausa'), onclick: pausa }) : null,
       el('button', { type: 'button', className: 'btn ghost', textContent: tr('■ Stop'), onclick: () => zitto() }),
       el('button', { type: 'button', className: 'btn ghost', textContent: tr('Prova'), onclick: () => parla(tr('Questa è la voce del tavolo.'), { interrompi: true }) }));
     const mouse = spunta('mouse', 'Leggi quello su cui fermi il mouse');
@@ -580,7 +580,7 @@
   const invia = TAVOLO && $('chatSend');
   if (invia) {
     const b = document.createElement('button');
-    b.type = 'button'; b.id = 'voceChat'; b.className = 'btn ghost'; b.textContent = '🔊';
+    b.type = 'button'; b.id = 'voceChat'; b.className = 'btn ghost'; IC.rich(b, '⟦speakerHighVolume⟧');
     const segna = () => {
       b.hidden = !imp.modo || imp.modo === 'no';
       b.setAttribute('aria-pressed', String(!!imp.chat));

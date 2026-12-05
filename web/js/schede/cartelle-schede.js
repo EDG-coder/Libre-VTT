@@ -100,7 +100,7 @@ function rigaCartellaScheda(c, livello, n) {
   apri.type = 'button'; apri.className = 'pick'; apri.setAttribute('aria-expanded', String(!c.chiusa));
   apri.title = c.chiusa ? 'Apri la cartella' : 'Chiudi la cartella';
   const fr = document.createElement('span'), nm = document.createElement('span'), qt = document.createElement('small');
-  fr.className = 'fr'; fr.textContent = (c.chiusa ? '▸' : '▾') + ' 📁';
+  fr.className = 'fr'; IC.rich(fr, (c.chiusa ? '▸' : '▾') + ' ⟦fileFolder⟧');
   nm.className = 'nm'; nm.textContent = c.nome; nm.dataset.noi18n = '';
   qt.textContent = n;
   apri.append(fr, nm, qt);
@@ -113,7 +113,7 @@ function rigaCartellaScheda(c, livello, n) {
   row.append(apri,
     altro('✎', 'Rinomina la cartella', () => rinominaCartellaScheda(c)),
     ...(livelloCartellaScheda(c) < MAX_LIVELLI_SCHEDE ? [altro('＋', 'Nuova cartella dentro', () => nuovaCartellaScheda(c.id))] : []),
-    altro('🗑', 'Elimina la cartella', () => eliminaCartellaScheda(c)));
+    altro('⟦wastebasket⟧', 'Elimina la cartella', () => eliminaCartellaScheda(c)));
   // qui sopra si lascia cadere una scheda o un'altra cartella
   row.addEventListener('dragover', e => {
     if (!csTrascinabile(e)) return;
@@ -185,7 +185,7 @@ function vociCartelleSchede(fn, attuale, esclusi = new Set()) {
   const giu = (padre, liv) => {
     for (const c of figlieCartella(padre)) {
       if (esclusi.has(c.id)) continue;
-      voci.push({ label: (c.id === attuale ? '✓ ' : '') + ' '.repeat(liv) + '📁 ' + c.nome, fn: () => fn(c.id) });
+      voci.push({ label: (c.id === attuale ? '✓ ' : '') + ' '.repeat(liv) + '⟦fileFolder⟧ ' + c.nome, fn: () => fn(c.id) });
       giu(c.id, liv + 1);
     }
   };
@@ -197,7 +197,7 @@ function menuCartellaPerScheda(id) {
   const ora = cartellaDellaScheda(id);
   const voci = cartelleSchede().cartelle.length ? vociCartelleSchede(d => spostaScheda(id, d), ora) : [];
   voci.push('-', { label: tr('＋ Nuova cartella…'), fn: () => nuovaCartellaScheda(ora, id) });
-  return [{ label: '📁 Sposta in una cartella', items: voci }];
+  return [{ label: '⟦fileFolder⟧ Sposta in una cartella', items: voci }];
 }
 /** Il menu col clic destro (o tenendo premuto) su una cartella. */
 function menuCartellaScheda(id) {
@@ -209,7 +209,7 @@ function menuCartellaScheda(id) {
     { label: '＋ Nuova scheda qui…', fn: () => { csNuovaQui = c.id; $('sheetNew').click(); } },
     ...(livelloCartellaScheda(c) < MAX_LIVELLI_SCHEDE ? [{ label: 'Nuova cartella dentro', fn: () => nuovaCartellaScheda(c.id) }] : []),
     { label: '✎ Rinomina', fn: () => rinominaCartellaScheda(c) },
-    { label: '📁 Sposta in', items: vociCartelleSchede(d => spostaCartellaScheda(c, d), su, via) },
+    { label: '⟦fileFolder⟧ Sposta in', items: vociCartelleSchede(d => spostaCartellaScheda(c, d), su, via) },
     '-', { label: 'Elimina la cartella', danger: true, fn: () => eliminaCartellaScheda(c) }
   ];
 }
@@ -224,7 +224,7 @@ function cartellaSchedaCopiata(da, a) { const d = cartellaDellaScheda(da); if (d
 function cartellaSchedaTolta(id) { const st = cartelleSchede(); if (id in st.dove) { delete st.dove[id]; salvaCartelleSchede(); } }
 
 // ---------- I comandi ----------
-$('sheetNew').insertAdjacentHTML('afterend', '<button id="sheetFolderNew" type="button" class="btn ghost" title="Nuova cartella: raggruppa le schede">📁 ＋ Cartella</button>');
+$('sheetNew').insertAdjacentHTML('afterend', IC.h('<button id="sheetFolderNew" type="button" class="btn ghost" title="Nuova cartella: raggruppa le schede">⟦fileFolder⟧ ＋ Cartella</button>'));
 $('sheetFolderNew').addEventListener('click', () => nuovaCartellaScheda());
 // nella finestra «Nuova scheda»: in quale cartella metterla
 $('sheetNameIn').closest('label').insertAdjacentHTML('afterend', '<label class="field" id="sheetFolderWrap" hidden>Cartella <select id="sheetFolderIn"></select></label>');
@@ -233,9 +233,9 @@ $('sheetNew').addEventListener('click', () => {
   csNuovaQui = null;
   $('sheetFolderWrap').hidden = !st.cartelle.length;
   const opz = [['', tr('(fuori dalle cartelle)')]];
-  const giu = (padre, liv) => { for (const c of figlieCartella(padre)) { opz.push([c.id, ' '.repeat(liv) + '📁 ' + c.nome]); giu(c.id, liv + 1); } };
+  const giu = (padre, liv) => { for (const c of figlieCartella(padre)) { opz.push([c.id, ' '.repeat(liv) + '⟦fileFolder⟧ ' + c.nome]); giu(c.id, liv + 1); } };
   giu(null, 0);
-  sel.replaceChildren(...opz.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; }));
+  sel.replaceChildren(...opz.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = IC.piano(t); return o; }));
   sel.value = qui;
 });
 // lasciando una scheda (o una cartella) sulla zona vuota dell'elenco, esce dalle cartelle

@@ -1980,7 +1980,7 @@ const server = http.createServer(async (req, res) => {
     return fs.readFile(path.join(WEB, 'launcher.html'), (e, d) =>
       e ? invia(res, 500, 'launcher.html non trovato') : invia(res, 200, d, 'text/html; charset=utf-8'));
   }
-  if (u.pathname === '/i18n.js' || /^\/lingua-[a-z]{2}\.js$/.test(u.pathname)) {   // le traduzioni
+  if (u.pathname === '/i18n.js' || u.pathname === '/icone.js' || /^\/lingua-[a-z]{2}\.js$/.test(u.pathname)) {   // le traduzioni
     return fs.readFile(path.join(WEB, 'js', 'base', u.pathname.slice(1)), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
   }

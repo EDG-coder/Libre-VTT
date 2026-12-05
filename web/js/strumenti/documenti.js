@@ -22,9 +22,9 @@
   const nuovoId = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  const IC = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICO = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
-  pane.innerHTML = `
+  pane.innerHTML = IC.h(`
     <div id="docElenco">
       <div class="row"><button id="docNuovo" type="button" class="btn">＋ Nuovo documento</button></div>
       <input id="docCerca" type="search" placeholder="Cerca nei documenti…" autocomplete="off" aria-label="Cerca nei documenti">
@@ -56,10 +56,10 @@
     </div>
     <div id="docEditor" hidden>
       <div class="docTesta">
-        <button id="docIndietro" type="button" class="btn ghost" title="Torna all'elenco" aria-label="Torna all'elenco">${IC('<path d="M15 6l-6 6 6 6"/>')}</button>
+        <button id="docIndietro" type="button" class="btn ghost" title="Torna all'elenco" aria-label="Torna all'elenco">${ICO('<path d="M15 6l-6 6 6 6"/>')}</button>
         <input id="docTitolo" type="text" maxlength="120" placeholder="Senza titolo" aria-label="Titolo del documento" autocomplete="off">
-        <button id="docCondividi" type="button" class="btn ghost" title="Chi può vedere e modificare" aria-label="Condivisione" hidden>${IC('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 1 3 3 3 5"/>')}</button>
-        <button id="docEsporta" type="button" class="btn ghost" title="Salva una copia (.html)" aria-label="Salva una copia">${IC('<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/>')}</button>
+        <button id="docCondividi" type="button" class="btn ghost" title="Chi può vedere e modificare" aria-label="Condivisione" hidden>${ICO('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 1 3 3 3 5"/>')}</button>
+        <button id="docEsporta" type="button" class="btn ghost" title="Salva una copia (.html)" aria-label="Salva una copia">${ICO('<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/>')}</button>
       </div>
       <div id="docBarra" role="toolbar" aria-label="Formato del testo">
         <div class="docRiga1">
@@ -74,20 +74,20 @@
             <button type="button" data-c="underline" title="Sottolineato (Ctrl+U)" aria-label="Sottolineato"><u>U</u></button>
           </div>
           <div class="docGruppo" role="group" aria-label="Elenchi">
-            <button type="button" data-c="bulletList" title="Elenco puntato" aria-label="Elenco puntato">${IC('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>')}</button>
-            <button type="button" data-c="orderedList" title="Elenco numerato" aria-label="Elenco numerato">${IC('<path d="M10 6h10M10 12h10M10 18h10M4 5l1-1v4M4 14c0-1 2-1 2 0s-2 2-2 3h2"/>')}</button>
+            <button type="button" data-c="bulletList" title="Elenco puntato" aria-label="Elenco puntato">${ICO('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>')}</button>
+            <button type="button" data-c="orderedList" title="Elenco numerato" aria-label="Elenco numerato">${ICO('<path d="M10 6h10M10 12h10M10 18h10M4 5l1-1v4M4 14c0-1 2-1 2 0s-2 2-2 3h2"/>')}</button>
           </div>
           <div class="docGruppo" role="group" aria-label="Rientro">
-            <button type="button" data-c="riduci" title="Togli il rientro (Maiusc+Tab)" aria-label="Togli il rientro">${IC('<path d="M3 5h18M13 10h8M13 15h8M3 20h18M8 9l-4 3 4 3"/>')}</button>
-            <button type="button" data-c="rientra" title="Rientra di 3 spazi (Tab): la riga diventa parte di quella sopra" aria-label="Rientra la riga">${IC('<path d="M3 5h18M13 10h8M13 15h8M3 20h18M4 9l4 3-4 3"/>')}</button>
+            <button type="button" data-c="riduci" title="Togli il rientro (Maiusc+Tab)" aria-label="Togli il rientro">${ICO('<path d="M3 5h18M13 10h8M13 15h8M3 20h18M8 9l-4 3 4 3"/>')}</button>
+            <button type="button" data-c="rientra" title="Rientra di 3 spazi (Tab): la riga diventa parte di quella sopra" aria-label="Rientra la riga">${ICO('<path d="M3 5h18M13 10h8M13 15h8M3 20h18M4 9l4 3-4 3"/>')}</button>
           </div>
           <div class="docGruppo" role="group" aria-label="Righe rientrate">
-            <button type="button" data-c="chiudiTutto" title="Chiudi tutte le parti con le righe rientrate" aria-label="Chiudi tutto">${IC('<path d="M7 4l5 5 5-5M7 20l5-5 5 5"/>')}</button>
-            <button type="button" data-c="apriTutto" title="Apri tutte le parti" aria-label="Apri tutto">${IC('<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>')}</button>
+            <button type="button" data-c="chiudiTutto" title="Chiudi tutte le parti con le righe rientrate" aria-label="Chiudi tutto">${ICO('<path d="M7 4l5 5 5-5M7 20l5-5 5 5"/>')}</button>
+            <button type="button" data-c="apriTutto" title="Apri tutte le parti" aria-label="Apri tutto">${ICO('<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>')}</button>
           </div>
           <div class="docGruppo" role="group" aria-label="Cronologia">
-            <button type="button" data-c="undo" title="Annulla (Ctrl+Z)" aria-label="Annulla">${IC('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}</button>
-            <button type="button" data-c="redo" title="Ripeti (Ctrl+Maiusc+Z)" aria-label="Ripeti">${IC('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>')}</button>
+            <button type="button" data-c="undo" title="Annulla (Ctrl+Z)" aria-label="Annulla">${ICO('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}</button>
+            <button type="button" data-c="redo" title="Ripeti (Ctrl+Maiusc+Z)" aria-label="Ripeti">${ICO('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>')}</button>
           </div>
         </div>
       </div>
@@ -95,7 +95,7 @@
       <p class="note docAiuto">Premi Tab a inizio riga per rientrarla: le righe rientrate stanno sotto quella sopra e si chiudono con la freccia a sinistra. Esc, poi Tab per uscire dal testo.</p>
       <div id="docPagina" data-noi18n></div>
       <p class="note" id="docStato" aria-live="polite"></p>
-    </div>`;
+    </div>`);
   const lista = $('docLista'), cerca = $('docCerca'), vElenco = $('docElenco'), vEditor = $('docEditor'), pagina = $('docPagina'), titolo = $('docTitolo'), stato = $('docStato'), info = $('docInfo'), vForm = $('docForm');
   const DR = () => window.DocumentiRete || null;
   const retePronta = () => !!(DR() && DR().attivo());
@@ -140,9 +140,9 @@
   // ---- elenco ----
   const quando = t => { try { return new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
   const mini = (svg, tit, f) => { const b = el('button', 'docMini', svg); b.type = 'button'; b.title = tr(tit); b.setAttribute('aria-label', tr(tit)); b.addEventListener('click', f); return b; };
-  const ICONA_DUP = IC('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>');
-  const ICONA_DEL = IC('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>');
-  const ICONA_CON = IC('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 1 3 3 3 5"/>');
+  const ICONA_DUP = ICO('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>');
+  const ICONA_DEL = ICO('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>');
+  const ICONA_CON = ICO('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 1 3 3 3 5"/>');
   const chiTesto = d => {
     const f = v => v === 'tutti' ? tr('tutti') : (Array.isArray(v) ? (v.length ? tr('alcuni') : tr('nessuno')) : tr(v));
     return tr('Vede: {v} · Modifica: {m}').replace('{v}', f(d.vedi)).replace('{m}', f(d.modifica));
@@ -161,7 +161,7 @@
       for (const d of condivisi) {
         const r = el('div', 'docRiga'); r.setAttribute('role', 'listitem');
         const chi = d.puoi === 'o' ? (d.owner === DR().io() ? tr('tuo') : tr('di {n}').replace('{n}', d.ownerName || '?')) : tr('di {n}').replace('{n}', d.ownerName || '?');
-        const b = el('button', 'docApri', `<span class="nm" data-noi18n>👥 ${esc(d.title || tr('Senza titolo'))}</span><small data-noi18n>${esc(chi)} · ${esc(d.puoi === 'r' ? tr('solo lettura') : d.puoi === 'rw' ? tr('puoi modificare') : tr('controllo totale'))}${d.puoi === 'o' ? ' · ' + esc(chiTesto(d)) : ''}</small>`);
+        const b = el('button', 'docApri', IC.h(`<span class="nm" data-noi18n>⟦bustsInSilhouette⟧ ${esc(d.title || tr('Senza titolo'))}</span><small data-noi18n>${esc(chi)} · ${esc(d.puoi === 'r' ? tr('solo lettura') : d.puoi === 'rw' ? tr('puoi modificare') : tr('controllo totale'))}${d.puoi === 'o' ? ' · ' + esc(chiTesto(d)) : ''}</small>`));
         b.type = 'button'; b.addEventListener('click', () => apriRete(d.id));
         r.appendChild(b);
         if (d.puoi === 'o') {
@@ -174,7 +174,7 @@
     if (rete && (condivisi.length || privati.length)) lista.appendChild(el('h4', 'docGruppoTit', tr('Privati, solo su questo dispositivo')));
     for (const d of privati) {
       const r = el('div', 'docRiga'); r.setAttribute('role', 'listitem');
-      const b = el('button', 'docApri', `<span class="nm" data-noi18n>${esc(d.titolo || tr('Senza titolo'))}</span><small data-noi18n>${esc(quando(d.at))}${d.testo ? ' · ' + esc(d.testo.replace(/\s+/g, ' ').slice(0, 60)) : ''}</small>`);
+      const b = el('button', 'docApri', IC.h(`<span class="nm" data-noi18n>${esc(d.titolo || tr('Senza titolo'))}</span><small data-noi18n>${esc(quando(d.at))}${d.testo ? ' · ' + esc(d.testo.replace(/\s+/g, ' ').slice(0, 60)) : ''}</small>`));
       b.type = 'button'; b.addEventListener('click', () => apri(d.id));
       r.appendChild(b);
       if (rete) r.appendChild(mini(ICONA_CON, 'Condividi nella partita', () => apriForm({ privato: d })));

@@ -31,7 +31,7 @@
   const NOMI = {
     xbox: { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: '⧉', 9: '☰', 10: 'LS', 11: 'RS', ls: 'L', rs: 'R', croce: '✜' },
     ps: { 0: '✕', 1: '○', 2: '□', 3: '△', 4: 'L1', 5: 'R1', 6: 'L2', 7: 'R2', 8: 'Create', 9: 'Options', 10: 'L3', 11: 'R3', ls: 'L', rs: 'R', croce: '✜' },
-    nintendo: { 0: 'B', 1: 'A', 2: 'Y', 3: 'X', 4: 'L', 5: 'R', 6: 'ZL', 7: 'ZR', 8: '−', 9: '+', 10: 'L🕹', 11: 'R🕹', ls: 'L', rs: 'R', croce: '✜' },
+    nintendo: { 0: 'B', 1: 'A', 2: 'Y', 3: 'X', 4: 'L', 5: 'R', 6: 'ZL', 7: 'ZR', 8: '−', 9: '+', 10: 'L⟦joystick⟧', 11: 'R⟦joystick⟧', ls: 'L', rs: 'R', croce: '✜' },
   };
   function famiglia() {
     const p = daLeggere()[0], id = p ? p.id : '';
@@ -81,14 +81,14 @@
 
   addEventListener('gamepadconnected', e => {
     if (!acceso()) return;
-    if (typeof setStatus === 'function') setStatus(tr('🎮 Controller collegato: croce e A per i pulsanti, levette per segnalino e vista.'));
+    if (typeof setStatus === 'function') setStatus(tr('⟦videoGame⟧ Controller collegato: croce e A per i pulsanti, levette per segnalino e vista.'));
     avvia();
   });
   addEventListener('gamepaddisconnected', e => {
     if (e.gamepad) riposo.delete(e.gamepad.index + '|' + e.gamepad.id);
     if (!collegati().length) {
       ferma();
-      if (acceso() && typeof setStatus === 'function') setStatus(tr('🎮 Controller scollegato.'));
+      if (acceso() && typeof setStatus === 'function') setStatus(tr('⟦videoGame⟧ Controller scollegato.'));
     }
   });
   // Chrome annuncia il controller alla prima pressione di un tasto: quel tasto sveglia il controller e basta,
@@ -596,7 +596,7 @@
     const tasto = k => {
       const t = document.createElement('span');
       t.className = 'padT ' + (typeof k === 'number' ? 'b' + k + ' ' + fam : 'stick');
-      t.textContent = typeof k === 'number' ? N[k] : N[k];
+      IC.rich(t, N[k]);
       return t;
     };
     aiutiEl.replaceChildren(...voci.map(([ks, testo]) => {
@@ -625,7 +625,7 @@
     alza();
     vaiCursore(cursore.x, cursore.y);
     usa();
-    if (typeof setStatus === 'function') setStatus(tr('🎮 Modalità cursore: levetta sinistra muove la freccia, A clic, B tasto destro. Premi la levetta sinistra per tornare alla croce.'));
+    if (typeof setStatus === 'function') setStatus(tr('⟦videoGame⟧ Modalità cursore: levetta sinistra muove la freccia, A clic, B tasto destro. Premi la levetta sinistra per tornare alla croce.'));
   }
   function spegniCursore(avvisa) {
     if (!cursore) return;
@@ -634,7 +634,7 @@
     try { cursore.el.hidePopover(); } catch {}
     cursore.el.remove();
     cursore = null;
-    if (avvisa && typeof setStatus === 'function') setStatus(tr('🎮 Modalità croce: la croce si muove tra i pulsanti, A preme. Premi la levetta sinistra per il cursore.'));
+    if (avvisa && typeof setStatus === 'function') setStatus(tr('⟦videoGame⟧ Modalità croce: la croce si muove tra i pulsanti, A preme. Premi la levetta sinistra per il cursore.'));
   }
   // un'altra finestra aperta dopo starebbe sopra la freccia: ogni tanto la si rimette in cima
   function alza() {

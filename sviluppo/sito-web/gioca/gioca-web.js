@@ -392,7 +392,7 @@
     const io = NET.me;
     $('wsStato').textContent = NET.on && io ? tr('Sei nella partita come «{n}».', { n: io.name }) : tr('Non sei collegato alla partita.');
     const chi = NET.on ? (NET.players || []).filter(p => p.token && !p.pending) : [];
-    const html = chi.map(p => `<li><span>${p.role === 'master' ? '👑' : '🎲'}</span><span class="n" data-noi18n></span>${io && p.token === io.token ? '<span class="tu"></span>' : ''}</li>`).join('');
+    const html = chi.map(p => IC.h(`<li><span>${p.role === 'master' ? '⟦crown⟧' : '⟦gameDie⟧'}</span><span class="n" data-noi18n></span>${io && p.token === io.token ? '<span class="tu"></span>' : ''}</li>`)).join('');
     const ul = $('wsChi');
     if (ul._html !== html || ul._nomi !== chi.map(p => p.name).join('\n')) {
       ul._html = html; ul._nomi = chi.map(p => p.name).join('\n'); ul.innerHTML = html;

@@ -34,7 +34,7 @@
     b.type = 'button'; b.className = 'sfin';
     const su = () => {
       const dentro = fuori(w);
-      b.textContent = dentro ? '↙' : '⧉';
+      IC.rich(b, dentro ? '⟦downLeftArrow⟧' : '⧉');
       b.title = dentro ? T('Rimetti la scheda nel tavolo') : T('Apri la scheda in una finestra a parte');
       b.setAttribute('aria-label', b.title);
     };
@@ -61,6 +61,8 @@
       d.head.appendChild(n);
     }
     copiaRadice(d);
+    const defs = document.getElementById('ic-defs');          // la maschera del sussurro serve anche qui
+    if (defs && d.body && !d.getElementById('ic-defs')) d.body.appendChild(d.importNode(defs, true));
     d.title = titolo(w);
   }
   const titolo = w => (w._sheet ? w._sheet.name : w._name.textContent) + ' · LIBRE VTT';

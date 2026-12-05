@@ -50,7 +50,7 @@
   window.scatta = function (el, on) {
     if (!inRete() || !el || !el.dataset.pid) return;
     intent('scatta', { scene: cur.id, id: el.dataset.pid, on });
-    netSay(on ? tr('🏃 Scatto: velocità doppia per questo turno.') : tr('Scatto tolto.'));
+    netSay(on ? tr('Scatto: velocità doppia per questo turno.') : tr('Scatto tolto.'));
   };
   if (typeof tokenMenu === 'function') {
     const prima = tokenMenu;
@@ -60,7 +60,7 @@
       if (giocatore() && typeof netCanMove === 'function' && !netCanMove(el)) return items;
       const on = scattoAttivo(datiDi(el));
       const i = items.indexOf('-');
-      items.splice(i >= 0 ? i : 0, 0, { label: (on ? '✓ ' : '') + tr('🏃 Scatta (velocità doppia)'), fn: () => scatta(el, !on) });
+      items.splice(i >= 0 ? i : 0, 0, { label: (on ? '✓ ' : '') + tr('⟦personRunning⟧ Scatta (velocità doppia)'), fn: () => scatta(el, !on) });
       return items;
     };
   }
@@ -72,7 +72,7 @@
       const bar = w && w.querySelector(':scope > .sbody > .tiroBar');
       if (bar && !bar.querySelector('.scattaBtn')) {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'scattaBtn soloRete'; b.textContent = tr('🏃 Scatta');
+        b.type = 'button'; b.className = 'scattaBtn soloRete'; IC.rich(b, tr('⟦personRunning⟧ Scatta'));
         b.title = tr('Velocità doppia per questo turno (senza turni: per il prossimo movimento)');
         b.addEventListener('click', () => {
           const miei = [...world.querySelectorAll('.photo')].filter(p => p.dataset.sheet === w.dataset.id && p.dataset.pid);

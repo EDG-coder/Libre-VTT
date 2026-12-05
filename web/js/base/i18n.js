@@ -59,6 +59,11 @@
     if (testo == null) return '';
     testo = String(testo);
     if (lingua === 'it' || !DIZ[lingua]) return riempi(testo, vars);
+    // Le icone ⟦nome⟧ ai bordi di una frase non fanno parte della frase: si traduce il resto e si rimettono.
+    if (testo.includes('\u27e6') && !Object.prototype.hasOwnProperty.call(DIZ[lingua], testo.replace(/\s+/g, ' '))) {
+      const m = /^((?:\s*\u27e6\w+\u27e7)*\s*)([\s\S]*?)((?:\s*\u27e6\w+\u27e7)*\s*)$/.exec(testo);
+      if (m && (m[1] || m[3]) && m[2]) return m[1] + t(m[2], vars) + m[3];
+    }
     const orig = testo;
     testo = testo.replace(/\s+/g, ' ');                // a capo, spazi doppi e &nbsp; dell'HTML contano come uno spazio
     const d = DIZ[lingua], n = normali(lingua);
@@ -175,7 +180,7 @@
   for (const f of ['alert', 'confirm', 'prompt']) {
     const orig = window[f];
     if (typeof orig !== 'function') continue;
-    window[f] = function (msg, ...resto) { return orig.call(window, msg == null ? msg : t(String(msg)), ...resto); };
+    window[f] = function (msg, ...resto) { return orig.call(window, msg == null ? msg : (window.IC ? IC.piano(t(String(msg))) : t(String(msg))), ...resto); };
   }
 
   function avvia() {

@@ -41,17 +41,17 @@
   // ---------- disegno ----------
   function riga(x, aperto, modifica, campo) {
     if (modifica) {
-      return `<div class="capSlot capMod" data-id="${esc(x.id)}">
+      return IC.h(`<div class="capSlot capMod" data-id="${esc(x.id)}">
         <input type="text" class="capInT" maxlength="120" value="${esc(x.t)}" placeholder="${esc(tr('Titolo'))}" aria-label="${esc(tr('Titolo'))}">
         <textarea class="capInD" placeholder="${esc(tr('Il testo: cosa fa. Metti [[1d6 | Danni]] per un tiro.'))}" aria-label="${esc(tr('Testo'))}">${esc(x.d)}</textarea>
-        <div class="capBtns"><button type="button" class="capOk">✓ ${esc(tr('Fatto'))}</button><button type="button" class="capSu" title="${esc(tr('Sposta su'))}" aria-label="${esc(tr('Sposta su'))}">↑</button><button type="button" class="capGiu" title="${esc(tr('Sposta giù'))}" aria-label="${esc(tr('Sposta giù'))}">↓</button><button type="button" class="capVia" title="${esc(tr('Elimina questo slot'))}">🗑 ${esc(tr('Elimina'))}</button></div>
-      </div>`;
+        <div class="capBtns"><button type="button" class="capOk">✓ ${esc(tr('Fatto'))}</button><button type="button" class="capSu" title="${esc(tr('Sposta su'))}" aria-label="${esc(tr('Sposta su'))}">↑</button><button type="button" class="capGiu" title="${esc(tr('Sposta giù'))}" aria-label="${esc(tr('Sposta giù'))}">↓</button><button type="button" class="capVia" title="${esc(tr('Elimina questo slot'))}">⟦wastebasket⟧ ${esc(tr('Elimina'))}</button></div>
+      </div>`);
     }
     const titolo = String(x.t || '').trim() || tr('Senza titolo');
-    return `<div class="capSlot${aperto ? ' aperto' : ''}" data-id="${esc(x.id)}">
-      <div class="capHead"><button type="button" class="capTit" title="${esc(tr('Manda in chat'))}">${esc(titolo)}</button><button type="button" class="capEdit" title="${esc(tr('Modifica'))}" aria-label="${esc(tr('Modifica'))}">⚙</button><button type="button" class="capTog${String(x.d || '').trim() ? ' has' : ''}" title="${esc(tr('Mostra o nascondi il testo'))}" aria-expanded="${aperto}">${aperto ? '▾' : '▸'}</button></div>
+    return IC.h(`<div class="capSlot${aperto ? ' aperto' : ''}" data-id="${esc(x.id)}">
+      <div class="capHead"><button type="button" class="capTit" title="${esc(tr('Manda in chat'))}">${esc(titolo)}</button><button type="button" class="capEdit" title="${esc(tr('Modifica'))}" aria-label="${esc(tr('Modifica'))}">⟦gear⟧</button><button type="button" class="capTog${String(x.d || '').trim() ? ' has' : ''}" title="${esc(tr('Mostra o nascondi il testo'))}" aria-expanded="${aperto}">${aperto ? '▾' : '▸'}</button></div>
       ${aperto ? `<div class="capCorpo">${esc(String(x.d || '').trim() || tr('(nessun testo)'))}</div>` : ''}
-    </div>`;
+    </div>`);
   }
 
   // Dove i riquadri sono piccoli (un foglio disegnato in scala) titolo e testo si scrivono in una tendina
@@ -65,7 +65,7 @@
     const nuovo = st.mod && !lista.some(x => x.id === st.mod) ? { id: st.mod, t: '', d: '' } : null;
     const tutti = nuovo ? lista.concat(nuovo) : lista, pop = fluttua(host);
     host.innerHTML = tutti.filter(x => !(pop && x === nuovo)).map(x => riga(x, st.aperti.has(x.id), !pop && st.mod === x.id, campo)).join('') +
-      (lista.length < MAX && !(st.mod && !pop) ? `<button type="button" class="capAdd">${esc(tr(RIQUADRI[campo]))}</button>` : '');
+      (lista.length < MAX && !(st.mod && !pop) ? IC.h(`<button type="button" class="capAdd">${esc(tr(RIQUADRI[campo]))}</button>`) : '');
     host.closest('.capHost')?.classList.toggle('capPieno', !!lista.length);
     if (pop && st.mod) {
       const x = tutti.find(y => y.id === st.mod);

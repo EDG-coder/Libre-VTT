@@ -153,7 +153,7 @@ $('unitSel').addEventListener('change', e => { settings.unit = e.target.value; s
 // ---------- Icone ----------
 const iconCache = new Map();
 function makeIcon(s) {                       // pallino colorato con l'iniziale, se la scheda non ha un'immagine
-  const key = s.id + (s.name.trim()[0] || '?');
+  const key = s.id + ([...s.name.trim()][0] || '?');
   if (!iconCache.has(key)) {
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const x = c.getContext('2d'), hue = [...s.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 360;
@@ -185,7 +185,7 @@ function setSheetIcon(s, a) {
 }
 
 // ---------- Nuova scheda ----------
-document.body.insertAdjacentHTML('beforeend', `
+document.body.insertAdjacentHTML('beforeend', IC.h(`
 <dialog id="sheetDialog"><form method="dialog" id="sheetForm">
   <h3>Nuova scheda</h3>
   <label class="field">Nome <input id="sheetNameIn" type="text" maxlength="40" autocomplete="off"></label>
@@ -194,10 +194,10 @@ document.body.insertAdjacentHTML('beforeend', `
     <label class="opt"><input type="radio" name="tpl" value="dnd5e"> Open · 5ª edizione (SRD)</label>
     <label class="opt"><input type="radio" name="tpl" value="simple"> Open · Semplice (solo testo)</label>
   </fieldset>
-  <div class="dialogBtns"><button type="button" id="sheetImport" class="btn ghost" title="Una scheda salvata prima in un file (anche da un'altra partita)">📂 Importa da un file…</button><span style="flex:1"></span><button type="button" id="sheetCancel" class="btn ghost">Annulla</button><button type="submit" class="btn">Crea</button></div>
+  <div class="dialogBtns"><button type="button" id="sheetImport" class="btn ghost" title="Una scheda salvata prima in un file (anche da un'altra partita)">⟦openFileFolder⟧ Importa da un file…</button><span style="flex:1"></span><button type="button" id="sheetCancel" class="btn ghost">Annulla</button><button type="submit" class="btn">Crea</button></div>
 </form></dialog>
 <dialog id="pickDialog"><h3>Scegli l'icona (il segnalino)</h3><div id="pickGrid"></div>
-  <div class="dialogBtns"><button type="button" id="pickCancel" class="btn ghost">Annulla</button></div></dialog>`);
+  <div class="dialogBtns"><button type="button" id="pickCancel" class="btn ghost">Annulla</button></div></dialog>`));
 
 function newSheet(name, tpl) {
   const f = {};
@@ -234,13 +234,13 @@ function renderSheetList() {
   if (!sheets.length && !(typeof cartelleSchede === 'function' && cartelleSchede().cartelle.length)) { list.innerHTML = '<div class="empty">Nessuna scheda. Creane una con «Nuova scheda».</div>'; return; }
   const nascoste = schedeNascoste.leggi(), viste = sheets.filter(s => !nascoste.has(s.id)), quante = sheets.length - viste.length;
   const mostra = document.createElement('button');
-  mostra.type = 'button'; mostra.className = 'btn ghost mostraNascoste'; mostra.textContent = tr('👁 Mostra le schede nascoste ({n})', { n: quante });
+  mostra.type = 'button'; mostra.className = 'btn ghost mostraNascoste'; IC.rich(mostra, tr('⟦eye⟧ Mostra le schede nascoste ({n})', { n: quante }));
   mostra.addEventListener('click', () => { schedeNascoste.scrivi(new Set()); renderSheetList(); });
   const riga = s => {
     const d = document.createElement('div'), im = new Image(), nm = document.createElement('span'), sm = document.createElement('small');
     d.className = 'sheetItem'; d.dataset.id = s.id; d.draggable = true; d.title = document.documentElement.classList.contains('ui-touch') ? 'Tocca per aprire, tieni premuto per le altre opzioni' : 'Doppio clic per aprire, trascina sulla mappa per il segnalino';
     im.className = 'sicon'; im.src = iconOf(s); im.alt = ''; im.draggable = false;
-    nm.className = 'nm'; nm.textContent = s.name; sm.textContent = (nelParty(s) ? '🧑‍🤝‍🧑 ' : '') + ({ standard: 'Standard', dnd5e: 'Open 5e', simple: 'Open semplice', mostro: 'Mostro' }[s.tpl] || '');
+    nm.className = 'nm'; nm.textContent = s.name; IC.rich(sm, (nelParty(s) ? '⟦peopleHoldingHands⟧ ' : '') + ({ standard: 'Standard', dnd5e: 'Open 5e', simple: 'Open semplice', mostro: 'Mostro' }[s.tpl] || ''));
     d.append(im, nm, sm);
     d.addEventListener('dblclick', () => openSheet(s.id));
     // copia = segnalino sulla mappa; sposta = in una cartella dell'elenco
@@ -290,7 +290,7 @@ function impostaParty(s, si) {
  *  suo segnalino in questa scena (livello Segnalini) lo vede spostato lì; agli altri se ne crea uno. */
 function piazzaParty(wx, wy) {
   const party = sheets.filter(nelParty);
-  if (!party.length) return avvisaMappa(tr('Nessuna scheda nel party: aggiungile con il clic destro su una scheda o da ⚙ Avanzate.'));
+  if (!party.length) return avvisaMappa(tr('Nessuna scheda nel party: aggiungile con il clic destro su una scheda o da Avanzate (l\'ingranaggio).'));
   if (layer !== 'tokens') setLayer('tokens');
   const size = grid.show || grid.snap ? grid.size : 60;
   // i posti: il centro e poi in cerchi sempre più larghi, una casella di distanza (con l'aggancio, al centro delle caselle)
@@ -328,18 +328,18 @@ function piazzaParty(wx, wy) {
 const sheetItemMenu = id => {
   const s = sheets.find(x => x.id === id), mia = !s || typeof schedaMia !== 'function' || schedaMia(s);
   return [
-    { label: '📜 Apri', fn: () => openSheet(id) },
-    ...(s && mia ? [{ label: (nelParty(s) ? '✓ ' : '') + '🧑‍🤝‍🧑 Nel party', fn: () => impostaParty(s, !nelParty(s)) }] : []),
+    { label: '⟦scroll⟧ Apri', fn: () => openSheet(id) },
+    ...(s && mia ? [{ label: (nelParty(s) ? '✓ ' : '') + '⟦peopleHoldingHands⟧ Nel party', fn: () => impostaParty(s, !nelParty(s)) }] : []),
     // Standard e Open 5e hanno gli stessi campi: da qui si sceglie come si apre sempre (anche per gli altri);
     // «Vedi come…» nel menu della finestra invece la mostra nell'altro formato solo questa volta
     ...(s && mia && (s.tpl === 'standard' || s.tpl === 'dnd5e') ? [
-      { label: (s.tpl === 'standard' ? '✓ ' : '') + '📜 Mostra come scheda Standard', fn: () => cambiaTipoScheda(s, 'standard') },
-      { label: (s.tpl === 'dnd5e' ? '✓ ' : '') + '📋 Mostra come scheda Open', fn: () => cambiaTipoScheda(s, 'dnd5e') }
+      { label: (s.tpl === 'standard' ? '✓ ' : '') + '⟦scroll⟧ Mostra come scheda Standard', fn: () => cambiaTipoScheda(s, 'standard') },
+      { label: (s.tpl === 'dnd5e' ? '✓ ' : '') + '⟦clipboard⟧ Mostra come scheda Open', fn: () => cambiaTipoScheda(s, 'dnd5e') }
     ] : []),
-    { label: '🖼 Cambia icona…', fn: () => (typeof scegliIconaScheda === 'function' ? scegliIconaScheda(s) : pickAsset(a => setSheetIcon(s, a))) },
+    { label: '⟦framedPicture⟧ Cambia icona…', fn: () => (typeof scegliIconaScheda === 'function' ? scegliIconaScheda(s) : pickAsset(a => setSheetIcon(s, a))) },
     { label: 'Duplica', fn: () => duplicateSheet(id) },
     ...(typeof menuCartellaPerScheda === 'function' ? menuCartellaPerScheda(id) : []),
-    '-', mia ? { label: 'Elimina', danger: true, fn: () => deleteSheet(id) } : { label: '🙈 Nascondi dalla mia lista', fn: () => nascondiScheda(id) }
+    '-', mia ? { label: 'Elimina', danger: true, fn: () => deleteSheet(id) } : { label: '⟦seeNoEvilMonkey⟧ Nascondi dalla mia lista', fn: () => nascondiScheda(id) }
   ];
 };
 
@@ -389,18 +389,18 @@ function tokenMenu(el) {
   const pickSheet = fn => sheets.length ? sheets.map(x => ({ label: x.name, fn: () => fn(x) })) : [{ label: 'Nessuna scheda: creane una', off: true }];
   const items = [];
   if (!el._shape) {
-    items.push(s ? { label: `📜 Apri la scheda «${s.name}»`, fn: () => openSheet(s.id) }
-      : { label: '📜 Apri una scheda…', items: pickSheet(x => { linkToken(el, x.id); openSheet(x.id); }) });
-    items.push({ label: '🔗 Collega a una scheda', items: pickSheet(x => linkToken(el, x.id)) });
-    items.push({ label: '✂ Ritaglia la sagoma…', fn: () => cropExistingToken(el) });
-    if (typeof tokenHudApri === 'function' && (typeof isMaster !== 'function' || isMaster()) && (el.dataset.layer || 'tokens') !== 'map') items.push({ label: '✨ Effetti e caselle', fn: () => tokenHudApri(el) });
+    items.push(s ? { label: `⟦scroll⟧ Apri la scheda «${s.name}»`, fn: () => openSheet(s.id) }
+      : { label: '⟦scroll⟧ Apri una scheda…', items: pickSheet(x => { linkToken(el, x.id); openSheet(x.id); }) });
+    items.push({ label: '⟦link⟧ Collega a una scheda', items: pickSheet(x => linkToken(el, x.id)) });
+    items.push({ label: '⟦scissors⟧ Ritaglia la sagoma…', fn: () => cropExistingToken(el) });
+    if (typeof tokenHudApri === 'function' && (typeof isMaster !== 'function' || isMaster()) && (el.dataset.layer || 'tokens') !== 'map') items.push({ label: '⟦sparkles⟧ Effetti e caselle', fn: () => tokenHudApri(el) });
     if (s) items.push({ label: 'Scollega dalla scheda', fn: () => { delete el.dataset.sheet; scheduleBoardSave(); } });
     items.push('-');
   } else if (el._shape.t === 'text') items.push({ label: '✎ Modifica il testo', fn: () => editText(el) }, '-');
-  else if (el._shape.t === 'pin') items.push({ label: '🎨 Colore della puntina', items: [
+  else if (el._shape.t === 'pin') items.push({ label: '⟦artistPalette⟧ Colore della puntina', items: [
     ...[['#e53935', 'Rosso'], ['#fb8c00', 'Arancione'], ['#fdd835', 'Giallo'], ['#43a047', 'Verde'], ['#1e88e5', 'Azzurro'], ['#8e24aa', 'Viola'], ['#212121', 'Nero'], ['#ffffff', 'Bianco']]
       .map(([c, n]) => ({ label: (el._shape.c === c ? '✓ ' : '') + n, fn: () => colorePuntina(el, c) })),
-    { label: '🎨 Altro colore…', fn: () => scegliColorePuntina(el) }
+    { label: '⟦artistPalette⟧ Altro colore…', fn: () => scegliColorePuntina(el) }
   ] }, '-');
   items.push(
     { label: many ? `Copia (${group.length})` : 'Copia', fn: () => copySel() },
@@ -554,8 +554,8 @@ const sheetWinMenu = w => {
   return [
     st === 'open' ? { label: 'Riduci a barra', fn: () => setWinState(w, 'min') } : { label: 'Ripristina', fn: () => setWinState(w, 'open') },
     ...(w._sheet && st !== 'icon' ? [{ label: 'Riduci a icona', fn: () => setWinState(w, 'icon') }] : []),
-    ...(w._sheet ? [{ label: '🖼 Cambia icona…', fn: () => (typeof scegliIconaScheda === 'function' ? scegliIconaScheda(w._sheet) : pickAsset(a => setSheetIcon(w._sheet, a))) }] : []),
-    ...(w._sheet && w._sheet.tpl !== 'simple' && w._sheet.tpl !== 'generica' && w._sheet.tpl !== 'mostro' ? [{ label: (vistaScheda.get(w._sheet.id) || w._sheet.tpl) === 'standard' ? '📋 Vedi come scheda Open (solo ora)' : '📜 Vedi come scheda Standard (solo ora)', fn: () => cambiaVista(w) }] : []),
+    ...(w._sheet ? [{ label: '⟦framedPicture⟧ Cambia icona…', fn: () => (typeof scegliIconaScheda === 'function' ? scegliIconaScheda(w._sheet) : pickAsset(a => setSheetIcon(w._sheet, a))) }] : []),
+    ...(w._sheet && w._sheet.tpl !== 'simple' && w._sheet.tpl !== 'generica' && w._sheet.tpl !== 'mostro' ? [{ label: (vistaScheda.get(w._sheet.id) || w._sheet.tpl) === 'standard' ? '⟦clipboard⟧ Vedi come scheda Open (solo ora)' : '⟦scroll⟧ Vedi come scheda Standard (solo ora)', fn: () => cambiaVista(w) }] : []),
     ...(w._sheet && typeof vociFileScheda === 'function' ? vociFileScheda(w) : []),
     ...(w._sheet && typeof vociSaliLivello === 'function' ? vociSaliLivello(w) : []),
     '-', { label: 'Chiudi', fn: () => closeWin(w) }
@@ -831,7 +831,7 @@ function chipsFor(ta, s) {
   const out = [];
   for (const m of ta.value.matchAll(/\[\[\s*([^\]|]+?)\s*(?:\|\s*([^\]]+?)\s*)?\]\]/g)) {
     const b = document.createElement('button'), expr = m[1], name = m[2] || m[1];
-    b.type = 'button'; b.className = 'chipRoll'; b.textContent = '🎲 ' + name; b.title = expr;
+    b.type = 'button'; b.className = 'chipRoll'; IC.rich(b, '⟦gameDie⟧ ' + name); b.title = expr;
     b.addEventListener('click', () => { if (!rollExpr(conCaratteristiche(s, expr), `${s.name} · ${name}`)) addChat({ kind: 'text', text: `${s.name}: tiro non valido («${expr}»)` }); });
     out.push(b);
   }
@@ -885,29 +885,29 @@ function bindSheet(root, s) {
 }
 
 // ---------- Modelli ----------
-const fld = (label, k, type = 'text') => `<label class="lab">${label}<input type="${type}" data-f="${k}"></label>`;
-const area = (label, k, ph = '') => `<div class="box"><h5>${label}<button type="button" class="sendRule" data-send="${k}" title="Invia questo testo in chat">💬</button></h5><textarea data-f="${k}" placeholder="${ph}"></textarea></div>`;
+const fld = (label, k, type = 'text') => IC.h(`<label class="lab">${label}<input type="${type}" data-f="${k}"></label>`);
+const area = (label, k, ph = '') => IC.h(`<div class="box"><h5>${label}<button type="button" class="sendRule" data-send="${k}" title="Invia questo testo in chat">⟦speechBalloon⟧</button></h5><textarea data-f="${k}" placeholder="${ph}"></textarea></div>`);
 // dndHtml(): il modello «Open 5e» sta in sheet-open.js
-const simpleHtml = () => `<div class="sgrid">
+const simpleHtml = () => IC.h(`<div class="sgrid">
   ${area('Descrizione', 'desc')}
   ${area('Tiri rapidi', 'quick', 'Scrivi [[1d20+5 | Attacco]] o [[2d6+3 | Danni]]: sotto compare un pulsante per tirare')}
   <div class="box full"><h5>Appunti</h5><textarea data-f="notes" style="min-height:160px"></textarea></div>
-</div>`;
+</div>`);
 
 // ---------- Modello Standard: la scheda 5e in italiano (3 pagine) ----------
 const STD_SKILLS = ['acro', 'anim', 'arca', 'athl', 'stea', 'inve', 'dece', 'inti', 'perf', 'insi', 'medi', 'natu', 'perception', 'pers', 'slei', 'reli', 'surv', 'hist'];
-const ck = (k, title) => `<input type="checkbox" data-f="${k}" title="${title || ''}">`;
+const ck = (k, title) => IC.h(`<input type="checkbox" data-f="${k}" title="${title || ''}">`);
 const rows = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
 function standardHtml() {
-  const abil = ABIL.map(([k, , nm]) => `<div class="ab"><b>${nm.toUpperCase()}</b><input type="number" data-f="${k}" aria-label="Punteggio di ${nm}"><button type="button" class="rb" data-r="mod:${k}" data-c="mod:${k}" title="Prova di ${nm}"></button></div>`).join('');
-  const saves = ABIL.map(([k, , nm]) => `<div class="rl2">${ck('sp_' + k, 'Competenza')}<button type="button" class="rb" data-r="save:${k}" data-c="save:${k}"></button><span>${nm}</span></div>`).join('');
-  const skills = STD_SKILLS.map(k => { const [, nm, a] = SKILLS.find(x => x[0] === k), sh = ABIL.find(x => x[0] === a)[1]; return `<div class="rl2">${ck('kp_' + k, 'Competenza')}<button type="button" class="rb" data-r="skill:${k}" data-c="skill:${k}"></button><span>${nm} <small>(${sh[0] + sh.slice(1).toLowerCase()})</small></span></div>`; }).join('');
-  const lim = rows(6, i => `<div class="lf"><input type="text" data-f="lf${i}n" placeholder="Nome"><span class="rest">${ck('lf' + i + 'b', 'Riposo breve')}${ck('lf' + i + 'l', 'Riposo lungo')}${ck('lf' + i + 'a', 'Alba')}</span><input type="number" data-f="lf${i}t" placeholder="Tot"><input type="number" data-f="lf${i}u" placeholder="Usi"></div>`);
-  const atk = rows(8, i => `<div class="atk"><input type="text" data-f="an${i}" placeholder="Arma"><input type="text" inputmode="text" data-f="ab${i}" placeholder="Bonus att." title="Bonus per colpire (es. +5), oppure la CD di un incantesimo a tiro salvezza (es. CD 13)"><input type="text" data-f="ad${i}" placeholder="Danni / tipo (1d8+3)"><div class="bt"><button type="button" class="rb" data-r="atk:${i}">Colpire</button><button type="button" class="rb" data-r="dmg:${i}">Danni</button></div></div>`);
-  const spl = rows(9, i => `<div class="box"><h5>Livello ${i + 1}<button type="button" class="sendRule" data-send="sp${i + 1}" title="Invia in chat">💬</button></h5>
-      <div class="row2">${fld('Slot totali', 'sl' + (i + 1) + 't', 'number')}${fld('Slot spesi', 'sl' + (i + 1) + 'u', 'number')}</div><textarea data-f="sp${i + 1}" placeholder="Es. Palla di fuoco [[8d6 | Danni]]"></textarea></div>`);
-  const inv = Array.from({ length: 20 }, (_, i) => `<div class="iv"><input type="text" data-f="iv${i}n" placeholder="Oggetto"><input type="text" inputmode="decimal" data-f="iv${i}w" placeholder="kg"></div>`);
-  return `<div class="stabs"><button type="button" class="on" data-pg="1">Scheda</button><button type="button" data-pg="2">Personaggio</button><button type="button" data-pg="3">Incantesimi</button></div>
+  const abil = ABIL.map(([k, , nm]) => IC.h(`<div class="ab"><b>${nm.toUpperCase()}</b><input type="number" data-f="${k}" aria-label="Punteggio di ${nm}"><button type="button" class="rb" data-r="mod:${k}" data-c="mod:${k}" title="Prova di ${nm}"></button></div>`)).join('');
+  const saves = ABIL.map(([k, , nm]) => IC.h(`<div class="rl2">${ck('sp_' + k, 'Competenza')}<button type="button" class="rb" data-r="save:${k}" data-c="save:${k}"></button><span>${nm}</span></div>`)).join('');
+  const skills = STD_SKILLS.map(k => { const [, nm, a] = SKILLS.find(x => x[0] === k), sh = ABIL.find(x => x[0] === a)[1]; return IC.h(`<div class="rl2">${ck('kp_' + k, 'Competenza')}<button type="button" class="rb" data-r="skill:${k}" data-c="skill:${k}"></button><span>${nm} <small>(${sh[0] + sh.slice(1).toLowerCase()})</small></span></div>`); }).join('');
+  const lim = rows(6, i => IC.h(`<div class="lf"><input type="text" data-f="lf${i}n" placeholder="Nome"><span class="rest">${ck('lf' + i + 'b', 'Riposo breve')}${ck('lf' + i + 'l', 'Riposo lungo')}${ck('lf' + i + 'a', 'Alba')}</span><input type="number" data-f="lf${i}t" placeholder="Tot"><input type="number" data-f="lf${i}u" placeholder="Usi"></div>`));
+  const atk = rows(8, i => IC.h(`<div class="atk"><input type="text" data-f="an${i}" placeholder="Arma"><input type="text" inputmode="text" data-f="ab${i}" placeholder="Bonus att." title="Bonus per colpire (es. +5), oppure la CD di un incantesimo a tiro salvezza (es. CD 13)"><input type="text" data-f="ad${i}" placeholder="Danni / tipo (1d8+3)"><div class="bt"><button type="button" class="rb" data-r="atk:${i}">Colpire</button><button type="button" class="rb" data-r="dmg:${i}">Danni</button></div></div>`));
+  const spl = rows(9, i => IC.h(`<div class="box"><h5>Livello ${i + 1}<button type="button" class="sendRule" data-send="sp${i + 1}" title="Invia in chat">⟦speechBalloon⟧</button></h5>
+      <div class="row2">${fld('Slot totali', 'sl' + (i + 1) + 't', 'number')}${fld('Slot spesi', 'sl' + (i + 1) + 'u', 'number')}</div><textarea data-f="sp${i + 1}" placeholder="Es. Palla di fuoco [[8d6 | Danni]]"></textarea></div>`));
+  const inv = Array.from({ length: 20 }, (_, i) => IC.h(`<div class="iv"><input type="text" data-f="iv${i}n" placeholder="Oggetto"><input type="text" inputmode="decimal" data-f="iv${i}w" placeholder="kg"></div>`));
+  return IC.h(`<div class="stabs"><button type="button" class="on" data-pg="1">Scheda</button><button type="button" data-pg="2">Personaggio</button><button type="button" data-pg="3">Incantesimi</button></div>
   <div class="spage" data-pg="1"><div class="sgrid">
     <div class="box full"><div class="hdr">${fld('Classe', 'class')}${fld('Livello', 'level', 'number')}${fld('Nome giocatore', 'player')}${fld('Razza', 'race')}${fld('Background', 'bg')}${fld('Allineamento / sesso', 'align')}</div></div>
     <div class="box"><h5>Caratteristiche</h5><div class="abil">${abil}</div>
@@ -923,7 +923,7 @@ function standardHtml() {
       <div class="ds"><span>Successi</span>${ck('ds1')}${ck('ds2')}${ck('ds3')}<span>Fallimenti</span>${ck('df1')}${ck('df2')}${ck('df3')}<small>TS contro morte</small></div></div>
     <div class="box"><h5>Livello di follia</h5><div class="row2">${fld('Livello', 'madness')}${fld('CD prova abilità', 'madcd', 'number')}</div></div>
     <div class="box full"><h5>Privilegi &amp; tratti limitati <small>(rb breve · rl lungo · al alba)</small></h5>${lim}</div>
-    <div class="box">${'<h5>Tratti razziali &amp; privilegi da background<button type="button" class="sendRule" data-send="racial" title="Invia in chat">💬</button></h5><textarea data-f="racial"></textarea>'}</div>
+    <div class="box">${'<h5>Tratti razziali &amp; privilegi da background<button type="button" class="sendRule" data-send="racial" title="Invia in chat">⟦speechBalloon⟧</button></h5><textarea data-f="racial"></textarea>'}</div>
     <div class="box full"><h5>Attacchi &amp; incantesimi</h5>${atk}
       <div class="hdr" style="margin-top:6px">${fld('CD TS incantesimi', 'spcd', 'number')}<div class="stat"><span class="lab">Bonus att. incantesimi</span><input type="number" data-f="spatk"><button type="button" class="rb" data-r="spatk">Tira</button></div></div>
       <h5 style="margin-top:8px">Munizioni</h5>${rows(3, i => `<div class="am"><input type="text" data-f="am${i}n" placeholder="Munizione"><input type="number" data-f="am${i}q" placeholder="Q.tà"></div>`)}</div>
@@ -948,7 +948,7 @@ function standardHtml() {
   <div class="spage" data-pg="3" hidden><div class="sgrid">
     <div class="box full"><div class="hdr">${fld('Classe da incantatore', 'sc_class')}${fld('Caratteristica', 'sc_ab')}${fld('Bonus attacco', 'spatk', 'number')}${fld('CD tiro salvezza', 'spcd', 'number')}</div></div>
     ${area('Trucchetti', 'cantrips', 'Es. Dardo di fuoco [[1d10 | Danni]]')}${area('Incantesimi conosciuti', 'known')}${spl}
-  </div></div>`;
+  </div></div>`);
 }
 
 // ---------- Integrazione scheda ↔ segnalino (in lavorazione): barra dei PF ----------

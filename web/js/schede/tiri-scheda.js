@@ -16,10 +16,10 @@
     const id = w.dataset.id, m = modoDi(id);
     const b = document.createElement('div');
     b.className = 'tiroBar';
-    b.innerHTML = `<div class="tiroSeg" role="radiogroup" aria-label="${tr('Chi vede i tiri di questa scheda')}">
-        <button type="button" role="radio" data-s="0">${tr('🌐 Pubblico')}</button><button type="button" role="radio" data-s="1" title="${tr('Sussurro al master: il risultato lo vedete solo tu e il master')}">${tr('🤫 Sussurro')}</button><button type="button" role="radio" data-s="2" title="${tr('Tiro segreto: il risultato lo vede solo il master, anche tu lo vedi censurato')}">${tr('🔒 Segreto')}</button></div>
+    b.innerHTML = IC.h(`<div class="tiroSeg" role="radiogroup" aria-label="${tr('Chi vede i tiri di questa scheda')}">
+        <button type="button" role="radio" data-s="0">${tr('⟦globeWithMeridians⟧ Pubblico')}</button><button type="button" role="radio" data-s="1" title="${tr('Sussurro al master: il risultato lo vedete solo tu e il master')}">${tr('⟦shushingFace⟧ Sussurro')}</button><button type="button" role="radio" data-s="2" title="${tr('Tiro segreto: il risultato lo vede solo il master, anche tu lo vedi censurato')}">${tr('⟦locked⟧ Segreto')}</button></div>
       <div class="tiroSeg" role="radiogroup" aria-label="${tr('Vantaggio o svantaggio per i tiri di questa scheda')}">
-        <button type="button" role="radio" data-a="dis" title="${tr('Due d20: vedi tutti e due i risultati')}">${tr('Svantaggio')}</button><button type="button" role="radio" data-a="none">${tr('Normale')}</button><button type="button" role="radio" data-a="adv" title="${tr('Due d20: vedi tutti e due i risultati')}">${tr('Vantaggio')}</button></div>`;
+        <button type="button" role="radio" data-a="dis" title="${tr('Due d20: vedi tutti e due i risultati')}">${tr('Svantaggio')}</button><button type="button" role="radio" data-a="none">${tr('Normale')}</button><button type="button" role="radio" data-a="adv" title="${tr('Due d20: vedi tutti e due i risultati')}">${tr('Vantaggio')}</button></div>`);
     const segna = () => {
       const x = modoDi(id);
       const s = x.segreto === 'cieco' ? '2' : x.segreto ? '1' : '0';      // segreto: false, true (sussurro) o 'cieco' (solo il master)
@@ -40,13 +40,13 @@
       const l = document.createElement('label');
       l.className = 'tiroCrit';
       l.title = tr('Da che numero il d20 di un attacco è un critico. Per una sola arma scrivi «19-20» nel suo nome o nel bonus.');
-      l.innerHTML = `${tr('Critico da')} <select data-f="critDa">${['', '19', '18', '17', '16', '15'].map(v => `<option value="${v}">${v || '20'}</option>`).join('')}</select>`;
+      l.innerHTML = IC.h(`${tr('Critico da')} <select data-f="critDa">${['', '19', '18', '17', '16', '15'].map(v => `<option value="${v}">${v || '20'}</option>`).join('')}</select>`);
       b.append(l);
       bindField(l.querySelector('select'), w._body, sh);
       // il nome sotto il segnalino si vede solo se lo si chiede qui
       const nv = document.createElement('label');
       nv.className = 'check tiroNome'; nv.title = tr('Mostra il nome del personaggio sotto i suoi segnalini sulla mappa');
-      nv.innerHTML = `<input type="checkbox" data-f="nomeSuToken"> ${tr('Nome sul segnalino')}`;
+      nv.innerHTML = IC.h(`<input type="checkbox" data-f="nomeSuToken"> ${tr('Nome sul segnalino')}`);
       b.append(nv);
       bindField(nv.querySelector('input'), w._body, sh);
       nv.querySelector('input').addEventListener('change', () => setTimeout(() => { if (typeof updateTokenBars === 'function') updateTokenBars(); }, 0));
@@ -54,13 +54,13 @@
         const ex = document.createElement('label');
         ex.className = 'tiroCrit tiroEstra';
         ex.title = tr('Se un attacco ha una descrizione oltre al tiro e ai danni (per esempio la maledizione di un morso): chiedere se scriverla in chat dopo l\'attacco, scriverla sempre o mai.');
-        ex.innerHTML = `${tr('Testo extra dell\'attacco')} <select data-f="testoExtra"><option value="">${tr('Chiedi')}</option><option value="sempre">${tr('Sempre')}</option><option value="mai">${tr('Mai')}</option></select>`;
+        ex.innerHTML = IC.h(`${tr('Testo extra dell\'attacco')} <select data-f="testoExtra"><option value="">${tr('Chiedi')}</option><option value="sempre">${tr('Sempre')}</option><option value="mai">${tr('Mai')}</option></select>`);
         b.append(ex);
         bindField(ex.querySelector('select'), w._body, sh);
       }
       if (sh.tpl !== 'simple' && sh.tpl !== 'generica') {
         const av = document.createElement('button');
-        av.type = 'button'; av.className = 'btn ghost tiroAvanzate'; av.textContent = tr('⚙ Avanzate');
+        av.type = 'button'; av.className = 'btn ghost tiroAvanzate'; IC.rich(av, tr('⟦gear⟧ Avanzate'));
         av.title = tr('Abilità, modificatori, movimento e sensi, difese, risorse, riquadri, incantesimi');
         av.addEventListener('click', () => (window.avanzateScheda || avanzate)(w, sh));
         b.append(av);
@@ -103,7 +103,7 @@
     const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const d = document.createElement('dialog'); d.className = 'compDlg avanzDlg temaScheda';
     const abil = (typeof SKILLS !== 'undefined' ? SKILLS : []).slice().sort((a, b) => tr(a[1]).localeCompare(tr(b[1])));
-    d.innerHTML = `<h3>⚙ ${esc(tr('Avanzate'))} · <span data-noi18n>${esc(sh.name)}</span></h3>
+    d.innerHTML = IC.h(`<h3>⟦gear⟧ ${esc(tr('Avanzate'))} · <span data-noi18n>${esc(sh.name)}</span></h3>
       <section><h4>${esc(tr('Abilità'))}</h4>
         <label class="check"><input type="checkbox" data-f="tuttofare"> <b>${esc(tr('Tuttofare'))}</b></label>
         <p class="note">${esc(tr('Metà del bonus di competenza (per difetto) a tutte le prove di abilità senza competenza e all\'iniziativa.'))}</p>
@@ -115,7 +115,7 @@
       <section><h4>${esc(tr('Iniziativa'))}</h4>
         <div class="creaRiga"><label>${esc(tr('Bonus iniziativa'))} <input type="number" data-f="initb" style="width:70px"></label>
         <label>${esc(tr('Sempre con'))} <select data-f="iniVant"><option value="">${esc(tr('Normale'))}</option><option value="adv">${esc(tr('Vantaggio'))}</option><option value="dis">${esc(tr('Svantaggio'))}</option></select></label></div></section>
-      <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn" data-a="ok">${esc(tr('Fatto'))}</button></div>`;
+      <div class="dialogBtns"><span style="flex:1"></span><button type="button" class="btn" data-a="ok">${esc(tr('Fatto'))}</button></div>`);
     document.body.appendChild(d);
     d.querySelectorAll('[data-f]').forEach(el => bindField(el, w._body, sh));
     d.querySelector('[data-a=ok]').onclick = () => d.close();

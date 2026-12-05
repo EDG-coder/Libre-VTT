@@ -989,8 +989,8 @@ function rispostaCalcolo(c, text, whisper) {
   const r = CALCOLO.calcola(text);
   if (!r) return;
   const msg = { kind: 'calc', expr: r.expr, byId: c.token };
-  if (r.errore) { msg.errore = r.errore; msg.text = `🧮 ${r.expr} = ? (${r.errore})`; }
-  else { msg.risultato = r.risultato; msg.text = `🧮 ${r.expr} = ${r.risultato}`; }
+  if (r.errore) { msg.errore = r.errore; msg.text = `${r.expr} = ? (${r.errore})`; }
+  else { msg.risultato = r.risultato; msg.text = `${r.expr} = ${r.risultato}`; }
   if (whisper) msg.whisper = whisper;
   addChat(msg);
 }
@@ -2021,6 +2021,7 @@ function onMessage(c, raw) {
     };
     // il browser sa ricevere le differenze? a che versione del mondo è rimasto? qual è l'ultimo messaggio di chat che ha?
     c.delta = m.delta === 1;
+    c.z = m.z === 1;                                       // sa leggere le righe compresse («~…», vedi compressione.js)
     c.verCliente = Number.isInteger(m.ver) ? m.ver : 0;
     c.chatDa = str(m.chatDa, 40);
     c.since = Date.now();
@@ -2595,7 +2596,36 @@ function apiPannello(p, m, chi) {
 // ======================= Il battito =======================
 // Ogni 5 secondi (lo chiama chi ci ospita): chi non risponde viene lasciato andare.
 const battiti = new WeakMap();
+// ---- Il master è in affanno? ----
+// Se i giocatori laggano per colpa dell'host (il computer occupato, o la linea che non smaltisce quello che
+// deve mandare) i giocatori lo sentono ma il master no. Ogni battito si guarda: il timer di 5 secondi è arrivato
+// in ritardo (il programma era fermo), o ci sono più di 1,5 MB in coda verso i giocatori, o la maggior parte
+// dei giocatori è lenta nello stesso momento. Se dura mezzo minuto il master lo vede scritto, con la causa
+// probabile (al massimo una volta ogni 10 minuti). I giocatori passano alla modalità leggera da soli (aggiornaQualita).
+let battitoPrima = 0, affannoDa = 0, affannoAvvisato = 0;
+function controllaAffanno() {
+  const ora = Date.now(), ritardo = battitoPrima ? ora - battitoPrima - 5000 : 0;
+  battitoPrima = ora;
+  const remoti = [...clients].filter(c => c.kind === 'link' && c.token && !c.pending);
+  if (!remoti.length) { affannoDa = 0; return; }
+  const coda = remoti.reduce((n, c) => n + (c.ingorgo ? c.ingorgo() : 0), 0);
+  const lenti = remoti.filter(c => (c.rtt != null && c.rtt > 800) || (c.mancati || 0) >= 1).length;
+  let causa = '';
+  if (ritardo > 750) causa = 'computer';
+  else if (coda > 1.5 * 1024 * 1024) causa = 'linea';
+  else if (remoti.length >= 3 && lenti >= remoti.length * 0.6) causa = 'linea';
+  if (!causa) { affannoDa = 0; return; }
+  if (!affannoDa) affannoDa = ora;
+  if (ora - affannoDa < 30000 || ora - affannoAvvisato < 10 * 60000) return;
+  affannoAvvisato = ora;
+  const testo = causa === 'computer'
+    ? 'I giocatori stanno laggando: il tuo computer è occupato e non riesce a stare dietro alla partita. Chiudi quello che non serve e, se puoi, spegni la grafica pesante.'
+    : 'I giocatori stanno laggando: la tua connessione fa fatica a mandare i dati a tutti. Chi gioca è passato alla modalità leggera; se continua, prova a ridurre le mappe grandi o a usare un cavo di rete.';
+  logAction(null, 'collegamento', true, 'il master è in affanno (' + causa + ')');
+  for (const c of clients) if (c.role === 'master' && c.token && !c.pending) c.send({ t: 'notice', kind: 'warn', text: testo });
+}
 function battito() {
+  try { controllaAffanno(); } catch (e) { console.error('affanno', e.message); }
   let cambiata = false;
   for (const c of [...clients]) {
     if (c.alive === false) {

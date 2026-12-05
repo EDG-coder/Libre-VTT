@@ -9,7 +9,7 @@ const eh = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', 
 const rep = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
 
 // spiegazioni brevi per i campi meno ovvi
-const INFO_FOLLIA = 'Regola facoltativa (Guida del Dungeon Master, «Follia»): quando un personaggio vive qualcosa di sconvolgente il master può dargli un livello di follia, con i suoi effetti (breve, lunga, indefinita). «CD prova abilità» è la difficoltà del tiro salvezza o della prova per resistere. Si accende da ⚙ Impostazioni › Regole (o, nella home, ⚙ › Impostazioni avanzate).';
+const INFO_FOLLIA = 'Regola facoltativa (Guida del Dungeon Master, «Follia»): quando un personaggio vive qualcosa di sconvolgente il master può dargli un livello di follia, con i suoi effetti (breve, lunga, indefinita). «CD prova abilità» è la difficoltà del tiro salvezza o della prova per resistere. Si accende da Impostazioni › Regole (o, nella home, ⟦gear⟧ › Impostazioni avanzate).';
 
 // ---------- Elenchi ----------
 // Le abilità nell'ordine della scheda italiana (alfabetico), con la caratteristica abbreviata.
@@ -47,29 +47,29 @@ var calcValue = (prev => function (s, key) {
 const ZS_AB = [['str', 'Forza'], ['dex', 'Destrezza'], ['con', 'Costituzione'], ['int', 'Intelligenza'], ['wis', 'Saggezza'], ['cha', 'Carisma']];
 const ZS_INV = 45, ZS_ATK = 5;
 
-const zsInp = (k, cls = '', type = 'text') => `<input class="zsF ${cls}" type="${type}" data-f="${k}" autocomplete="off">`;
+const zsInp = (k, cls = '', type = 'text') => IC.h(`<input class="zsF ${cls}" type="${type}" data-f="${k}" autocomplete="off">`);
 const zsNum = (k, cls = '') => zsInp(k, cls, 'number');
-const zsChk = (k, cls = '', t = '') => `<input class="zsK ${cls}" type="checkbox" data-f="${k}"${t ? ` title="${t}" aria-label="${t}"` : ''}>`;
+const zsChk = (k, cls = '', t = '') => IC.h(`<input class="zsK ${cls}" type="checkbox" data-f="${k}"${t ? ` title="${t}" aria-label="${t}"` : ''}>`);
 const zsVal = (c, roll, cls = '') => roll
-  ? `<button type="button" class="zsV zsRoll ${cls}" data-c="${c}" data-r="${roll}"></button>`
-  : `<output class="zsV ${cls}" data-c="${c}"></output>`;
-const zsLab = (t, cls = '') => `<span class="zsLab ${cls}">${t}</span>`;
-const zsFld = (t, body, cls = '') => `<label class="zsFld ${cls}">${zsLab(t)}${body}</label>`;
-const zsCard = (t, body, cls = '') => `<section class="zsCard ${cls}"><h3>${t}</h3>${body}</section>`;
-const zsBox = (t, body) => `<div class="zsBox">${body}${zsLab(t)}</div>`;
+  ? IC.h(`<button type="button" class="zsV zsRoll ${cls}" data-c="${c}" data-r="${roll}"></button>`)
+  : IC.h(`<output class="zsV ${cls}" data-c="${c}"></output>`);
+const zsLab = (t, cls = '') => IC.h(`<span class="zsLab ${cls}">${t}</span>`);
+const zsFld = (t, body, cls = '') => IC.h(`<label class="zsFld ${cls}">${zsLab(t)}${body}</label>`);
+const zsCard = (t, body, cls = '') => IC.h(`<section class="zsCard ${cls}"><h3>${t}</h3>${body}</section>`);
+const zsBox = (t, body) => IC.h(`<div class="zsBox">${body}${zsLab(t)}</div>`);
 // area di testo: il titolo è il primo figlio (il 💬 lo usa come titolo del messaggio in chat)
-const zsTa = (k, t, cls = '') => `<div class="sTa zsTa ${cls}">${zsLab(t)}<textarea data-f="${k}"></textarea><button type="button" class="sendRule" data-send="${k}" title="Manda questo testo in chat">💬</button></div>`;
-const zsDado = (r, t, s = '◎') => `<button type="button" class="zsDie" data-r="${r}" title="${t}" aria-label="${t}">${s}</button>`;
-const zsName = () => `<div class="zsName"><input class="zsF zsBig" type="text" data-sname maxlength="40" autocomplete="off" aria-label="Nome del personaggio">${zsLab('Nome del personaggio')}</div>`;
+const zsTa = (k, t, cls = '') => IC.h(`<div class="sTa zsTa ${cls}">${zsLab(t)}<textarea data-f="${k}"></textarea><button type="button" class="sendRule" data-send="${k}" title="Manda questo testo in chat">⟦speechBalloon⟧</button></div>`);
+const zsDado = (r, t, s = '◎') => IC.h(`<button type="button" class="zsDie" data-r="${r}" title="${t}" aria-label="${t}">${s}</button>`);
+const zsName = () => IC.h(`<div class="zsName"><input class="zsF zsBig" type="text" data-sname maxlength="40" autocomplete="off" aria-label="Nome del personaggio">${zsLab('Nome del personaggio')}</div>`);
 
-const zsAtkRow = i => `<div class="zsAtkRow">${zsInp('an' + i)}${zsInp('ab' + i, 'zsC')}${zsInp('ad' + i)}${zsDado('atk:' + i, 'Tira per colpire')}${zsDado('dmg:' + i, 'Tira i danni', '◆')}</div>`;
-const zsInvRow = i => `<div class="zsInvRow">${zsInp('iv' + i + 'n')}${zsInp('iv' + i + 'w', 'zsC')}</div>`;
+const zsAtkRow = i => IC.h(`<div class="zsAtkRow">${zsInp('an' + i)}${zsInp('ab' + i, 'zsC')}${zsInp('ad' + i)}${zsDado('atk:' + i, 'Tira per colpire')}${zsDado('dmg:' + i, 'Tira i danni', '◆')}<button type="button" class="zsDel" data-del-atk="${i}" title="Togli questo attacco" aria-label="Togli questo attacco">✕</button></div>`);
+const zsInvRow = i => IC.h(`<div class="zsInvRow">${zsInp('iv' + i + 'n')}${zsInp('iv' + i + 'w', 'zsC')}</div>`);
 
 function stdPagBase() {
-  const head = `<header class="zsHead">${zsName()}
-    <div class="zsMeta">${[['class', 'Classe'], ['level', 'Livello'], ['race', 'Razza'], ['bg', 'Background'], ['align', 'Allineamento'], ['player', 'Giocatore']].map(([k, t]) => zsFld(t, zsInp(k))).join('')}</div></header>`;
+  const head = IC.h(`<header class="zsHead">${zsName()}
+    <div class="zsMeta">${[['class', 'Classe'], ['level', 'Livello'], ['race', 'Razza'], ['bg', 'Background'], ['align', 'Allineamento'], ['player', 'Giocatore']].map(([k, t]) => zsFld(t, zsInp(k))).join('')}</div></header>`);
 
-  const colA = `<div class="zsCol">
+  const colA = IC.h(`<div class="zsCol">
     <div class="zsAbs">${ZS_AB.map(([k, t]) => `<div class="zsAb">${zsLab(t)}${zsNum(k, 'zsScore')}${zsVal('mod:' + k, 'mod:' + k, 'zsMod')}</div>`).join('')}</div>
     <div class="zsDue">${zsBox('Ispirazione', `<span class="zsInsp">${rep(4, i => zsChk('insp' + (i + 1), '', 'Ispirazione'))}</span>`)}${zsBox('Reazione', zsChk('reaz', '', 'Spunta: hai la reazione. Si toglie e si rimette a mano'))}${zsBox('Concentrazione', zsChk('conc', '', 'Si spunta da sola quando usi un incantesimo a concentrazione, un clic la toglie. Se è spuntata, dopo i danni ti chiede il tiro salvezza'))}${zsBox('Bonus competenza', `<input class="zsF zsScore" type="number" data-f="profb" data-ph="prof" title="Lascialo vuoto per calcolarlo dal livello" autocomplete="off">`)}</div>
     ${zsCard('Tiri salvezza', ZS_AB.map(([k, t]) => `<div class="zsLine">${zsChk('sp_' + k, '', 'Competenza')}${zsVal('save:' + k, 'save:' + k)}<span>${t}</span></div>`).join(''))}
@@ -78,9 +78,9 @@ function stdPagBase() {
     ${zsCard('Competenze e linguaggi', `<div class="zsLine zsTicks">${zsLab('Armature')}${[['pa_l', 'Leggere'], ['pa_m', 'Medie'], ['pa_p', 'Pesanti'], ['pa_s', 'Scudi']].map(([k, t]) => `<label class="zsTick">${zsChk(k)}${t}</label>`).join('')}</div>
       <div class="zsLine zsTicks">${zsLab('Armi')}${[['pw_s', 'Semplici'], ['pw_g', 'Da guerra'], ['pw_a', 'Altro']].map(([k, t]) => `<label class="zsTick">${zsChk(k)}${t}</label>`).join('')}${zsInp('pw_other')}</div>
       ${zsFld('Altre competenze', zsInp('prof_text1') + zsInp('prof_text2'))}${zsFld('Strumenti', zsInp('tools1') + zsInp('tools2') + zsInp('tools3'))}${zsFld('Linguaggi', zsInp('langs1') + zsInp('langs2'))}`)}
-  </div>`;
+  </div>`);
 
-  const colB = `<div class="zsCol">
+  const colB = IC.h(`<div class="zsCol">
     <div class="zsQuattro">${zsBox('Classe armatura', zsNum('ac', 'zsScore'))}${zsBox('CA temp.', zsNum('actemp', 'zsScore'))}${zsBox('Iniziativa', zsVal('init', 'init', 'zsScore'))}${zsBox('Velocità', zsInp('speed', 'zsScore'))}</div>
     ${zsCard('Punti ferita', `<div class="zsTre">${zsBox('Attuali', zsNum('hp', 'zsScore'))}${zsBox('Massimi', zsNum('hpmax', 'zsScore'))}${zsBox('Temporanei', zsNum('hpt', 'zsScore'))}</div>`)}
     <div class="zsDue">${zsCard('Dadi vita', `<div class="zsDvHead">${zsLab('Dado')}${zsLab('Totali')}${zsLab('Usati')}</div>` +
@@ -96,22 +96,22 @@ function stdPagBase() {
     ${zsCard('Inventario', `<div class="zsInvHead">${zsLab('Oggetto')}${zsLab('Peso')}</div><div class="zsInv" data-list="iv">${rep(ZS_INV, zsInvRow)}</div>
       <button type="button" class="zsPlus" data-zs="more" data-for="iv">＋ Righe</button>
       <div class="zsPeso">${zsLab('Peso trasportato')}${zsVal('wsum', null)}${zsLab('Massimo')}${zsVal('wmax', null)}${zsLab('kg')}</div>`)}
-  </div>`;
+  </div>`);
 
-  const colC = `<div class="zsCol">
+  const colC = IC.h(`<div class="zsCol">
     ${zsCard('Privilegi e tratti limitati', `<div class="zsLfHead">${zsLab('Nome')}${zsLab('Recupero')}${zsLab('Tot.')}${zsLab('Usi')}</div>` +
       rep(6, i => `<div class="zsLf">${zsInp('lf' + i + 'n')}<span class="zsRec">${zsChk('lf' + i + 'b', '', 'Riposo breve')}${zsChk('lf' + i + 'l', '', 'Riposo lungo')}${zsChk('lf' + i + 'a', '', 'Alba')}</span>${zsNum('lf' + i + 't', 'zsC')}${zsNum('lf' + i + 'u', 'zsC')}</div>`) +
       `<div class="zsHint">Si recuperano con: RB riposo breve · RL riposo lungo · AL all'alba</div>`, 'zsLimitati')}
     ${zsTa('classf', 'Privilegi di classe')}${zsTa('racial', 'Tratti razziali e privilegi da background')}${zsTa('feats', 'Talenti')}
     ${zsCard('Consumabili e oggetti magici', `<div class="zsInvHead">${zsLab('Consumabile')}${zsLab('Usi')}</div>` + rep(6, i => `<div class="zsInvRow">${zsInp('cn' + i + 'n')}${zsNum('cn' + i + 'u', 'zsC')}</div>`) +
       `<div class="zsHint">Oggetti magici armonizzati (massimo 3)</div>` + rep(3, i => zsInp('mi' + i)))}
-  </div>`;
+  </div>`);
 
-  return `${head}<div class="zsCols">${colA}${colB}${colC}</div>`;
+  return IC.h(`${head}<div class="zsCols">${colA}${colB}${colC}</div>`);
 }
 
 function stdPagBio() {
-  return `<header class="zsHead">${zsName()}
+  return IC.h(`<header class="zsHead">${zsName()}
       <div class="zsMeta zsMeta7">${[['age', 'Età'], ['sex', 'Sesso'], ['height', 'Altezza'], ['weight', 'Peso'], ['eyes', 'Occhi'], ['skin', 'Carnagione'], ['hair', 'Capelli']].map(([k, t]) => zsFld(t, zsInp(k))).join('')}</div></header>
     <div class="zsCols zsColsPari">
       <div class="zsCol">${zsCard('Aspetto', `<div class="sImg zsImg" data-img="portrait"><span>Clic per scegliere un'immagine</span></div>`)}${zsTa('look', 'Descrizione dell’aspetto')}</div>
@@ -122,27 +122,27 @@ function stdPagBio() {
       ${zsTa('extra', 'Tratti e privilegi aggiuntivi', 'zsAlto')}
       ${zsCard('Livello di follia', `<div class="zsDue">${zsBox('Livello', zsInp('madness', 'zsScore'))}${zsBox('CD prova abilità', zsNum('madcd', 'zsScore'))}</div>
         <button type="button" class="sInfo zsPlus" data-info="follia" title="${eh(INFO_FOLLIA)}">che cos'è?</button>`, 'folliaBox')}
-    </div>`;
+    </div>`);
 }
 
 function stdPagIncantesimi() {
   const livello = L => {
-    const slot = L ? `<div class="zsSlot">${zsLab('Slot totali')}${zsNum('sl' + L + 't', 'zsC')}${zsLab('spesi')}${zsNum('sl' + L + 'u', 'zsC')}</div>` : '';
-    const righe = rep(SPELL_LINES[L], i => `<div class="zsSp">${L ? zsChk(`spk_${L}_${i}`, '', 'Preparato') : ''}<span class="zsSpLine"><input class="zsF" type="text" data-f="sp${L}_${i}" autocomplete="off"><button type="button" class="sMore" data-more="sp${L}_${i}" title="Scrivi la descrizione">▾</button><button type="button" class="sDie" data-die="sp${L}_${i}" title="Tira, oppure manda in chat">🎲</button></span></div>`);
-    return zsCard(L ? `Livello ${L}` : 'Trucchetti', `${slot}<div class="zsSpList" data-list="sp${L}">${righe}</div><button type="button" class="zsPlus" data-zs="more" data-for="sp${L}">＋ Righe</button>`, 'zsSpCard');
+    const slot = L ? IC.h(`<div class="zsSlot">${zsLab('Slot totali')}${zsNum('sl' + L + 't', 'zsC')}${zsLab('spesi')}${zsNum('sl' + L + 'u', 'zsC')}</div>`) : '';
+    const righe = rep(SPELL_LINES[L], i => IC.h(`<div class="zsSp">${L ? zsChk(`spk_${L}_${i}`, '', 'Preparato') : ''}<span class="zsSpLine"><input class="zsF" type="text" data-f="sp${L}_${i}" autocomplete="off"><button type="button" class="sMore" data-more="sp${L}_${i}" title="Scrivi la descrizione">▾</button><button type="button" class="sDie" data-die="sp${L}_${i}" title="Tira, oppure manda in chat">⟦gameDie⟧</button><button type="button" class="sDel" data-del-sp="${L}_${i}" title="Togli questo incantesimo" aria-label="Togli questo incantesimo">✕</button></span></div>`));
+    return zsCard(L ? `Livello ${L}` : 'Trucchetti', IC.h(`${slot}<div class="zsSpList" data-list="sp${L}">${righe}</div><button type="button" class="zsPlus" data-zs="more" data-for="sp${L}">＋ Righe</button>`), 'zsSpCard');
   };
-  return `<header class="zsHead zsSpHead">${zsFld('Classe da incantatore', zsInp('sc_class', 'zsBig'))}
+  return IC.h(`<header class="zsHead zsSpHead">${zsFld('Classe da incantatore', zsInp('sc_class', 'zsBig'))}
       <div class="zsQuattro zsQuattroSp">${zsBox('Caratteristica', zsInp('sc_ab', 'zsScore'))}${zsBox('CD tiro salvezza', zsNum('spcd', 'zsScore'))}
       <div class="zsBox"><span class="zsRiga">${zsNum('spatk', 'zsScore')}${zsDado('spatk', 'Tira l’attacco con incantesimo')}</span>${zsLab('Bonus di attacco')}</div></div></header>
-    <div class="zsSpGrid">${rep(10, livello)}</div>`;
+    <div class="zsSpGrid">${rep(10, livello)}</div>`);
 }
 
 function standardHtml() {
   const pagine = [['Base', stdPagBase()], ['Bio', stdPagBio()], ['Incantesimi', stdPagIncantesimi()]];
-  return `<div class="stabs">${pagine.map(([t], i) => `<button type="button"${i ? '' : ' class="on"'} data-pg="${i + 1}">${t}</button>`).join('')}
+  return IC.h(`<div class="stabs">${pagine.map(([t], i) => `<button type="button"${i ? '' : ' class="on"'} data-pg="${i + 1}">${t}</button>`).join('')}
       <span class="sZoomWrap"><button type="button" class="sZoom" data-z="-" title="Rimpicciolisci" aria-label="Rimpicciolisci"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" class="sZoom" data-z="+" title="Ingrandisci" aria-label="Ingrandisci"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6 2v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></span>
-    </div>` +
-    pagine.map(([, h], i) => `<div class="spage zsPage" data-pg="${i + 1}"${i ? ' hidden' : ''}><div class="zsIn">${h}</div></div>`).join('');
+    </div>`) +
+    pagine.map(([, h], i) => IC.h(`<div class="spage zsPage" data-pg="${i + 1}"${i ? ' hidden' : ''}><div class="zsIn">${h}</div></div>`)).join('');
 }
 
 // ======================= Comportamenti in più ======================
@@ -206,6 +206,57 @@ function schedaBindListe(root, s) {
   schedaListe(root, s);
 }
 
+
+// ---------- Togliere un attacco o un incantesimo ----------
+// Le righe dopo scalano di uno (niente buchi). Se la riga ha qualcosa scritto si chiede conferma.
+// Le righe vuote tra quelle scritte si tolgono senza domande.
+const aggiornaRighe = (lista, s) => lista.querySelectorAll('[data-f]').forEach(el => {
+  const k = el.dataset.f;
+  if (el.type === 'checkbox') el.checked = !!s.f[k]; else el.value = s.f[k] ?? '';
+});
+function stdTogliAttacco(root, s, i) {
+  const piena = ['an', 'ab', 'ad'].some(p => String(s.f[p + i] ?? '').trim());
+  if (piena && !confirm(`Togliere l'attacco «${String(s.f['an' + i] || '').trim() || 'senza nome'}»?`)) return;
+  const lista = root.querySelector('.zsAtk, .oAtk');
+  const n = Math.max(quantiAttacchi(s), i + 1);
+  for (let j = i; j < n; j++) for (const p of ['an', 'ab', 'ad']) {
+    const da = p + (j + 1);
+    if (s.f[da] !== undefined) s.f[p + j] = s.f[da]; else delete s.f[p + j];
+  }
+  // gli incantesimi che puntavano a questa riga la perdono; quelli che puntavano dopo si spostano di uno
+  for (const k of Object.keys(s.f)) {
+    const m = /^(sp\d_\d+)_atk$/.exec(k);
+    if (!m || s.f[k] === '' || s.f[k] == null) continue;
+    const v = +s.f[k];
+    if (v === i) { delete s.f[k]; delete s.f[m[1] + '_att']; }
+    else if (v > i) s.f[k] = String(v - 1);
+  }
+  if (lista) {
+    while (lista.children.length > Math.max(5, quantiAttacchi(s)) && lista.children.length > i) lista.lastElementChild.remove();
+    aggiornaRighe(lista, s);
+  }
+  if (root._ridisegnaLivelli) root._ridisegnaLivelli();
+  schedaCambiata(s);
+}
+function stdTogliIncantesimo(root, s, L, i) {
+  const k = `sp${L}_${i}`;
+  const piena = String(s.f[k] ?? '').trim() || String(s.f[k + '_d'] ?? '').trim();
+  if (piena && !confirm(`Togliere «${String(s.f[k] || '').trim() || 'questo incantesimo'}»?`)) return;
+  const lista = root.querySelector(`[data-list="sp${L}"]`);
+  let n = lista ? lista.children.length : i + 1;
+  for (const key of Object.keys(s.f)) { const m = new RegExp(`^(?:sp|spk_)${L}_(\\d+)`).exec(key); if (m) n = Math.max(n, +m[1] + 1); }
+  for (let j = i; j < n; j++) {
+    for (const suf of ['', '_d', '_att', '_atk']) {
+      const da = `sp${L}_${j + 1}${suf}`, a = `sp${L}_${j}${suf}`;
+      if (s.f[da] !== undefined) s.f[a] = s.f[da]; else delete s.f[a];
+    }
+    const pa = `spk_${L}_${j}`, pb = `spk_${L}_${j + 1}`;
+    if (s.f[pb] !== undefined) s.f[pa] = s.f[pb]; else delete s.f[pa];
+  }
+  if (lista) { aggiornaRighe(lista, s); stdMarkLines(root, s); schedaListe(root, s); }
+  schedaCambiata(s);
+}
+
 // ---------- Attacchi: quanti ne servono ----------
 const ATK_RE = /^a[nbd](\d+)$/;
 function quantiAttacchi(s) {                       // righe usate: l'ultima che ha qualcosa scritto
@@ -228,6 +279,8 @@ function stdBindAttacchi(root, s) {
   root._addAtk = aggiungi;                          // anche l'incantesimo con tiro per colpire ne aggiunge una
   aggiungi(quantiAttacchi(s));                      // tutte quelle già scritte, almeno cinque
   root.addEventListener('click', e => {
+    const del = e.target.closest('[data-del-atk]');
+    if (del) { const r = del.closest('.zsAtkRow'); stdTogliAttacco(root, s, [...lista.children].indexOf(r)); return; }
     if (!e.target.closest('[data-zs="atk"]')) return;
     const n = lista.children.length;
     if (n >= 200) return;
@@ -347,6 +400,8 @@ function stdBindLines(root, s) {
   root.addEventListener('click', e => {
     const d = e.target.closest('.sDie');
     if (d) { stdFire(s, d.dataset.die); return; }
+    const x = e.target.closest('.sDel');
+    if (x) { const [L, i] = x.dataset.delSp.split('_').map(Number); stdTogliIncantesimo(root, s, L, i); return; }
     const m = e.target.closest('.sMore');
     if (m) { stdOpenSpell(s, m.dataset.more, m, root); return; }
   });
@@ -360,18 +415,18 @@ function stdMarkLines(root, s) {
 }
 
 // ---------- La tendina dell'incantesimo ----------
-document.body.insertAdjacentHTML('beforeend', `
+document.body.insertAdjacentHTML('beforeend', IC.h(`
 <div id="spellPop" class="temaScheda" hidden>
   <header><input id="spellTitle" type="text" maxlength="80" placeholder="Nome dell'incantesimo" autocomplete="off">
     <button type="button" id="spellClose" aria-label="Chiudi">✕</button></header>
   <textarea id="spellBody" placeholder="Scrivi qui l'effetto: scuola, tempo di lancio, gittata, durata…&#10;Metti [[8d6 | Danni]] per avere il tiro pronto."></textarea>
   <label class="spellAtkChk"><input type="checkbox" id="spellAtk"> Richiede un tiro per colpire (mettilo tra gli attacchi)</label>
   <footer>
-    <button type="button" id="spellRoll">🎲 Tira</button>
-    <button type="button" id="spellChat">💬 Manda in chat</button>
+    <button type="button" id="spellRoll">⟦gameDie⟧ Tira</button>
+    <button type="button" id="spellChat">⟦speechBalloon⟧ Manda in chat</button>
     <span class="spellHint">Si salva da solo</span>
   </footer>
-</div>`);
+</div>`));
 
 const spellPop = $('spellPop');
 let spellCur = null;                       // { sheet, key, root }

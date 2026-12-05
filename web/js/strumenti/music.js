@@ -45,7 +45,7 @@ const musicSaveVol = () => { try { localStorage.setItem(MUSIC_VOL_KEY, JSON.stri
 
 // ---------- Finestra dello strumento ----------
 const musicBox = mk('div', 'tool glass',
-  `<button class="tgrip" type="button" aria-label="Musica" title="Musica">
+  IC.h(`<button class="tgrip" type="button" aria-label="Musica" title="Musica">
      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
        <path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>
      </svg>
@@ -54,21 +54,21 @@ const musicBox = mk('div', 'tool glass',
      <div class="mNow"><span id="musicNow">Niente in riproduzione</span> <span id="musicLoopTag" class="mLoopTag" hidden></span></div>
      <div class="trow mSeekRow"><span id="musicTime">0:00</span><input id="musicSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="Punto del brano"><span id="musicDur">0:00</span></div>
      <div class="trow mBtns">
-       <button id="musicPrev" type="button" title="Brano precedente">⏮</button>
-       <button id="musicPlay" type="button" title="Riproduci o metti in pausa">▶</button>
-       <button id="musicNext" type="button" title="Brano successivo">⏭</button>
-       <button id="musicLoop" type="button" title="Ripeti la scaletta" aria-label="Ripeti la scaletta">🔁</button>
+       <button id="musicPrev" type="button" title="Brano precedente">⟦lastTrackButton⟧</button>
+       <button id="musicPlay" type="button" title="Riproduci o metti in pausa">⟦playButton⟧</button>
+       <button id="musicNext" type="button" title="Brano successivo">⟦nextTrackButton⟧</button>
+       <button id="musicLoop" type="button" title="Ripeti la scaletta" aria-label="Ripeti la scaletta">⟦repeatButton⟧</button>
      </div>
-     <div class="trow mVol"><button id="musicMute" type="button" title="Silenzia (solo per te)" aria-label="Silenzia (solo per te)" aria-pressed="false">🔊</button><label for="musicVol">Volume</label> <input id="musicVol" type="range" min="0" max="100" step="1"> <output id="musicVolOut"></output></div>
+     <div class="trow mVol"><button id="musicMute" type="button" title="Silenzia (solo per te)" aria-label="Silenzia (solo per te)" aria-pressed="false">⟦speakerHighVolume⟧</button><label for="musicVol">Volume</label> <input id="musicVol" type="range" min="0" max="100" step="1"> <output id="musicVolOut"></output></div>
      <p class="tnote">Il volume è tuo: non cambia quello degli altri.</p>
      <div class="mMaster" id="musicMaster">
        <div class="trow"><input id="musicUrl" type="text" placeholder="Link di YouTube" aria-label="Incolla un link di YouTube" autocomplete="off"><button id="musicAdd" type="button">Aggiungi</button></div>
-       <div class="trow"><button id="musicFromPc" type="button" class="mPc">📁 Canzoni dal computer…</button></div>
+       <div class="trow"><button id="musicFromPc" type="button" class="mPc">⟦fileFolder⟧ Canzoni dal computer…</button></div>
        <input id="musicFile" type="file" accept="audio/*,.mp3,.ogg,.oga,.opus,.wav,.m4a,.aac,.flac" multiple hidden>
        <div id="musicList" class="mList"></div>
      </div>
      <p class="tnote" id="musicWarn" hidden></p>
-   </div>`);
+   </div>`));
 musicBox.id = 'musicBox';
 document.body.appendChild(musicBox);
 // L'iframe di YouTube sta FUORI dal pannello, attaccato al documento: se lo si sposta nel DOM
@@ -546,7 +546,7 @@ function musicRenderList() {
   $('musicList').replaceChildren(...m.list.map(it => {
     const row = mk('div', 'mItem' + (it.id === m.id ? ' on' : ''));
     const b = mk('button'); b.type = 'button'; b.className = 'mPick';
-    b.textContent = (it.src === 'file' ? '📁 ' : '') + (it.title || it.id);
+    IC.rich(b, (it.src === 'file' ? '⟦fileFolder⟧ ' : '') + (it.title || it.id));
     b.setAttribute('data-noi18n', '');
     b.title = it.src === 'file' ? 'Dal computer: ' + it.file : 'YouTube';
     b.addEventListener('click', () => musicPlayItem(it));
@@ -561,25 +561,25 @@ function musicRenderList() {
 }
 
 const MUSIC_LOOP = {
-  false: { t: '🔁', tip: 'Ripetizione spenta: la scaletta si ferma alla fine', tag: '' },
-  true: { t: '🔁', tip: 'Ripete la scaletta', tag: '🔁 scaletta in loop' },
-  one: { t: '🔂', tip: 'Ripete questo brano', tag: '🔂 in loop' }
+  false: { t: '⟦repeatButton⟧', tip: 'Ripetizione spenta: la scaletta si ferma alla fine', tag: '' },
+  true: { t: '⟦repeatButton⟧', tip: 'Ripete la scaletta', tag: '⟦repeatButton⟧ scaletta in loop' },
+  one: { t: '⟦repeatSingleButton⟧', tip: 'Ripete questo brano', tag: '⟦repeatSingleButton⟧ in loop' }
 };
 const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function musicRefresh() {
   const m = settings.music, master = musicIsMaster();
   $('musicNow').textContent = m.id ? (m.title || m.id) : 'Niente in riproduzione';
-  $('musicPlay').textContent = m.playing ? '⏸' : '▶';
+  IC.rich($('musicPlay'), m.playing ? '⟦pauseButton⟧' : '⟦playButton⟧');
   const lk = m.loop === 'one' ? 'one' : m.loop ? 'true' : 'false', L = MUSIC_LOOP[lk], lb = $('musicLoop');
-  lb.textContent = L.t; lb.title = L.tip; lb.setAttribute('aria-label', L.tip);
+  IC.rich(lb, L.t); lb.title = L.tip; lb.setAttribute('aria-label', L.tip);
   lb.classList.toggle('on', lk !== 'false'); lb.classList.toggle('off', lk === 'false'); lb.classList.toggle('uno', lk === 'one');
   lb.setAttribute('aria-pressed', lk !== 'false');
   const tag = $('musicLoopTag');
-  tag.textContent = m.id ? (L.tag || 'una volta') : ''; tag.hidden = !m.id; tag.classList.toggle('acceso', !!L.tag);
+  IC.rich(tag, m.id ? (L.tag || 'una volta') : ''); tag.hidden = !m.id; tag.classList.toggle('acceso', !!L.tag);
   $('musicVol').value = music.muted ? 0 : music.vol;
   $('musicVolOut').textContent = music.muted ? 'muto' : music.vol + '%';
   const mb = $('musicMute'), mt = music.muted ? 'Riattiva l\'audio' : 'Silenzia (solo per te)';
-  mb.textContent = music.muted ? '🔇' : '🔊'; mb.title = mt; mb.setAttribute('aria-label', mt);
+  IC.rich(mb, music.muted ? '⟦mutedSpeaker⟧' : '⟦speakerHighVolume⟧'); mb.title = mt; mb.setAttribute('aria-label', mt);
   mb.setAttribute('aria-pressed', music.muted); mb.classList.toggle('on', music.muted);
   $('musicMaster').hidden = !master;
   for (const id of ['musicPlay', 'musicNext', 'musicPrev', 'musicLoop', 'musicSeek']) $(id).disabled = !master;
@@ -647,8 +647,8 @@ registerTool('music', musicBox, musicBox.querySelector('.tgrip'), 'Musica');
 
 function musicMenuExtra() {
   return [
-    { label: music.muted ? '🔊 Riattiva l\'audio' : '🔇 Silenzia (solo per te)', fn: () => musicMuta() },
-    { label: musicVideoOn ? '🙈 Nascondi il video' : '👁 Mostra il video', fn: () => musicShowVideo() }
+    { label: music.muted ? '⟦speakerHighVolume⟧ Riattiva l\'audio' : '⟦mutedSpeaker⟧ Silenzia (solo per te)', fn: () => musicMuta() },
+    { label: musicVideoOn ? '⟦seeNoEvilMonkey⟧ Nascondi il video' : '⟦eye⟧ Mostra il video', fn: () => musicShowVideo() }
   ];
 }
 
@@ -682,12 +682,12 @@ function musicScenaForm() {
   if (sect) sect.hidden = !musicIsMaster();
   $('scMusNome').textContent = '«' + cur.name + '»';
   const mu = cur.musica || null;
-  const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
+  const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = IC.piano(t); return o; };
   const grp = (t, items) => { const g = document.createElement('optgroup'); g.label = t; g.append(...items); return g; };
   const yt = settings.music.list.filter(x => x.src !== 'file');
   const files = musLib.brani.map(b => b.name);
   if (mu && mu.file && !files.includes(mu.file)) files.push(mu.file);
-  const o = [opt('', 'Nessuna (la musica resta com\'è)'), opt('stop', '⏹ Ferma la musica')];
+  const o = [opt('', 'Nessuna (la musica resta com\'è)'), opt('stop', '⟦stopButton⟧ Ferma la musica')];
   const fo = files.map(n => { const x = opt('f:' + n, musicTitolo(n)); x.setAttribute('data-noi18n', ''); return x; });
   const yo = yt.map(it => { const x = opt(it.id, it.title || it.id); x.setAttribute('data-noi18n', ''); return x; });
   if (mu && mu.src === 'yt' && !yt.some(x => x.id === mu.id)) { const x = opt(mu.id, mu.title || mu.id); x.setAttribute('data-noi18n', ''); yo.push(x); }

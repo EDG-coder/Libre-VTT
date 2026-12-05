@@ -34,28 +34,28 @@
   function riquadro(x, chiuso) {
     const tot = String(x.tot ?? '');
     if (chiuso) {
-      return `<div class="ctTile" data-id="${esc(x.id)}">
+      return IC.h(`<div class="ctTile" data-id="${esc(x.id)}">
         <div class="ctTop"><span>${esc(tr('Totale'))}</span><b>${esc(tot || '—')}</b></div>
         <div class="ctMid"><button type="button" class="ctMeno" aria-label="${esc(tr('Usa uno'))}" title="${esc(tr('Usa uno'))}">−</button><b class="ctNum">${+x.val || 0}</b><button type="button" class="ctPiu" aria-label="${esc(tr('Recupera uno'))}" title="${esc(tr('Recupera uno'))}">+</button></div>
         <button type="button" class="ctNome" title="${esc(tr('Manda in chat'))}">${esc(String(x.n || '').trim() || tr('Senza nome'))}</button>
         ${numTot(x) != null ? `<button type="button" class="ctReset" title="${esc(tr('Torna al totale'))}" aria-label="${esc(tr('Torna al totale'))}">↺</button>` : ''}
-      </div>`;
+      </div>`);
     }
-    return `<div class="ctTile ctMod" data-id="${esc(x.id)}">
+    return IC.h(`<div class="ctTile ctMod" data-id="${esc(x.id)}">
       <div class="ctTop"><span>${esc(tr('Totale'))}</span><input type="text" class="ctIn" data-k="tot" value="${esc(tot)}" maxlength="12" aria-label="${esc(tr('Totale'))}" placeholder="—"></div>
       <div class="ctMid"><input type="number" min="0" class="ctIn ctNumIn" data-k="val" value="${+x.val || 0}" aria-label="${esc(tr('Quanti ne restano'))}"></div>
       <input type="text" class="ctIn ctNomeIn" data-k="n" value="${esc(x.n)}" maxlength="40" placeholder="${esc(tr('Nome'))}" aria-label="${esc(tr('Nome'))}">
       <button type="button" class="ctVia" title="${esc(tr('Elimina'))}" aria-label="${esc(tr('Elimina'))}">✕</button>
-    </div>`;
+    </div>`);
   }
 
   function disegna(host, s) {
     const lista = leggi(s), chiuso = bloccato(s);
     host.classList.toggle('ctChiuso', chiuso);
-    host.innerHTML = `<div class="ctGriglia">${lista.map(x => riquadro(x, chiuso)).join('')}</div>
+    host.innerHTML = IC.h(`<div class="ctGriglia">${lista.map(x => riquadro(x, chiuso)).join('')}</div>
       ${!lista.length ? `<p class="ctVuoto">${esc(tr('Nessun contatore. Con ＋ ne aggiungi uno: incantesimi da usare una volta, Imposizione delle mani, dadi vita…'))}</p>` : ''}
       <div class="ctBarra">${lista.length < MAX ? `<button type="button" class="ctAdd" title="${esc(tr('Aggiungi un contatore'))}" aria-label="${esc(tr('Aggiungi un contatore'))}">＋</button>` : '<span></span>'}
-      <button type="button" class="ctLock" title="${esc(chiuso ? tr('Sblocca per modificare nomi e totali') : tr('Blocca: restano solo − e +'))}" aria-label="${esc(chiuso ? tr('Sblocca') : tr('Blocca'))}">${chiuso ? '🔒' : '🔓'}</button></div>`;
+      <button type="button" class="ctLock" title="${esc(chiuso ? tr('Sblocca per modificare nomi e totali') : tr('Blocca: restano solo − e +'))}" aria-label="${esc(chiuso ? tr('Sblocca') : tr('Blocca'))}">${chiuso ? '⟦locked⟧' : '⟦unlocked⟧'}</button></div>`);
   }
 
   function monta(host, s) {
@@ -117,7 +117,7 @@
     const std = w.classList.contains('stdWin');
     const box = document.createElement(std ? 'section' : 'div');
     box.className = std ? 'zsCard ctBox' : 'box full ctBox';
-    box.innerHTML = std ? `<h3>${esc(tr('Consumabili e usi'))}</h3>` : `<h5>${esc(tr('Consumabili e usi'))}</h5>`;
+    box.innerHTML = std ? IC.h(`<h3>${esc(tr('Consumabili e usi'))}</h3>`) : IC.h(`<h5>${esc(tr('Consumabili e usi'))}</h5>`);
     box.appendChild(host);
     const lim = w._body.querySelector('[data-f="lf0n"]')?.closest('.box, .zsCard');
     if (lim) lim.after(box); else (w._body.querySelector('.spage .sgrid, .spage .zsCol') || w._body).appendChild(box);

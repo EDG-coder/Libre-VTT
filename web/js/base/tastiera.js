@@ -16,14 +16,14 @@
       ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', 'è'],
       ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ò', 'à'],
       [['⇧', 'maiu', 1.5], 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'ù', 'ì', ['⌫', 'canc', 1.5]],
-      [['?123', 'simboli', 1.5], ',', ['Spazio', 'spazio', 4.5], '.', ['◀', 'sx', 1], ['▶', 'dx', 1], ['Invio', 'invio', 2]],
+      [['?123', 'simboli', 1.5], ',', ['Spazio', 'spazio', 4.5], '.', ['⟦reverseButton⟧', 'sx', 1], ['⟦playButton⟧', 'dx', 1], ['Invio', 'invio', 2]],
     ],
     simboli: [
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-'],
       ['!', '?', '@', '#', '€', '%', '&', '*', '(', ')', '/'],
       [':', ';', '"', '+', '=', '_', '<', '>', '[', ']', '\\'],
       [['abc', 'simboli', 1.5], '~', '^', '$', '£', '|', '{', '}', '°', '§', ['⌫', 'canc', 1.5]],
-      [['abc', 'simboli', 1.5], ',', ['Spazio', 'spazio', 4.5], '.', ['◀', 'sx', 1], ['▶', 'dx', 1], ['Invio', 'invio', 2]],
+      [['abc', 'simboli', 1.5], ',', ['Spazio', 'spazio', 4.5], '.', ['⟦reverseButton⟧', 'sx', 1], ['⟦playButton⟧', 'dx', 1], ['Invio', 'invio', 2]],
     ],
   };
 
@@ -64,7 +64,7 @@
         if (Array.isArray(k)) {
           const [et, az, w] = k;
           b.dataset.azione = az; b.style.flexGrow = w;
-          b.textContent = az === 'spazio' ? tr('Spazio') : az === 'invio' ? tr('Invio') : et;
+          IC.rich(b, az === 'spazio' ? tr('Spazio') : az === 'invio' ? tr('Invio') : et);
           b.setAttribute('aria-label', { maiu: tr('Maiuscole'), canc: tr('Cancella'), simboli: tr('Simboli'), spazio: tr('Spazio'), sx: tr('Sinistra'), dx: tr('Destra'), invio: tr('Invio') }[az] || et);
           if (az === 'maiu' && maiu) b.classList.add('attivo');
         } else {
@@ -233,6 +233,14 @@
       scegli(meglio);
     }
   }
+  // Col mouse la tastiera si apre su un clic in un campo di testo solo se l'interruttore è stato acceso a mano
+  // (di base è acceso solo per il controller, così chi ha mouse e tastiera vera non la vede comparire).
+  const accesaAMano = () => { try { return localStorage.getItem(CHIAVE) === '1'; } catch { return false; } };
+  document.addEventListener('click', e => {
+    if (!e.isTrusted || e.pointerType !== 'mouse' || !accesaAMano()) return;
+    const el = e.target.closest && e.target.closest('input, textarea, [contenteditable]');
+    if (el && el !== campo && scrivibile(el)) apri(el);
+  }, true);
   window.LibreTastiera = { apri, chiudi, aperta, muovi, premi: () => premi(), comando: az => esegui(az), automatica, scrivibile, campo: () => campo };
 
   // ---------- Impostazioni › Tastiera sullo schermo ----------
