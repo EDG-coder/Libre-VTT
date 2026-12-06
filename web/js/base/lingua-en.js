@@ -260,6 +260,8 @@
 "(nessun volto nuovo)": "(no new faces)",
 "Chiedi a me prima di far entrare": "Ask me before letting people in",
 "Tutto in pausa": "Pause everything",
+"I nuovi entrano come spettatori": "New people join as spectators",
+"(poi li fai giocatori tu)": "(you make them players later)",
 "Massimo giocatori": "Maximum players",
 "(0 = senza limite)": "(0 = no limit)",
 "Scena che vedono i giocatori": "Scene the players see",

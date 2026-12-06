@@ -2035,6 +2035,8 @@ function onMessage(c, raw) {
     const want = uniqueName(token, rec.name || m.name || idU);
     rec.name = want || (rec.role === 'master' ? 'Master' : 'Giocatore ' + c.id);
     rec.lastSeen = Date.now();
+    // «I nuovi entrano come spettatori»: chi si presenta per la prima volta guarda soltanto, finché il master non lo fa giocatore
+    if (session.nuoviSpettatori && !rec.firstSeenDone && rec.role === 'player') { rec.role = 'spectator'; scheduleSave(); }
     c.name = rec.name; c.role = rec.role;
     c.client = str(m.client, 40) || '?';
     // Da dove gioca, per il pannello: sito o app lo sa il server (il sito passa dal relay, l'app dal suo ponte o
@@ -2542,7 +2544,7 @@ function apiPannello(p, m, chi) {
       return { codice: 200, dati: { ok: true } };
     }
     case '/api/session':
-      for (const k of ['locked', 'approval', 'paused']) if (k in m) session[k] = !!m[k];
+      for (const k of ['locked', 'approval', 'paused', 'nuoviSpettatori']) if (k in m) session[k] = !!m[k];
       if ('maxPlayers' in m) session.maxPlayers = Math.max(0, Math.min(40, parseInt(m.maxPlayers, 10) || 0));
       if (m.offline && typeof m.offline === 'object') {                          // che cosa si può fare quando il master non c'è
         const o = offlineCfg();

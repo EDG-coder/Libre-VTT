@@ -856,7 +856,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "r.vai.t": "Rientrare al tavolo",
     "r.vai": "**Apri il tavolo** ti riporta nella partita accesa.",
     "r.pannello.t": "Il pannello della sessione",
-    "r.pannello": "Per chi conduce: chi è collegato, i permessi dei giocatori, la scena mostrata, le schede. Si apre in una finestra a parte.",
+    "r.pannello": "Per chi conduce: chi è collegato, i permessi dei giocatori, la scena mostrata, le schede. Da qui puoi anche far entrare i nuovi come **spettatori** (guardano e scrivono in chat) finché non li fai giocatori. Si apre in una finestra a parte.",
     "r.ferma.t": "Chiudere la partita",
     "r.ferma": "**Chiudi la partita** la spegne davvero. Non si perde niente: tutto resta salvato nella campagna e la riapri da **Gioco da solo** o **Conduco io**.",
     "r.impostazioni.t": "Il tutorial resta qui",
