@@ -611,7 +611,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.assets.t": "Gli assets",
     "v.assets": "Le immagini della campagna: segnalini e sfondi delle scene.",
     "v.assets.carica.t": "Carica foto",
-    "v.assets.carica": "Scegli immagini (o video brevi per gli sfondi animati) dal computer.",
+    "v.assets.carica": "Scegli immagini (o video brevi per gli sfondi animati) dal computer. Se non puoi aprire i file (sulla Xbox, per esempio), copia una foto e premi **Incolla foto**, oppure Ctrl+V (Cmd+V sul Mac).",
     "v.assets.come.t": "Carica come",
     "v.assets.come": "**Segnalino**: l'immagine diventa una pedina. **Sfondo**: diventa la mappa della scena.",
     "v.assets.cartella.t": "Cartelle",

@@ -3171,6 +3171,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Nuova campagna": "New campaign",
 "Scegli dove metterla: ci faccio una cartella con il suo nome.": "Choose where to put it: I'll make a folder with its name there.",
 "Si salva da sola in questo browser.": "It saves itself in this browser.",
+"Se la cartella non va: salva in questo browser": "If the folder doesn't work: save in this browser",
 "Campagne salvate in questo browser": "Campaigns saved in this browser",
 "Sicuro? Tocca ancora": "Sure? Tap again",
 "Questo browser non può scrivere nelle cartelle del computer (succede con Safari, Firefox, i telefoni, la Xbox e Brave): la campagna si salva da sola in questo browser, su questo dispositivo. Con «Salva la campagna (.zip)» ne tieni una copia.": "This browser can't write to folders on your computer (this happens with Safari, Firefox, phones, Xbox and Brave): the campaign saves itself in this browser, on this device. Use «Save the campaign (.zip)» to keep a copy.",
@@ -3332,4 +3333,12 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Sta giocando": "Playing",
 "Al tavolo": "At the table",
 "In partita con {n} persone": "In a game with {n} people",
+
+// ---------- incollare una foto ----------
+"Incolla foto": "Paste photo",
+"Incolla una foto copiata (anche con Ctrl+V o Cmd+V)": "Paste a copied photo (also with Ctrl+V or Cmd+V)",
+"Puoi usare le foto solo per creare un segnalino (strumento Segnalini → Immagine).": "You can only use photos to make a token (Tokens tool → Image).",
+"Questo browser non lascia leggere gli appunti dal pulsante: premi Ctrl+V (o Cmd+V) con la finestra del tavolo in primo piano.": "This browser doesn't let the button read the clipboard: press Ctrl+V (or Cmd+V) with the table window in front.",
+"Negli appunti non c'è nessuna foto: copiane una e riprova.": "There is no photo on the clipboard: copy one and try again.",
+"Non riesco a leggere gli appunti: premi Ctrl+V (o Cmd+V) con la finestra del tavolo in primo piano.": "I can't read the clipboard: press Ctrl+V (or Cmd+V) with the table window in front.",
 });

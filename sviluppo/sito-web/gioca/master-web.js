@@ -398,6 +398,7 @@
       <label for="mwNomeIn" data-t="Nome della campagna">Nome della campagna</label>
       <input type="text" id="mwNomeIn" maxlength="60" autocomplete="off">
       <div class="due"><button type="button" id="mwNomeNo" data-t="Annulla">Annulla</button><button type="button" class="forte" id="mwNomeOk" data-t="Crea">Crea</button></div>
+      <button type="button" id="mwNomeBrowser" hidden data-t="Se la cartella non va: salva in questo browser">Se la cartella non va: salva in questo browser</button>
     </div>
     <div id="mwStrana" hidden>
       <p class="err" id="mwStranaTesto"></p>
@@ -535,6 +536,14 @@
   };
   $('mwNuova').onclick = () => { $('mwNome').hidden = false; $('mwNomeIn').value = ''; $('mwNomeIn').focus(); };
   $('mwNomeNo').onclick = () => { $('mwNome').hidden = true; };
+  // dove il browser ha le cartelle ma non le lascia usare (e non lo dice): la strada del browser c'è sempre
+  $('mwNomeBrowser').hidden = !(LibreCartella.disponibile() && LibreCartella.nelBrowserDisponibile());
+  $('mwNomeBrowser').onclick = async () => {
+    const nome = nomeCartella($('mwNomeIn').value);
+    if (nome.length < 2) { errore(tr('Scrivi un nome di almeno due lettere.')); $('mwNomeIn').focus(); return; }
+    errore('');
+    try { $('mwNome').hidden = true; apri(await LibreCartella.nuovaNelBrowser(nome), true, nome); } catch (e) { errore(e.message); }
+  };
   $('mwNomeIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('mwNomeOk').click(); } });
   $('mwNomeOk').onclick = async () => {
     const nome = nomeCartella($('mwNomeIn').value);
