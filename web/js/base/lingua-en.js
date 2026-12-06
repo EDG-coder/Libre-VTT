@@ -3171,6 +3171,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Nuova campagna": "New campaign",
 "Scegli dove metterla: ci faccio una cartella con il suo nome.": "Choose where to put it: I'll make a folder with its name there.",
 "Si salva da sola in questo browser.": "It saves itself in this browser.",
+"Se la cartella non va: salva in questo browser": "If the folder doesn't work: save in this browser",
 "Campagne salvate in questo browser": "Campaigns saved in this browser",
 "Sicuro? Tocca ancora": "Sure? Tap again",
 "Questo browser non può scrivere nelle cartelle del computer (succede con Safari, Firefox, i telefoni, la Xbox e Brave): la campagna si salva da sola in questo browser, su questo dispositivo. Con «Salva la campagna (.zip)» ne tieni una copia.": "This browser can't write to folders on your computer (this happens with Safari, Firefox, phones, Xbox and Brave): the campaign saves itself in this browser, on this device. Use «Save the campaign (.zip)» to keep a copy.",
