@@ -377,6 +377,7 @@
   .mwCard .stato::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #e0b341; }
   .mwCard .stato.ok::before { background: #4caf7a; }
   .mwCard .stato.no::before { background: #ff8a80; }
+  .mwSv { margin: 6px 0; } .mwSv button { width: auto; } .mwSv button:first-child { flex: 1 1 auto; min-width: 0; text-align: left; } .mwSv .mwElimina { flex: 0 0 auto; font-size: 13px; }
   .mwSalva { position: fixed; left: 12px; bottom: 12px; z-index: 900; padding: 9px 14px; border: 0; border-radius: 999px; background: #7c5cff; color: #fff;
     font: 600 14px system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
   .mwSalva[hidden] { display: none; }`;
@@ -392,6 +393,7 @@
     <button type="button" id="mwNuova"><span>⟦sparkles⟧ <span data-t="Nuova campagna">Nuova campagna</span></span><small id="mwNuovaNota" data-t="Scegli dove metterla: ci faccio una cartella con il suo nome.">Scegli dove metterla: ci faccio una cartella con il suo nome.</small></button>
     <button type="button" id="mwZip"><span>⟦clamp⟧ <span data-t="Apri una campagna da un .zip">Apri una campagna da un .zip</span></span><small data-t="Alla fine la scarichi di nuovo, con tutte le modifiche.">Alla fine la scarichi di nuovo, con tutte le modifiche.</small></button>
     <input type="file" id="mwZipFile" accept=".zip,application/zip" hidden>
+    <div id="mwSalvate" hidden><p class="piccolo" data-t="Campagne salvate in questo browser">Campagne salvate in questo browser</p></div>
     <div id="mwNome" hidden>
       <label for="mwNomeIn" data-t="Nome della campagna">Nome della campagna</label>
       <input type="text" id="mwNomeIn" maxlength="60" autocomplete="off">
@@ -411,6 +413,7 @@
     <div class="codice" id="mwCodice" data-noi18n></div>
     <div class="due"><button type="button" id="mwCopia" data-t="Copia il codice">Copia il codice</button><button type="button" id="mwCopiaLink" data-t="Copia il link">Copia il link</button></div>
     <p class="stato" id="mwRelay" role="status"></p>
+    <p class="piccolo" id="mwNelBrowser" hidden data-t="La campagna si salva da sola in questo browser, su questo dispositivo. Per averne una copia (o spostarla) usa «Salva la campagna (.zip)».">La campagna si salva da sola in questo browser, su questo dispositivo. Per averne una copia (o spostarla) usa «Salva la campagna (.zip)».</p>
     <p class="piccolo" id="mwMemoria" hidden data-t="La campagna è solo in questa pagina: prima di chiuderla scaricala con «Salva la campagna (.zip)», in basso a sinistra.">La campagna è solo in questa pagina: prima di chiuderla scaricala con «Salva la campagna (.zip)», in basso a sinistra.</p>
     <p class="piccolo" data-t="Tieni aperta questa scheda finché giocate: la partita gira qui. Il codice e i giocatori li ritrovi nel pannello della sessione (Impostazioni › Sessione).">Tieni aperta questa scheda finché giocate: la partita gira qui. Il codice e i giocatori li ritrovi nel pannello della sessione (Impostazioni › Sessione).</p>
     <button type="button" class="forte" id="mwTavolo" data-t="Al tavolo">Al tavolo</button>
@@ -427,7 +430,31 @@
   // le finestre del tavolo (per esempio il benvenuto) restano chiuse finché si è qui
   const chiudiDialoghi = () => { if (!box.hidden) document.querySelectorAll('dialog[open]').forEach(d => { try { d.close(); } catch {} }); };
   new MutationObserver(chiudiDialoghi).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
-  if (!LibreCartella.disponibile()) { $('mwCartella').hidden = true; $('mwSenzaCartelle').hidden = false; $('mwNuovaNota').textContent = tr('Si apre qui, e alla fine la scarichi come .zip.'); }
+  const nelBrowser = !LibreCartella.disponibile() && LibreCartella.nelBrowserDisponibile();   // Xbox, telefoni, Safari…: la campagna resta nel browser
+  if (!LibreCartella.disponibile()) {
+    $('mwCartella').hidden = true; $('mwSenzaCartelle').hidden = false;
+    $('mwNuovaNota').textContent = nelBrowser ? tr('Si salva da sola in questo browser.') : tr('Si apre qui, e alla fine la scarichi come .zip.');
+    if (nelBrowser) $('mwSenzaCartelle').textContent = tr('Questo browser non può scrivere nelle cartelle del computer (succede con Safari, Firefox, i telefoni, la Xbox e Brave): la campagna si salva da sola in questo browser, su questo dispositivo. Con «Salva la campagna (.zip)» ne tieni una copia.');
+  }
+  // ---------- le campagne tenute in questo browser ----------
+  async function elencaSalvate() {
+    const box2 = $('mwSalvate'), el = [...box2.querySelectorAll('.mwSv')]; el.forEach(x => x.remove());
+    if (!nelBrowser) return;
+    const l = await LibreCartella.salvate();
+    box2.hidden = !l.length;
+    for (const x of l) {
+      const riga = document.createElement('div'); riga.className = 'mwSv due';
+      const ap = document.createElement('button'); ap.type = 'button'; ap.textContent = x.nome; ap.title = new Date(x.mtime).toLocaleString();
+      ap.onclick = async () => { occupato(true); errore(''); try { apri(await LibreCartella.apriSalvata(x.id)); } catch (e) { errore(e.message); } occupato(false); };
+      const el2 = document.createElement('button'); el2.type = 'button'; el2.textContent = tr('Elimina'); el2.className = 'mwElimina';
+      el2.onclick = async () => {
+        if (el2.dataset.sicuro !== '1') { el2.dataset.sicuro = '1'; el2.textContent = tr('Sicuro? Tocca ancora'); setTimeout(() => { el2.dataset.sicuro = ''; el2.textContent = tr('Elimina'); }, 4000); return; }
+        await LibreCartella.eliminaSalvata(x.id); elencaSalvate();
+      };
+      riga.append(ap, el2); box2.append(riga);
+    }
+  }
+  elencaSalvate();
 
   // ---------- l'ultima cartella aperta (solo il «segnalibro»: la campagna resta dov'è) ----------
   const IDB = (() => {
@@ -513,7 +540,11 @@
     const nome = nomeCartella($('mwNomeIn').value);
     if (nome.length < 2) { errore(tr('Scrivi un nome di almeno due lettere.')); $('mwNomeIn').focus(); return; }
     errore('');
-    if (!LibreCartella.disponibile()) { $('mwNome').hidden = true; apri(LibreCartella.vuota(nome), true, nome); return; }
+    if (!LibreCartella.disponibile()) {
+      $('mwNome').hidden = true;
+      try { apri(nelBrowser ? await LibreCartella.nuovaNelBrowser(nome) : LibreCartella.vuota(nome), true, nome); } catch (e) { errore(e.message); }
+      return;
+    }
     let dove;
     try { dove = await window.showDirectoryPicker({ id: 'libre-vtt-campagne', mode: 'readwrite' }); } catch (e) { if (!annullato(e)) errore(e.message); return; }
     try {
@@ -533,7 +564,7 @@
     if (!f) return;
     occupato(true); errore('');
     let c;
-    try { c = await LibreCartella.daZip(f); }
+    try { c = nelBrowser ? await LibreCartella.daZipNelBrowser(f) : await LibreCartella.daZip(f); }
     catch (e) { occupato(false); errore(tr('Non riesco a leggere il .zip:') + ' ' + e.message); return; }
     occupato(false);
     apri(c);
@@ -577,7 +608,8 @@
     $('mwApri').hidden = true; $('mwAperta').hidden = false;
     $('mwTitolo').textContent = nomeCampagna || tr('Campagna');
     $('mwMemoria').hidden = C.tipo !== 'memoria';
-    salvaBtn.hidden = C.tipo !== 'memoria';
+    $('mwNelBrowser').hidden = C.tipo !== 'browser';
+    salvaBtn.hidden = C.tipo === 'disco';
     mostraCodice();
     document.title = (nomeCampagna ? nomeCampagna + ' · ' : '') + 'LIBRE VTT';
     $('mwTavolo').focus();

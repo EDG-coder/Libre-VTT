@@ -81,12 +81,12 @@
   }
 
   // ======================= in memoria (da un .zip, o nuova) =======================
-  function inMemoria(nome, file) {
+  function inMemoria(nome, file, P) {   // P: dove tenere una copia (nel browser), se serve
     const F = new Map(file || []);             // percorso → { b: Uint8Array, t: data }
     const D = new Set();                        // le cartelle vuote fatte a mano
     for (const k of F.keys()) { const p = k.split('/'); for (let i = 1; i < p.length; i++) D.add(p.slice(0, i).join('/')); }
     const c = {
-      tipo: 'memoria', nome,
+      tipo: P ? 'browser' : 'memoria', nome, id: P && P.id,
       modificata: false,
       async leggi(f) { const x = F.get(pezzi(f).join('/')); return x ? x.b : null; },
       async file(f) { const x = F.get(pezzi(f).join('/')); return x ? new File([x.b], f.split('/').pop(), { lastModified: x.t }) : null; },
@@ -95,15 +95,18 @@
       async scrivi(f, dati) {
         const p = pezzi(f);
         for (let i = 1; i < p.length; i++) D.add(p.slice(0, i).join('/'));
-        F.set(p.join('/'), { b: aByte(dati).slice(), t: Date.now() });
+        const v = { b: aByte(dati).slice(), t: Date.now() };
+        F.set(p.join('/'), v);
+        if (P) await P.metti(p.join('/'), v);
         c.modificata = true;
       },
-      async togli(f) { const ok = F.delete(pezzi(f).join('/')); if (ok) c.modificata = true; return ok; },
-      async creaDir(d) { const k = pezzi(d).join('/'); if (D.has(k)) return false; const p = k.split('/'); for (let i = 1; i <= p.length; i++) D.add(p.slice(0, i).join('/')); c.modificata = true; return true; },
+      async togli(f) { const k = pezzi(f).join('/'), ok = F.delete(k); if (ok) { c.modificata = true; if (P) await P.togli(k); } return ok; },
+      async creaDir(d) { const k = pezzi(d).join('/'); if (D.has(k)) return false; const p = k.split('/'); for (let i = 1; i <= p.length; i++) D.add(p.slice(0, i).join('/')); if (P) await P.metti(k + '/', { b: null, t: Date.now() }); c.modificata = true; return true; },
       async togliDir(d) {
         const k = pezzi(d).join('/');
         if (!D.has(k) || [...F.keys()].some(x => x.startsWith(k + '/') && !x.endsWith('/.DS_Store')) || [...D].some(x => x.startsWith(k + '/'))) return false;
         D.delete(k); for (const x of [...F.keys()]) if (x.startsWith(k + '/')) F.delete(x);
+        if (P) await P.togli(k + '/');
         c.modificata = true; return true;
       },
       async elenca(d) {
@@ -115,11 +118,44 @@
       async rinomina(da, a) {
         const x = F.get(pezzi(da).join('/'));
         if (!x) return false;
-        F.delete(pezzi(da).join('/')); await c.scrivi(a, x.b); return true;
+        F.delete(pezzi(da).join('/')); if (P) await P.togli(pezzi(da).join('/')); await c.scrivi(a, x.b); return true;
       },
       async zip() { return creaZip([...F].map(([k, v]) => [k, v.b, v.t])); }
     };
     return c;
+  }
+
+
+  // ======================= nel browser (IndexedDB) =======================
+  // Per chi non può toccare le cartelle (Xbox, telefoni, Safari…): la campagna resta nella memoria del browser del
+  // master, sul suo dispositivo. Il sito non la vede: sta dove sta il resto dei dati del sito per quel browser.
+  const BD = 'libre-web-campagne';
+  const apriBD = () => new Promise((ok, no) => {
+    if (!window.indexedDB) return no(new Error('Questo browser non può salvare dati.'));
+    const r = indexedDB.open(BD, 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('campagne', { keyPath: 'id' }); r.result.createObjectStore('file'); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+  let _bd = null;
+  const bd = () => _bd || (_bd = apriBD().catch(e => { _bd = null; throw e; }));
+  const tx = async (negozi, modo, fn) => { const db = await bd(); return new Promise((ok, no) => { const t = db.transaction(negozi, modo); let r; try { r = fn(t); } catch (e) { return no(e); } t.oncomplete = () => ok(r && 'result' in r ? r.result : r); t.onerror = t.onabort = () => no(t.error || new Error('Salvataggio non riuscito')); }); };
+  const intervallo = id => IDBKeyRange.bound(id + '/', id + '/￿');
+  function persistenza(id, nome) {
+    const tocca = () => tx('campagne', 'readwrite', t => t.objectStore('campagne').put({ id, nome, mtime: Date.now() }));
+    return {
+      id,
+      metti: (k, v) => tx(['file', 'campagne'], 'readwrite', t => { t.objectStore('file').put(v, id + '/' + k); t.objectStore('campagne').put({ id, nome, mtime: Date.now() }); }),
+      togli: k => tx('file', 'readwrite', t => { t.objectStore('file').delete(id + '/' + k); }),
+      tocca
+    };
+  }
+  const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  async function nelBrowser(nome, file) {
+    const id = nuovoId(), P = persistenza(id, nome);
+    await P.tocca();
+    if (file && file.length) await tx(['file', 'campagne'], 'readwrite', t => { for (const [k, v] of file) t.objectStore('file').put(v, id + '/' + k); });
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
+    return inMemoria(nome, (file || []).filter(([k, v]) => v.b), P);
   }
 
   async function tuttiIFile(c, d = '', out = []) {
@@ -220,6 +256,27 @@
       }
       return inMemoria(String(file.name || 'Campagna').replace(/\.zip$/i, ''), file2);
     },
+    /** Le campagne tenute in questo browser: [{ id, nome, mtime }], le più recenti prima. */
+    async salvate() { try { return (await tx('campagne', 'readonly', t => t.objectStore('campagne').getAll())).sort((a, b) => b.mtime - a.mtime); } catch { return []; } },
+    async apriSalvata(id) {
+      const rec = await tx('campagne', 'readonly', t => t.objectStore('campagne').get(id));
+      if (!rec) throw new Error('Campagna non trovata in questo browser');
+      const file = [];
+      await tx('file', 'readonly', t => { const q = t.objectStore('file').openCursor(intervallo(id)); q.onsuccess = () => { const c = q.result; if (!c) return; const k = String(c.key).slice(id.length + 1); if (k.endsWith('/')) file.push([k.slice(0, -1), { b: null, t: c.value.t }]); else file.push([k, c.value]); c.continue(); }; });
+      const c = inMemoria(rec.nome, file.filter(x => x[1].b), persistenza(id, rec.nome));
+      for (const [k, v] of file) if (!v.b) await c.creaDir(k);
+      return c;
+    },
+    async eliminaSalvata(id) { await tx(['file', 'campagne'], 'readwrite', t => { t.objectStore('file').delete(intervallo(id)); t.objectStore('campagne').delete(id); }); },
+    /** Una campagna nuova, che si salva da sola nel browser. */
+    nuovaNelBrowser: nome => nelBrowser(nome || 'Nuova campagna', []),
+    /** Un .zip aperto e tenuto nel browser. */
+    async daZipNelBrowser(file) {
+      const c = await this.daZip(file);
+      const voci = await tuttiIFile(c);
+      return nelBrowser(c.nome, voci.map(([k, b, t]) => [k, { b, t }]));
+    },
+    nelBrowserDisponibile: () => !!window.indexedDB,
     vuota(nome) { return inMemoria(nome || 'Nuova campagna', []); },
     creaZip, leggiZip, crc32
   };
