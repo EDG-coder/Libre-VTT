@@ -119,7 +119,7 @@ export function deactivate(vtt) {}
 | `vtt.on('chat.message', fn)` | `chat.read` | Every new message: `{ kind, text, label, total, rolls, sides, mod, by, secret, provisional, id }` |
 | `vtt.on('scene.changed', fn)` | — | The scene changed: `{ id }` |
 | `vtt.chat.write(text)` | `chat.write` | Writes in chat on behalf of whoever uses the plugin |
-| `vtt.commands.add(name, fn)` | `chat.commands` | `/name arguments` in chat calls `fn(arguments, text)` instead of sending the message |
+| `vtt.commands.add(name, fn, info)` | `chat.commands` | `/name arguments` in chat calls `fn(arguments, text)` instead of sending the message. `info` (optional, a string or `{ description, usage }`) is shown in the chat suggestions menu and in `/help` |
 | `vtt.ui.button({ label, title, onClick })` | `ui.buttons` | A button at the top centre of the table |
 | `vtt.ui.notify(text)` | `ui.notify` | A notice that disappears after 5 seconds |
 | `vtt.storage.get(k)`, `vtt.storage.set(k, v)` | — | Plugin data on this computer |
