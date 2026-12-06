@@ -2506,9 +2506,11 @@ async function uploadBackground(file) {
   return store.add(im.nome, BG_FOLDER, im.blob);
 }
 
-upload.addEventListener('change', async () => {
-  const files = [...upload.files].filter(f => f.type.startsWith('image/') || SFONDO_ANIM.eVideoFile(f));
-  upload.value = '';   // permette di ricaricare lo stesso file
+upload.addEventListener('change', () => { const f = [...upload.files]; upload.value = ''; /* permette di ricaricare lo stesso file */ caricaFile(f); });
+
+// Le foto da caricare: dal pulsante «Carica foto» o incollate (Ctrl/Cmd+V, o «Incolla foto» dove il browser non apre i file del computer, come sulla Xbox)
+async function caricaFile(tutti) {
+  const files = tutti.filter(f => f.type.startsWith('image/') || SFONDO_ANIM.eVideoFile(f));
   setStatus();
   let first = null;
   for (const file of files) {
@@ -2521,6 +2523,33 @@ upload.addEventListener('change', async () => {
   if (first) current = BG_FOLDER;
   await reload();
   if (first) setBackground(first.url, first.id, { anim: first.anim || '', pezzi: first.pezzi });      // il primo file diventa lo sfondo della scena attiva
+}
+
+// Incollare una foto copiata: vale come «Carica foto» (con «Carica come» scelto sotto). Non tocca i campi di testo.
+const fotoIncollabile = () => !(typeof netAs === 'function' && netAs() && !isMaster() && typeof can === 'function' && !can('uploadAssets'));
+addEventListener('paste', e => {
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || '')) || e.defaultPrevented) return;
+  const files = [...(e.clipboardData && e.clipboardData.files || [])].filter(f => f.type.startsWith('image/'));
+  if (!files.length) return;
+  e.preventDefault();
+  if (!fotoIncollabile()) { setStatus('⟦crossMark⟧ ' + tr('Puoi usare le foto solo per creare un segnalino (strumento Segnalini → Immagine).')); return; }
+  const nome = 'Incollata-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  caricaFile(files.map((f, i) => f.name && !/^image\.\w+$/i.test(f.name) ? f : new File([f], nome + (files.length > 1 ? '-' + (i + 1) : '') + '.' + ((f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')), { type: f.type })));
+});
+// Il pulsante «Incolla foto»: legge gli appunti (il browser può chiedere il permesso)
+$('incollaFoto').addEventListener('click', async () => {
+  if (!fotoIncollabile()) { setStatus('⟦crossMark⟧ ' + tr('Puoi usare le foto solo per creare un segnalino (strumento Segnalini → Immagine).')); return; }
+  if (!navigator.clipboard || !navigator.clipboard.read) { setStatus('⟦crossMark⟧ ' + tr('Questo browser non lascia leggere gli appunti dal pulsante: premi Ctrl+V (o Cmd+V) con la finestra del tavolo in primo piano.')); return; }
+  try {
+    const files = [];
+    for (const it of await navigator.clipboard.read()) {
+      const tipo = it.types.find(x => x.startsWith('image/'));
+      if (tipo) { const b = await it.getType(tipo); files.push(new File([b], 'Incollata-' + Date.now().toString(36) + '.' + (tipo.split('/')[1] || 'png').replace('jpeg', 'jpg'), { type: tipo })); }
+    }
+    if (!files.length) { setStatus('⟦crossMark⟧ ' + tr('Negli appunti non c\'è nessuna foto: copiane una e riprova.')); return; }
+    caricaFile(files);
+  } catch (err) { setStatus('⟦crossMark⟧ ' + tr('Non riesco a leggere gli appunti: premi Ctrl+V (o Cmd+V) con la finestra del tavolo in primo piano.')); }
 });
 
 // ---------- Stato della mappa: scene, impostazioni ----------

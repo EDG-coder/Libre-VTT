@@ -3333,4 +3333,12 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Sta giocando": "Playing",
 "Al tavolo": "At the table",
 "In partita con {n} persone": "In a game with {n} people",
+
+// ---------- incollare una foto ----------
+"Incolla foto": "Paste photo",
+"Incolla una foto copiata (anche con Ctrl+V o Cmd+V)": "Paste a copied photo (also with Ctrl+V or Cmd+V)",
+"Puoi usare le foto solo per creare un segnalino (strumento Segnalini → Immagine).": "You can only use photos to make a token (Tokens tool → Image).",
+"Questo browser non lascia leggere gli appunti dal pulsante: premi Ctrl+V (o Cmd+V) con la finestra del tavolo in primo piano.": "This browser doesn't let the button read the clipboard: press Ctrl+V (or Cmd+V) with the table window in front.",
+"Negli appunti non c'è nessuna foto: copiane una e riprova.": "There is no photo on the clipboard: copy one and try again.",
+"Non riesco a leggere gli appunti: premi Ctrl+V (o Cmd+V) con la finestra del tavolo in primo piano.": "I can't read the clipboard: press Ctrl+V (or Cmd+V) with the table window in front.",
 });

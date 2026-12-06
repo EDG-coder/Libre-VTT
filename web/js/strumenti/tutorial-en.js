@@ -290,7 +290,7 @@
     "Gli assets": "Assets",
     "Le immagini della campagna: segnalini e sfondi delle scene.": "The campaign's images: tokens and scene backgrounds.",
     "Carica foto": "Upload photos",
-    "Scegli immagini (o video brevi per gli sfondi animati) dal computer.": "Pick images (or short videos for animated backgrounds) from the computer.",
+    "Scegli immagini (o video brevi per gli sfondi animati) dal computer. Se non puoi aprire i file (sulla Xbox, per esempio), copia una foto e premi **Incolla foto**, oppure Ctrl+V (Cmd+V sul Mac).": "Pick images (or short videos for animated backgrounds) from the computer. If you cannot open files (on an Xbox, for example), copy a photo and press **Paste photo**, or Ctrl+V (Cmd+V on a Mac).",
     "Carica come": "Upload as",
     "**Segnalino**: l'immagine diventa una pedina. **Sfondo**: diventa la mappa della scena.": "**Token**: the image becomes a playing piece. **Background**: it becomes the scene's map.",
     "Cartelle": "Folders",
