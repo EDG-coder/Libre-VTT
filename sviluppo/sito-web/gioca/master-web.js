@@ -546,7 +546,13 @@
       return;
     }
     let dove;
-    try { dove = await window.showDirectoryPicker({ id: 'libre-vtt-campagne', mode: 'readwrite' }); } catch (e) { if (!annullato(e)) errore(e.message); return; }
+    try { dove = await window.showDirectoryPicker({ id: 'libre-vtt-campagne', mode: 'readwrite' }); }
+    catch (e) {
+      if (annullato(e)) return;
+      // il browser rifiuta le cartelle (succede su console e in certi browser): la campagna si tiene nel browser
+      if (LibreCartella.nelBrowserDisponibile()) { $('mwNome').hidden = true; try { apri(await LibreCartella.nuovaNelBrowser(nome), true, nome); } catch (e2) { errore(e2.message); } return; }
+      errore(e.message); return;
+    }
     try {
       if (dove.requestPermission && (await dove.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error(tr('Il browser non ha dato il permesso di scrivere nella cartella.'));
       let h;

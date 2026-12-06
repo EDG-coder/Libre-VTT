@@ -232,7 +232,9 @@
   }
 
   // ======================= come si apre =======================
-  const disponibile = () => typeof window.showDirectoryPicker === 'function';
+  // Le console (Xbox…) hanno il comando, ma il browser rifiuta ogni accesso ai file («Non è possibile accedere ai file
+  // locali»): lì si salva nel browser, come dove il comando manca del tutto.
+  const disponibile = () => typeof window.showDirectoryPicker === 'function' && !/\b(Xbox|PlayStation|Nintendo)\b/i.test(navigator.userAgent || '');
   window.LibreCartella = {
     disponibile,
     async scegli() {
