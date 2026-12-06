@@ -173,7 +173,9 @@ writeFileSync(join(OUT, '_headers'), [
   '/*',
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: strict-origin-when-cross-origin',
-  '  X-Frame-Options: SAMEORIGIN',
+  // le nostre pagine non vanno dentro i siti di altri, tranne Discord (l'Activity): X-Frame-Options non sa elencare siti,
+  // quindi qui sta frame-ancestors
+  "  Content-Security-Policy: frame-ancestors 'self' https://discord.com https://*.discord.com https://*.discordsays.com",
   '/gioca/*',
   '  X-Robots-Tag: noindex',
   '/gioca/plugin-sandbox.html',
