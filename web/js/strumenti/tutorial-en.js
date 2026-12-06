@@ -484,7 +484,7 @@
     "Rientrare al tavolo": "Back to the table",
     "**Apri il tavolo** ti riporta nella partita accesa.": "**Open the table** takes you back into the running game.",
     "Il pannello della sessione": "The session panel",
-    "Per chi conduce: chi è collegato, i permessi dei giocatori, la scena mostrata, le schede. Si apre in una finestra a parte.": "For whoever runs the game: who is connected, the players' permissions, the scene shown, the sheets. It opens in a separate window.",
+    "Per chi conduce: chi è collegato, i permessi dei giocatori, la scena mostrata, le schede. Da qui puoi anche far entrare i nuovi come **spettatori** (guardano e scrivono in chat) finché non li fai giocatori. Si apre in una finestra a parte.": "For whoever runs the game: who is connected, the players' permissions, the scene shown, the sheets. From here you can also let newcomers in as **spectators** (they watch and can chat) until you make them players. It opens in a separate window.",
     "Chiudere la partita": "Closing the game",
     "**Chiudi la partita** la spegne davvero. Non si perde niente: tutto resta salvato nella campagna e la riapri da **Gioco da solo** o **Conduco io**.": "**Close the game** really shuts it down. Nothing is lost: everything stays saved in the campaign and you reopen it from **Play alone** or **I'm the GM**.",
     "Il tutorial resta qui": "The tutorial stays here",

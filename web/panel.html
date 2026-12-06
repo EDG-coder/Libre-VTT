@@ -142,6 +142,7 @@
     <div class="rules">
       <label><input type="checkbox" id="rLock"> Chiusa a chiave <small class="sub" style="margin:0">(nessun volto nuovo)</small></label>
       <label><input type="checkbox" id="rAppr"> Chiedi a me prima di far entrare</label>
+      <label><input type="checkbox" id="rSpett"> I nuovi entrano come spettatori <small class="sub" style="margin:0">(poi li fai giocatori tu)</small></label>
       <label><input type="checkbox" id="rPause"> Tutto in pausa</label>
       <label>Massimo giocatori <input type="number" id="rMax" min="0" max="40" step="1"> <small class="sub" style="margin:0">(0 = senza limite)</small></label>
     </div>
@@ -252,7 +253,7 @@ function draw() {
   if (dove) { const d = document.createElement('div'); d.setAttribute('data-noi18n', ''); d.textContent = dove; $('giro').append(d); }
 
   const se = S.session || {};
-  $('rLock').checked = !!se.locked; $('rAppr').checked = !!se.approval;
+  $('rLock').checked = !!se.locked; $('rAppr').checked = !!se.approval; $('rSpett').checked = !!se.nuoviSpettatori;
   $('rPause').checked = !!se.paused; $('rMax').value = se.maxPlayers || 0;
   drawOffline(S.offline);
 
@@ -492,10 +493,10 @@ $('clearLog').onclick = () => { logRows = []; drawLog(); };
 
 // ---------- regole ----------
 const sendRules = () => post('/api/session', {
-  locked: $('rLock').checked, approval: $('rAppr').checked,
+  locked: $('rLock').checked, approval: $('rAppr').checked, nuoviSpettatori: $('rSpett').checked,
   paused: $('rPause').checked, maxPlayers: +$('rMax').value || 0
 }).then(load);
-for (const id of ['rLock', 'rAppr', 'rPause']) $(id).onchange = sendRules;
+for (const id of ['rLock', 'rAppr', 'rSpett', 'rPause']) $(id).onchange = sendRules;
 $('rMax').onchange = sendRules;
 
 // ---------- quando il master non c'è ----------
