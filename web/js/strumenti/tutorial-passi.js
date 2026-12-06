@@ -72,6 +72,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     { id: 'i.impAspetto', covers: ['v.imp.aspetto'], around: '#side', el: '#tab-settings [data-sect="look"]', before: [SIDE, TAB('settings'), { scroll: '#tab-settings [data-sect="look"]' }] },
     { id: 'i.impController', around: '#side', el: '#tab-settings [data-sect="controller"]', before: [SIDE, TAB('settings'), { open: '#tab-settings [data-sect="controller"]' }, { scroll: '#tab-settings [data-sect="controller"]' }] },
     { id: 'i.impTastiera', covers: ['v.imp.tastiera'], around: '#side', el: 'label.check:has(#tastieraAutoCk)', before: [SIDE, TAB('settings'), { open: '#tab-settings [data-sect="controller"]' }, { scroll: '#tastieraAutoCk' }] },
+    { id: 'i.impDiscord', around: '#side', el: '#sezDiscord', need: '#sezDiscord:not([hidden])', before: [SIDE, TAB('settings'), { open: '#tab-settings [data-sect="discord"]' }, { scroll: '#sezDiscord' }] },
     { id: 'i.impTutorial', around: '#side', el: '#tutImpBtn', before: [SIDE, TAB('settings'), { open: '#tab-settings [data-sect="tools"]' }, { scroll: '#tutImpBtn' }] },
     { id: 'i.impHome', around: '#side', el: '#netHome', need: '#netHome', before: [SIDE, TAB('settings'), { open: '#tab-settings [data-sect="sessione"]' }, { scroll: '#netHome' }] },
     { id: 'i.latoChiudi', el: '#sideToggle', do: { hidden: '#side.open' } },
@@ -874,6 +875,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.scheda.tolgi": "Con la **✕** a fine riga togli un attacco o un incantesimo sbagliato o doppio. Se la riga ha qualcosa scritto ti chiedo conferma, e le righe sotto salgono di uno. Non si cancella mai niente da solo.",
     "v.scheda.conc.t": "Concentrazione",
     "v.scheda.conc": "Spunta **Concentrazione** quando mantieni un incantesimo a concentrazione (si spunta da sola quando lo lanci). Se subisci danni, il gioco ti chiede il tiro salvezza su Costituzione; la casella si toglie a 0 PF. Accanto c'è **Reazione**, da spuntare a mano.",
+    "i.impDiscord.t": "Dillo su Discord",
+    "i.impDiscord": "Se usi Discord sullo stesso computer, qui puoi far vedere ai tuoi amici che stai **giocando a Libre-VTT**. Si vede solo se fai il master o giochi e quante persone ci sono: mai nomi di campagne, scene o personaggi. È spento finché non lo accendi.",
     "i.impTutorial.t": "Il tutorial",
     "i.impTutorial": "Qui ritrovi questo tutorial: rifare la guida, farti spiegare quello che hai davanti, accendere o spegnere le spiegazioni automatiche.",
   };
