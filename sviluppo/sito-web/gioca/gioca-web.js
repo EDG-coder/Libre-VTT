@@ -82,6 +82,8 @@
 
   // ---------- dove sta il relay ----------
   async function indirizzoRelay() {
+    // dentro Discord (Activity) l'unico indirizzo permesso è il proxy dell'app, che porta al relay (mappatura «/relay»)
+    if (window.LIBRE_DISCORD) return 'wss://' + location.host + '/.proxy/relay';
     const q = new URLSearchParams(location.search).get('relay');
     if (q && (/^wss:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/i.test(q) || /^ws:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/[\w./-]*)?$/i.test(q))) return q.replace(/\/+$/, '');
     try {
