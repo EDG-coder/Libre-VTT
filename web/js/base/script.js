@@ -1695,6 +1695,25 @@ function segmented(root, get, set) {
 }
 const syncTheme = segmented($('themeSeg'), () => settings.theme, v => { settings.theme = v; settings.prefT = Date.now(); applyTheme(); scheduleBoardSave(); });
 // la lingua dell'interfaccia, anche in partita: ognuno la sua (vale per questo dispositivo)
+// Schermo intero: toglie barra di ricerca e schede del browser (dove il browser lo permette)
+{
+  const btn = $('schermoIntBtn'), riga = $('schermoIntRiga');
+  const el = document.documentElement;
+  const richiedi = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (btn && richiedi) {
+    const attivo = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const aggiorna = () => { btn.textContent = tr(attivo() ? 'Disattiva' : 'Attiva'); btn.classList.toggle('on', attivo()); };
+    btn.addEventListener('click', () => {
+      try {
+        if (attivo()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        else Promise.resolve(richiedi.call(el)).catch(() => setStatus(tr('Questo browser non permette lo schermo intero.')));
+      } catch {}
+    });
+    document.addEventListener('fullscreenchange', aggiorna);
+    document.addEventListener('webkitfullscreenchange', aggiorna);
+    aggiorna();
+  } else if (riga) { riga.hidden = true; if (riga.nextElementSibling) riga.nextElementSibling.hidden = true; }
+}
 if (window.LIBRE_I18N && $('linguaSeg')) {
   const I = window.LIBRE_I18N;
   $('linguaSeg').replaceChildren(...Object.entries(I.lingue).map(([k, nome]) => {
