@@ -440,8 +440,9 @@
   // ---------- le campagne tenute in questo browser ----------
   async function elencaSalvate() {
     const box2 = $('mwSalvate'), el = [...box2.querySelectorAll('.mwSv')]; el.forEach(x => x.remove());
-    if (!nelBrowser) return;
-    const l = await LibreCartella.salvate();
+    // sempre, se il browser sa tenere dati: una campagna salvata col pulsante «salva in questo browser» sta qui anche dove le cartelle ci sono
+    if (!LibreCartella.nelBrowserDisponibile()) return;
+    let l = []; try { l = await LibreCartella.salvate(); } catch { /* ok */ }
     box2.hidden = !l.length;
     for (const x of l) {
       const riga = document.createElement('div'); riga.className = 'mwSv due';
