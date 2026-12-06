@@ -19,7 +19,18 @@
   const REG = window.LIBRE && window.LIBRE.registry;
   const lang = () => (window.LIBRE_I18N && window.LIBRE_I18N.lingua) || 'it';
   const PERM = { 'chat.write': 'chat.write', 'commands.add': 'chat.commands', 'ui.button': 'ui.buttons', 'ui.notify': 'ui.notify', 'storage.set': null };
+  const PLUGIN_API = 1;         // the version of the API a plugin gets (manifest field «api»)
+  const GAME_EVENTS = ['spell.cast', 'attack.rolled', 'damage.rolled', 'sheet.changed', 'hp.changed', 'slot.changed', 'turn.changed', 'token.moved'];
   const EVENT_PERM = { 'chat.message': 'chat.read', 'scene.changed': null };
+  for (const n of GAME_EVENTS) EVENT_PERM[n] = 'game.read';
+  EVENT_PERM['net.message'] = 'plugin.net';
+  // what a sandboxed plugin can call to read or write the game: method -> [permission, path in plugData.dataApi]
+  const DATA_CALLS = {
+    'sheets.list': 'game.read', 'sheets.get': 'game.read', 'sheets.spells': 'game.read', 'sheets.data.get': 'game.read',
+    'tokens.list': 'game.read', 'turns.get': 'game.read',
+    'net.send': 'plugin.net',
+    'sheets.spendSlot': 'game.write', 'sheets.recoverSlot': 'game.write', 'sheets.setHp': 'game.write', 'sheets.data.set': 'game.write'
+  };
 
   const loaded = new Map();     // `${id}@${hash}` -> { info, css: <style>, code, strings, module }
   // the plugins the master of the game shared and this player accepted (js/plugins/condivisi.js): their files
@@ -146,6 +157,8 @@
       else for (const fn of a.listeners.get(name) || []) { try { fn(data); } catch (e) { reportError(id, e, name); } }
     }
   }
+  window.LIBRE = window.LIBRE || {};
+  window.LIBRE.plugEmit = emit;
   const msgData = m => ({ kind: m.kind, text: m.text, label: m.label, total: m.total, rolls: m.rolls, sides: m.sides, mod: m.mod, by: m.by, secret: !!m.secret, provisional: !!m.provvisorio, id: m.id });
   // our own hooks, always on: they only report what happens
   function coreHooks() {
@@ -186,15 +199,48 @@
   }
   function chatWrite(text) { if (typeof addChat === 'function') addChat({ kind: 'text', text: String(text).slice(0, 4000) }); }
 
+  // ---------- the free channel between the plugins of the GM and of the players ----------
+  // Only for a plugin the GM shares (and has applied) and a player accepted: the game server checks it too and
+  // never looks inside. {topic, data} is at most 8 KB, JSON only. A message does not come back to who sent it.
+  function netActive(id) {
+    if (typeof NET === 'undefined' || !NET.on) return false;
+    const a = applied.get(id);
+    return !!a && (a.info.fromMaster || (typeof isMaster === 'function' ? isMaster() : true));
+  }
+  function netSend(id, topic, data, opts) {
+    if (!netActive(id) || typeof intent !== 'function') return false;
+    const to = opts && opts.to != null ? String(opts.to) : undefined;
+    intent('plugin.msg', { plugin: id, topic: String(topic || '').slice(0, 60), data: data === undefined ? null : data, to });
+    return true;
+  }
+  window.LIBRE.plugNetRicevi = m => {
+    const a = applied.get(m && m.plugin); if (!a) return;
+    const data = { topic: m.topic, data: m.data, by: m.by };
+    if (a.frame) { if (a.subscribed.has('net.message') && a.info.permissions.includes('plugin.net')) a.frame.contentWindow.postMessage({ type: 'event', name: 'net.message', data }, '*'); }
+    else for (const fn of a.listeners.get('net.message') || []) { try { fn(data); } catch (e) { reportError(a.info.id, e, 'net.message'); } }
+  };
+
   // the API a full-access plugin receives
   function fullApi(a, strings) {
     const id = a.info.id;
     const store = storageOf(id);
+    const D = window.LIBRE && window.LIBRE.plugData ? window.LIBRE.plugData.dataApi(id) : { sheets: {}, tokens: {}, turns: {} };
+    const known = new Set(['chat.message', 'scene.changed', 'net.message', ...GAME_EVENTS]);
     return Object.freeze({
-      id, access: 'full', get lang() { return lang(); },
+      id, access: 'full', api: PLUGIN_API, events: Object.freeze([...known]), get lang() { return lang(); },
+      net: Object.freeze({
+        get active() { return netActive(id); },
+        send: (topic, data, opts) => netSend(id, topic, data, opts),
+        on(topic, fn) { if (typeof fn !== 'function') return; a.subscribed.add('net.message'); a.listeners.set('net.message', [...(a.listeners.get('net.message') || []), d => { if (d.topic === topic) fn(d.data, d.by); }]); }
+      }),
+      sheets: Object.freeze(D.sheets), tokens: Object.freeze(D.tokens), turns: Object.freeze(D.turns),
       t: (key, vars) => fill(strings()[key] != null ? strings()[key] : key, vars),
-      on(name, fn) { if (typeof fn !== 'function') return; a.subscribed.add(name); a.listeners.set(name, [...(a.listeners.get(name) || []), fn]); },
-      hook: (name, spec) => { const off = REG.hook(name, id, spec); a.unhooks.push(off); return off; },
+      on(name, fn) { if (typeof fn !== 'function') return; if (!known.has(name)) notify(nameOf(a.info), tr('evento sconosciuto «{nome}»: questa versione di LIBRE VTT non lo conosce', { nome: name })); a.subscribed.add(name); a.listeners.set(name, [...(a.listeners.get(name) || []), fn]); },
+      // a hook on a function that is gone does not stop the plugin: a clear notice, and a hook that does nothing
+      hook: (name, spec) => {
+        try { const off = REG.hook(name, id, spec); a.unhooks.push(off); return off; }
+        catch (e) { notify(nameOf(a.info), tr('«{nome}» non esiste più in questa versione di LIBRE VTT: il plugin lavora senza', { nome: name })); console.warn('[plugin ' + id + '] hook ' + name, e); return () => {}; }
+      },
       registry: REG,
       chat: Object.freeze({ write: chatWrite }),
       ui: Object.freeze({ notify: text => notify(nameOf(a.info), text), button: ({ label, title, onClick } = {}) => addButton(a, { label, title }, () => { try { onClick && onClick(); } catch (e) { reportError(id, e, 'button'); } }) }),
@@ -214,6 +260,16 @@
       else if (m.type === 'error') reportError(id, m.message);
       else if (m.type === 'subscribe') a.subscribed.add(String(m.name));
       else if (m.type === 'call') {
+        if (Object.prototype.hasOwnProperty.call(DATA_CALLS, m.method)) {
+          const need = DATA_CALLS[m.method];
+          if (!a.info.permissions.includes(need)) return reply(false, null, `permission «${need}» not declared in plugin.json`);
+          try {
+            if (m.method === 'net.send') return reply(true, netSend(id, m.args[0], m.args[1], m.args[2]));
+            const D = window.LIBRE.plugData.dataApi(id), path = m.method.split('.');
+            const fn = path.reduce((o, k) => o && o[k], D);
+            return reply(true, JSON.parse(JSON.stringify(fn(...(m.args || [])) ?? null)));
+          } catch (err) { return reply(false, null, String(err && err.message || err)); }
+        }
         const need = PERM[m.method];
         if (need === undefined) return reply(false, null, 'unknown method ' + m.method);
         if (need && !a.info.permissions.includes(need)) return reply(false, null, `permission «${need}» not declared in plugin.json`);

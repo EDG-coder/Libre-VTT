@@ -9,6 +9,7 @@
   'use strict';
   const parent = window.parent;
   let calls = 0;
+  const netOn = [];
   const pending = new Map(), listeners = new Map(), buttons = new Map(), commands = new Map();
   let info = null, mod = null, store = {};
   const post = m => parent.postMessage(m, '*');
@@ -25,13 +26,25 @@
   };
   function makeApi() {
     return Object.freeze({
-      id: info.id, lang: info.lang, access: 'sandbox', permissions: info.permissions.slice(),
+      id: info.id, api: 1, lang: info.lang, access: 'sandbox', permissions: info.permissions.slice(),
       t: (key, vars) => fill(info.strings[key] != null ? info.strings[key] : key, vars),
       on(name, fn) {
         if (typeof fn !== 'function') return;
         if (!listeners.has(name)) { listeners.set(name, []); post({ type: 'subscribe', name }); }
         listeners.get(name).push(fn);
       },
+      sheets: Object.freeze({
+        list: () => call('sheets.list'), get: id => call('sheets.get', String(id)), spells: id => call('sheets.spells', String(id)),
+        spendSlot: (id, level) => call('sheets.spendSlot', String(id), level), recoverSlot: (id, level) => call('sheets.recoverSlot', String(id), level),
+        setHp: (id, hp) => call('sheets.setHp', String(id), hp),
+        data: Object.freeze({ get: (id, key) => call('sheets.data.get', String(id), key), set: (id, key, value) => call('sheets.data.set', String(id), String(key), value) })
+      }),
+      net: Object.freeze({
+        send: (topic, data, opts) => call('net.send', String(topic), data, opts && opts.to != null ? { to: String(opts.to) } : undefined),
+        on(topic, fn) { if (typeof fn !== 'function') return; netOn.push([String(topic), fn]); if (netOn.length === 1) post({ type: 'subscribe', name: 'net.message' }); }
+      }),
+      tokens: Object.freeze({ list: () => call('tokens.list') }),
+      turns: Object.freeze({ get: () => call('turns.get') }),
       chat: Object.freeze({ write: text => call('chat.write', String(text)) }),
       ui: Object.freeze({
         notify: text => call('ui.notify', String(text)),
@@ -72,6 +85,7 @@
         if (fn) { try { await fn(m.data.args, m.data.text); } catch (err) { post({ type: 'error', message: String(err) }); } }
         return;
       }
+      if (m.name === 'net.message') { for (const [tp, fn] of netOn) if (tp === m.data.topic) { try { fn(m.data.data, m.data.by); } catch (err) { post({ type: 'error', message: String(err) }); } } return; }
       emit(m.name, m.data);
     } else if (m.type === 'deactivate') {
       try { if (mod && typeof mod.deactivate === 'function') await mod.deactivate(); } catch {}

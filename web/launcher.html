@@ -1366,7 +1366,7 @@ function disegnaPlugin() {
     if (p.scope === 'network') mezzo.append(chip('Cambia la rete'));
     if (p.access === 'sandbox' && p.permissions && p.permissions.length) {
       const x = document.createElement('p'); x.className = 'desc';
-      x.textContent = plgTr('Permessi: {lista}', { lista: p.permissions.map(q => plgTr({ 'chat.read': 'leggere la chat', 'chat.write': 'scrivere in chat', 'chat.commands': 'comandi in chat', 'ui.buttons': 'pulsanti sul tavolo', 'ui.notify': 'avvisi sul tavolo' }[q] || q)).join(', ') });
+      x.textContent = plgTr('Permessi: {lista}', { lista: p.permissions.map(q => plgTr({ 'chat.read': 'leggere la chat', 'chat.write': 'scrivere in chat', 'chat.commands': 'comandi in chat', 'ui.buttons': 'pulsanti sul tavolo', 'ui.notify': 'avvisi sul tavolo', 'game.read': 'leggere schede, segnalini e turni', 'game.write': 'cambiare le schede', 'plugin.net': 'parlare con i plugin degli altri giocatori' }[q] || q)).join(', ') });
       mezzo.append(x);
     }
     const stato = document.createElement('p'); stato.className = 'stato';

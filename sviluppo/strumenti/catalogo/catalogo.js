@@ -65,7 +65,11 @@ const USES = [
   [/\bvtt\s*\.\s*chat\s*\.\s*write\b/, 'chat.write'],
   [/\bvtt\s*\.\s*commands\s*\.\s*add\b/, 'chat.commands'],
   [/\bvtt\s*\.\s*ui\s*\.\s*button\b/, 'ui.buttons'],
-  [/\bvtt\s*\.\s*ui\s*\.\s*notify\b/, 'ui.notify']
+  [/\bvtt\s*\.\s*ui\s*\.\s*notify\b/, 'ui.notify'],
+  [/\bvtt\s*\.\s*on\s*\(\s*['"`](?:spell|attack|damage|sheet|hp|slot|turn|token)\.\w+['"`]/, 'game.read'],
+  [/\bvtt\s*\.\s*(?:tokens|turns)\b|\bvtt\s*\.\s*sheets\s*\.\s*(?:list|get|spells)\b|\bvtt\s*\.\s*sheets\s*\.\s*data\s*\.\s*get\b/, 'game.read'],
+  [/\bvtt\s*\.\s*sheets\s*\.\s*(?:spendSlot|recoverSlot|setHp)\b|\bvtt\s*\.\s*sheets\s*\.\s*data\s*\.\s*set\b/, 'game.write'],
+  [/\bvtt\s*\.\s*net\s*\.\s*(?:send|on)\b/, 'plugin.net']
 ];
 // The code cannot be pinned by a hash if it can load more code later: these are errors for everybody.
 const REMOTE_CODE = [

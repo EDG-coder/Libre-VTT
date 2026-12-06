@@ -13,7 +13,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
-const KNOWN_PERMISSIONS = ['chat.read', 'chat.write', 'chat.commands', 'ui.buttons', 'ui.notify'];
+const KNOWN_PERMISSIONS = ['chat.read', 'chat.write', 'chat.commands', 'ui.buttons', 'ui.notify', 'game.read', 'game.write', 'plugin.net'];
 const MAX_FILES = 2000, MAX_BYTES = 60 * 1024 * 1024;
 const MAX_SHARE = 8 * 1024 * 1024;          // a plugin sent to the players (through the relay too) stays small
 const API_VERSION = 1;
