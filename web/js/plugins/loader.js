@@ -160,6 +160,14 @@
   window.LIBRE = window.LIBRE || {};
   window.LIBRE.plugEmit = emit;
   const msgData = m => ({ kind: m.kind, text: m.text, label: m.label, total: m.total, rolls: m.rolls, sides: m.sides, mod: m.mod, by: m.by, secret: !!m.secret, provisional: !!m.provvisorio, id: m.id });
+  // description of a command (shown in the chat suggestions): a string, or { description, usage }
+  function descCmd(a, k, info) {
+    if (!info) return;
+    const o = typeof info === 'string' ? { description: info } : info;
+    (a.cmdInfo = a.cmdInfo || new Map()).set(k, { desc: String(o.description || '').slice(0, 120), uso: String(o.usage || '').slice(0, 60) });
+  }
+  window.comandiPlugin = () => { const r = []; for (const [, a] of applied) for (const k of a.commands.keys()) { const i = a.cmdInfo && a.cmdInfo.get(k) || {}; r.push({ nome: k, desc: i.desc, uso: i.uso, plugin: nameOf(a.info) }); } return r; };
+
   // our own hooks, always on: they only report what happens
   function coreHooks() {
     if (!REG || coreHooks.done) return;
@@ -244,7 +252,7 @@
       registry: REG,
       chat: Object.freeze({ write: chatWrite }),
       ui: Object.freeze({ notify: text => notify(nameOf(a.info), text), button: ({ label, title, onClick } = {}) => addButton(a, { label, title }, () => { try { onClick && onClick(); } catch (e) { reportError(id, e, 'button'); } }) }),
-      commands: Object.freeze({ add: (name, fn) => { a.commands.set(String(name).replace(/^\//, '').toLowerCase(), fn); } }),
+      commands: Object.freeze({ add: (name, fn, info) => { const k = String(name).replace(/^\//, '').toLowerCase(); a.commands.set(k, fn); descCmd(a, k, info); } }),
       storage: Object.freeze({ get: k => store[k], set: (k, v) => { store[k] = v; saveStorage(id, store); } }),
       onCleanup: fn => a.cleanups.push(fn)
     });
@@ -278,7 +286,7 @@
           if (m.method === 'chat.write') chatWrite(x);
           else if (m.method === 'ui.notify') notify(nameOf(a.info), x);
           else if (m.method === 'ui.button') return reply(true, addButton(a, x || {}, bid => a.frame.contentWindow.postMessage({ type: 'event', name: 'ui.click', data: bid }, '*')));
-          else if (m.method === 'commands.add') a.commands.set(String(x).replace(/^\//, '').toLowerCase(), true);
+          else if (m.method === 'commands.add') { const k = String(x).replace(/^\//, '').toLowerCase(); a.commands.set(k, true); descCmd(a, k, y); }
           else if (m.method === 'storage.set') { const s = storageOf(id); s[x] = y; saveStorage(id, s); }
           reply(true, null);
         } catch (err) { reply(false, null, String(err)); }

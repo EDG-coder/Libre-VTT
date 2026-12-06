@@ -604,7 +604,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.chat.scrivi.t": "Scrivere",
     "v.chat.scrivi": "Scrivi e premi **Invio**. Maiusc+Invio va a capo.",
     "v.chat.comandi.t": "Comandi utili",
-    "v.chat.comandi": "**/r 2d6+3** tira i dadi. **[[1d20+5]]** dentro una frase tira al volo. **/w Nome messaggio** sussurra: lo vedete solo voi due e il master. **@Nome** di un incantesimo o di un mostro diventa un link al compendio.",
+    "v.chat.comandi": "**/r 2d6+3** tira i dadi. **[[1d20+5]]** dentro una frase tira al volo. **/w Nome messaggio** sussurra: lo vedete solo voi due e il master. Scrivi **/** nella casella: compare il menu dei comandi (anche quelli dei plugin) con ciò che si aspetta dopo; **Tab** o un tocco completano, **/help** li elenca. **@Nome** di un incantesimo o di un mostro diventa un link al compendio.",
     "v.chat.invia.t": "Invia",
     "v.chat.invia": "Manda il messaggio, come Invio.",
     "v.assets.t": "Gli assets",

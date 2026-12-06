@@ -284,7 +284,7 @@
     "Se in Impostazioni › Chat lo scegli, i tiri e le regole vanno in schede separate.": "If you choose it in Settings › Chat, rolls and rules go to separate tabs.",
     "Scrivi e premi **Invio**. Maiusc+Invio va a capo.": "Type and press **Enter**. Shift+Enter starts a new line.",
     "Comandi utili": "Useful commands",
-    "**/r 2d6+3** tira i dadi. **[[1d20+5]]** dentro una frase tira al volo. **/w Nome messaggio** sussurra: lo vedete solo voi due e il master. **@Nome** di un incantesimo o di un mostro diventa un link al compendio.": "**/r 2d6+3** rolls dice. **[[1d20+5]]** inside a sentence rolls on the fly. **/w Name message** whispers: only the two of you and the GM see it. **@Name** of a spell or a monster becomes a link to the compendium.",
+    "**/r 2d6+3** tira i dadi. **[[1d20+5]]** dentro una frase tira al volo. **/w Nome messaggio** sussurra: lo vedete solo voi due e il master. Scrivi **/** nella casella: compare il menu dei comandi (anche quelli dei plugin) con ciò che si aspetta dopo; **Tab** o un tocco completano, **/help** li elenca. **@Nome** di un incantesimo o di un mostro diventa un link al compendio.": "**/r 2d6+3** rolls dice. **[[1d20+5]]** inside a sentence rolls on the fly. **/w Name message** whispers: only the two of you and the GM see it. Type **/** in the box: a menu lists the commands (plugins' too) and what each expects next; **Tab** or a tap completes, **/help** lists them. **@Name** of a spell or a monster becomes a link to the compendium.",
     "Invia": "Send",
     "Manda il messaggio, come Invio.": "Sends the message, like Enter.",
     "Gli assets": "Assets",

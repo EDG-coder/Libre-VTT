@@ -52,7 +52,7 @@
           .then(id => { buttons.set(id, onClick); return id; })
       }),
       commands: Object.freeze({
-        add: (name, fn) => call('commands.add', String(name)).then(() => { commands.set(String(name).toLowerCase(), fn); })
+        add: (name, fn, info) => call('commands.add', String(name), info && typeof info === 'object' ? { description: String(info.description || ''), usage: String(info.usage || '') } : info ? String(info) : undefined).then(() => { commands.set(String(name).toLowerCase(), fn); })
       }),
       storage: Object.freeze({
         get: key => store[key],

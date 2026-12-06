@@ -99,6 +99,7 @@ function sussurro(text) {
   return true;
 }
 function chatCommand(text) {
+  if (window.COMANDI_CHAT && COMANDI_CHAT.esegui(text)) return true;
   if (sussurro(text)) return true;
   const m = text.match(/^\/(?:r|roll)\s+(.+)$/i);
   if (!m) return false;
