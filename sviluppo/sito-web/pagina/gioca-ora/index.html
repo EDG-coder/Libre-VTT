@@ -34,16 +34,23 @@
     <div id="unite" class="unite" aria-live="polite"></div>
     <p id="vuoto" class="vuoto" data-t="Ancora nessuna partita: unisciti alla prima qui sotto e comparirà qui, con la sua immagine.">Ancora nessuna partita: unisciti alla prima qui sotto e comparirà qui, con la sua immagine.</p>
 
-    <form class="entra nuova" id="entra" novalidate>
-      <h2 data-t="Unisciti a un'altra partita">Unisciti a un'altra partita</h2>
+    <div class="due-card">
+        <form class="entra nuova" id="entra" novalidate>
+      <h2 data-t="Gioca da giocatore">Gioca da giocatore</h2>
       <label for="codice" data-t="Codice della partita">Codice della partita</label>
       <input id="codice" spellcheck="false" autocapitalize="off" autocomplete="off" data-p="Incolla qui il codice del master" placeholder="Incolla qui il codice del master">
       <label for="nome" data-t="Il tuo nome">Il tuo nome</label>
       <input id="nome" maxlength="40" autocomplete="nickname" data-p="Come ti vedranno gli altri" placeholder="Come ti vedranno gli altri">
       <p class="err" id="codiceErr" role="alert"></p>
       <button class="btn primo" type="submit" data-t="Entra">Entra</button>
-      <p class="nota"><span data-t="Il master conduce dall'app (con «Partita pubblica» accesa) o direttamente dal browser.">Il master conduce dall'app (con «Partita pubblica» accesa) o direttamente dal browser.</span> <button class="collega" type="button" id="apriMaster" data-t="Sei il master? Conduci dal browser">Sei il master? Conduci dal browser</button></p>
-    </form>
+</form>
+    <article class="entra nuova master-card">
+      <h2 data-t="Fai il master">Fai il master</h2>
+      <p data-t="Conduci la partita direttamente dal browser: la campagna resta in una cartella del tuo computer e i giocatori entrano con il tuo codice.">Conduci la partita direttamente dal browser: la campagna resta in una cartella del tuo computer e i giocatori entrano con il tuo codice.</p>
+      <p class="nota" data-t="Oppure conduci dall'app, con «Partita pubblica» accesa.">Oppure conduci dall'app, con «Partita pubblica» accesa.</p>
+      <button class="btn primo" type="button" id="apriMaster" data-t="Conduci dal browser">Conduci dal browser</button>
+    </article>
+    </div>
   </section>
 
   <section class="modi">
