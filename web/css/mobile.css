@@ -72,7 +72,10 @@
 .ui-touch .asset .del, .ui-touch .asset .bgBtn { opacity: 1; width: 28px; height: 28px; font-size: 15px; }
 .ui-touch .sceneRow > button:not(.pick) { opacity: .85; padding: 10px; }
 .ui-touch #dockHandle { opacity: 1; }
-.ui-touch #sideGrip { display: none; }
+/* col dito il bordo del menu si trascina (iPad e tablet): fascia larga e maniglia sempre visibile; sul telefono il menu è a tutto schermo */
+.ui-touch #sideGrip { width: 30px; left: -15px; }
+.ui-touch #sideGrip::after { opacity: .6; left: 11px; top: 28%; width: 5px; height: 64px; margin-top: -32px; }
+.ui-tel #sideGrip { display: none; }
 
 /* bersagli più comodi */
 .ui-touch #ctx { min-width: 220px; max-width: min(320px, 92vw); max-height: 80vh; overflow-y: auto; }
