@@ -20,6 +20,7 @@ const TYPE_EXT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif
 const eVideo = f => /\.(mp4|webm)$/i.test(f);
 const SVG = require('../condiviso/svg-pulito.js');
 const { intestazioniPagina, segretoOk } = require('./csp.js');
+const DISCORD = require('./discord-presenza.js');
 // ---------- Musica dal computer: le canzoni stanno nella cartella musica/ della campagna ----------
 const MUSICA = path.join(CAMP, 'musica');
 const MAX_MUSICA = 40 * 1024 * 1024;
@@ -696,6 +697,17 @@ function handle(req, res) {
     if (route === 'DELETE /api/suoni') return eliminaBrano(res, q, SUONI);
     if (route === 'POST /api/folders') return createFolder(res, q);
     if (route === 'DELETE /api/folders') return deleteFolder(res, q);
+    if (route === 'GET /api/discord') return json(res, 200, DISCORD.stato());
+    if (route === 'POST /api/discord') {
+      const parti = []; let n = 0;
+      req.on('data', d => { n += d.length; if (n > 4096) req.destroy(); else parti.push(d); });
+      req.on('end', () => {
+        let j; try { j = JSON.parse(Buffer.concat(parti).toString('utf8')); } catch { return send(res, 400, 'JSON non valido'); }
+        DISCORD.imposta(j && j.on ? j : null);
+        json(res, 200, DISCORD.stato());
+      });
+      return;
+    }
     if (route === 'GET /api/boot') return json(res, 200, { boot: BOOT });
     if (route === 'GET /api/state') return getState(res, q);
     if (route === 'PUT /api/state') return saveState(req, res, q);

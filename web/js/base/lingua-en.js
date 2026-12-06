@@ -3311,4 +3311,13 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Nome della cartella della campagna": "Campaign folder name",
 "Applica": "Apply",
 "Non applicare": "Don't apply",
+
+// ---------- Discord ----------
+"Discord": "Discord",
+"Fai vedere su Discord che stai giocando a Libre-VTT": "Show on Discord that you are playing Libre-VTT",
+"Serve l'app Discord aperta su questo computer. Si vede solo se fai il master o giochi e quante persone ci sono: mai nomi di campagne, scene o personaggi. È solo tuo e vale per questo dispositivo.": "Needs the Discord app open on this computer. It only shows whether you are the GM or a player and how many people are in the game: never campaign, scene or character names. It is yours alone and applies to this device.",
+"Fa il master": "Running the game",
+"Sta giocando": "Playing",
+"Al tavolo": "At the table",
+"In partita con {n} persone": "In a game with {n} people",
 });
