@@ -11,7 +11,7 @@ const VERS = require('../condiviso/versioni.js');
 
 const STANDARD = Object.freeze({ chat: true, schede: true, dadi: false, segnalini: false, note: false });
 const MAX_CAMBI = 500, MAX_BYTE = 1.5 * 1024 * 1024;
-const NIENTE = new Set(['ping', 'sound', 'righello', 'area', 'percorso.prova', 'asset.put', 'asset.have', 'asset.get', 'asset.preso']);   // senza il master non servono
+const NIENTE = new Set(['ping', 'plugin.msg', 'sound', 'righello', 'area', 'percorso.prova', 'asset.put', 'asset.have', 'asset.get', 'asset.preso']);   // senza il master non servono
 
 module.exports = function creaOffline({ dir, id }) {
   const fSnap = path.join(dir, id + '.snap.json'), fLog = path.join(dir, id + '.log.json');

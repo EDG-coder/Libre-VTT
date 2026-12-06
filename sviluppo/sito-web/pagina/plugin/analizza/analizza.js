@@ -6,11 +6,15 @@
   const t = (s, v) => window.PLG.t(s, v);
   const LIM = { voci: 200, totale: 8 * 1024 * 1024, file: 4 * 1024 * 1024 };
   const TESTO = /(\.(json|js|mjs|css|md|txt|svg|html?)|(^|\/)(LICENSE|LICENCE|NOTICE|COPYING)[^/]*)$/i;
-  const PERMESSI = { 'chat.read': 'Leggere la chat', 'chat.write': 'Scrivere in chat', 'chat.commands': 'Comandi con /', 'ui.buttons': 'Pulsanti sul tavolo', 'ui.notify': 'Avvisi' };
+  const PERMESSI = { 'chat.read': 'Leggere la chat', 'chat.write': 'Scrivere in chat', 'chat.commands': 'Comandi con /', 'ui.buttons': 'Pulsanti sul tavolo', 'ui.notify': 'Avvisi', 'game.read': 'Leggere schede, segnalini e turni', 'game.write': 'Cambiare le schede', 'plugin.net': 'Parlare con i plugin degli altri giocatori' };
   // le stesse regole di sviluppo/strumenti/catalogo/catalogo.js (USES, REMOTE_CODE, NEEDS_EYES)
   const USI = [
     [/\bvtt\s*\.\s*on\s*\(\s*['"`]chat\.message['"`]/, 'chat.read'], [/\bvtt\s*\.\s*chat\s*\.\s*write\b/, 'chat.write'],
-    [/\bvtt\s*\.\s*commands\s*\.\s*add\b/, 'chat.commands'], [/\bvtt\s*\.\s*ui\s*\.\s*button\b/, 'ui.buttons'], [/\bvtt\s*\.\s*ui\s*\.\s*notify\b/, 'ui.notify']];
+    [/\bvtt\s*\.\s*commands\s*\.\s*add\b/, 'chat.commands'], [/\bvtt\s*\.\s*ui\s*\.\s*button\b/, 'ui.buttons'], [/\bvtt\s*\.\s*ui\s*\.\s*notify\b/, 'ui.notify'],
+  [/\bvtt\s*\.\s*on\s*\(\s*['"`](?:spell|attack|damage|sheet|hp|slot|turn|token)\.\w+['"`]/, 'game.read'],
+  [/\bvtt\s*\.\s*(?:tokens|turns)\b|\bvtt\s*\.\s*sheets\s*\.\s*(?:list|get|spells)\b|\bvtt\s*\.\s*sheets\s*\.\s*data\s*\.\s*get\b/, 'game.read'],
+  [/\bvtt\s*\.\s*sheets\s*\.\s*(?:spendSlot|recoverSlot|setHp)\b|\bvtt\s*\.\s*sheets\s*\.\s*data\s*\.\s*set\b/, 'game.write'],
+  [/\bvtt\s*\.\s*net\s*\.\s*(?:send|on)\b/, 'plugin.net']];
   const REMOTO = [
     [/\beval\s*\(/, 'Usa eval()'], [/\bnew\s+Function\s*\(/, 'Usa new Function()'], [/\bimportScripts\s*\(/, 'Usa importScripts()'],
     [/\bimport\s*\(\s*(?!['"`]\.{1,2}\/)/, 'Usa un import() dinamico che non è un file del plugin'],

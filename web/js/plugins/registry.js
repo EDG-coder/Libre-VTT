@@ -23,6 +23,9 @@
   const originals = new Map();      // real name -> the function before any hook
   const wrappers = new Map();       // real name -> the wrapper put on window
   let onError = () => {};
+  const stats = new Map();          // `${name}|${owner}` -> { name, owner, calls, ms, max, errors }
+  function stat(name, owner) { const k = name + '|' + owner; let s = stats.get(k); if (!s) stats.set(k, s = { name, owner, calls: 0, ms: 0, max: 0, errors: 0 }); return s; }
+  const timed = (name, h, fn) => { const s = stat(name, h.owner), t0 = performance.now(); try { return fn(); } catch (e) { s.errors++; throw e; } finally { const d = performance.now() - t0; s.calls++; s.ms += d; if (d > s.max) s.max = d; } };
 
   const realName = n => ALIASES[n] || n;
   const hookable = n => typeof window[n] === 'function' && !BASE.has(n) && !/^[A-Z]/.test(n) && n !== 'LIBRE';
@@ -35,7 +38,7 @@
       for (const h of list) {
         if (!h.before) continue;
         try {
-          const r = h.before.apply(this, a);
+          const r = timed(name, h, () => h.before.apply(this, a));
           if (Array.isArray(r)) a = r;
           else if (r && r.cancel) return r.value;
         } catch (e) { onError(h.owner, e, name); }
@@ -45,14 +48,14 @@
         if (!h.replace) continue;
         const prev = core, self = this;
         core = function (...x) {
-          try { return h.replace.call(self, (...y) => prev.apply(self, y), ...x); }
+          try { return timed(name, h, () => h.replace.call(self, (...y) => prev.apply(self, y), ...x)); }
           catch (e) { onError(h.owner, e, name); return prev.apply(self, x); }
         };
       }
       let result = core.apply(this, a);
       for (const h of list) {
         if (!h.after) continue;
-        try { const r = h.after.call(this, result, a); if (r !== undefined) result = r; }
+        try { const r = timed(name, h, () => h.after.call(this, result, a)); if (r !== undefined) result = r; }
         catch (e) { onError(h.owner, e, name); }
       }
       return result;
@@ -88,7 +91,7 @@
   }
   function list() {
     const names = Object.getOwnPropertyNames(window).filter(hookable);
-    return { aliases: { ...ALIASES }, functions: [...new Set([...names, ...originals.keys()])].sort() };
+    return { aliases: { ...ALIASES }, descriptions: { ...DESCRIPTIONS }, functions: [...new Set([...names, ...originals.keys()])].sort() };
   }
   /** Who hooks what (shown in the plugin manager's details). */
   function usage() {
@@ -97,6 +100,22 @@
     return out;
   }
 
+  /** The hooks that are active, with how often they ran and how long they took (ms): for whoever writes a plugin. */
+  function log() { return [...stats.values()].map(s => ({ ...s, ms: +s.ms.toFixed(2), max: +s.max.toFixed(2), avg: s.calls ? +(s.ms / s.calls).toFixed(3) : 0 })).sort((a, b) => b.ms - a.ms); }
+  /** Short descriptions of the stable names (and what the events carry). */
+  const DESCRIPTIONS = {
+    'chat.add': 'a message is added to the chat (the message object)', 'chat.send': 'the player sends the text typed in the chat', 'chat.command': 'a /command is typed',
+    'chat.render': 'the chat is redrawn', 'dice.roll': 'one die is rolled (sides)', 'dice.rollExpression': 'an expression such as 2d6+3 is rolled (expression, label)',
+    'net.send': 'a message goes out to the game connection', 'net.receive': 'a message arrives from the game connection', 'net.applyRole': 'the role (master / player) is applied',
+    'scene.show': 'a scene is shown', 'scene.switch': 'the table moves to another scene', 'scene.renderList': 'the list of scenes is redrawn', 'board.render': 'the map is redrawn',
+    'sheet.open': 'a sheet is opened (id)', 'sheet.renderList': 'the list of sheets is redrawn',
+    'spell.cast': 'event: a spell line is rolled or sent { sheet, name, level }', 'attack.rolled': 'event: an attack roll { by, label, total, rolls, mod, crit }',
+    'damage.rolled': 'event: a damage roll { by, label, total, rolls, mod, types }', 'sheet.changed': 'event: a sheet field changed { id, name, fields }',
+    'hp.changed': 'event: hit points changed { id, name, hp, hpMax, hpTemp, before }', 'slot.changed': 'event: a spell slot changed { id, name, level, used, total }',
+    'turn.changed': 'event: the turn or the round changed { on, round, current, order }', 'token.moved': 'event: a token stopped { id, name, x, y, sheet }'
+  };
+  const describe = name => DESCRIPTIONS[name] || (ALIASES[name] ? 'alias of ' + ALIASES[name] : null);
+
   window.LIBRE = window.LIBRE || {};
-  window.LIBRE.registry = Object.freeze({ hook, unhookAll, list, usage, aliases: ALIASES, setErrorHandler: f => { onError = f; } });
+  window.LIBRE.registry = Object.freeze({ log, describe, descriptions: DESCRIPTIONS, hook, unhookAll, list, usage, aliases: ALIASES, setErrorHandler: f => { onError = f; } });
 })();

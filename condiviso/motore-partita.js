@@ -1677,6 +1677,32 @@ function handleIntent(c, m) {
       return;
     }
 
+    // --- il canale libero dei plugin: i plugin del master e dei giocatori si scrivono fra loro ---
+    // Esiste solo per un plugin che il master condivide (e ha acceso); lo usa chi lo ha accettato (il master
+    // lo ha già). Il server non guarda dentro: passa {plugin, topic, data}, con un tetto alla grandezza
+    // e alla frequenza. «to»: 'master' (solo il master) o un id di giocatore; altrimenti tutti quelli che
+    // hanno il plugin. Non si ripete a chi lo ha mandato.
+    case 'plugin.msg': {
+      const id = str(m.plugin, 64);
+      const off = pluginOfferti().find(x => x.id === id);
+      if (!off) return deny(c, m.op, 'il master non condivide questo plugin');
+      if (c.role !== 'master' && !haAccettato(c, off)) return deny(c, m.op, 'non hai accettato questo plugin');
+      let data = null;
+      try { const j = JSON.stringify(m.data === undefined ? null : m.data); if (j.length > 8000) return deny(c, m.op, 'messaggio del plugin troppo grande (8 KB)'); data = JSON.parse(j); } catch { return deny(c, m.op, 'messaggio del plugin non valido'); }
+      if (c.role !== 'master' && !consuma(c, 'plg', 20, 10)) return troppeRichieste(c, m.op);
+      const topic = str(m.topic, 60);
+      if (!topic) return deny(c, m.op, 'manca il tema del messaggio');
+      const to = m.to == null ? null : str(m.to, 64);
+      const msg = { t: 'plg', plugin: id, topic, data, by: { id: c.id, name: c.name, role: c.role } };
+      for (const k of clients) {
+        if (k === c || !k.token || k.pending) continue;
+        if (to === 'master' ? k.role !== 'master' : to ? k.id !== to : false) continue;
+        if (k.role !== 'master' && !haAccettato(k, off)) continue;
+        k.send(msg);
+      }
+      return;
+    }
+
     default:
       return deny(c, m.op, 'non so cosa sia');
   }

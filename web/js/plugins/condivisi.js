@@ -21,8 +21,8 @@
   const tr = (s, v) => (window.tr ? window.tr(s, v) : String(s).replace(/\{(\w+)\}/g, (x, k) => v && v[k] != null ? v[k] : x));
   const lang = () => (window.LIBRE_I18N && window.LIBRE_I18N.lingua) || 'it';
   const ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/, HASH_RE = /^[a-f0-9]{64}$/;
-  const PERMS = ['chat.read', 'chat.write', 'chat.commands', 'ui.buttons', 'ui.notify'];
-  const PERM_TXT = { 'chat.read': 'leggere la chat', 'chat.write': 'scrivere in chat', 'chat.commands': 'comandi in chat', 'ui.buttons': 'pulsanti sul tavolo', 'ui.notify': 'avvisi sul tavolo' };
+  const PERMS = ['chat.read', 'chat.write', 'chat.commands', 'ui.buttons', 'ui.notify', 'game.read', 'game.write', 'plugin.net'];
+  const PERM_TXT = { 'chat.read': 'leggere la chat', 'chat.write': 'scrivere in chat', 'chat.commands': 'comandi in chat', 'ui.buttons': 'pulsanti sul tavolo', 'ui.notify': 'avvisi sul tavolo', 'game.read': 'leggere schede, segnalini e turni', 'game.write': 'cambiare le schede', 'plugin.net': 'parlare con i plugin degli altri giocatori' };
   const P = () => window.LIBRE && window.LIBRE.plugins;
   const key = p => p.id + '@' + p.hash;
   const send = o => { try { if (typeof netSend === 'function') netSend(o); } catch {} };

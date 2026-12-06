@@ -60,7 +60,7 @@ Code, field names and function names are in English; the texts players see can h
 | `libreVtt` | The LIBRE VTT versions it works with: `>=3.8`, `>=3.8 <4`, `^3.8` |
 | `api` | The plugin API version (today `1`) |
 | `access` | `sandbox` (normal) or `full` (full access, with the two warnings) |
-| `permissions` | Only for `sandbox`: `chat.read`, `chat.write`, `chat.commands`, `ui.buttons`, `ui.notify` |
+| `permissions` | Only for `sandbox`: `chat.read`, `chat.write`, `chat.commands`, `ui.buttons`, `ui.notify`, `game.read`, `game.write`, `plugin.net` |
 | `requires` | Other plugins needed: `{ "calendar": ">=1.2" }` |
 | `after` | Plugins to apply before this one: `["parchment-theme"]` |
 | `conflicts` | Plugins that cannot be applied together with this one |
@@ -126,6 +126,63 @@ export function deactivate(vtt) {}
 | `vtt.hook(name, { before, replace, after })` | full access only | Hooks into a table function (see below) |
 | `vtt.registry.list()` | full access only | All the functions you can hook into |
 | `vtt.onCleanup(fn)` | full access only | `fn` is called when the plugin is removed |
+
+### Events with a fixed name
+
+Prefer these to hooking internal functions: their names and data do not change within API 1. In a sandbox they need
+`game.read` (`chat.message` needs `chat.read`, `net.message` needs `plugin.net`). `vtt.events` lists them.
+
+| Event | Data |
+| --- | --- |
+| `spell.cast` | `{ sheet, name, level }` a spell line is rolled or sent to the chat |
+| `attack.rolled` | `{ by, label, total, rolls, mod, crit }` |
+| `damage.rolled` | `{ by, label, total, rolls, mod, types: [{ type, total }] }` |
+| `sheet.changed` | `{ id, name, fields: [...] }` fields that changed (here or from the network) |
+| `hp.changed` | `{ id, name, hp, hpMax, hpTemp, before }` |
+| `slot.changed` | `{ id, name, level, used, total }` |
+| `turn.changed` | `{ on, round, current: {id,name}, order: [...] }` |
+| `token.moved` | `{ id, name, x, y, sheet }` when a token stops |
+
+If an event stops working because the table changed inside, it is logged once in the console. `vtt.on('name', ...)`
+with a name nobody knows shows a notice.
+
+### Game data (`vtt.sheets`, `vtt.tokens`, `vtt.turns`)
+
+Plain data, no internal field names. In a sandbox all calls return a Promise; reading needs `game.read`, writing `game.write`.
+Writing only works on sheets the player owns (the GM: all).
+
+| Call | |
+| --- | --- |
+| `vtt.sheets.list()` / `.get(id)` | `{ id, name, hp, hpMax, hpTemp, slots: { 1: { total, used } }, spells, fields }` |
+| `vtt.sheets.spells(id)` | `[{ level, key, name, description, concentration }]` |
+| `vtt.sheets.spendSlot(id, level)` / `.recoverSlot(id, level)` | `true` if it changed |
+| `vtt.sheets.setHp(id, hp)` | |
+| `vtt.sheets.data.get(id, key?)` / `.set(id, key, value)` | the plugin's own space in the sheet (20 KB), saved, exported and sent over the network with the sheet; no other plugin touches it |
+| `vtt.tokens.list()` | `[{ id, name, x, y, sheet }]` |
+| `vtt.turns.get()` | `{ on, round, current, order }` |
+
+Not there yet: what a token sees, the walls of a scene, per-token plugin data (use the sheet's space).
+
+### The channel between plugins (`vtt.net`)
+
+For a plugin the GM shares (and has applied), in a game over the network. A player takes part when they accepted the
+plugin. The server passes `{ topic, data }` (JSON, up to 8 KB, with a rate limit) without looking inside; nothing arrives
+to someone who does not have the plugin, and a message does not come back to who sent it. Needs `plugin.net`.
+
+```js
+vtt.net.on('reaction', (data, by) => { /* by: { id, name, role } */ });
+vtt.net.send('reaction', { spell: 'Shield' });                 // to everybody who has the plugin
+vtt.net.send('reaction', { ok: true }, { to: 'master' });      // only the GM (or { to: <player id> })
+vtt.net.active;                                                // full access: is the channel on here?
+```
+
+### For people who write plugins
+
+- `docs/plugin-api.d.ts`: TypeScript types of `vtt` (JSDoc: `/** @param {import('./plugin-api').Vtt} vtt */`).
+- `vtt.registry.describe(name)` and `vtt.registry.list().descriptions`: what each stable name does.
+- `vtt.registry.log()`: the active hooks, with calls, total and maximum milliseconds and errors.
+- `vtt.api` is the API version the table gives you (today `1`); a manifest with a higher `api` is not applied.
+- A `vtt.hook(...)` on a function that is gone does not stop the plugin: a notice appears and the hook does nothing.
 
 ### Hooks (full access only)
 
