@@ -657,7 +657,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.imp.chiudi.t": "Chiudi tutte",
     "v.imp.chiudi": "Le sezioni si aprono e chiudono con un clic sul titolo; questo pulsante le chiude tutte insieme.",
     "v.imp.aspetto.t": "Aspetto",
-    "v.imp.aspetto": "Tema scuro o chiaro, sfondi animati, grafica leggera per i dispositivi lenti. Se il puntatore del mouse sparisce sopra finestre e strumenti (capita su alcune console) accendi **Puntatore semplice**. Qui scegli anche la dimensione dei **tasti degli strumenti** a sinistra e se i segnalini degli altri **scivolano** quando si spostano.",
+    "v.imp.aspetto": "Tema scuro o chiaro, sfondi animati, grafica leggera per i dispositivi lenti. Con **Schermo intero** nascondi la barra di ricerca del browser. Se il puntatore del mouse sparisce sopra finestre e strumenti (capita su alcune console) accendi **Puntatore semplice**. Qui scegli anche la dimensione dei **tasti degli strumenti** a sinistra e se i segnalini degli altri **scivolano** quando si spostano.",
     "v.imp.nebbia.t": "Nebbia di guerra",
     "v.imp.nebbia": "Il colore della nebbia (lo vedono tutti) e quanto copre per te che conduci.",
     "v.imp.sistema.t": "Sistema di gioco",
