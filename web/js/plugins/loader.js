@@ -216,7 +216,7 @@
   window.LIBRE.plugNetRicevi = m => {
     const a = applied.get(m && m.plugin); if (!a) return;
     const data = { topic: m.topic, data: m.data, by: m.by };
-    if (a.frame) { if (a.subscribed.has('net.message') && a.info.permissions.includes('plugin.net')) a.frame.contentWindow.postMessage({ type: 'event', name: 'net.message', data }, '*'); }
+    if (a.frame) { if (a.subscribed.has('net.message') && a.info.permissions.includes(EVENT_PERM['net.message'])) a.frame.contentWindow.postMessage({ type: 'event', name: 'net.message', data }, '*'); }
     else for (const fn of a.listeners.get('net.message') || []) { try { fn(data); } catch (e) { reportError(a.info.id, e, 'net.message'); } }
   };
 
