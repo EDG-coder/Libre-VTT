@@ -1,15 +1,17 @@
 // ---------- Controller (Xbox, PlayStation, Steam Deck…) per giocatore e master ----------
 // Gamepad API del browser: lo stato si legge a ogni fotogramma solo mentre un controller è collegato, quindi a
 // controller staccato non costa niente. Mappa dei tasti (disposizione «standard» dei browser):
+//   levetta destra     sposta la vista            LT / RT   zoom indietro / avanti (con zona morta regolabile)
 //   levetta sinistra   sposta il segnalino scelto di un passo: una casella con l'aggancio, come le frecce (il server controlla muri e Velocità)
-//   levetta destra     sposta la vista            LT / RT   zoom indietro / avanti
 //   LB / RB            segnalino precedente / successivo (il giocatore solo i suoi, il master tutti)
 //   (con due controller valgono tutti e due: i tasti si sommano)
-//   croce              si muove tra pulsanti e caselle (prima nella finestra aperta), A preme, B torna indietro
-//   X  dadi            Y  scheda del segnalino (o la propria)      Menu  impostazioni      Visualizza  chat
-//   levetta sinistra premuta (L3): modalità cursore, una freccia come quella del mouse. La levetta sinistra (o la croce,
-//     più piano) la muove, A fa clic (tenuto giù trascina), B è il tasto destro, la levetta destra scorre quello che ha
-//     sotto (o la vista), i grilletti fanno lo zoom intorno alla freccia. L3 di nuovo torna alla croce.
+//   croce              si muove tra pulsanti e caselle (prima nella finestra aperta)
+//   A  conferma / interagisce      B  annulla, chiude un menu      X  tasto destro      Y  modalità cursore
+//   Menu  impostazioni      Visualizza  chat
+//   (A, B, X, Y, LB, RB, Menu e Visualizza si possono cambiare da Impostazioni › Controller: vedi AZIONI)
+//   modalità cursore (Y): una freccia come quella del mouse. La levetta sinistra (o la croce, più piano) la muove,
+//     A fa clic (tenuto giù trascina), X è il tasto destro, B chiude i menu, la levetta destra scorre quello che ha
+//     sotto (o la vista), i grilletti fanno lo zoom intorno alla freccia. Y di nuovo torna alla croce.
 //   Nei campi di testo si apre la tastiera sullo schermo (tastiera.js); mentre è aperta i tasti servono a lei.
 // Sul computer si può spegnere da Impostazioni › Controller (vale per questo dispositivo).
 (function () {
@@ -21,6 +23,28 @@
   const velocita = () => ({ lenta: 0.6, normale: 1, veloce: 1.6 }[leggi(CHIAVE_VEL, 'normale')] || 1);
   const MORTA = 0.25;                                   // zona morta delle levette (rotonda: in diagonale non corre di più)
   const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, LT = 6, RT = 7, VIS = 8, MENU = 9, L3 = 10, SU = 12, GIU = 13, SX = 14, DX = 15;
+  // Le azioni i cui tasti si possono cambiare (nome, descrizione, tasto di fabbrica). Levette, croce, grilletti e
+  // pressione delle levette hanno un compito fisso.
+  const AZIONI = [
+    ['conferma', 'Conferma e interagisci', A], ['indietro', 'Annulla e chiudi', B], ['destro', 'Tasto destro', X],
+    ['cursore', 'Modalità cursore', Y], ['prec', 'Segnalino precedente', LB], ['succ', 'Segnalino successivo', RB],
+    ['impostazioni', 'Impostazioni', MENU], ['chat', 'Chat', VIS],
+  ];
+  const CHIAVE_TASTI = 'libre-controller-tasti', CHIAVE_GRILL = 'libre-controller-grill';
+  const TASTI_LIBERI = [A, B, X, Y, LB, RB, VIS, MENU];       // gli altri (grilletti, croce, levette) hanno un compito fisso
+  function tastiScelti() {
+    let o = {};
+    try { o = JSON.parse(leggi(CHIAVE_TASTI, '{}')) || {}; } catch {}
+    const r = {}, usati = new Set();
+    for (const [n, , d] of AZIONI) { const v = o[n]; r[n] = TASTI_LIBERI.includes(v) && !usati.has(v) ? v : d; usati.add(r[n]); }
+    // se una scelta salvata cade su un tasto di un'altra, si torna ai tasti di fabbrica
+    return new Set(Object.values(r)).size === AZIONI.length ? r : Object.fromEntries(AZIONI.map(([n, , d]) => [n, d]));
+  }
+  const T = nome => tastiScelti()[nome];
+  const salvaTasti = o => { try { localStorage.setItem(CHIAVE_TASTI, JSON.stringify(o)); } catch {} };
+  /** Zona morta dei grilletti (0–0,5): sotto, niente; poi da 0 a 1 senza scatti. */
+  const zonaGrilletti = () => { const v = parseFloat(leggi(CHIAVE_GRILL, '0.2')); return isFinite(v) ? Math.min(0.5, Math.max(0, v)) : 0.2; };
+  const grillo = v => { const z = zonaGrilletti(); return v <= z ? 0 : (v - z) / (1 - z); };
   const tastiera = () => window.LibreTastiera || null;
   const CHIAVE_VIBRA = 'libre-controller-vibra';
   const vibraAcceso = () => leggi(CHIAVE_VIBRA, '1') !== '0';
@@ -113,7 +137,7 @@
     // con più controller, per ogni asse vale quello spinto di più
     const assi = i => usati.reduce((m, g) => { const v = asseVero(g, i); return Math.abs(v) > Math.abs(m) ? v : m; }, 0);
 
-    colpo('L3', b(L3), () => { vibra(0.35, 50); cursore ? spegniCursore(true) : accendiCursore(); });
+    if (imparando) { impara(usati, tasto); seminando = !imparando; return; }   // finito: i tasti ancora giù aspettano di essere lasciati
     if (ora - aiutiOra > 200) { aiutiOra = ora; aggiornaAiuti(); }
 
     // menu a tendina aperto (la lista del controller): su e giù, A sceglie, B annulla
@@ -155,14 +179,15 @@
     if (cursore) { giroCursore(dt, b, val, assi); seminando = false; return; }
 
     // tasti: un colpo alla pressione, la croce ripete se la tieni giù
-    colpo('A', b(A), premiA);
-    colpo('B', b(B), premiB);
-    colpo('X', b(X), apriDadi);
-    colpo('Y', b(Y), apriScheda);
-    colpo('LB', b(LB), () => cambiaSegnalino(-1));
-    colpo('RB', b(RB), () => cambiaSegnalino(1));
-    colpo('MENU', b(MENU), () => apriLinguetta('settings'));
-    colpo('VIS', b(VIS), () => apriLinguetta('chat'));
+    const K = tastiScelti();
+    colpo('A', b(K.conferma), premiA);
+    colpo('B', b(K.indietro), premiB);
+    colpo('X', b(K.destro), destroDa);
+    colpo('Y', b(K.cursore), () => { vibra(0.35, 50); accendiCursore(); });
+    colpo('LB', b(K.prec), () => cambiaSegnalino(-1));
+    colpo('RB', b(K.succ), () => cambiaSegnalino(1));
+    colpo('MENU', b(K.impostazioni), () => apriLinguetta('settings'));
+    colpo('VIS', b(K.chat), () => apriLinguetta('chat'));
     colpo('SU', b(SU), () => croce(0, -1), true);
     colpo('GIU', b(GIU), () => croce(0, 1), true);
     colpo('SX', b(SX), () => croce(-1, 0), true);
@@ -175,13 +200,13 @@
 
     // levetta destra: scorre il pannello o la finestra in cui si è (impostazioni lunghe, chat, schede),
     // altrimenti sposta la vista; grilletti: zoom intorno al centro dello schermo
-    const [rx, ry] = levetta(assi(2), assi(3)), zoom = val(RT) - val(LT);
+    const [rx, ry] = levetta(assi(2), assi(3)), zoom = grillo(val(RT)) - grillo(val(LT));
     if (rx || ry) {
       const a = document.activeElement, sc = a && a !== document.body && !a.closest('#viewport') ? scorribile(a) : null;
       if (sc) { sc.scrollLeft += rx * 900 * dt; sc.scrollTop += ry * 900 * dt; }
       else sposta(-rx * 900 * velocita() * dt, -ry * 900 * velocita() * dt);
     }
-    if (Math.abs(zoom) > 0.1) ingrandisci(Math.exp(zoom * 1.6 * velocita() * dt));
+    if (Math.abs(zoom) > 0.001) ingrandisci(Math.exp(zoom * 1.6 * velocita() * dt));
     seminando = false;
   }
   /** Zona morta rotonda: sotto MORTA niente, poi da 0 a 1 senza scatti, e in diagonale non più veloce. */
@@ -298,24 +323,12 @@
   }
 
   // ---------- Pulsanti ----------
-  function apriDadi() {
-    const t = document.getElementById('diceToggle');
-    if (!t || !t.getClientRects().length) return;
-    t.click();
-    // la finestra dei dadi si apre al fotogramma dopo: la scelta va sul primo pulsante, non sulla ✕ del titolo
-    if (t.getAttribute('aria-expanded') === 'true') setTimeout(() => {
-      const d = document.getElementById('dice');
-      if (d) entra(d.querySelector('.finW') || d.closest('.finW') || d, t);   // chiusa con B, la croce torna sul pulsante dei dadi
-    }, 100);
-    else t.focus();
-  }
-  function apriScheda() {
-    if (typeof openSheet !== 'function' || typeof sheets === 'undefined') return;
-    let id = selected && selected.dataset.sheet;
-    if (!id && typeof NET !== 'undefined' && NET.on && NET.me) { const s = sheets.find(x => x.owner === NET.me.token); id = s && s.id; }
-    if (!id) { if (typeof setStatus === 'function') setStatus(tr('Scegli con LB o RB un segnalino che ha una scheda.')); return; }
-    const w = openSheet(id) || (typeof wins !== 'undefined' && wins.get(id));
-    if (w) setTimeout(() => entra(w), 80);
+  /** X: il tasto destro sul pulsante scelto con la croce, o (se non c'è niente di scelto) sul segnalino scelto. */
+  function destroDa() {
+    const a = document.activeElement;
+    if (!a || a === document.body || !visibile(a)) { menuSegnalino(); return; }
+    const r = a.getBoundingClientRect();
+    tastoDestro(a, r.left + r.width / 2, r.top + r.height / 2);
   }
   function apriLinguetta(nome) {
     const side = document.getElementById('sideToggle'), tab = document.querySelector(`.tab[data-tab="${nome}"]`);
@@ -562,19 +575,20 @@
     const ts = tastiera();
     if (ts && ts.aperta()) return [[[0], 'Scrivi'], [[1], 'Chiudi'], [[2], 'Cancella'], [[3], 'Spazio'], [[4, 5], 'Sposta'], [[6], 'Maiuscole'], [[7], 'Simboli'], [[9], 'Invio']];
     if (tendina) return [['croce', 'Scorri'], [[0], 'Scegli'], [[1], 'Annulla']];
-    if (cursore) return [['ls', 'Freccia'], [[0], 'Clic'], [[1], 'Tasto destro'], ['rs', 'Scorri'], [[6, 7], 'Zoom'], [[10], 'Croce']];
+    const K = tastiScelti();
+    if (cursore) return [['ls', 'Freccia'], [[K.conferma], 'Clic'], [[K.destro], 'Tasto destro'], [[K.indietro], 'Indietro'], ['rs', 'Scorri'], [[6, 7], 'Zoom'], [[K.cursore], 'Croce']];
     const a = document.activeElement, nulla = !a || a === document.body;
     const conSegnalino = mappaPronta() && selected && selected.isConnected;
     const out = [];
-    if (nulla && conSegnalino) out.push([[0], 'Azioni']);
-    else if (a && a.tagName === 'SELECT') out.push([[0], 'Apri']);
-    else if (a && ts && ts.scrivibile(a)) out.push([[0], 'Scrivi']);
-    else out.push([[0], 'Premi']);
-    out.push([[1], 'Indietro']);
+    if (nulla && conSegnalino) out.push([[K.conferma], 'Azioni']);
+    else if (a && a.tagName === 'SELECT') out.push([[K.conferma], 'Apri']);
+    else if (a && ts && ts.scrivibile(a)) out.push([[K.conferma], 'Scrivi']);
+    else out.push([[K.conferma], 'Premi']);
+    out.push([[K.indietro], 'Indietro']);
     if (a && a.closest && a.closest('.finW, #side') && scorribile(a)) out.push(['rs', 'Scorri']);
-    out.push([[4, 5], 'Segnalino']);
+    out.push([[K.prec, K.succ], 'Segnalino']);
     if (conSegnalino) out.push(['ls', 'Muovi']);
-    out.push([[2], 'Dadi'], [[3], 'Scheda'], [[10], 'Cursore']);
+    out.push([[K.destro], 'Tasto destro'], [[K.cursore], 'Cursore']);
     return out;
   }
   function aggiornaAiuti() {
@@ -625,7 +639,7 @@
     alza();
     vaiCursore(cursore.x, cursore.y);
     usa();
-    if (typeof setStatus === 'function') setStatus(tr('⟦videoGame⟧ Modalità cursore: levetta sinistra muove la freccia, A clic, B tasto destro. Premi la levetta sinistra per tornare alla croce.'));
+    if (typeof setStatus === 'function') setStatus(tr('⟦videoGame⟧ Modalità cursore: levetta sinistra muove la freccia, {a} clic, {x} tasto destro. Premi {y} per tornare alla croce.', { a: nomeTasto(T('conferma')), x: nomeTasto(T('destro')), y: nomeTasto(T('cursore')) }));
   }
   function spegniCursore(avvisa) {
     if (!cursore) return;
@@ -634,7 +648,7 @@
     try { cursore.el.hidePopover(); } catch {}
     cursore.el.remove();
     cursore = null;
-    if (avvisa && typeof setStatus === 'function') setStatus(tr('⟦videoGame⟧ Modalità croce: la croce si muove tra i pulsanti, A preme. Premi la levetta sinistra per il cursore.'));
+    if (avvisa && typeof setStatus === 'function') setStatus(tr('⟦videoGame⟧ Modalità croce: la croce si muove tra i pulsanti, {a} preme. Premi {y} per il cursore.', { a: nomeTasto(T('conferma')), y: nomeTasto(T('cursore')) }));
   }
   // un'altra finestra aperta dopo starebbe sopra la freccia: ogni tanto la si rimette in cima
   function alza() {
@@ -646,15 +660,16 @@
   function giroCursore(dt, b, val, assi) {
     if (performance.now() - cursore.alzato > 400) alza();
     // A giù e su: clic e trascinamenti
-    colpo('A', b(A), cursoreGiu);
-    if (!b(A) && cursore.giu) cursoreSu();
-    colpo('B', b(B), cursoreDestro);
-    colpo('X', b(X), apriDadi);
-    colpo('Y', b(Y), apriScheda);
-    colpo('LB', b(LB), () => cambiaSegnalino(-1));
-    colpo('RB', b(RB), () => cambiaSegnalino(1));
-    colpo('MENU', b(MENU), () => apriLinguetta('settings'));
-    colpo('VIS', b(VIS), () => apriLinguetta('chat'));
+    const K = tastiScelti();
+    colpo('A', b(K.conferma), cursoreGiu);
+    if (!b(K.conferma) && cursore.giu) cursoreSu();
+    colpo('X', b(K.destro), cursoreDestro);
+    colpo('B', b(K.indietro), premiB);
+    colpo('Y', b(K.cursore), () => { vibra(0.35, 50); spegniCursore(true); });
+    colpo('LB', b(K.prec), () => cambiaSegnalino(-1));
+    colpo('RB', b(K.succ), () => cambiaSegnalino(1));
+    colpo('MENU', b(K.impostazioni), () => apriLinguetta('settings'));
+    colpo('VIS', b(K.chat), () => apriLinguetta('chat'));
     // levetta sinistra: veloce se spinta tutta, precisa se appena toccata; croce: piano, per i pulsanti piccoli
     const [lx, ly] = levetta(assi(0), assi(1)), m = Math.hypot(lx, ly);
     let vx = lx * m * 1500, vy = ly * m * 1500;
@@ -668,8 +683,8 @@
       if (sc) { sc.scrollLeft += rx * 900 * dt; sc.scrollTop += ry * 900 * dt; }
       else sposta(-rx * 900 * velocita() * dt, -ry * 900 * velocita() * dt);
     }
-    const zoom = val(RT) - val(LT);
-    if (Math.abs(zoom) > 0.1 && sullaMappa(cursore.sotto)) ingrandisci(Math.exp(zoom * 1.6 * velocita() * dt), cursore.x, cursore.y);
+    const zoom = grillo(val(RT)) - grillo(val(LT));
+    if (Math.abs(zoom) > 0.001 && sullaMappa(cursore.sotto)) ingrandisci(Math.exp(zoom * 1.6 * velocita() * dt), cursore.x, cursore.y);
   }
   const sullaMappa = el => !!el && (el === document.body || !!el.closest('#viewport'));
   function scorribile(el) {
@@ -765,8 +780,73 @@
     manda('contextmenu', t, x, y, 2, 0, { detail: 1 });
   }
 
+  // ---------- Cambiare i tasti ----------
+  // «Cambia» accanto a un'azione: si preme il tasto del controller che la deve fare. Se era già di un'altra azione,
+  // i due tasti si scambiano. Esc (o «Cambia» di nuovo) annulla.
+  let imparando = null;               // { nome, pronto, fine }
+  function impara(usati, tasto) {
+    const giu = TASTI_PROVATI.filter(i => usati.some(g => tasto(g, i).giu));
+    const tutti = usati.some(g => g.buttons.some((_, i) => tasto(g, i).giu));
+    if (!imparando.pronto) { if (!tutti) imparando.pronto = true; return; }   // prima si lasciano tutti i tasti
+    if (!tutti) return;
+    if (!giu.length) { imparando.fine(tr('Quel tasto ha già un compito fisso (grilletti, croce, levette). Scegline un altro.')); return; }
+    const nuovo = giu[0], K = tastiScelti(), n = imparando.nome;
+    const altro = Object.keys(K).find(k => K[k] === nuovo);
+    if (altro && altro !== n) K[altro] = K[n];
+    K[n] = nuovo;
+    salvaTasti(K);
+    vibra(0.3, 40);
+    imparando.fine();
+  }
+  const TASTI_PROVATI = TASTI_LIBERI;
+
   // ---------- Impostazioni › Controller ----------
   function impostazioni() {
+    const elenco = document.getElementById('controllerTasti');
+    if (elenco) {
+      const avviso = document.createElement('p'); avviso.className = 'note'; avviso.hidden = true;
+      const righe = new Map();
+      const disegna = () => {
+        const K = tastiScelti();
+        for (const [n, , d] of AZIONI) {
+          const r = righe.get(n);
+          r.nome.replaceChildren(); IC.rich(r.nome, nomeTasto(K[n]));
+          r.btn.textContent = imparando && imparando.nome === n ? tr('Premi un tasto…') : tr('Cambia');
+          r.btn.classList.toggle('on', !!imparando && imparando.nome === n);
+        }
+        aggiornaAiuti();
+      };
+      const fine = msg => { imparando = null; avviso.hidden = !msg; avviso.textContent = msg || ''; disegna(); };
+      for (const [n, testo] of AZIONI) {
+        const riga = document.createElement('div'); riga.className = 'row padRiga';
+        const l = document.createElement('span'); l.textContent = tr(testo);
+        const nome = document.createElement('b'); nome.className = 'padTastoNome'; nome.setAttribute('data-noi18n', '');
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn small';
+        btn.addEventListener('click', () => {
+          if (imparando && imparando.nome === n) { fine(); return; }
+          if (!collegati().length) { fine(tr('Collega un controller (e premi un suo tasto) per cambiare i tasti.')); return; }
+          imparando = { nome: n, pronto: false, fine };
+          avviso.hidden = false; avviso.textContent = tr('Premi sul controller il tasto che vuoi usare. Esc annulla.');
+          disegna(); avvia();
+        });
+        riga.append(l, nome, btn);
+        elenco.append(riga);
+        righe.set(n, { nome, btn });
+      }
+      const rip = document.createElement('button'); rip.type = 'button'; rip.className = 'btn small'; rip.textContent = tr('Ripristina i tasti');
+      rip.addEventListener('click', () => { try { localStorage.removeItem(CHIAVE_TASTI); } catch {} fine(); });
+      elenco.append(avviso, rip);
+      addEventListener('keydown', e => { if (e.key === 'Escape' && imparando) { e.stopPropagation(); fine(); } }, true);
+      addEventListener('gamepadconnected', disegna); addEventListener('gamepaddisconnected', disegna);
+      disegna();
+    }
+    const gr = document.getElementById('controllerGrillRng'), grv = document.getElementById('controllerGrillVal');
+    if (gr) {
+      gr.value = Math.round(zonaGrilletti() * 100);
+      const m = () => { if (grv) grv.textContent = gr.value + '%'; };
+      gr.addEventListener('input', () => { try { localStorage.setItem(CHIAVE_GRILL, String(gr.value / 100)); } catch {} m(); });
+      m();
+    }
     const ck = document.getElementById('controllerCk'), seg = document.getElementById('controllerVelSeg');
     if (ck) {
       ck.checked = acceso();

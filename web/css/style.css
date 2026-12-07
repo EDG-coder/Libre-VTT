@@ -734,3 +734,10 @@ html.graficaLeggera #padAiuti { background: rgba(18, 21, 28, .94); }
 #padTendina button.su { background: var(--accent, #7c5cff); outline: 3px solid #fff; outline-offset: -3px; }
 #padTendina button.su.scelta::before { color: #fff; }
 #padTendina button:disabled { opacity: .4; }
+
+/* Impostazioni › Controller: un'azione, il suo tasto e «Cambia» su una riga */
+.padRiga { justify-content: space-between; margin: 4px 0; }
+.padRiga > span { flex: 1; min-width: 0; }
+.padRiga .padTastoNome { min-width: 3.2em; text-align: center; }
+.padRiga .btn { white-space: nowrap; padding: 4px 10px; font-size: 12px; }
+.padRiga .btn.on { outline: 2px solid var(--accent, #8b5cf6); }

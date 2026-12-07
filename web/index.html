@@ -275,7 +275,14 @@ try {
         <p class="note">Quanto corrono vista, zoom e cursore con levette e grilletti.</p>
         <label class="check"><input id="controllerAiutiCk" type="checkbox"> Mostra i tasti in basso</label>
         <label class="check"><input id="controllerVibraCk" type="checkbox"> Vibrazione</label>
-        <p class="note padTasti"><b>Levetta sinistra</b>: sposta il segnalino scelto di un passo (una casella con l'aggancio alla griglia).<br><b>Levetta destra</b>: sposta la vista. <b data-noi18n>LT</b> e <b data-noi18n>RT</b>: zoom.<br><b data-noi18n>LB</b> e <b data-noi18n>RB</b>: segnalino precedente e successivo (il master li sceglie tutti, il giocatore solo i suoi). Poi <b data-noi18n>A</b> apre il menu del segnalino.<br><b>Croce</b>: si muove tra i pulsanti. <b data-noi18n>A</b> preme, <b data-noi18n>B</b> torna indietro.<br><b>Levetta sinistra premuta</b>: modalità cursore, una freccia come quella del mouse. A fa clic (tenuto giù trascina), B è il tasto destro; premila di nuovo per tornare alla croce.<br><b data-noi18n>X</b>: dadi. <b data-noi18n>Y</b>: scheda. <b>Menu</b>: impostazioni. <b>Visualizza</b>: chat.<br>Vale per questo dispositivo.</p>
+        <div class="row">Zona morta dei grilletti
+          <input id="controllerGrillRng" type="range" min="0" max="50" step="5"> <span id="controllerGrillVal" data-noi18n></span>
+        </div>
+        <p class="note">Quanto vanno premuti i grilletti prima che lo zoom parta.</p>
+        <p class="note">Levetta destra: sposta la vista. Levetta sinistra: sposta il segnalino scelto di un passo (una casella con l'aggancio alla griglia). Grilletti: zoom. Croce: si muove tra i pulsanti.</p>
+        <p class="note">Gli altri tasti si cambiano qui sotto: premi «Cambia» e poi il tasto del controller che vuoi usare. Vale per questo dispositivo.</p>
+        <h5>Tasti</h5>
+        <div id="controllerTasti"></div>
       </div>
 
       <div class="sect" data-parole="tastiera schermo schermata testo scrivere xbox controller" data-sect="tastiera">
