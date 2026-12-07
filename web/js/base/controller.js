@@ -303,7 +303,6 @@
     if (!r) return [];
     let l = focusabili(r);
     if (zona === 'strumenti') for (const f of document.querySelectorAll('.finW')) if (aperta(f)) l = l.concat(focusabili(f));
-    if (zona === 'pannello') { const t = document.getElementById('sideToggle'); if (t && visibile(t)) l.push(t); }
     return l;
   }
   function fuocoZona(z) {
@@ -515,10 +514,10 @@
       if (nuova) entra(nuova);
     }, 150);
   }
-  /** Apre la tastiera sullo schermo sul campo, se è un campo di testo e in Impostazioni › Tastiera sullo schermo è accesa. */
+  /** Col controller la tastiera sullo schermo si apre sempre su un campo di testo (l'interruttore in Impostazioni riguarda mouse e dito). */
   function tastieraAuto(el) {
     const ts = tastiera();
-    return !!(ts && ts.automatica() && ts.scrivibile(el) && ts.apri(el));
+    return !!(ts && ts.scrivibile(el) && ts.apri(el));
   }
   const aperta = f => !!f.open || f.getClientRects().length > 0;   // le finestre sono «popover» fissi: offsetParent è sempre null
   /** Porta la scelta della croce nella finestra: sul primo pulsante del contenuto, non sulla barra del titolo. */
@@ -589,10 +588,24 @@
     const st = getComputedStyle(el);
     if (st.visibility === 'hidden' || +st.opacity === 0 || st.pointerEvents === 'none') return false;
     if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    if (tagliato(el, r)) return false;
     if (fuori) return true;
     // sotto un'altra finestra? si prova il centro
     const c = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
     return !c || el.contains(c) || c.contains(el) || (c.closest && c.closest('label') && c.closest('label').contains(el)) || el.closest('label') === (c.closest && c.closest('label'));
+  }
+  /** Tagliato da un contenitore che nasconde quello che esce (sezioni chiuse, barre strette)? Dove il contenitore
+   *  scorre, uscire in verticale non conta: scorrendo si vede. */
+  function tagliato(el, r) {
+    for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const st = getComputedStyle(p);
+      const ox = st.overflowX !== 'visible', oy = /(hidden|clip)/.test(st.overflowY);
+      if (!ox && !oy) continue;
+      const q = p.getBoundingClientRect();
+      if (ox && (r.right < q.left + 1 || r.left > q.right - 1)) return true;
+      if (oy && (r.bottom < q.top + 1 || r.top > q.bottom - 1)) return true;
+    }
+    return false;
   }
   function focusabili(dentro) { return [...dentro.querySelectorAll(SCEGLIBILI)].filter(visibile); }
   /** Dove cercare: la finestra di dialogo aperta, poi la finestra o il pannello in cui si è, altrimenti tutta la pagina. */
@@ -603,6 +616,37 @@
     const dove = a && a !== document.body && a.closest && a.closest('.finW, #side, .ctxMenu, #ctx, .menu');
     if (dove && focusabili(dove).length > 1) return dove;
     return document.body;
+  }
+  /** Navigazione per righe (pannello destro e menu in basso): su e giù vanno alla riga più vicina, sinistra e destra restano nella riga. */
+  function croceRighe(da, elenco, dx, dy) {
+    const mid = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; };
+    const c0 = mid(da);
+    const stessa = c => Math.abs(c.y - c0.y) <= Math.min(c.h, c0.h) * 0.5 + 1;
+    const altri = elenco.filter(e => e !== da).map(e => ({ e, c: mid(e) }));
+    if (dx) {
+      const riga = altri.filter(o => stessa(o.c) && Math.sign(o.c.x - c0.x) === dx).sort((p, q) => Math.abs(p.c.x - c0.x) - Math.abs(q.c.x - c0.x));
+      return riga[0] ? riga[0].e : null;
+    }
+    const verso = altri.filter(o => !stessa(o.c) && Math.sign(o.c.y - c0.y) === dy);
+    if (!verso.length) return null;
+    const dmin = Math.min(...verso.map(o => Math.abs(o.c.y - c0.y)));
+    const riga = verso.filter(o => Math.abs(Math.abs(o.c.y - c0.y) - dmin) <= Math.min(o.c.h, c0.h) * 0.5 + 1).sort((p, q) => Math.abs(p.c.x - c0.x) - Math.abs(q.c.x - c0.x));
+    return riga[0].e;
+  }
+  /** Nel pannello a destra sinistra e destra cambiano scheda (una alla volta, subito); nel pannello e nel menu in basso la croce segue le righe. */
+  function croceZonaRighe(a, tutti, dx, dy) {
+    const schede = [...document.querySelectorAll('#side .tab')].filter(visibile);
+    const nelPannello = zona === 'pannello';
+    const lista = nelPannello ? tutti.filter(e => !e.classList.contains('tab') && e.id !== 'sideToggle') : tutti;
+    if (nelPannello && a && a.classList.contains('tab')) {
+      if (dx) { const n = schede[schede.indexOf(a) + dx]; if (n) { n.click(); vai(n); } else vibra(0.15, 20); return; }
+      if (dy > 0) { const r = croceRighe(a, lista, 0, 1); if (r) vai(r); }
+      return;                                                                     // su: niente, non si esce dal pannello
+    }
+    if (!a || !tutti.includes(a)) { fuocoZona(zona); return; }
+    const r = croceRighe(a, lista, dx, dy);
+    if (r) vai(r);
+    else if (nelPannello && dy < 0) { const t = document.querySelector('#side .tab.active'); if (t) vai(t); }
   }
   function croce(dx, dy) {
     const a = document.activeElement;
@@ -616,6 +660,7 @@
     let qui = inZona ? document.body : ambito(), tutti = inZona ? elementiZona() : focusabili(qui);
     if (!tutti.length && !inZona && qui !== document.body) { qui = document.body; tutti = focusabili(qui); }
     if (!tutti.length) return;
+    if (inZona && (zona === 'pannello' || zona === 'scena') && (dx || dy)) { croceZonaRighe(a, tutti, dx, dy); return; }
     const da = a && a !== document.body && tutti.includes(a) ? a : null;
     // niente di scelto: nella finestra aperta il primo pulsante; sulla mappa si parte dal centro dello schermo
     // (croce a sinistra: gli strumenti; in basso: scene e livelli; a destra: il pannello)

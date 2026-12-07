@@ -744,3 +744,7 @@ html.graficaLeggera #padAiuti { background: rgba(18, 21, 28, .94); }
 
 /* Controller: il segnalino afferrato con A (la levetta sinistra e la croce lo muovono) */
 body.pad .photo.padPreso { outline: 3px dashed #ffd24a !important; outline-offset: 4px !important; }
+
+/* Menu delle scene: i pulsanti di ogni riga (nascondi, rinomina…) si vedono anche usando il controller, non solo col mouse sopra */
+body.pad .sceneRow > button:not(.pick) { opacity: .75; }
+.sceneRow:focus-within > button:not(.pick) { opacity: 1; }

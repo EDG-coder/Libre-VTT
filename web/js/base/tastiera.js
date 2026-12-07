@@ -7,7 +7,8 @@
   'use strict';
   const tr = window.tr || (s => s);
   const CHIAVE = 'libre-tastiera-auto';
-  const automatica = () => { try { return localStorage.getItem(CHIAVE) !== '0'; } catch { return true; } };
+  // L'interruttore riguarda solo mouse e dito: col controller la tastiera si apre sempre. Di base è spento.
+  const automatica = () => { try { return localStorage.getItem(CHIAVE) === '1'; } catch { return false; } };
 
   // Ogni tasto: un carattere, oppure [etichetta, azione, larghezza]
   const RIGHE = {
@@ -233,11 +234,10 @@
       scegli(meglio);
     }
   }
-  // Col mouse la tastiera si apre su un clic in un campo di testo solo se l'interruttore è stato acceso a mano
-  // (di base è acceso solo per il controller, così chi ha mouse e tastiera vera non la vede comparire).
-  const accesaAMano = () => { try { return localStorage.getItem(CHIAVE) === '1'; } catch { return false; } };
+  // Col mouse la tastiera si apre su un clic in un campo di testo se l'interruttore è acceso
+  // (di base è spento, così chi ha mouse e tastiera vera non la vede comparire).
   document.addEventListener('click', e => {
-    if (!e.isTrusted || e.pointerType !== 'mouse' || !accesaAMano()) return;
+    if (!e.isTrusted || (e.pointerType && e.pointerType !== 'mouse') || !automatica()) return;
     const el = e.target.closest && e.target.closest('input, textarea, [contenteditable]');
     if (el && el !== campo && scrivibile(el)) apri(el);
   }, true);
