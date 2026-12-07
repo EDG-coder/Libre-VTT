@@ -741,3 +741,6 @@ html.graficaLeggera #padAiuti { background: rgba(18, 21, 28, .94); }
 .padRiga .padTastoNome { min-width: 3.2em; text-align: center; }
 .padRiga .btn { white-space: nowrap; padding: 4px 10px; font-size: 12px; }
 .padRiga .btn.on { outline: 2px solid var(--accent, #8b5cf6); }
+
+/* Controller: il segnalino afferrato con A (la levetta sinistra e la croce lo muovono) */
+body.pad .photo.padPreso { outline: 3px dashed #ffd24a !important; outline-offset: 4px !important; }

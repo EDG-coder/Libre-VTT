@@ -1,11 +1,14 @@
 // ---------- Controller (Xbox, PlayStation, Steam Deck…) per giocatore e master ----------
 // Gamepad API del browser: lo stato si legge a ogni fotogramma solo mentre un controller è collegato, quindi a
 // controller staccato non costa niente. Mappa dei tasti (disposizione «standard» dei browser):
-//   levetta destra     sposta la vista            LT / RT   zoom indietro / avanti (con zona morta regolabile)
-//   levetta sinistra   sposta il segnalino scelto di un passo: una casella con l'aggancio, come le frecce (il server controlla muri e Velocità)
-//   LB / RB            segnalino precedente / successivo (il giocatore solo i suoi, il master tutti)
+//   levetta destra     sposta la mappa (sempre, anche mentre si scrive in chat)      LT / RT   zoom (con zona morta regolabile)
+//   levetta sinistra   sceglie il segnalino nella direzione in cui si spinge (il giocatore solo i suoi, il master tutti);
+//                      A lo «afferra»: allora levetta e croce lo muovono di una casella (aggancio, muri e Velocità li controlla il server);
+//                      B lo lascia (resta scelto), un altro B toglie la scelta
+//   LB / RB            scelgono il menu: strumenti (sinistra), scena (in basso), pannello (destra). Un menu compresso si apre;
+//                      se non ci si fa niente e si passa oltre, si richiude. B in un menu lo comprime e torna al menu di prima
 //   (con due controller valgono tutti e due: i tasti si sommano)
-//   croce              si muove tra pulsanti e caselle (prima nella finestra aperta)
+//   croce              si muove solo dentro il menu scelto (e tra le finestre degli strumenti), il menu scorre da solo
 //   A  conferma / interagisce      B  annulla, chiude un menu      X  tasto destro      Y  modalità cursore
 //   Menu  impostazioni      Visualizza  chat
 //   (A, B, X, Y, LB, RB, Menu e Visualizza si possono cambiare da Impostazioni › Controller: vedi AZIONI)
@@ -36,7 +39,7 @@
   // pressione delle levette hanno un compito fisso.
   const AZIONI = [
     ['conferma', 'Conferma e interagisci', A], ['indietro', 'Annulla e chiudi', B], ['destro', 'Tasto destro', X],
-    ['cursore', 'Modalità cursore', Y], ['prec', 'Segnalino precedente', LB], ['succ', 'Segnalino successivo', RB],
+    ['cursore', 'Modalità cursore', Y], ['prec', 'Menu precedente', LB], ['succ', 'Menu successivo', RB],
     ['impostazioni', 'Impostazioni', MENU], ['chat', 'Chat', VIS],
   ];
   const CHIAVE_TASTI = 'libre-controller-tasti', CHIAVE_GRILL = 'libre-controller-grill';
@@ -127,7 +130,7 @@
   // Chrome annuncia il controller alla prima pressione di un tasto: quel tasto sveglia il controller e basta,
   // non deve anche premere il pulsante scelto (vale anche quando lo si riaccende dalle impostazioni).
   function avvia() { if (!raf && acceso()) { seminando = true; ultimo = performance.now(); raf = requestAnimationFrame(giro); } }
-  function ferma() { cancelAnimationFrame(raf); raf = 0; premuti.clear(); spegniCursore(); chiudiTendina(); document.body.classList.remove('pad'); aggiornaAiuti(); }
+  function ferma() { cancelAnimationFrame(raf); raf = 0; premuti.clear(); afferrato = false; zona = null; storia = []; toccato = 'mappa'; spegniCursore(); chiudiTendina(); document.body.classList.remove('pad'); aggiornaAiuti(); }
 
   // ---------- Il giro a ogni fotogramma ----------
   function giro(ora) {
@@ -194,28 +197,33 @@
     colpo('B', b(K.indietro), premiB);
     colpo('X', b(K.destro), destroDa);
     colpo('Y', b(K.cursore), () => { vibra(0.35, 50); accendiCursore(); });
-    colpo('LB', b(K.prec), () => cambiaSegnalino(-1));
-    colpo('RB', b(K.succ), () => cambiaSegnalino(1));
-    colpo('MENU', b(K.impostazioni), () => apriLinguetta('settings'));
-    colpo('VIS', b(K.chat), () => apriLinguetta('chat'));
-    colpo('SU', b(SU), () => croce(0, -1), true);
-    colpo('GIU', b(GIU), () => croce(0, 1), true);
-    colpo('SX', b(SX), () => croce(-1, 0), true);
-    colpo('DX', b(DX), () => croce(1, 0), true);
+    colpo('LB', b(K.prec), () => cambiaZona(-1));
+    colpo('RB', b(K.succ), () => cambiaZona(1));
+    colpo('MENU', b(K.impostazioni), () => { toccato = 'menu'; apriLinguetta('settings'); });
+    colpo('VIS', b(K.chat), () => { toccato = 'menu'; apriLinguetta('chat'); });
+    // croce: col segnalino afferrato lo muove, altrimenti va solo dentro il menu scelto
+    const croceVerso = (dx, dy) => {
+      if (afferrato && !finestraModale()) { muovi(dx, dy); return; }
+      if (!zona && !finestraModale() && !document.querySelector('#ctx:not([hidden])') && !document.activeElement.closest('.finW, dialog')) {
+        if (typeof setStatus === 'function') setStatus(tr('Scegli un menu con {l} e {r}.', { l: nomeTasto(T('prec')), r: nomeTasto(T('succ')) }));
+        vibra(0.2, 30); return;
+      }
+      toccato = 'menu'; zonaToccata = true; croce(dx, dy);
+    };
+    colpo('SU', b(SU), () => croceVerso(0, -1), true);
+    colpo('GIU', b(GIU), () => croceVerso(0, 1), true);
+    colpo('SX', b(SX), () => croceVerso(-1, 0), true);
+    colpo('DX', b(DX), () => croceVerso(1, 0), true);
 
     // levetta sinistra: un passo alla volta (una casella con l'aggancio) in 8 direzioni. La diagonale vale solo
     // tra 30° e 60°: spingendo «quasi a destra» si va a destra, non di sbieco.
     const [dx, dy] = otto(assi(0), assi(1));
-    colpo('LS', !!(dx || dy), () => muovi(dx, dy), true, 260, 170);
+    colpo('LS', !!(dx || dy), () => { toccato = 'mappa'; if (afferrato) muovi(dx, dy); else selezionaVerso(dx, dy); }, true, 260, 170);
 
-    // levetta destra: scorre il pannello o la finestra in cui si è (impostazioni lunghe, chat, schede),
-    // altrimenti sposta la vista; grilletti: zoom intorno al centro dello schermo
+    // levetta destra: sempre la mappa (anche mentre si scrive in chat: i menu si scorrono con la croce);
+    // grilletti: zoom intorno al centro dello schermo
     const [rx, ry] = levetta(assi(2), assi(3)), zoom = grillo(val(RT)) - grillo(val(LT));
-    if (rx || ry) {
-      const a = document.activeElement, sc = a && a !== document.body && !a.closest('#viewport') ? scorribile(a) : null;
-      if (sc) { sc.scrollLeft += rx * 900 * dt; sc.scrollTop += ry * 900 * dt; }
-      else sposta(-rx * 900 * velocita() * dt, -ry * 900 * velocita() * dt);
-    }
+    if (rx || ry) { toccato = 'mappa'; sposta(-rx * 900 * velocita() * dt, -ry * 900 * velocita() * dt); }
     if (Math.abs(zoom) > 0.001) ingrandisci(Math.exp(zoom * 1.6 * velocita() * dt));
     seminando = false;
   }
@@ -258,6 +266,122 @@
     mossa += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0);     // qualche pixel per sbaglio non conta
     if (mossa > 24) { mossa = 0; lasciaAlMouse(); }
   }, true);
+
+  // ---------- Menu scelti con LB / RB, segnalino afferrato ----------
+  const ZONE = ['strumenti', 'scena', 'pannello'];
+  let zona = null;                    // il menu scelto (null: si sta usando la mappa)
+  let storia = [];                    // i menu scelti prima: B torna all'ultimo
+  let zonaToccata = false;            // in questo menu si è fatto qualcosa? (se no, passando oltre si ricomprime)
+  let zonaAuto = false;               // lo ha aperto il passaggio con LB / RB (era compresso)
+  let toccato = 'mappa';               // l'ultima cosa toccata: 'mappa' (levette) o 'menu' (croce, bumper, A nel menu)
+  let afferrato = false;              // un segnalino afferrato con A: levetta e croce lo muovono
+  const elZona = {
+    strumenti: () => document.getElementById('toolDrawer'),
+    scena: () => document.getElementById('dock'),
+    pannello: () => document.getElementById('side'),
+  };
+  const maniglia = {
+    strumenti: () => document.querySelector('#toolDrawer .dhandle'),
+    scena: () => document.getElementById('dockHandle'),
+    pannello: () => document.getElementById('sideToggle'),
+  };
+  function zonaAperta(z) {
+    const e = elZona[z]();
+    if (!e) return false;
+    if (z === 'strumenti') return !e.classList.contains('closed');
+    if (z === 'scena') return !e.classList.contains('collapsed');
+    return e.classList.contains('open') || document.body.classList.contains('menu-open');
+  }
+  function apriZona(z, aperta) {
+    if (zonaAperta(z) === aperta) return;
+    const m = maniglia[z]();
+    if (m) m.click();
+  }
+  /** I pulsanti dove la croce può andare nel menu scelto: gli strumenti sono anche le loro finestre aperte. */
+  function elementiZona() {
+    const r = elZona[zona] && elZona[zona]();
+    if (!r) return [];
+    let l = focusabili(r);
+    if (zona === 'strumenti') for (const f of document.querySelectorAll('.finW')) if (aperta(f)) l = l.concat(focusabili(f));
+    if (zona === 'pannello') { const t = document.getElementById('sideToggle'); if (t && visibile(t)) l.push(t); }
+    return l;
+  }
+  function fuocoZona(z) {
+    const r = elZona[z] && elZona[z]();
+    if (!r) return;
+    const f = z === 'pannello' ? (r.querySelector('.tab.active') || focusabili(r)[0])
+      : z === 'scena' ? (document.getElementById('sceneBtn') || focusabili(r)[0])
+      : (focusabili(r).find(x => !x.classList.contains('dhandle')) || focusabili(r)[0]);
+    if (f) { ritorno = null; vai(f); }
+  }
+  function entraZona(n) {
+    if (zona === n) return;
+    if (zona) {
+      if (zonaAuto && !zonaToccata) apriZona(zona, false);        // passato oltre senza fare niente: si richiude
+      storia = storia.filter(x => x !== zona && x !== n).concat(zona).slice(-3);
+    }
+    storia = storia.filter(x => x !== n);
+    zona = n; toccato = 'menu'; zonaToccata = false;
+    zonaAuto = !zonaAperta(n);
+    if (zonaAuto) apriZona(n, true);
+    vibra(0.15, 25);
+    setTimeout(() => { if (zona === n) fuocoZona(n); }, zonaAuto ? 120 : 0);
+    aggiornaAiuti();
+  }
+  function cambiaZona(verso) {
+    if (finestraModale()) return;
+    const i = ZONE.indexOf(zona);
+    entraZona(ZONE[i < 0 ? (verso > 0 ? 0 : ZONE.length - 1) : (i + verso + ZONE.length) % ZONE.length]);
+  }
+  /** B nel menu: lo comprime e la scelta torna al menu di prima (o alla mappa). */
+  function esciZona() {
+    const z = zona;
+    if (!z) return;
+    apriZona(z, false);
+    zona = storia.pop() || null; zonaAuto = false; zonaToccata = true;
+    const a = document.activeElement;
+    if (zona) { toccato = 'menu'; setTimeout(() => { if (zona) fuocoZona(zona); }, 120); }
+    else { toccato = 'mappa'; if (a && a !== document.body && a.blur) a.blur(); }
+    aggiornaAiuti();
+  }
+  function afferra() {
+    if (!mappaPronta() || !selected || !selected.isConnected) return false;
+    afferrato = true; selected.classList.add('padPreso'); vibra(0.3, 40);
+    if (typeof setStatus === 'function') setStatus(tr('Segnalino afferrato: levetta sinistra o croce lo muovono, {b} lo lascia.', { b: nomeTasto(T('indietro')) }));
+    aggiornaAiuti();
+    return true;
+  }
+  function lascia() {
+    afferrato = false;
+    for (const e of document.querySelectorAll('.padPreso')) e.classList.remove('padPreso');
+    vibra(0.15, 25); aggiornaAiuti();
+  }
+  /** Levetta sinistra: sceglie il segnalino più vicino nella direzione in cui si spinge (in diagonale, il più vicino alla diagonale). */
+  function selezionaVerso(dx, dy) {
+    if (!mappaPronta() || finestraModale()) return;
+    const tutti = segnalini();
+    if (!tutti.length) { vibra(0.5, 90); if (typeof setStatus === 'function') setStatus(tr('Nessun segnalino da scegliere in questa scena.')); return; }
+    const centro = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+    const cur = selected && tutti.includes(selected) ? centro(selected) : null;
+    if (!cur || (!dx && !dy)) {                                   // niente di scelto: il più vicino al centro dello schermo
+      const o = { x: innerWidth / 2, y: innerHeight / 2 };
+      let m = null, md = Infinity;
+      for (const p of tutti) { const c = centro(p), d = Math.hypot(c.x - o.x, c.y - o.y); if (d < md) { md = d; m = p; } }
+      scegli(m); return;
+    }
+    const k = Math.hypot(dx, dy), ux = dx / k, uy = dy / k;
+    let best = null, bp = Infinity;
+    for (const p of tutti) {
+      if (p === selected) continue;
+      const c = centro(p), vx = c.x - cur.x, vy = c.y - cur.y, d = Math.hypot(vx, vy);
+      if (!d) continue;
+      const cos = (vx * ux + vy * uy) / d;
+      if (cos < 0.3) continue;                                    // entro circa 70° dalla direzione
+      const punti = d * (1 + Math.acos(Math.min(1, cos)) * 1.5);   // vicino e ben allineato
+      if (punti < bp) { bp = punti; best = p; }
+    }
+    if (best) scegli(best); else vibra(0.2, 30);
+  }
 
   // ---------- Mappa ----------
   const mappaPronta = () => typeof view !== 'undefined' && typeof world !== 'undefined' && typeof boardReady !== 'undefined' && boardReady;
@@ -329,6 +453,7 @@
     if (!m || m.hidden) return false;
     const f = focusabili(m)[0];
     if (f) { ritorno = null; vai(f); }
+    toccato = 'menu';
     return true;
   }
 
@@ -336,7 +461,8 @@
   /** X: il tasto destro sul pulsante scelto con la croce, o (se non c'è niente di scelto) sul segnalino scelto. */
   function destroDa() {
     const a = document.activeElement;
-    if (!a || a === document.body || !visibile(a)) { menuSegnalino(); return; }
+    if (toccato === 'mappa' && !finestraModale()) { if (menuSegnalino()) toccato = 'menu'; return; }   // il menu del segnalino scelto
+    if (!a || a === document.body || !visibile(a)) { if (menuSegnalino()) toccato = 'menu'; return; }
     const r = a.getBoundingClientRect();
     tastoDestro(a, r.left + r.width / 2, r.top + r.height / 2);
   }
@@ -355,6 +481,13 @@
   }
 
   function premiA() {
+    // l'ultima cosa toccata è la mappa: A afferra il segnalino scelto (o ne sceglie uno)
+    if (toccato === 'mappa' && !finestraModale() && !tendina && mappaPronta()) {
+      if (afferrato) return;
+      if (selection.length && selected && selected.isConnected) afferra(); else selezionaVerso(0, 0);
+      return;
+    }
+    toccato = 'menu'; zonaToccata = true;
     const a = document.activeElement;
     if (!a || a === document.body || !visibile(a)) {
       if (menuSegnalino()) return;                                                 // un segnalino scelto (LB/RB): il suo menu
@@ -399,7 +532,14 @@
     if (f) vai(f);
   }
   function premiB() {
+    if (afferrato) { lascia(); return; }                                             // il segnalino resta scelto
     const a = document.activeElement;
+    const ctxAperto = document.getElementById('ctx') && !document.getElementById('ctx').hidden;
+    if (toccato === 'mappa' && !finestraModale() && !ctxAperto) {                      // la mappa: toglie la scelta del segnalino
+      if (mappaPronta() && selection.length) setSelection([]);
+      return;
+    }
+    toccato = 'menu';
     // nel menu del tasto destro, da un sottomenu si torna su di uno
     const ctx = document.getElementById('ctx');
     if (ctx && !ctx.hidden && a && ctx.contains(a)) {
@@ -432,9 +572,9 @@
       }, 60);
       return;
     }
-    // poi il pannello laterale aperto, poi la scelta del segnalino
-    const side = document.getElementById('side'), st = document.getElementById('sideToggle');
-    if (side && st && side.classList.contains('open') && (!a || a === document.body || side.contains(a) || a === st)) { st.click(); st.focus(); return; }
+    // il menu scelto con LB / RB: si comprime e la scelta torna a quello di prima
+    if (zona) { esciZona(); return; }
+    toccato = 'mappa';
     if (mappaPronta() && selection.length) setSelection([]);
   }
 
@@ -443,10 +583,13 @@
   function visibile(el) {
     if (!el || !el.isConnected || el.disabled || el.closest('[inert], [hidden], [aria-hidden="true"]')) return false;
     const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return false;
+    const fuori = r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth;
+    // nel menu scelto contano anche le caselle più in basso dello schermo, se stanno in un elenco che scorre
+    if (r.width < 2 || r.height < 2 || (fuori && !(zona && scorribile(el)))) return false;
     const st = getComputedStyle(el);
     if (st.visibility === 'hidden' || +st.opacity === 0 || st.pointerEvents === 'none') return false;
     if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    if (fuori) return true;
     // sotto un'altra finestra? si prova il centro
     const c = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
     return !c || el.contains(c) || c.contains(el) || (c.closest && c.closest('label') && c.closest('label').contains(el)) || el.closest('label') === (c.closest && c.closest('label'));
@@ -469,14 +612,15 @@
       a.dispatchEvent(new Event('input', { bubbles: true })); a.dispatchEvent(new Event('change', { bubbles: true }));
       return;
     }
-    let qui = ambito(), tutti = focusabili(qui);
-    if (!tutti.length && qui !== document.body) { qui = document.body; tutti = focusabili(qui); }
+    const inZona = zona && !finestraModale() && !(a && a.closest && a.closest('#ctx'));
+    let qui = inZona ? document.body : ambito(), tutti = inZona ? elementiZona() : focusabili(qui);
+    if (!tutti.length && !inZona && qui !== document.body) { qui = document.body; tutti = focusabili(qui); }
     if (!tutti.length) return;
     const da = a && a !== document.body && tutti.includes(a) ? a : null;
     // niente di scelto: nella finestra aperta il primo pulsante; sulla mappa si parte dal centro dello schermo
     // (croce a sinistra: gli strumenti; in basso: scene e livelli; a destra: il pannello)
     if (!da) {
-      const dentro = qui !== document.body ? tutti[0] : null;
+      const dentro = qui !== document.body ? tutti[0] : inZona ? tutti[0] : null;
       if (dentro || (!dx && !dy)) { vai(dentro || tutti.find(x => x.closest('.finW, dialog')) || tutti.find(x => x.closest('#toolDrawer')) || tutti[0]); return; }
     }
     const r0 = da ? da.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
@@ -501,7 +645,7 @@
     // a destra e a sinistra, se sulla riga non c'è niente, si esce dalla finestra (o dal pannello) verso quello
     // che c'è accanto: un'altra finestra, la barra degli strumenti, il pannello. Su e giù restano dentro, e da una
     // finestra di dialogo non si esce (si chiude con B).
-    if (!meglio && dx && !finestraModale()) {
+    if (!meglio && dx && !finestraModale() && !inZona) {
       const casa = (da && da.closest('.finW, .win, #side, .ctxMenu, #ctx, .menu')) || (qui !== document.body ? qui : null);
       tutti = focusabili(document.body).filter(x => !casa || !casa.contains(x));
       meglio = scelta(true) || scelta(false);
@@ -590,15 +734,17 @@
     const a = document.activeElement, nulla = !a || a === document.body;
     const conSegnalino = mappaPronta() && selected && selected.isConnected;
     const out = [];
+    if (afferrato) return [['ls', 'Muovi'], ['croce', 'Muovi'], [[K.indietro], 'Lascia']];
+    if (toccato === 'mappa' && !finestraModale()) {
+      out.push(['ls', 'Scegli segnalino'], [[K.conferma], conSegnalino ? 'Afferra' : 'Scegli'], [[K.indietro], 'Toglie la scelta'], [[K.destro], 'Menu del segnalino'], ['rs', 'Sposta mappa'], [[6, 7], 'Zoom'], [[K.prec, K.succ], 'Menu'], [[K.cursore], 'Cursore']);
+      return out;
+    }
     if (nulla && conSegnalino) out.push([[K.conferma], 'Azioni']);
     else if (a && a.tagName === 'SELECT') out.push([[K.conferma], 'Apri']);
     else if (a && ts && ts.scrivibile(a)) out.push([[K.conferma], 'Scrivi']);
     else out.push([[K.conferma], 'Premi']);
     out.push([[K.indietro], 'Indietro']);
-    if (a && a.closest && a.closest('.finW, #side') && scorribile(a)) out.push(['rs', 'Scorri']);
-    out.push([[K.prec, K.succ], 'Segnalino']);
-    if (conSegnalino) out.push(['ls', 'Muovi']);
-    out.push([[K.destro], 'Tasto destro'], [[K.cursore], 'Cursore']);
+    out.push(['croce', 'Muovi'], ['rs', 'Sposta mappa'], [[K.prec, K.succ], 'Menu'], [[K.destro], 'Tasto destro'], [[K.cursore], 'Cursore']);
     return out;
   }
   function aggiornaAiuti() {
@@ -676,8 +822,8 @@
     colpo('X', b(K.destro), cursoreDestro);
     colpo('B', b(K.indietro), premiB);
     colpo('Y', b(K.cursore), () => { vibra(0.35, 50); spegniCursore(true); });
-    colpo('LB', b(K.prec), () => cambiaSegnalino(-1));
-    colpo('RB', b(K.succ), () => cambiaSegnalino(1));
+    colpo('LB', b(K.prec), () => cambiaZona(-1));
+    colpo('RB', b(K.succ), () => cambiaZona(1));
     colpo('MENU', b(K.impostazioni), () => apriLinguetta('settings'));
     colpo('VIS', b(K.chat), () => apriLinguetta('chat'));
     // levetta sinistra: veloce se spinta tutta, precisa se appena toccata; croce: piano, per i pulsanti piccoli
