@@ -22,13 +22,13 @@
       giocatori: insieme && n > 1 ? n : 0, max: insieme && n > 1 ? Math.max(n, 8) : 0
     };
   }
-  function manda(d) {
+  function manda(d, sempre) {
     const chiave = JSON.stringify(d);
-    if (chiave === ultimaChiave) return;
+    if (chiave === ultimaChiave && !sempre) return;
     ultimaChiave = chiave;
     fetch('/api/discord', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: chiave }).catch(() => {});
   }
-  function aggiorna() { if (attivo) manda(dati()); }
+  function aggiorna() { if (attivo) manda(dati(), true); }      // ogni 20 secondi anche se non cambia niente: se Discord o il server si sono riavviati, la presenza torna
   function imposta(v) {
     attivo = !!v; localStorage.setItem(CH, v ? '1' : '0'); ultimaChiave = '';
     clearInterval(timer);
