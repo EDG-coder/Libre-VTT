@@ -1,5 +1,5 @@
 // ---------- Discord: «Sta giocando a Libre-VTT» ----------
-// Se la persona lo accende (Impostazioni › Discord), dice all'app Discord aperta su questo computer che sta giocando.
+// Acceso di default (si spegne da Impostazioni › Discord), dice all'app Discord aperta su questo computer che sta giocando.
 // Va attraverso il server locale (/api/discord): non esce niente da qui verso altri siti. Non mostra nomi di campagne,
 // di scene o di personaggi, solo se fai il master o giochi e quante persone ci sono. Acceso solo dove c'è il server locale.
 (function () {
@@ -8,7 +8,7 @@
   const tr = window.tr || (s => s);
   const CH = 'libre-discord';
   const inizio = Date.now();
-  let attivo = localStorage.getItem(CH) === '1', timer = 0, ultimaChiave = '';
+  let attivo = localStorage.getItem(CH) !== '0', timer = 0, ultimaChiave = '';
 
   function dati() {
     let master = false, n = 1;

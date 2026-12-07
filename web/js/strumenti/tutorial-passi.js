@@ -876,7 +876,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.scheda.conc.t": "Concentrazione",
     "v.scheda.conc": "Spunta **Concentrazione** quando mantieni un incantesimo a concentrazione (si spunta da sola quando lo lanci). Se subisci danni, il gioco ti chiede il tiro salvezza su Costituzione; la casella si toglie a 0 PF. Accanto c'è **Reazione**, da spuntare a mano.",
     "i.impDiscord.t": "Dillo su Discord",
-    "i.impDiscord": "Se usi Discord sullo stesso computer, qui puoi far vedere ai tuoi amici che stai **giocando a Libre-VTT**. Si vede solo se fai il master o giochi e quante persone ci sono: mai nomi di campagne, scene o personaggi. È spento finché non lo accendi.",
+    "i.impDiscord": "Se usi Discord sullo stesso computer, qui puoi far vedere ai tuoi amici che stai **giocando a Libre-VTT**. Si vede solo se fai il master o giochi e quante persone ci sono: mai nomi di campagne, scene o personaggi. È acceso di default: se non vuoi, spegnilo qui.",
     "i.impTutorial.t": "Il tutorial",
     "i.impTutorial": "Qui ritrovi questo tutorial: rifare la guida, farti spiegare quello che hai davanti, accendere o spegnere le spiegazioni automatiche.",
   };
