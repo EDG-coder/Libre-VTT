@@ -6,7 +6,9 @@
 (function () {
   'use strict';
   if (window.LibreController || window.LibreControllerMenu) return;
-  const leggi = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
+  const cookie = k => { const m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)')); try { return m ? decodeURIComponent(m[1]) : ''; } catch { return ''; } };
+  // i tasti scelti nel tavolo stanno anche in un cookie (il localStorage cambia a ogni porta): qui si leggono da lì
+  const leggi = (k, d) => { try { return (k === 'libre-controller-tasti' && cookie(k)) || localStorage.getItem(k) || d; } catch { return d; } };
   if (leggi('libre-controller', '1') === '0') return;
   const tasti = () => {
     let o = {};

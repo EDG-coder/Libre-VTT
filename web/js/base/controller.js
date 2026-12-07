@@ -18,7 +18,16 @@
   'use strict';
   const tr = window.tr || (s => s);
   const CHIAVE = 'libre-controller', CHIAVE_VEL = 'libre-controller-vel';
-  const leggi = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
+  // I tasti scelti si tengono anche in un cookie: il localStorage è separato per ogni porta (3000, 3001, 4100…),
+  // i cookie di localhost no, e così il menu principale e il tavolo vedono la stessa scelta.
+  const CONDIVISE = ['libre-controller-tasti', 'libre-controller-grill'];
+  const cookie = k => { const m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)')); try { return m ? decodeURIComponent(m[1]) : ''; } catch { return ''; } };
+  const leggi = (k, d) => { try { return (CONDIVISE.includes(k) && cookie(k)) || localStorage.getItem(k) || d; } catch { return d; } };
+  const scrivi = (k, v) => {
+    try { localStorage.setItem(k, v); } catch {}
+    if (CONDIVISE.includes(k)) try { document.cookie = k + '=' + encodeURIComponent(v) + '; path=/; max-age=31536000; SameSite=Lax'; } catch {}
+  };
+  const togli = k => { try { localStorage.removeItem(k); } catch {} try { document.cookie = k + '=; path=/; max-age=0; SameSite=Lax'; } catch {} };
   const acceso = () => leggi(CHIAVE, '1') !== '0';
   const velocita = () => ({ lenta: 0.6, normale: 1, veloce: 1.6 }[leggi(CHIAVE_VEL, 'normale')] || 1);
   const MORTA = 0.25;                                   // zona morta delle levette (rotonda: in diagonale non corre di più)
@@ -41,7 +50,7 @@
     return new Set(Object.values(r)).size === AZIONI.length ? r : Object.fromEntries(AZIONI.map(([n, , d]) => [n, d]));
   }
   const T = nome => tastiScelti()[nome];
-  const salvaTasti = o => { try { localStorage.setItem(CHIAVE_TASTI, JSON.stringify(o)); } catch {} };
+  const salvaTasti = o => scrivi(CHIAVE_TASTI, JSON.stringify(o));
   /** Zona morta dei grilletti (0–0,5): sotto, niente; poi da 0 a 1 senza scatti. */
   const zonaGrilletti = () => { const v = parseFloat(leggi(CHIAVE_GRILL, '0.2')); return isFinite(v) ? Math.min(0.5, Math.max(0, v)) : 0.2; };
   const grillo = v => { const z = zonaGrilletti(); return v <= z ? 0 : (v - z) / (1 - z); };
@@ -141,9 +150,10 @@
     if (ora - aiutiOra > 200) { aiutiOra = ora; aggiornaAiuti(); }
 
     // menu a tendina aperto (la lista del controller): su e giù, A sceglie, B annulla
+    const Kc = tastiScelti();
     if (tendina) {
-      colpo('A', b(A), () => chiudiTendina(true));
-      colpo('B', b(B), () => chiudiTendina(false));
+      colpo('A', b(Kc.conferma), () => chiudiTendina(true));
+      colpo('B', b(Kc.indietro), () => chiudiTendina(false));
       colpo('SU', b(SU), () => muoviTendina(-1), true);
       colpo('GIU', b(GIU), () => muoviTendina(1), true);
       colpo('SX', b(SX), () => muoviTendina(-5), true);
@@ -157,8 +167,8 @@
     // tastiera sullo schermo aperta: i tasti scrivono
     const ts = tastiera();
     if (ts && ts.aperta()) {
-      colpo('A', b(A), ts.premi);
-      colpo('B', b(B), ts.chiudi);
+      colpo('A', b(Kc.conferma), ts.premi);
+      colpo('B', b(Kc.indietro), ts.chiudi);
       colpo('X', b(X), () => ts.comando('canc'), true);
       colpo('Y', b(Y), () => ts.comando('spazio'), true);
       colpo('LB', b(LB), () => ts.comando('sx'), true);
@@ -834,7 +844,7 @@
         righe.set(n, { nome, btn });
       }
       const rip = document.createElement('button'); rip.type = 'button'; rip.className = 'btn small'; rip.textContent = tr('Ripristina i tasti');
-      rip.addEventListener('click', () => { try { localStorage.removeItem(CHIAVE_TASTI); } catch {} fine(); });
+      rip.addEventListener('click', () => { togli(CHIAVE_TASTI); fine(); });
       elenco.append(avviso, rip);
       addEventListener('keydown', e => { if (e.key === 'Escape' && imparando) { e.stopPropagation(); fine(); } }, true);
       addEventListener('gamepadconnected', disegna); addEventListener('gamepaddisconnected', disegna);
@@ -844,7 +854,7 @@
     if (gr) {
       gr.value = Math.round(zonaGrilletti() * 100);
       const m = () => { if (grv) grv.textContent = gr.value + '%'; };
-      gr.addEventListener('input', () => { try { localStorage.setItem(CHIAVE_GRILL, String(gr.value / 100)); } catch {} m(); });
+      gr.addEventListener('input', () => { scrivi(CHIAVE_GRILL, String(gr.value / 100)); m(); });
       m();
     }
     const ck = document.getElementById('controllerCk'), seg = document.getElementById('controllerVelSeg');
