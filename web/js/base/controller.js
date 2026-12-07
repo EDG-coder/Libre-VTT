@@ -94,6 +94,10 @@
   chiediTasti();
 
   let raf = 0, ultimo = 0;
+  const COMBO_TASTI = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15];   // tutti tranne le levette e il tasto centrale
+  let combo = null, catturaCb = null;                   // azione rapida in corso: { strato, seq, prima }
+  function catturaCombo(cb) { catturaCb = cb; }
+  function annullaCattura() { catturaCb = null; }
   let seminando = true;                                 // al prossimo giro i tasti già giù non contano (vedi colpo)
   const premuti = new Map();                            // tasto o direzione → { prossimo }
   const collegati = () => { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected); } catch { return []; } };
@@ -152,8 +156,20 @@
     if (imparando) { impara(usati, tasto); seminando = !imparando; return; }   // finito: i tasti ancora giù aspettano di essere lasciati
     if (ora - aiutiOra > 200) { aiutiOra = ora; aggiornaAiuti(); }
 
-    // menu a tendina aperto (la lista del controller): su e giù, A sceglie, B annulla
     const Kc = tastiScelti();
+    // menu «@ask» di un'azione rapida aperto: su e giù, A conferma, B annulla il comando; gli altri tasti non servono
+    const AZ = window.LibreAzioni;
+    if (AZ && AZ.askAperto()) {
+      colpo('A', b(Kc.conferma), () => AZ.askConferma());
+      colpo('B', b(Kc.indietro), () => AZ.askAnnulla());
+      colpo('SU', b(SU), () => AZ.askMuovi(-1), true);
+      colpo('GIU', b(GIU), () => AZ.askMuovi(1), true);
+      const [, ay] = otto(assi(0), assi(1));
+      colpo('LS', !!ay, () => AZ.askMuovi(ay), true, 260, 140);
+      seminando = false;
+      return;
+    }
+    // menu a tendina aperto (la lista del controller): su e giù, A sceglie, B annulla
     if (tendina) {
       colpo('A', b(Kc.conferma), () => chiudiTendina(true));
       colpo('B', b(Kc.indietro), () => chiudiTendina(false));
@@ -187,6 +203,32 @@
       colpo('LS', !!(kx || ky), () => ts.muovi(kx, ky), true, 260, 170);
       seminando = false;
       return;
+    }
+
+    // azioni rapide: si tiene giù una levetta (L3 o R3) e si premono altri tasti; al rilascio parte l'azione registrata
+    {
+      const strato = b(10) ? 'L' : b(11) ? 'R' : '';
+      if (strato || combo) {
+        if (strato) {
+          const ora_ = {};
+          for (const i of COMBO_TASTI) ora_[i] = i === LT || i === RT ? val(i) > 0.5 : b(i);
+          if (!combo || combo.strato !== strato) { combo = { strato, seq: [], prima: ora_ }; }
+          else {
+            for (const i of COMBO_TASTI) if (ora_[i] && !combo.prima[i] && combo.seq.length < 4) { combo.seq.push(i); vibra(0.2, 25); }
+            combo.prima = ora_;
+          }
+          if (AZ) AZ.hud(combo.strato, combo.seq, !!catturaCb);
+        } else {
+          const c = combo; combo = null;
+          if (AZ) AZ.hudChiudi();
+          if (c && c.seq.length) {
+            const cb = catturaCb; catturaCb = null;
+            if (cb) cb(c.strato, c.seq); else if (AZ) AZ.esegui(c.strato, c.seq);
+          }
+        }
+        seminando = true;
+        return;
+      }
     }
 
     if (cursore) { giroCursore(dt, b, val, assi); seminando = false; return; }
@@ -773,6 +815,7 @@
   function aiutiDiAdesso() {
     const ts = tastiera();
     if (ts && ts.aperta()) return [[[0], 'Scrivi'], [[1], 'Chiudi'], [[2], 'Cancella'], [[3], 'Spazio'], [[4, 5], 'Sposta'], [[6], 'Maiuscole'], [[7], 'Simboli'], [[9], 'Invio']];
+    if (window.LibreAzioni && window.LibreAzioni.askAperto()) return [['croce', 'Scorri'], [[0], 'Scegli'], [[1], 'Annulla']];
     if (tendina) return [['croce', 'Scorri'], [[0], 'Scegli'], [[1], 'Annulla']];
     const K = tastiScelti();
     if (cursore) return [['ls', 'Freccia'], [[K.conferma], 'Clic'], [[K.destro], 'Tasto destro'], [[K.indietro], 'Indietro'], ['rs', 'Scorri'], [[6, 7], 'Zoom'], [[K.cursore], 'Croce']];
@@ -781,7 +824,7 @@
     const out = [];
     if (afferrato) return [['ls', 'Muovi'], ['croce', 'Muovi'], [[K.indietro], 'Lascia']];
     if (toccato === 'mappa' && !finestraModale()) {
-      out.push(['ls', 'Scegli segnalino'], [[K.conferma], conSegnalino ? 'Afferra' : 'Scegli'], [[K.indietro], 'Toglie la scelta'], [[K.destro], 'Menu del segnalino'], ['rs', 'Sposta mappa'], [[6, 7], 'Zoom'], [[K.prec, K.succ], 'Menu'], [[K.cursore], 'Cursore']);
+      out.push(['ls', 'Scegli segnalino'], [[K.conferma], conSegnalino ? 'Afferra' : 'Scegli'], [[K.indietro], 'Toglie la scelta'], [[K.destro], 'Menu del segnalino'], ['rs', 'Sposta mappa'], [[6, 7], 'Zoom'], [[K.prec, K.succ], 'Menu'], [[K.cursore], 'Cursore'], [[10, 11], 'Azioni rapide']);
       return out;
     }
     if (nulla && conSegnalino) out.push([[K.conferma], 'Azioni']);
@@ -1077,5 +1120,5 @@
   impostazioni();
   if (collegati().length) avvia();                          // già collegato prima che la pagina finisse di caricare
 
-  window.LibreController = { attivo: () => !!raf, avvia, ferma, cursore: () => !!cursore, accendiCursore, spegniCursore, nomeTasto, vibra };
+  window.LibreController = { attivo: () => !!raf, avvia, ferma, cursore: () => !!cursore, accendiCursore, spegniCursore, nomeTasto, vibra, catturaCombo, annullaCattura };
 })();

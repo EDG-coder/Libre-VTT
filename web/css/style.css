@@ -748,3 +748,25 @@ body.pad .photo.padPreso { outline: 3px dashed #ffd24a !important; outline-offse
 /* Menu delle scene: i pulsanti di ogni riga (nascondi, rinomina…) si vedono anche usando il controller, non solo col mouse sopra */
 body.pad .sceneRow > button:not(.pick) { opacity: .75; }
 .sceneRow:focus-within > button:not(.pick) { opacity: 1; }
+
+/* azioni rapide del controller */
+#padCombo { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 100000; padding: 10px 16px; min-width: 220px; max-width: 80vw; border-radius: 12px; pointer-events: none; }
+#padCombo .cmbT { font-size: 20px; font-weight: 700; text-align: center; margin-bottom: 6px; }
+#padCombo .cmbN { font-size: 12px; opacity: .8; text-align: center; }
+#padCombo .cmbR { display: flex; gap: 10px; padding: 3px 0; }
+#padCombo .cmbR.no { opacity: .35; }
+#padCombo .cmbR.ok { color: var(--accent, #8b5cf6); font-weight: 700; }
+#padCombo .cmbK { min-width: 5em; }
+#padAsk { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 100001; padding: 12px; min-width: 240px; max-height: 70vh; overflow: auto; border-radius: 12px; }
+#padAsk .askT { font-weight: 700; margin-bottom: 6px; }
+#padAsk .askV { display: block; width: 100%; text-align: left; padding: 6px 10px; margin: 2px 0; border-radius: 8px; }
+#padAsk .askV.su, #padAsk .askV:focus { outline: 2px solid var(--accent, #8b5cf6); }
+#padAsk .askN { font-size: 12px; opacity: .75; margin-top: 6px; }
+.azRiga { border: 1px solid rgba(255,255,255,.15); border-radius: 10px; padding: 8px; margin: 8px 0; }
+.azRiga textarea { width: 100%; min-height: 70px; box-sizing: border-box; font-family: monospace; }
+.azRiga .azSug { position: relative; }
+.azRiga .azS { display: block; width: 100%; text-align: left; padding: 3px 8px; }
+.azRiga .azS.sel { outline: 2px solid var(--accent, #8b5cf6); }
+.azRiga .azMsg { font-size: 12px; margin: 4px 0; }
+.azRiga .azMsg.err { color: #ff6b6b; }
+.azElenco .azComandi { font-size: 12px; white-space: pre-wrap; }

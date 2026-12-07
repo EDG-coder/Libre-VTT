@@ -27,6 +27,9 @@
   const tutti = () => BASE.map(c => ({ ...c })).concat(elencoPlugin().map(c => ({ nomi: [c.nome], desc: c.desc || '', uso: c.uso || '', plugin: c.plugin || true })));
 
   window.COMANDI_CHAT = {
+    /** L'elenco di adesso (comandi del tavolo, delle funzioni nuove e dei plugin attivi): si rilegge a ogni chiamata. */
+    elenco: () => tutti(),
+    trova: nome => { const n = String(nome || '').toLowerCase(); return tutti().find(c => c.nomi.some(x => x.toLowerCase() === n)) || null; },
     esegui(text) {
       if (!/^\/(?:help|aiuto|\?)\s*$/i.test(text.trim())) return false;
       const righe = tutti().map(c => '/' + c.nomi[0] + (c.uso ? ' ' + tr(c.uso) : '') + (c.desc ? ' — ' + tr(c.desc) : '') + (c.plugin && c.plugin !== true ? '  (' + c.plugin + ')' : ''));
