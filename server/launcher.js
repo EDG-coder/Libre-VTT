@@ -1991,6 +1991,10 @@ const server = http.createServer(async (req, res) => {
     return fs.readFile(path.join(ROOT, 'condiviso', 'attesa.js'), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
   }
+  if (u.pathname === '/controller-menu.js') {                // il controller nei menu (croce e A per i pulsanti)
+    return fs.readFile(path.join(WEB, 'js', 'base', 'controller-menu.js'), (e, d) =>
+      e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
+  }
   if (u.pathname === '/nativo.js') {                          // il ponte con le app per telefono (sul computer non fa niente)
     return fs.readFile(path.join(WEB, 'js', 'base', 'nativo.js'), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
