@@ -71,6 +71,142 @@
      "w": 1.2
     }
    ]
+  },
+  {
+   "nome": "Piante",
+   "oggetti": [
+    {
+     "id": "pianta:erba-alta",
+     "nome": "Erba alta",
+     "file": "piante/erba-alta.webp",
+     "w": 1.2
+    },
+    {
+     "id": "pianta:fiori-rossi",
+     "nome": "Fiori rossi",
+     "file": "piante/fiori-rossi.webp",
+     "w": 1.2
+    },
+    {
+     "id": "pianta:fiori-gialli",
+     "nome": "Fiori gialli",
+     "file": "piante/fiori-gialli.webp",
+     "w": 1.2
+    },
+    {
+     "id": "pianta:felce",
+     "nome": "Felce",
+     "file": "piante/felce.webp",
+     "w": 1.3
+    },
+    {
+     "id": "pianta:funghi",
+     "nome": "Funghi",
+     "file": "piante/funghi.webp",
+     "w": 1
+    },
+    {
+     "id": "pianta:ninfea",
+     "nome": "Ninfea",
+     "file": "piante/ninfea.webp",
+     "w": 1.5
+    },
+    {
+     "id": "pianta:canne",
+     "nome": "Canne",
+     "file": "piante/canne.webp",
+     "w": 1.2
+    },
+    {
+     "id": "pianta:tronco-caduto",
+     "nome": "Tronco caduto",
+     "file": "piante/tronco-caduto.webp",
+     "w": 2.5
+    },
+    {
+     "id": "pianta:ceppo",
+     "nome": "Ceppo",
+     "file": "piante/ceppo.webp",
+     "w": 1
+    }
+   ]
+  },
+  {
+   "nome": "Strutture",
+   "oggetti": [
+    {
+     "id": "struttura:ponte-legno",
+     "nome": "Ponte di legno",
+     "file": "strutture/ponte-legno.webp",
+     "w": 5
+    },
+    {
+     "id": "struttura:ponte-pietra",
+     "nome": "Ponte di pietra",
+     "file": "strutture/ponte-pietra.webp",
+     "w": 5
+    },
+    {
+     "id": "struttura:molo",
+     "nome": "Molo",
+     "file": "strutture/molo.webp",
+     "w": 4
+    },
+    {
+     "id": "struttura:muro-pietra",
+     "nome": "Tratto di mura",
+     "file": "strutture/muro-pietra.webp",
+     "w": 4
+    },
+    {
+     "id": "struttura:muro-angolo",
+     "nome": "Angolo delle mura",
+     "file": "strutture/muro-angolo.webp",
+     "w": 3
+    },
+    {
+     "id": "struttura:porta-castello",
+     "nome": "Porta del castello",
+     "file": "strutture/porta-castello.webp",
+     "w": 5
+    },
+    {
+     "id": "struttura:torre-tonda",
+     "nome": "Torre tonda",
+     "file": "strutture/torre-tonda.webp",
+     "w": 3
+    },
+    {
+     "id": "struttura:torre-quadrata",
+     "nome": "Torre quadrata",
+     "file": "strutture/torre-quadrata.webp",
+     "w": 3
+    },
+    {
+     "id": "struttura:palizzata",
+     "nome": "Palizzata",
+     "file": "strutture/palizzata.webp",
+     "w": 3
+    },
+    {
+     "id": "struttura:scale",
+     "nome": "Scalinata",
+     "file": "strutture/scale.webp",
+     "w": 2
+    },
+    {
+     "id": "struttura:montagna",
+     "nome": "Montagna",
+     "file": "strutture/montagna.webp",
+     "w": 6
+    },
+    {
+     "id": "struttura:colle-roccioso",
+     "nome": "Colle roccioso",
+     "file": "strutture/colle-roccioso.webp",
+     "w": 5
+    }
+   ]
   }
  ],
  "terreni": [
