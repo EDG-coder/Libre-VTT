@@ -1,5 +1,5 @@
 // ---------- Discord: «Sta giocando a Libre-VTT» ----------
-// Se la persona lo accende (Impostazioni › Discord), dice all'app Discord aperta su questo computer che sta giocando.
+// Acceso di default (si spegne da Impostazioni › Discord), dice all'app Discord aperta su questo computer che sta giocando.
 // Va attraverso il server locale (/api/discord): non esce niente da qui verso altri siti. Non mostra nomi di campagne,
 // di scene o di personaggi, solo se fai il master o giochi e quante persone ci sono. Acceso solo dove c'è il server locale.
 (function () {
@@ -8,7 +8,7 @@
   const tr = window.tr || (s => s);
   const CH = 'libre-discord';
   const inizio = Date.now();
-  let attivo = localStorage.getItem(CH) === '1', timer = 0, ultimaChiave = '';
+  let attivo = localStorage.getItem(CH) !== '0', timer = 0, ultimaChiave = '';
 
   function dati() {
     let master = false, n = 1;
@@ -22,13 +22,13 @@
       giocatori: insieme && n > 1 ? n : 0, max: insieme && n > 1 ? Math.max(n, 8) : 0
     };
   }
-  function manda(d) {
+  function manda(d, sempre) {
     const chiave = JSON.stringify(d);
-    if (chiave === ultimaChiave) return;
+    if (chiave === ultimaChiave && !sempre) return;
     ultimaChiave = chiave;
     fetch('/api/discord', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: chiave }).catch(() => {});
   }
-  function aggiorna() { if (attivo) manda(dati()); }
+  function aggiorna() { if (attivo) manda(dati(), true); }      // ogni 20 secondi anche se non cambia niente: se Discord o il server si sono riavviati, la presenza torna
   function imposta(v) {
     attivo = !!v; localStorage.setItem(CH, v ? '1' : '0'); ultimaChiave = '';
     clearInterval(timer);

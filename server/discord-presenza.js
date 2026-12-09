@@ -4,7 +4,7 @@
 'use strict';
 const net = require('net'), path = require('path');
 const ID_APP = '1579182563119857736';
-const OP = { HANDSHAKE: 0, FRAME: 1, CLOSE: 2 };
+const OP = { HANDSHAKE: 0, FRAME: 1, CLOSE: 2, PING: 3, PONG: 4 };
 
 function percorsi() {
   if (process.platform === 'win32') return Array.from({ length: 10 }, (_, i) => `\\\\?\\pipe\\discord-ipc-${i}`);
@@ -24,10 +24,13 @@ function frame(op, dati) {
 function provaSocket(p) {
   return new Promise(ok => {
     const s = net.createConnection(p); let fatto = false;
-    const fine = v => { if (!fatto) { fatto = true; ok(v); } };
+    // il timer di attesa va fermato a collegamento riuscito: prima restava acceso e dopo 1,5 secondi chiudeva il canale
+    // (Discord toglieva la presenza, che non tornava più)
+    const t = setTimeout(() => { s.destroy(); fine(null); }, 1500);
+    if (t.unref) t.unref();
+    const fine = v => { if (!fatto) { fatto = true; clearTimeout(t); ok(v); } };
     s.once('connect', () => fine(s));
     s.once('error', () => { s.destroy(); fine(null); });
-    setTimeout(() => { s.destroy(); fine(null); }, 1500).unref();
   });
 }
 
@@ -39,7 +42,7 @@ async function connetti() {
   try {
     let s = null;
     for (const p of percorsi()) { s = await provaSocket(p); if (s) break; }
-    if (!s) { prossimoTentativo = Date.now() + 15000; return; }   // Discord non è aperto: riproviamo fra un po'
+    if (!s) { prossimoTentativo = Date.now() + 5000; return; }   // Discord non è aperto: riproviamo fra un po' (finché serve)
     sock = s; let buf = Buffer.alloc(0);
     s.on('data', d => {
       buf = Buffer.concat([buf, d]);
@@ -50,13 +53,21 @@ async function connetti() {
         let m = null; try { m = JSON.parse(buf.subarray(8, 8 + n).toString('utf8')); } catch { /* ignora */ }
         buf = buf.subarray(8 + n);
         if (op === OP.CLOSE) { s.destroy(); return; }
+        if (op === OP.PING) { try { s.write(frame(OP.PONG, m || {})); } catch { /* ok */ } continue; }   // Discord chiude chi non risponde al «ping»: la presenza spariva dopo pochi secondi
         if (m && m.evt === 'READY') { pronto = true; if (inAttesa) invia(inAttesa); }
       }
     });
-    const giu = () => { if (sock === s) { sock = null; pronto = false; prossimoTentativo = Date.now() + 15000; } };
+    // se il canale cade (Discord riavviato o chiuso) la presenza si rimette da sola appena torna, finché serve
+    const giu = () => { if (sock === s) { sock = null; pronto = false; prossimoTentativo = Date.now() + 3000; if (inAttesa) riprova(); } };
     s.on('close', giu); s.on('error', giu);
     s.write(frame(OP.HANDSHAKE, { v: 1, client_id: ID_APP }));
   } finally { connettendo = false; }
+}
+let timerRiprova = null;
+function riprova() {
+  if (timerRiprova || !inAttesa) return;
+  timerRiprova = setTimeout(() => { timerRiprova = null; if (!inAttesa) return; connetti().then(() => { if (!sock && inAttesa) riprova(); }).catch(() => {}); }, 5000);
+  if (timerRiprova.unref) timerRiprova.unref();
 }
 function invia(attivita) {
   inAttesa = attivita;
@@ -75,8 +86,9 @@ function imposta(dati) {
   const g = Math.floor(+dati.giocatori), m = Math.floor(+dati.max);
   if (g >= 1 && m >= g && m <= 100) a.party = { id: 'libre-vtt', size: [g, m] };
   const chiave = JSON.stringify(a);
-  if (chiave === ultimo) return; ultimo = chiave;
-  connetti().then(() => invia(a)).catch(() => {});
+  inAttesa = a;
+  if (chiave === ultimo && sock && pronto) return; ultimo = chiave;
+  connetti().then(() => { invia(a); if (!sock) riprova(); }).catch(() => {});
 }
-function chiudi() { try { if (sock) sock.destroy(); } catch { /* ok */ } sock = null; pronto = false; inAttesa = null; ultimo = null; }
+function chiudi() { inAttesa = null; clearTimeout(timerRiprova); timerRiprova = null; try { if (sock) sock.destroy(); } catch { /* ok */ } sock = null; pronto = false; ultimo = null; }
 module.exports = { imposta, chiudi, stato: () => ({ connesso: !!(sock && pronto) }) };
