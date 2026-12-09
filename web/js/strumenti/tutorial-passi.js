@@ -182,6 +182,12 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'v.note.testo', el: '#noteTesto' },
       { id: 'v.note.edit', el: '#noteEdit' }
     ] },
+    { id: 'mappe', around: '#mmRoot', when: '#mmRoot:not([hidden])', steps: [
+      { id: 'v.mm', el: '#mmRoot .mmCorpo' },
+      { id: 'v.mm.strumenti', el: '#mmRoot .mmStrumenti' },
+      { id: 'v.mm.pannello', el: '#mmRoot .mmPannello' },
+      { id: 'v.mm.salva', el: '#mmRoot .mmBarra' }
+    ] },
     { id: 'visibilita', around: '#luceBox', when: '#luceBox.open', steps: [
       { id: 'v.vis', el: '#luceBox .tbody' },
       { id: 'v.vis.modi', el: '#visModi' },
@@ -568,6 +574,14 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.turni.agg": "Mette in fila tutti i segnalini della scena. Puoi anche fare clic destro su un segnalino › «Aggiungi ai turni».",
     "v.turni.svuota.t": "Svuota",
     "v.turni.svuota": "Toglie tutti dalla fila, a fine combattimento.",
+    "v.mm.t": "Il map maker",
+    "v.mm": "Qui disegni una mappa da zero: terreno, muri, porte, luci e oggetti. Rotella per ingrandire, tasto destro o Spazio + trascina per spostare la vista. Si apre dal menu delle scene.",
+    "v.mm.strumenti.t": "Gli strumenti",
+    "v.mm.strumenti": "**Pennello**, **Rettangolo** e **Gomma** per il terreno; **Stanza** crea pavimento e muri in un colpo; **Muro** e **Porta** si trascinano da un angolo all'altro; **Luce** e **Oggetto** si mettono con un clic. **Seleziona** serve a spostare o cancellare (Canc) quello che hai messo.",
+    "v.mm.pannello.t": "Terreni, oggetti e luci",
+    "v.mm.pannello": "Qui scegli il terreno o l'oggetto da mettere; per una luce, raggio e colore. Con un oggetto selezionato: R lo ruota, + e − lo ingrandiscono.",
+    "v.mm.salva.t": "Salvare ed esportare",
+    "v.mm.salva": "Il lavoro si salva da solo in questo browser. **Salva progetto** scarica un file per modificare la mappa più tardi; **Immagine PNG** e **Mappa .dd2vtt** (con muri, porte e luci) la esportano; **Apri come scena** la porta subito nel tavolo.",
     "v.note.t": "Le note",
     "v.note": "Un blocco appunti che resta salvato nella campagna.",
     "v.note.schede.t": "Mie e del gruppo",

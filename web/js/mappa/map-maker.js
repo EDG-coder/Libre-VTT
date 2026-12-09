@@ -1,0 +1,350 @@
+// ---------- Map maker ----------
+// Un editor di mappe a schermo intero: terreno a caselle, muri, porte, luci e oggetti. Il progetto resta
+// modificabile (si salva come file .libre-mappa e in automatico in questo browser); si esporta come immagine PNG,
+// come mappa .dd2vtt (con muri, porte e luci, la stessa che si importa da Dungeondraft) o si apre subito come scena.
+// Gli oggetti sono disegnati dal codice; altri se ne aggiungono con risorse/mappe/catalogo.json (immagini PNG/WebP).
+// Coordinate del progetto: in caselle (muri, porte, luci, oggetti); il terreno è una griglia w×h di numeri.
+(function () {
+  const T = window.tr || (s => s);
+  const CHIAVE = 'libre-map-maker';
+  const TERRENI = [
+    { id: 1, nome: 'Erba', col: '#6f9a4a' }, { id: 2, nome: 'Terra', col: '#9a7650' },
+    { id: 3, nome: 'Pietra', col: '#8d8d92' }, { id: 4, nome: 'Legno', col: '#a9794a' },
+    { id: 5, nome: 'Sabbia', col: '#d8c590' }, { id: 6, nome: 'Acqua', col: '#4f86b8' },
+    { id: 7, nome: 'Neve', col: '#e6edf2' }, { id: 8, nome: 'Palude', col: '#59693f' },
+    { id: 9, nome: 'Lava', col: '#c8431f' }, { id: 10, nome: 'Pergamena', col: '#e1cfa0' }
+  ];
+  const colTerreno = id => (TERRENI.find(t => t.id === id) || {}).col;
+  const STRUMENTI = [
+    ['pennello', 'Pennello', 'Dipingi il terreno trascinando'], ['rettangolo', 'Rettangolo', 'Riempi un rettangolo di terreno'],
+    ['gomma', 'Gomma', 'Cancella il terreno'], ['stanza', 'Stanza', 'Trascina: crea una stanza con i muri attorno'],
+    ['muro', 'Muro', 'Trascina da un angolo all\'altro per disegnare un muro'], ['porta', 'Porta', 'Trascina per mettere una porta (si apre e chiude nel tavolo)'],
+    ['luce', 'Luce', 'Clicca per mettere una luce'], ['oggetto', 'Oggetto', 'Clicca per mettere l\'oggetto scelto'],
+    ['seleziona', 'Seleziona', 'Seleziona, sposta o cancella (Canc) muri, porte, luci e oggetti']
+  ];
+  // ---- oggetti disegnati dal codice: ogni disegno sta in un quadrato di 1×1 caselle centrato su (0,0) ----
+  const cerchio = (c, x, y, r, f, s) => { c.beginPath(); c.arc(x, y, r, 0, 7); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = 0.04; c.stroke(); } };
+  const rett = (c, x, y, w, h, f, s) => { c.fillStyle = f; c.fillRect(x, y, w, h); if (s) { c.strokeStyle = s; c.lineWidth = 0.04; c.strokeRect(x, y, w, h); } };
+  const OGG = {
+    albero: { nome: 'Albero', w: 2.2, d(c) { cerchio(c, 0, 0.05, 0.5, '#2f5a2a', '#1e3a1b'); for (const [x, y, r] of [[-0.2, -0.15, 0.3], [0.2, -0.1, 0.28], [0, 0.2, 0.3], [-0.05, -0.02, 0.25]]) cerchio(c, x, y, r, '#4a8a3c', '#2b5a22'); },
+    },
+    cespuglio: { nome: 'Cespuglio', w: 1, d(c) { cerchio(c, -0.15, 0.05, 0.3, '#5c8c43', '#2f5a2a'); cerchio(c, 0.15, 0, 0.28, '#6ea04c', '#2f5a2a'); cerchio(c, 0, -0.12, 0.26, '#7cb255', '#2f5a2a'); } },
+    roccia: { nome: 'Roccia', w: 1.2, d(c) { c.beginPath(); c.moveTo(-0.4, 0.15); c.lineTo(-0.25, -0.3); c.lineTo(0.15, -0.38); c.lineTo(0.42, -0.05); c.lineTo(0.3, 0.3); c.lineTo(-0.15, 0.38); c.closePath(); c.fillStyle = '#8a8a8f'; c.fill(); c.strokeStyle = '#444'; c.lineWidth = 0.05; c.stroke(); c.beginPath(); c.moveTo(-0.25, -0.3); c.lineTo(0, 0); c.lineTo(0.3, 0.3); c.moveTo(0, 0); c.lineTo(0.42, -0.05); c.strokeStyle = '#5c5c61'; c.lineWidth = 0.03; c.stroke(); } },
+    tavolo: { nome: 'Tavolo', w: 2, d(c) { rett(c, -0.45, -0.25, 0.9, 0.5, '#9b6b3c', '#4e3118'); rett(c, -0.4, -0.2, 0.8, 0.4, '#b27d49'); } },
+    sedia: { nome: 'Sedia', w: 0.7, d(c) { rett(c, -0.3, -0.3, 0.6, 0.6, '#8a5a30', '#4e3118'); rett(c, -0.3, -0.3, 0.6, 0.15, '#6e4624', '#4e3118'); } },
+    cassa: { nome: 'Cassa', w: 0.9, d(c) { rett(c, -0.4, -0.3, 0.8, 0.6, '#8a5a30', '#3b2410'); c.strokeStyle = '#3b2410'; c.lineWidth = 0.04; c.beginPath(); c.moveTo(-0.4, -0.1); c.lineTo(0.4, -0.1); c.stroke(); rett(c, -0.05, -0.14, 0.1, 0.12, '#d6b04c', '#3b2410'); } },
+    botte: { nome: 'Botte', w: 0.9, d(c) { cerchio(c, 0, 0, 0.4, '#8a5a30', '#3b2410'); cerchio(c, 0, 0, 0.3, '#a06c3b', '#3b2410'); cerchio(c, 0, 0, 0.12, '#5c3a1c'); } },
+    letto: { nome: 'Letto', w: 1.4, d(c) { rett(c, -0.3, -0.45, 0.6, 0.9, '#7a5230', '#3b2410'); rett(c, -0.26, -0.2, 0.52, 0.62, '#b9473f', '#6e2420'); rett(c, -0.24, -0.42, 0.48, 0.2, '#efe6d2', '#8c8372'); } },
+    colonna: { nome: 'Colonna', w: 1, d(c) { cerchio(c, 0, 0, 0.38, '#a8a8ad', '#4a4a50'); cerchio(c, 0, 0, 0.26, '#c4c4c9', '#6a6a70'); } },
+    pozzo: { nome: 'Pozzo', w: 1.6, d(c) { cerchio(c, 0, 0, 0.45, '#8d8d92', '#444'); cerchio(c, 0, 0, 0.3, '#2c4a66', '#1c2d3f'); } },
+    falo: { nome: 'Falò', w: 1, d(c) { cerchio(c, 0, 0, 0.36, '#555', '#2a2a2a'); cerchio(c, 0, 0, 0.24, '#e8782a'); cerchio(c, 0, 0, 0.14, '#ffd24a'); } },
+    tappeto: { nome: 'Tappeto', w: 2, d(c) { rett(c, -0.45, -0.3, 0.9, 0.6, '#8a2f3a', '#4a141c'); rett(c, -0.36, -0.22, 0.72, 0.44, '#b84a55', '#d6b04c'); } }
+  };
+  const catalogo = [];                                    // oggetti da immagine (risorse/mappe/catalogo.json)
+  const immagini = new Map();
+  const immagine = f => { let i = immagini.get(f); if (!i) { i = new Image(); i.onload = () => ridisegna(); i.src = f; immagini.set(f, i); } return i; };
+
+  // ---- progetto ----
+  let P = nuovo(30, 22);
+  function nuovo(w, h) { return { v: 1, nome: T('Mappa'), w, h, cella: 70, ter: new Array(w * h).fill(0), sfondo: 0, muri: [], porte: [], luci: [], ogg: [], griglia: true }; }
+  const clona = p => JSON.parse(JSON.stringify(p));
+  let annulla = [], rifai = [];
+  function punto() { annulla.push(JSON.stringify(P)); if (annulla.length > 60) annulla.shift(); rifai = []; salvaAuto(); }
+  function indietro() { if (!annulla.length) return; rifai.push(JSON.stringify(P)); P = JSON.parse(annulla.pop()); sel = null; salvaAuto(); aggiornaUI(); ridisegna(); }
+  function avanti() { if (!rifai.length) return; annulla.push(JSON.stringify(P)); P = JSON.parse(rifai.pop()); sel = null; salvaAuto(); aggiornaUI(); ridisegna(); }
+  let tAuto = 0;
+  function salvaAuto() { clearTimeout(tAuto); tAuto = setTimeout(() => { try { localStorage.setItem(CHIAVE, JSON.stringify(P)); } catch { } }, 400); }
+  function valido(p) { return p && p.v === 1 && p.w >= 4 && p.w <= 200 && p.h >= 4 && p.h <= 200 && Array.isArray(p.ter) && p.ter.length === p.w * p.h; }
+
+  // ---- stato dell'editor ----
+  let radice, cv, ctx, vista = { x: 40, y: 40, z: 40 }, strum = 'pennello', terr = 3, oggId = 'albero', raggio = 6, pennelloDim = 1, luceCol = '#ffd27a';
+  let sel = null, trascina = null, spazio = false, dimTerr = null;
+
+  // ---- disegno ----
+  const hash = (x, y) => { let h = Math.imul(x * 374761393 + y * 668265263, 1274126177); h ^= h >>> 13; return ((Math.imul(h, 1103515245) >>> 8) & 255) / 255; };
+  function sfumatura(col, k) { const n = parseInt(col.slice(1), 16), f = 1 + k; const m = v => Math.max(0, Math.min(255, Math.round(v * f))); return `rgb(${m(n >> 16)},${m((n >> 8) & 255)},${m(n & 255)})`; }
+  function disegnaTerreno(c, z, ox, oy, da, a) {
+    const w = P.w, h = P.h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const id = P.ter[y * w + x], col = colTerreno(id);
+      if (!col) continue;
+      const px = ox + x * z, py = oy + y * z, r = hash(x, y);
+      c.fillStyle = sfumatura(col, (r - 0.5) * 0.12); c.fillRect(px, py, z + 0.6, z + 0.6);
+      c.save(); c.lineWidth = Math.max(1, z / 28);
+      if (id === 3) { c.strokeStyle = 'rgba(40,40,50,.35)'; c.strokeRect(px + z * 0.04, py + z * 0.04, z * 0.92, z * 0.92); }
+      else if (id === 4) { c.strokeStyle = 'rgba(60,35,15,.4)'; for (let i = 1; i < 3; i++) { c.beginPath(); c.moveTo(px, py + z * i / 3); c.lineTo(px + z, py + z * i / 3); c.stroke(); } }
+      else if (id === 1 || id === 8) { c.strokeStyle = id === 1 ? 'rgba(30,70,20,.5)' : 'rgba(30,45,20,.5)'; for (let i = 0; i < 4; i++) { const bx = px + hash(x + i, y * 3) * z, by = py + (0.3 + hash(x * 5, y + i) * 0.6) * z; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + z * 0.05, by - z * 0.14); c.stroke(); } }
+      else if (id === 6) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(px + z * (0.25 + r * 0.4), py + z * 0.55, z * 0.18, 3.4, 6); c.stroke(); }
+      else if (id === 5 || id === 2) { c.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 3; i++) c.fillRect(px + hash(x + i, y) * z * 0.9, py + hash(x, y + i * 7) * z * 0.9, Math.max(1, z / 22), Math.max(1, z / 22)); }
+      else if (id === 10) { c.strokeStyle = 'rgba(120,90,40,.25)'; c.beginPath(); c.moveTo(px + z * r, py); c.lineTo(px + z * (1 - r), py + z); c.stroke(); }
+      c.restore();
+    }
+  }
+  function disegnaOggetti(c, z, ox, oy) {
+    for (const o of P.ogg) {
+      const def = OGG[o.t], cat = catalogo.find(k => k.id === o.t);
+      c.save(); c.translate(ox + o.x * z, oy + o.y * z); c.rotate((o.r || 0) * Math.PI / 180);
+      const lato = ((def ? def.w : cat ? cat.w : 1) * (o.s || 1));
+      if (def) { c.scale(z * lato, z * lato); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = z * 0.12; c.shadowOffsetY = z * 0.05; def.d(c); }
+      else if (cat) { const im = immagine(cat.file); if (im.complete && im.naturalWidth) { const hh = lato * im.naturalHeight / im.naturalWidth; c.drawImage(im, -lato * z / 2, -hh * z / 2, lato * z, hh * z); } }
+      c.restore();
+    }
+  }
+  function disegnaMuri(c, z, ox, oy) {
+    c.lineCap = 'round';
+    for (const m of P.muri) { c.strokeStyle = '#2a2420'; c.lineWidth = Math.max(2, z * 0.13); c.beginPath(); c.moveTo(ox + m.x1 * z, oy + m.y1 * z); c.lineTo(ox + m.x2 * z, oy + m.y2 * z); c.stroke(); }
+    for (const m of P.porte) {
+      const x1 = ox + m.x1 * z, y1 = oy + m.y1 * z, x2 = ox + m.x2 * z, y2 = oy + m.y2 * z;
+      c.strokeStyle = '#2a2420'; c.lineWidth = Math.max(3, z * 0.2); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+      c.strokeStyle = '#b8864b'; c.lineWidth = Math.max(2, z * 0.13); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    }
+  }
+  function disegnaMappa(c, z, ox, oy) {
+    c.fillStyle = '#d9cfae'; c.fillRect(ox, oy, P.w * z, P.h * z);
+    disegnaTerreno(c, z, ox, oy); disegnaOggetti(c, z, ox, oy); disegnaMuri(c, z, ox, oy);
+  }
+  function ridisegna() {
+    if (!cv) return;
+    const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
+    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#26282c'; ctx.fillRect(0, 0, r.width, r.height);
+    const { x: ox, y: oy, z } = vista;
+    disegnaMappa(ctx, z, ox, oy);
+    if (P.griglia) {
+      ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let i = 0; i <= P.w; i++) { ctx.moveTo(ox + i * z + 0.5, oy); ctx.lineTo(ox + i * z + 0.5, oy + P.h * z); }
+      for (let j = 0; j <= P.h; j++) { ctx.moveTo(ox, oy + j * z + 0.5); ctx.lineTo(ox + P.w * z, oy + j * z + 0.5); }
+      ctx.stroke();
+    }
+    for (const l of P.luci) {                                                  // le luci si vedono solo qui, non nell'immagine
+      const x = ox + l.x * z, y = oy + l.y * z, g = ctx.createRadialGradient(x, y, 0, x, y, l.r * z);
+      g.addColorStop(0, l.col + '66'); g.addColorStop(1, l.col + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, l.r * z, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, Math.max(5, z * 0.22), 0, 7); ctx.fillStyle = l.col; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    if (sel) evidenzia(sel);
+    if (trascina && trascina.anteprima) anteprima(trascina);
+    if (dimTerr) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(ox + dimTerr.x * z + 0.5, oy + dimTerr.y * z + 0.5, dimTerr.w * z, dimTerr.h * z); }
+  }
+  function evidenzia(s) {
+    const { x: ox, y: oy, z } = vista;
+    ctx.save(); ctx.strokeStyle = '#4da3ff'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
+    if (s.k === 'ogg') { const o = P.ogg[s.i]; if (o) { ctx.beginPath(); ctx.arc(ox + o.x * z, oy + o.y * z, Math.max(10, larghezza(o) * z / 2 + 4), 0, 7); ctx.stroke(); } }
+    else if (s.k === 'luce') { const l = P.luci[s.i]; if (l) { ctx.beginPath(); ctx.arc(ox + l.x * z, oy + l.y * z, Math.max(9, z * 0.3), 0, 7); ctx.stroke(); } }
+    else { const m = P[s.k][s.i]; if (m) { ctx.beginPath(); ctx.moveTo(ox + m.x1 * z, oy + m.y1 * z); ctx.lineTo(ox + m.x2 * z, oy + m.y2 * z); ctx.stroke(); } }
+    ctx.restore();
+  }
+  function anteprima(t) {
+    const { x: ox, y: oy, z } = vista; ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    if (t.tipo === 'rett') ctx.strokeRect(ox + t.a.x * z, oy + t.a.y * z, (t.b.x - t.a.x) * z, (t.b.y - t.a.y) * z);
+    else { ctx.beginPath(); ctx.moveTo(ox + t.a.x * z, oy + t.a.y * z); ctx.lineTo(ox + t.b.x * z, oy + t.b.y * z); ctx.stroke(); }
+    ctx.restore();
+  }
+  const larghezza = o => ((OGG[o.t] ? OGG[o.t].w : (catalogo.find(k => k.id === o.t) || {}).w || 1) * (o.s || 1));
+
+  // ---- coordinate e strumenti ----
+  const inCaselle = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - vista.x) / vista.z, y: (e.clientY - r.top - vista.y) / vista.z }; };
+  const vertice = p => ({ x: Math.max(0, Math.min(P.w, Math.round(p.x))), y: Math.max(0, Math.min(P.h, Math.round(p.y))) });
+  function dipingi(p, id) {
+    const x0 = Math.floor(p.x), y0 = Math.floor(p.y), n = pennelloDim, a = Math.floor((n - 1) / 2);
+    for (let y = y0 - a; y < y0 - a + n; y++) for (let x = x0 - a; x < x0 - a + n; x++) if (x >= 0 && y >= 0 && x < P.w && y < P.h) P.ter[y * P.w + x] = id;
+  }
+  const distSeg = (p, m) => { const dx = m.x2 - m.x1, dy = m.y2 - m.y1, l2 = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((p.x - m.x1) * dx + (p.y - m.y1) * dy) / l2)); return Math.hypot(p.x - (m.x1 + t * dx), p.y - (m.y1 + t * dy)); };
+  function trova(p) {
+    const tol = 8 / vista.z;
+    for (let i = P.luci.length - 1; i >= 0; i--) if (Math.hypot(P.luci[i].x - p.x, P.luci[i].y - p.y) < Math.max(tol, 0.3)) return { k: 'luce', i };
+    for (let i = P.ogg.length - 1; i >= 0; i--) if (Math.hypot(P.ogg[i].x - p.x, P.ogg[i].y - p.y) < larghezza(P.ogg[i]) / 2) return { k: 'ogg', i };
+    for (const k of ['porte', 'muri']) for (let i = P[k].length - 1; i >= 0; i--) if (distSeg(p, P[k][i]) < Math.max(tol, 0.18)) return { k, i };
+    return null;
+  }
+  function giu(e) {
+    cv.setPointerCapture(e.pointerId);
+    if (e.button === 1 || e.button === 2 || spazio) { trascina = { tipo: 'pan', sx: e.clientX, sy: e.clientY, vx: vista.x, vy: vista.y }; return; }
+    const p = inCaselle(e), v = vertice(p);
+    if (strum === 'pennello' || strum === 'gomma') { punto(); dipingi(p, strum === 'gomma' ? 0 : terr); trascina = { tipo: 'pennello' }; }
+    else if (strum === 'rettangolo') trascina = { tipo: 'rett', anteprima: true, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, b: { x: Math.floor(p.x) + 1, y: Math.floor(p.y) + 1 } };
+    else if (strum === 'stanza') trascina = { tipo: 'stanza', anteprima: true, a: v, b: v };
+    else if (strum === 'muro' || strum === 'porta') trascina = { tipo: strum, anteprima: true, a: v, b: v };
+    else if (strum === 'luce') { punto(); P.luci.push({ x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), r: raggio, col: luceCol }); sel = { k: 'luce', i: P.luci.length - 1 }; }
+    else if (strum === 'oggetto') { punto(); P.ogg.push({ t: oggId, x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), s: 1, r: 0 }); sel = { k: 'ogg', i: P.ogg.length - 1 }; }
+    else if (strum === 'seleziona') {
+      sel = trova(p);
+      if (sel) { punto(); trascina = { tipo: 'sposta', ultimo: p }; }
+    }
+    aggiornaUI(); ridisegna();
+  }
+  function muovi(e) {
+    if (!trascina) return;
+    if (trascina.tipo === 'pan') { vista.x = trascina.vx + e.clientX - trascina.sx; vista.y = trascina.vy + e.clientY - trascina.sy; }
+    else if (trascina.tipo === 'pennello') dipingi(inCaselle(e), strum === 'gomma' ? 0 : terr);
+    else if (trascina.tipo === 'rett') { const p = inCaselle(e), a = trascina.a; trascina.b = { x: Math.floor(p.x) + (p.x >= a.x ? 1 : 0), y: Math.floor(p.y) + (p.y >= a.y ? 1 : 0) }; }
+    else if (trascina.anteprima) trascina.b = vertice(inCaselle(e));
+    else if (trascina.tipo === 'sposta' && sel) {
+      const p = inCaselle(e), dx = p.x - trascina.ultimo.x, dy = p.y - trascina.ultimo.y; trascina.ultimo = p;
+      if (sel.k === 'ogg' || sel.k === 'luce') { const o = (sel.k === 'ogg' ? P.ogg : P.luci)[sel.i]; o.x += dx; o.y += dy; }
+      else { const m = P[sel.k][sel.i]; m.x1 += dx; m.x2 += dx; m.y1 += dy; m.y2 += dy; }
+    }
+    ridisegna();
+  }
+  function su() {
+    const t = trascina; trascina = null;
+    if (!t) return;
+    if (t.tipo === 'rett') {
+      const x0 = Math.max(0, Math.min(t.a.x, t.b.x)), x1 = Math.min(P.w, Math.max(t.a.x, t.b.x)), y0 = Math.max(0, Math.min(t.a.y, t.b.y)), y1 = Math.min(P.h, Math.max(t.a.y, t.b.y));
+      punto(); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P.ter[y * P.w + x] = terr;
+    } else if (t.tipo === 'stanza') {
+      const x0 = Math.min(t.a.x, t.b.x), x1 = Math.max(t.a.x, t.b.x), y0 = Math.min(t.a.y, t.b.y), y1 = Math.max(t.a.y, t.b.y);
+      if (x1 > x0 && y1 > y0) { punto(); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P.ter[y * P.w + x] = terr; P.muri.push({ x1: x0, y1: y0, x2: x1, y2: y0 }, { x1: x1, y1: y0, x2: x1, y2: y1 }, { x1: x1, y1: y1, x2: x0, y2: y1 }, { x1: x0, y1: y1, x2: x0, y2: y0 }); }
+    } else if (t.tipo === 'muro' || t.tipo === 'porta') {
+      if (t.a.x !== t.b.x || t.a.y !== t.b.y) { punto(); (t.tipo === 'muro' ? P.muri : P.porte).push({ x1: t.a.x, y1: t.a.y, x2: t.b.x, y2: t.b.y }); }
+    } else if (t.tipo === 'pennello' || t.tipo === 'sposta') salvaAuto();
+    ridisegna();
+  }
+  function rotella(e) {
+    e.preventDefault();
+    const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = Math.exp(-e.deltaY * 0.0015), z = Math.max(8, Math.min(160, vista.z * k));
+    vista.x = mx - (mx - vista.x) * z / vista.z; vista.y = my - (my - vista.y) * z / vista.z; vista.z = z; ridisegna();
+  }
+  function tasto(e) {
+    if (!radice || radice.hidden) return;
+    if (e.target.matches && e.target.matches('input,textarea,select')) return;
+    const k = e.key;
+    if (e.code === 'Space') { spazio = true; e.preventDefault(); return; }
+    if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? avanti() : indietro(); return; }
+    if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'y') { e.preventDefault(); avanti(); return; }
+    if (k === 'Escape') { e.stopPropagation(); chiudi(); return; }
+    if (!sel) return;
+    if (k === 'Delete' || k === 'Backspace') { punto(); P[sel.k === 'ogg' ? 'ogg' : sel.k === 'luce' ? 'luci' : sel.k].splice(sel.i, 1); sel = null; e.preventDefault(); }
+    else if (sel.k === 'ogg') { const o = P.ogg[sel.i]; if (k === 'r' || k === 'R') { punto(); o.r = ((o.r || 0) + 45) % 360; } else if (k === '+' || k === '=') { punto(); o.s = Math.min(6, (o.s || 1) * 1.15); } else if (k === '-') { punto(); o.s = Math.max(0.2, (o.s || 1) / 1.15); } }
+    aggiornaUI(); ridisegna();
+  }
+
+  // ---- esportazione ----
+  function immagineProgetto() {
+    const cella = Math.max(16, Math.min(P.cella, Math.floor(8192 / Math.max(P.w, P.h))));
+    const c = document.createElement('canvas'); c.width = P.w * cella; c.height = P.h * cella;
+    disegnaMappa(c.getContext('2d'), cella, 0, 0);
+    return { c, cella };
+  }
+  const scarica = (blob, nome) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  const nomeFile = () => (P.nome || 'mappa').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'mappa';
+  const apri = (x, y) => ({ x, y });
+  function uvtt() {
+    const { c, cella } = immagineProgetto();
+    return {
+      format: 0.3, resolution: { map_origin: apri(0, 0), map_size: apri(P.w, P.h), pixels_per_grid: cella },
+      line_of_sight: P.muri.map(m => [apri(m.x1, m.y1), apri(m.x2, m.y2)]),
+      portals: P.porte.map(m => ({ position: apri((m.x1 + m.x2) / 2, (m.y1 + m.y2) / 2), bounds: [apri(m.x1, m.y1), apri(m.x2, m.y2)], rotation: 0, closed: !m.aperta, freestanding: false })),
+      lights: P.luci.map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
+      environment: { baked_lighting: true, ambient_light: 'ffffffff' }, image: c.toDataURL('image/png').split(',')[1]
+    };
+  }
+  const fileUvtt = () => new File([JSON.stringify(uvtt())], nomeFile() + '.dd2vtt', { type: 'application/json' });
+  function esporta(cosa) {
+    try {
+      if (cosa === 'png') { immagineProgetto().c.toBlob(b => scarica(b, nomeFile() + '.png'), 'image/png'); }
+      else if (cosa === 'uvtt') scarica(fileUvtt(), nomeFile() + '.dd2vtt');
+      else if (cosa === 'progetto') scarica(new Blob([JSON.stringify(P)], { type: 'application/json' }), nomeFile() + '.libre-mappa');
+      else if (cosa === 'scena') { if (typeof importaMappeUvtt !== 'function') return; chiudi(); importaMappeUvtt([fileUvtt()]); }
+    } catch (err) { avviso(err.message); }
+  }
+  function avviso(t) { const s = radice.querySelector('.mmAvviso'); s.textContent = t; s.hidden = !t; clearTimeout(avviso.t); avviso.t = setTimeout(() => { s.hidden = true; }, 4000); }
+  async function leggiProgetto(file) {
+    try { const p = JSON.parse(await file.text()); if (!valido(p)) throw 0; punto(); P = p; sel = null; aggiornaUI(); ridisegna(); }
+    catch { avviso(T('Questo file non si legge: non è un progetto del map maker.')); }
+  }
+
+  // ---- interfaccia ----
+  function el(tag, att, ...fig) { const e = document.createElement(tag); for (const [k, v] of Object.entries(att || {})) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } e.append(...fig.flat().filter(Boolean)); return e; }
+  const bottone = (testo, titolo, fn, cls) => el('button', { type: 'button', class: cls || '', title: T(titolo), onclick: fn, text: T(testo) });
+  function aggiornaUI() {
+    if (!radice) return;
+    radice.querySelectorAll('[data-strum]').forEach(b => b.classList.toggle('attivo', b.dataset.strum === strum));
+    radice.querySelectorAll('[data-terr]').forEach(b => b.classList.toggle('attivo', +b.dataset.terr === terr));
+    radice.querySelectorAll('[data-ogg]').forEach(b => b.classList.toggle('attivo', b.dataset.ogg === oggId));
+    const q = id => radice.querySelector(id);
+    q('#mmNome').value = P.nome; q('#mmW').value = P.w; q('#mmH').value = P.h; q('#mmGriglia').checked = P.griglia;
+    q('.mmTerr').hidden = !['pennello', 'rettangolo', 'stanza'].includes(strum); q('.mmPenn').hidden = strum !== 'pennello' && strum !== 'gomma';
+    q('.mmOgg').hidden = strum !== 'oggetto'; q('.mmLuce').hidden = !(strum === 'luce' || (sel && sel.k === 'luce'));
+    const l = sel && sel.k === 'luce' ? P.luci[sel.i] : null; if (l) { q('#mmRaggio').value = l.r; q('#mmLuceCol').value = l.col; } else { q('#mmRaggio').value = raggio; q('#mmLuceCol').value = luceCol; }
+    q('.mmAiuto').textContent = T((STRUMENTI.find(s => s[0] === strum) || [])[2] || '');
+    q('#mmUndo').disabled = !annulla.length; q('#mmRedo').disabled = !rifai.length;
+  }
+  function costruisci() {
+    radice = el('div', { id: 'mmRoot', hidden: '' });
+    const barra = el('div', { class: 'mmBarra' },
+      el('input', { id: 'mmNome', type: 'text', maxlength: '40', title: T('Nome della mappa'), oninput: e => { P.nome = e.target.value; salvaAuto(); } }),
+      el('label', { class: 'mmPic' }, T('Larghezza'), el('input', { id: 'mmW', type: 'number', min: '4', max: '200', onchange: e => ridimensiona(+e.target.value, P.h) })),
+      el('label', { class: 'mmPic' }, T('Altezza'), el('input', { id: 'mmH', type: 'number', min: '4', max: '200', onchange: e => ridimensiona(P.w, +e.target.value) })),
+      el('label', { class: 'mmPic' }, el('input', { id: 'mmGriglia', type: 'checkbox', onchange: e => { P.griglia = e.target.checked; ridisegna(); } }), T('Griglia')),
+      el('button', { id: 'mmUndo', type: 'button', title: T('Annulla (Ctrl+Z)'), onclick: indietro, text: T('Annulla') }),
+      el('button', { id: 'mmRedo', type: 'button', title: T('Ripeti (Ctrl+Maiusc+Z)'), onclick: avanti, text: T('Ripeti') }),
+      el('span', { class: 'mmMolla' }),
+      el('label', { class: 'mmApri', title: T('Apri un progetto salvato (.libre-mappa)') }, T('Apri progetto'), el('input', { type: 'file', accept: '.libre-mappa,application/json', hidden: '', onchange: e => { if (e.target.files[0]) leggiProgetto(e.target.files[0]); e.target.value = ''; } })),
+      bottone('Salva progetto', 'Scarica il progetto per modificarlo dopo', () => esporta('progetto')),
+      bottone('Immagine PNG', 'Scarica la mappa come immagine', () => esporta('png')),
+      bottone('Mappa .dd2vtt', 'Scarica la mappa con muri, porte e luci (si apre anche in altri tavoli virtuali)', () => esporta('uvtt')),
+      bottone('Apri come scena', 'Crea subito una scena nel tavolo con questa mappa', () => esporta('scena'), 'mmPrimario'),
+      bottone('Chiudi', 'Chiudi il map maker (il lavoro resta salvato)', chiudi));
+    const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.map(([id, nome, aiuto]) => el('button', { type: 'button', 'data-strum': id, title: T(aiuto), onclick: () => { strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); }, text: T(nome) })));
+    const destra = el('div', { class: 'mmPannello' },
+      el('p', { class: 'mmAiuto' }),
+      el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }), el('div', { class: 'mmGriglieTerr' }, TERRENI.map(t => el('button', { type: 'button', 'data-terr': t.id, title: T(t.nome), onclick: () => { terr = t.id; aggiornaUI(); } }, el('i', { style: 'background:' + t.col }), T(t.nome))))),
+      el('div', { class: 'mmPenn' }, el('label', {}, T('Pennello'), el('select', { onchange: e => { pennelloDim = +e.target.value; } }, [1, 2, 3, 5].map(n => el('option', { value: n, text: n + '×' + n }))))),
+      el('div', { class: 'mmOgg' }, el('h4', { text: T('Oggetti') }), el('div', { class: 'mmListaOgg' })),
+      el('div', { class: 'mmLuce' }, el('h4', { text: T('Luce') }),
+        el('label', {}, T('Raggio (caselle)'), el('input', { id: 'mmRaggio', type: 'range', min: '1', max: '30', step: '1', oninput: e => { const v = +e.target.value; if (sel && sel.k === 'luce') P.luci[sel.i].r = v; else raggio = v; ridisegna(); salvaAuto(); } })),
+        el('label', {}, T('Colore'), el('input', { id: 'mmLuceCol', type: 'color', oninput: e => { if (sel && sel.k === 'luce') P.luci[sel.i].col = e.target.value; else luceCol = e.target.value; ridisegna(); salvaAuto(); } }))),
+      el('p', { class: 'mmNota', text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }));
+    cv = el('canvas', { class: 'mmTela' });
+    radice.append(barra, el('div', { class: 'mmCorpo' }, sinistra, cv, destra), el('div', { class: 'mmAvviso', hidden: '' }));
+    document.body.append(radice);
+    ctx = cv.getContext('2d');
+    cv.addEventListener('pointerdown', giu); cv.addEventListener('pointermove', muovi); cv.addEventListener('pointerup', su); cv.addEventListener('pointercancel', su);
+    cv.addEventListener('wheel', rotella, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', tasto, true); document.addEventListener('keyup', e => { if (e.code === 'Space') spazio = false; });
+    window.addEventListener('resize', ridisegna);
+    riempiOggetti();
+  }
+  function riempiOggetti() {
+    const box = radice.querySelector('.mmListaOgg'); box.textContent = '';
+    const voci = [...Object.entries(OGG).map(([id, o]) => ({ id, nome: o.nome })), ...catalogo.map(k => ({ id: k.id, nome: k.nome, file: k.file }))];
+    for (const v of voci) {
+      const b = el('button', { type: 'button', 'data-ogg': v.id, title: T(v.nome), onclick: () => { oggId = v.id; aggiornaUI(); } });
+      const m = document.createElement('canvas'); m.width = m.height = 40; b.append(m, T(v.nome)); box.append(b);
+      const mc = m.getContext('2d');
+      if (OGG[v.id]) { mc.translate(20, 20); const s = 34 / Math.max(1, OGG[v.id].w < 1 ? 1 : 1); mc.scale(s, s); OGG[v.id].d(mc); }
+      else { const im = immagine(v.file), fine = () => { const k = Math.min(36 / im.naturalWidth, 36 / im.naturalHeight); mc.drawImage(im, 20 - im.naturalWidth * k / 2, 20 - im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); }; im.complete ? fine() : im.addEventListener('load', fine); }
+    }
+  }
+  function ridimensiona(w, h) {
+    w = Math.max(4, Math.min(200, Math.round(w) || P.w)); h = Math.max(4, Math.min(200, Math.round(h) || P.h));
+    if (w === P.w && h === P.h) return;
+    punto(); const ter = new Array(w * h).fill(0);
+    for (let y = 0; y < Math.min(h, P.h); y++) for (let x = 0; x < Math.min(w, P.w); x++) ter[y * w + x] = P.ter[y * P.w + x];
+    P.ter = ter; P.w = w; P.h = h; aggiornaUI(); ridisegna();
+  }
+  async function caricaCatalogo() {
+    try {
+      const r = await fetch('risorse/mappe/catalogo.json', { cache: 'no-cache' }); if (!r.ok) return;
+      const j = await r.json();
+      for (const k of Array.isArray(j.oggetti) ? j.oggetti : []) if (k && k.id && k.file && !OGG[k.id]) catalogo.push({ id: String(k.id), nome: String(k.nome || k.id), file: 'risorse/mappe/' + String(k.file), w: +k.w > 0 ? +k.w : 1 });
+      if (radice) riempiOggetti();
+    } catch { /* il catalogo è facoltativo */ }
+  }
+  function apriEditor() {
+    const m = document.getElementById('sceneMenu'); if (m) m.hidden = true;
+    if (!radice) {
+      costruisci();
+      try { const s = JSON.parse(localStorage.getItem(CHIAVE) || 'null'); if (valido(s)) P = s; } catch { }
+      caricaCatalogo();
+    }
+    radice.hidden = false; aggiornaUI();
+    const r = cv.getBoundingClientRect(); vista.z = Math.max(16, Math.min(60, Math.min((r.width - 40) / P.w, (r.height - 40) / P.h))); vista.x = (r.width - P.w * vista.z) / 2; vista.y = (r.height - P.h * vista.z) / 2;
+    ridisegna();
+  }
+  function chiudi() { if (radice) radice.hidden = true; }
+  window.LibreMapMaker = { apri: apriEditor, chiudi };
+
+  const voce = document.getElementById('sceneMapMaker');
+  if (voce) voce.addEventListener('click', apriEditor);
+})();
