@@ -7,6 +7,7 @@
   const hash = (x, y, s) => { let h = Math.imul(x * 374761393 + y * 668265263 + s * 2246822519, 1274126177); h ^= h >>> 13; return ((Math.imul(h, 1103515245) >>> 8) & 65535) / 65535; };
   const rumore = (x, y, s) => { const k = 4, gx = x / k, gy = y / k, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); const a = hash(x0, y0, s), b = hash(x0 + 1, y0, s), c = hash(x0, y0 + 1, s), d = hash(x0 + 1, y0 + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
   const clona = o => JSON.parse(JSON.stringify(o));
+  let EDIFC = {};                                                                        // gli edifici (casa, taverna…), dal map maker
 
   // ---- un rettangolo (casa, campo) con rotazione: angoli e sovrapposizione ----
   function angoli(o, marg) {
@@ -41,8 +42,8 @@
     }
     for (const o of Q.ogg) {                                                      // alberi, rocce, case: meglio girarci intorno
       const cx = Math.floor(o.x), cy = Math.floor(o.y), r = o.t === 'casa' ? 0 : 0;
-      if (cx >= 0 && cy >= 0 && cx < w && cy < h) c[cy * w + cx] += o.t === 'casa' ? 60 : 9;
-      if (o.t === 'casa') for (let y = Math.floor(o.y - (o.ch || 3)); y <= Math.ceil(o.y + (o.ch || 3)); y++) for (let x = Math.floor(o.x - (o.cw || 4)); x <= Math.ceil(o.x + (o.cw || 4)); x++) if (x >= 0 && y >= 0 && x < w && y < h && dentro(o, x + 0.5, y + 0.5)) c[y * w + x] += 60;
+      if (cx >= 0 && cy >= 0 && cx < w && cy < h) c[cy * w + cx] += EDIFC[o.t] ? 60 : 9;
+      if (EDIFC[o.t]) for (let y = Math.floor(o.y - (o.ch || 3)); y <= Math.ceil(o.y + (o.ch || 3)); y++) for (let x = Math.floor(o.x - (o.cw || 4)); x <= Math.ceil(o.x + (o.cw || 4)); x++) if (x >= 0 && y >= 0 && x < w && y < h && dentro(o, x + 0.5, y + 0.5)) c[y * w + x] += 60;
     }
     for (const m of [...Q.muri, ...Q.porte]) {                                    // un muro non si attraversa volentieri
       const n = Math.ceil(Math.hypot(m.x2 - m.x1, m.y2 - m.y1) * 2);
@@ -72,24 +73,24 @@
   function strada(Q, punti, g, seme, A) {
     const costo = costi(Q, g, A, seme), tutto = [];
     for (let i = 0; i + 1 < punti.length; i++) { const p = cammino(Q, costo, cella(Q, punti[i]), cella(Q, punti[i + 1])); if (!p) return null; tutto.push(...(i ? p.slice(1) : p)); }
-    const rr = (g.largh - 1) / 2, k = Math.ceil(rr), fatte = new Set();
+    const rr = g.largh / 2, k = Math.ceil(rr), fatte = new Set();
     for (const p of tutto) for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx++) {
       const x = p.x + dx, y = p.y + dy; if (x < 0 || y < 0 || x >= Q.w || y >= Q.h || Math.hypot(dx, dy) > rr + 0.01) continue;
       const i = y * Q.w + x; if (fatte.has(i)) continue; fatte.add(i);
       Q.ter[i] = Q.ter[i] === 6 ? 4 : g.ter;                                       // sull'acqua: ponte di legno
     }
-    Q.ogg = Q.ogg.filter(o => o.t === 'casa' || !fatte.has(Math.floor(o.y) * Q.w + Math.floor(o.x)));
+    Q.ogg = Q.ogg.filter(o => EDIFC[o.t] || !fatte.has(Math.floor(o.y) * Q.w + Math.floor(o.x)));
     const dir = tutto.map((p, i) => { const a = tutto[Math.max(0, i - 3)], b = tutto[Math.min(tutto.length - 1, i + 3)]; return { x: p.x + 0.5, y: p.y + 0.5, ang: Math.atan2(b.y - a.y, b.x - a.x) }; });
     return { dir, fatte };
   }
 
   window.LibreMapMakerGen = function (api, radice) {
-    const T = api.T, el = api.el;
+    const T = api.T, el = api.el; EDIFC = api.EDIF;
     const G = {
       aperto: false, tab: 'oggetti', seed: 7, area: null, sceglie: null, drag: null,
       ogg: { tipi: ['albero', 'cespuglio', 'roccia'], dens: 6, dist: 1.6, smin: 0.8, smax: 1.3, rot: true, acqua: true, muri: 0.8, esist: true },
       sent: { punti: [], largh: 2, serp: 5, ter: 2, ponte: true, pena: 12 },
-      vill: { ab: 40, ang: 15, dmin: 3, dmax: 6, spaz: 1.5, ter: 2, campi: true, piazza: true, alberi: true }
+      vill: { ab: 40, ang: 15, dmin: 3, dmax: 6, spaz: 1.5, ter: 2, campi: true, piazza: true, alberi: true, taverna: true, chiesa: true, mercato: true, fontana: true, mulino: true, fattorie: true, orti: true, cimitero: true, falo: true, torri: true, mura: false }
     };
     let Q = null, info = '', tm = 0;
     const area = P => { const a = G.area; return a ? { x0: Math.max(0, a.x0), y0: Math.max(0, a.y0), x1: Math.min(P.w, a.x1), y1: Math.min(P.h, a.y1) } : { x0: 0, y0: 0, x1: P.w, y1: P.h }; };
@@ -104,7 +105,7 @@
         const x = A.x0 + r() * (A.x1 - A.x0), y = A.y0 + r() * (A.y1 - A.y0), cx = Math.floor(x), cy = Math.floor(y);
         if (g.acqua && P.ter[cy * P.w + cx] === 6) continue;
         if (lim.some(m => api.distSeg({ x, y }, m) < g.muri)) continue;
-        if (nuovi.concat(g.esist ? P.ogg : []).some(o => Math.hypot(o.x - x, o.y - y) < g.dist + (o.t === 'casa' ? Math.max(o.cw, o.ch) / 2 : 0))) continue;
+        if (nuovi.concat(g.esist ? P.ogg : []).some(o => Math.hypot(o.x - x, o.y - y) < g.dist + (EDIFC[o.t] ? Math.max(o.cw, o.ch) / 2 : 0))) continue;
         nuovi.push({ t: tipi[Math.floor(r() * tipi.length)], x: +x.toFixed(2), y: +y.toFixed(2), s: +(g.smin + r() * (g.smax - g.smin)).toFixed(2), r: g.rot ? Math.round(r() * 360) : 0 });
       }
       P.ogg.push(...nuovi); info = T('{n} oggetti', { n: nuovi.length }) + (nuovi.length < n ? ' ' + T('(non c\'era posto per tutti: abbassa la distanza o la densità)') : '');
@@ -118,43 +119,99 @@
       info = s ? T('Sentiero di {n} caselle', { n: s.dir.length }) + (s.fatte && [...s.fatte].some(i => P.ter[i] === 4) ? ' ' + T('con un ponte') : '') : T('Non trovo un passaggio: sposta i punti o togli un ostacolo.');
     }
     // ---- 3. villaggio ----
+    // Strade, poi gli edifici speciali (in ordine di importanza), le case, gli orti, le fattorie, i campi, il cimitero e le mura.
+    // Ogni elemento ha la sua regola di posizione e compare solo se ci sono abbastanza abitanti.
     function genVillaggio(P, r) {
       const v = G.vill, A = area(P), W = A.x1 - A.x0, H = A.y1 - A.y0, cx = (A.x0 + A.x1) / 2, cy = (A.y0 + A.y1) / 2;
+      const Ai = v.mura ? { x0: A.x0 + 2, y0: A.y0 + 2, x1: A.x1 - 2, y1: A.y1 - 2 } : A;          // dove stanno gli edifici
       const sg = { largh: 2, serp: G.sent.serp, ter: v.ter, ponte: true, pena: G.sent.pena }, bloccate = new Set(), rotta = [];
-      const vie = [[[A.x0 + 1, cy + (r() - 0.5) * H * 0.2], [cx, cy], [A.x1 - 2, cy + (r() - 0.5) * H * 0.2]]];
+      const gl = cy + (r() - 0.5) * H * 0.2, gr = cy + (r() - 0.5) * H * 0.2;
+      const vie = [[[A.x0 + 1, gl], [cx, cy], [A.x1 - 2, gr]]];
       if (v.ab >= 40) vie.push([[cx, cy], [cx + (r() - 0.5) * W * 0.3, A.y0 + 1]]);
       if (v.ab >= 100) vie.push([[cx, cy], [cx + (r() - 0.5) * W * 0.3, A.y1 - 2]]);
       for (const pt of vie) { const s = strada(P, pt, sg, G.seed, A); if (!s) { info = T('Non trovo un passaggio per le strade: allarga l\'area o togli ostacoli.'); return; } rotta.push(...s.dir); for (const i of s.fatte) bloccate.add(i); }
-      // piazza e pozzo
-      const piazza = v.piazza && v.ab >= 50, raggioP = 2 + Math.min(3, v.ab / 80);
+      const prima = P.ogg.slice(), nuovi = [], ed = [], conta = {}, EDIF = api.EDIF;
+      const ac = (t, n = 1) => { conta[t] = (conta[t] || 0) + n; };
+      const acqua = (x, y) => P.ter[Math.floor(y) * P.w + Math.floor(x)] === 6;
+      const dentroA = (t, B) => t.x >= B.x0 && t.y >= B.y0 && t.x < B.x1 && t.y < B.y1;
+      const libero = (o, anche) => { for (const t of angoli(o, 0.3).concat([{ x: o.x, y: o.y }])) { if (!dentroA(t, Ai) || acqua(t.x, t.y) || (!anche && bloccate.has(Math.floor(t.y) * P.w + Math.floor(t.x)))) return false; } return true; };
+      const prova = (mk, ok, n = 60, marg = 0.5) => { for (let i = 0; i < n; i++) { const o = mk(); if (o && ok(o) && !ed.some(c => sovrapposti(c, o, marg))) { ed.push(o); nuovi.push(o); return o; } } return null; };
+      const piazza = v.piazza && v.ab >= 50, raggioP = 2 + Math.min(3, v.ab / 80), raggio = Math.max(raggioP + 4, Math.min(W, H) * 0.28);
+      const punto = (t, s, cw, x, y) => { const o = { t, x: +x.toFixed(2), y: +y.toFixed(2), s, r: Math.round(r() * 360) }; return [o, { t: 'x', x: o.x, y: o.y, cw, ch: cw, s: 1, r: 0 }]; };
+      const mettiPunto = (t, s, cw, x, y, anche) => { const [o, rc] = punto(t, s, cw, x, y); if (!libero(rc, anche) || ed.some(c => sovrapposti(c, rc, 0.3))) return false; ed.push(rc); nuovi.push(o); return true; };
+      const candidato = (cw, ch, t, filtro, gap = 0, jit = v.ang) => {
+        const rc = rotta[Math.floor(r() * rotta.length)]; if (filtro && !filtro(rc)) return null;
+        const lato = r() < 0.5 ? -1 : 1, dist = 1.6 + gap + r() * v.spaz + ch / 2;
+        return { t, x: +(rc.x - Math.sin(rc.ang) * lato * dist).toFixed(2), y: +(rc.y + Math.cos(rc.ang) * lato * dist).toFixed(2), cw: +cw.toFixed(1), ch: +ch.toFixed(1), s: 1, r: Math.round(rc.ang * 180 / Math.PI + (r() - 0.5) * 2 * jit), col: api.TETTI[Math.floor(r() * api.TETTI.length)], rc };
+      };
+      const vicino = rc => Math.hypot(rc.x - cx, rc.y - cy) < raggio;
+      const margine = () => { const x = Ai.x0 + 2 + r() * (Ai.x1 - Ai.x0 - 4), y = Ai.y0 + 2 + r() * (Ai.y1 - Ai.y0 - 4); return Math.hypot(x - cx, y - cy) < Math.min(W, H) * 0.3 ? null : { x, y }; };
+      // piazza di pietra
       if (piazza) for (let y = Math.floor(cy - raggioP); y <= Math.ceil(cy + raggioP); y++) for (let x = Math.floor(cx - raggioP); x <= Math.ceil(cx + raggioP); x++) if (x >= 0 && y >= 0 && x < P.w && y < P.h && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= raggioP) { if (P.ter[y * P.w + x] !== 6) P.ter[y * P.w + x] = 3; bloccate.add(y * P.w + x); }
-      if (v.ab >= 15) P.ogg.push({ t: 'pozzo', x: +cx.toFixed(2), y: +(piazza ? cy : cy - 2.5).toFixed(2), s: 0.9, r: 0 });
+      // fontana (grandi villaggi) o pozzo al centro, e l'altro accanto
+      if (piazza && v.fontana && v.ab >= 80) { ed.push({ t: 'fontana', x: cx, y: cy, cw: 3, ch: 3, s: 1, r: 0 }); nuovi.push({ t: 'fontana', x: +cx.toFixed(2), y: +cy.toFixed(2), cw: 3, ch: 3, s: 1, r: 0 }); ac('fontana'); }
+      if (v.ab >= 15) { const px = piazza && v.fontana && v.ab >= 80 ? cx + raggioP * 0.75 : cx, py = piazza && v.fontana && v.ab >= 80 ? cy + raggioP * 0.75 : (piazza ? cy : cy - 2.5); for (let k = 0; k < 30; k++) { const an = k * 0.9, ra = k ? raggioP * 0.75 + k * 0.15 : 0; if (mettiPunto('pozzo', 0.9, 1.6, px + Math.cos(an) * ra, py + Math.sin(an) * ra, true)) { ac('pozzo'); break; } } }
+      // mercato: bancarelle in cerchio attorno alla piazza
+      if (v.mercato && v.ab >= 50) for (let i = 0, n = Math.min(8, Math.floor(v.ab / 15)), a0 = r() * 6.28; i < n; i++) {
+        const an = a0 + i * 6.283 / n + (r() - 0.5) * 0.2, ra = (piazza ? raggioP : 3) + 1.2;
+        if (prova(() => ({ t: 'bancarella', x: +(cx + Math.cos(an) * ra).toFixed(2), y: +(cy + Math.sin(an) * ra).toFixed(2), cw: +(2 + r() * 0.6).toFixed(1), ch: 1.5, s: 1, r: Math.round(an * 180 / Math.PI + 90), col: ['#b9473f', '#3f6fb9', '#4fa05a', '#c9a23a'][Math.floor(r() * 4)] }), o => libero(o, true), 1)) ac('bancarella');
+      }
+      if (v.taverna && v.ab >= 20 && prova(() => candidato(6 + r() * 2, 4 + r() * 1.5, 'taverna', vicino, 0, v.ang / 2), libero, 300)) ac('taverna');
+      if (v.chiesa && v.ab >= 60 && prova(() => candidato(7 + r(), 5 + r(), 'chiesa', vicino, 0.5, v.ang / 2), libero, 300)) ac('chiesa');
+      if (v.mulino && v.ab >= 40) {                                                                       // sulla riva se c'è acqua, altrimenti al margine
+        const rive = []; for (let y = Math.ceil(Ai.y0) + 1; y < Ai.y1 - 1; y++) for (let x = Math.ceil(Ai.x0) + 1; x < Ai.x1 - 1; x++) if (P.ter[y * P.w + x] !== 6) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (P.ter[(y + dy) * P.w + x + dx] === 6) { rive.push([x + 0.5 - dx * 2.2, y + 0.5 - dy * 2.2]); break; }
+        const m = prova(() => { const q = rive.length ? rive[Math.floor(r() * rive.length)] : margine(); return q && { t: 'mulino', x: +(q.x !== undefined ? q.x : q[0]).toFixed(2), y: +(q.y !== undefined ? q.y : q[1]).toFixed(2), cw: 5, ch: 5, s: 1, r: Math.round(r() * 40 - 20), col: '#8a7a5a' }; }, libero, 300); if (m) ac('mulino');
+      }
+      // case: lungo le strade, di misure e angoli diversi
       const nCase = Math.max(1, Math.round(v.ab / 4)), case_ = [];
-      const libero = o => { for (const t of angoli(o, 0.3).concat([{ x: o.x, y: o.y }])) { const x = Math.floor(t.x), y = Math.floor(t.y); if (x < A.x0 || y < A.y0 || x >= A.x1 || y >= A.y1 || P.ter[y * P.w + x] === 6 || bloccate.has(y * P.w + x)) return false; } return true; };
       for (let prove = nCase * 80; case_.length < nCase && prove > 0; prove--) {
-        const rc = rotta[Math.floor(r() * rotta.length)], lato = r() < 0.5 ? -1 : 1;
-        const cw = v.dmin + r() * (v.dmax - v.dmin), ch = Math.max(2, v.dmin * 0.8 + r() * (v.dmax - v.dmin) * 0.8);
-        const dist = 1.6 + r() * v.spaz + ch / 2, nx = -Math.sin(rc.ang) * lato, ny = Math.cos(rc.ang) * lato;
-        const o = { t: 'casa', x: +(rc.x + nx * dist).toFixed(2), y: +(rc.y + ny * dist).toFixed(2), cw: +cw.toFixed(1), ch: +ch.toFixed(1), s: 1, r: Math.round(rc.ang * 180 / Math.PI + (r() - 0.5) * 2 * v.ang), col: api.TETTI[Math.floor(r() * api.TETTI.length)] };
-        if (!libero(o) || case_.some(c => sovrapposti(c, o, v.spaz * 0.4))) continue;
-        case_.push(o);
+        const o = prova(() => candidato(v.dmin + r() * (v.dmax - v.dmin), Math.max(2, v.dmin * 0.8 + r() * (v.dmax - v.dmin) * 0.8), 'casa'), x => libero(x), 1, v.spaz * 0.4);
+        if (o) case_.push(o);
+      }
+      // orti dietro alcune case, sul lato opposto alla strada
+      if (v.orti && v.ab >= 20) for (let i = 0, n = Math.min(6, Math.floor(v.ab / 20)); i < n && case_.length; i++) {
+        const h = case_[Math.floor(r() * case_.length)], rc = h.rc; if (!rc) continue;
+        const dx = h.x - rc.x, dy = h.y - rc.y, l = Math.hypot(dx, dy) || 1, d = h.ch / 2 + 1.6;
+        if (prova(() => ({ t: 'orto', x: +(h.x + dx / l * d).toFixed(2), y: +(h.y + dy / l * d).toFixed(2), cw: +(h.cw * 0.8).toFixed(1), ch: 2.5, s: 1, r: h.r }), o => libero(o), 1, 0.3)) ac('orto');
+      }
+      // fattorie: fienile, stalla accanto e recinto davanti, ai margini
+      if (v.fattorie && v.ab >= 25) for (let i = 0, n = Math.min(3, 1 + Math.floor(v.ab / 60)); i < n; i++) {
+        const f = prova(() => { const q = margine(); return q && { t: 'fienile', x: +q.x.toFixed(2), y: +q.y.toFixed(2), cw: 6, ch: 5, s: 1, r: Math.round(r() * 30 - 15) }; }, libero, 80);
+        if (!f) continue; ac('fienile');
+        const an = f.r * Math.PI / 180, ux = Math.cos(an), uy = Math.sin(an);
+        if (prova(() => ({ t: 'stalla', x: +(f.x + ux * 6).toFixed(2), y: +(f.y + uy * 6).toFixed(2), cw: 6, ch: 4, s: 1, r: f.r }), o => libero(o), 1, 0.2)) ac('stalla');
+        if (v.fattorie && prova(() => ({ t: 'recinto', x: +(f.x + ux * 3 - uy * 5.5).toFixed(2), y: +(f.y + uy * 3 + ux * 5.5).toFixed(2), cw: 12, ch: 5, s: 1, r: f.r }), o => libero(o), 1, 0.1)) ac('recinto');
       }
       // campi coltivati ai margini
-      const campi = [];
-      if (v.campi && v.ab >= 30) for (let prove = 200, n = Math.min(5, Math.floor(v.ab / 30)); campi.length < n && prove > 0; prove--) {
-        const o = { t: 'campo', x: A.x0 + 3 + r() * (W - 6), y: A.y0 + 3 + r() * (H - 6), cw: 5 + Math.round(r() * 3), ch: 3 + Math.round(r() * 2), s: 1, r: 0 };
-        if (Math.hypot(o.x - cx, o.y - cy) < Math.min(W, H) * 0.3 || !libero(o) || case_.some(c => sovrapposti(c, o, 0.8)) || campi.some(c => sovrapposti(c, o, 0.8))) continue;
-        campi.push(o);
+      if (v.campi && v.ab >= 30) for (let i = 0, n = Math.min(5, Math.floor(v.ab / 30)); i < n; i++) {
+        const o = prova(() => { const q = margine(); return q && { t: 'campo', x: q.x, y: q.y, cw: 5 + Math.round(r() * 3), ch: 3 + Math.round(r() * 2), s: 1, r: 0 }; }, libero, 60, 0.8);
+        if (!o) continue; nuovi.pop(); ac('campo');
+        for (let y = Math.floor(o.y - o.ch / 2); y < Math.ceil(o.y + o.ch / 2); y++) for (let x = Math.floor(o.x - o.cw / 2); x < Math.ceil(o.x + o.cw / 2); x++) if (x >= 0 && y >= 0 && x < P.w && y < P.h) P.ter[y * P.w + x] = 11;
       }
-      for (const f of campi) for (let y = Math.floor(f.y - f.ch / 2); y < Math.ceil(f.y + f.ch / 2); y++) for (let x = Math.floor(f.x - f.cw / 2); x < Math.ceil(f.x + f.cw / 2); x++) if (x >= 0 && y >= 0 && x < P.w && y < P.h) P.ter[y * P.w + x] = 11;
-      P.ogg = P.ogg.filter(o => o.t === 'casa' || o.t === 'pozzo' || !case_.concat(campi.map(f => ({ ...f }))).some(c => dentro({ ...c, cw: c.cw + 0.6, ch: c.ch + 0.6 }, o.x, o.y)));
-      P.ogg.push(...case_);
-      if (v.alberi) for (let i = 0, n = Math.round(W * H / 80); i < n; i++) {                       // qualche albero attorno, lontano da case e strade
-        const x = A.x0 + r() * W, y = A.y0 + r() * H, ix = Math.floor(y) * P.w + Math.floor(x);
-        if (P.ter[ix] === 6 || bloccate.has(ix) || P.ter[ix] === 11 || case_.some(c => dentro({ ...c, cw: c.cw + 2, ch: c.ch + 2 }, x, y)) || P.ogg.some(o => Math.hypot(o.x - x, o.y - y) < 1.8)) continue;
+      if (v.cimitero && v.ab >= 60 && prova(() => { const q = margine(); return q && { t: 'cimitero', x: +q.x.toFixed(2), y: +q.y.toFixed(2), cw: 8, ch: 6, s: 1, r: 0 }; }, libero, 80)) ac('cimitero');
+      // falò: in piazza o accanto al centro
+      if (v.falo && v.ab >= 10) for (let i = 0, n = 1 + Math.floor(v.ab / 60); i < n; i++) for (let k = 0; k < 40; k++) { const an = r() * 6.28, ra = 1.5 + r() * (raggioP + 2); if (mettiPunto('falo', 1, 1.2, cx + Math.cos(an) * ra, cy + Math.sin(an) * ra, true)) { ac('falo'); break; } }
+      // mura con porta e torri
+      const muri = [];
+      if (v.mura) {
+        const xL = Math.round(A.x0) + 1, xR = Math.round(A.x1) - 1, yT = Math.round(A.y0) + 1, yB = Math.round(A.y1) - 1, gy1 = Math.floor(gl), gy2 = Math.floor(gr);
+        const seg = (x1, y1, x2, y2) => { if (Math.hypot(x2 - x1, y2 - y1) > 0.4) muri.push({ x1, y1, x2, y2 }); };
+        seg(xL, yT, xR, yT); seg(xL, yB, xR, yB);
+        seg(xL, yT, xL, gy1 - 1); seg(xL, gy1 + 2, xL, yB); P.porte.push({ x1: xL, y1: gy1 - 1, x2: xL, y2: gy1 + 2 });
+        seg(xR, yT, xR, gy2 - 1); seg(xR, gy2 + 2, xR, yB); P.porte.push({ x1: xR, y1: gy2 - 1, x2: xR, y2: gy2 + 2 });
+        P.muri.push(...muri); ac('mura');
+        if (v.torri) for (const [x, y, d] of [[xL, yT, 3], [xR, yT, 3], [xL, yB, 3], [xR, yB, 3], [xL, gy1 - 1.6, 2.2], [xL, gy1 + 2.6, 2.2], [xR, gy2 - 1.6, 2.2], [xR, gy2 + 2.6, 2.2]]) { ed.push({ t: 'torre', x, y, cw: d, ch: d, s: 1, r: 0 }); nuovi.push({ t: 'torre', x, y, cw: d, ch: d, s: 1, r: 0 }); ac('torre'); }
+      } else if (v.torri && v.ab >= 80) for (let i = 0; i < 2; i++) if (prova(() => { const q = margine(); return q && { t: 'torre', x: +q.x.toFixed(2), y: +q.y.toFixed(2), cw: 3, ch: 3, s: 1, r: 0 }; }, libero, 60)) ac('torre');
+      // quello che c'era già sotto agli edifici o sulle mura sparisce; poi alberi attorno
+      const fuori = o => !ed.some(c => dentro({ ...c, cw: (c.cw || 1) + 0.6, ch: (c.ch || 1) + 0.6 }, o.x, o.y)) && !muri.some(m => api.distSeg(o, m) < 0.7);
+      P.ogg = prima.filter(fuori).concat(nuovi.map(o => { const { rc, ...q } = o; return q; }));
+      if (v.alberi) for (let i = 0, n = Math.round(W * H / 80); i < n; i++) {
+        const x = Ai.x0 + r() * (Ai.x1 - Ai.x0), y = Ai.y0 + r() * (Ai.y1 - Ai.y0), ix = Math.floor(y) * P.w + Math.floor(x);
+        if (P.ter[ix] === 6 || bloccate.has(ix) || P.ter[ix] === 11 || ed.some(c => dentro({ ...c, cw: (c.cw || 1) + 2, ch: (c.ch || 1) + 2 }, x, y)) || P.ogg.some(o => Math.hypot(o.x - x, o.y - y) < 1.8)) continue;
         P.ogg.push({ t: r() < 0.7 ? 'albero' : 'cespuglio', x: +x.toFixed(2), y: +y.toFixed(2), s: +(0.8 + r() * 0.5).toFixed(2), r: Math.round(r() * 360) });
       }
-      info = T('{n} case', { n: case_.length }) + (case_.length < nCase ? ' ' + T('(su {tot} richieste: l\'area è piccola)', { tot: nCase }) : '') + (v.ab >= 15 ? ', ' + T('pozzo') : '') + (piazza ? ', ' + T('piazza') : '') + (campi.length ? ', ' + T('{n} campi', { n: campi.length }) : '');
+      const NOMI = { taverna: 'taverna', chiesa: 'chiesa', fontana: 'fontana', pozzo: 'pozzo', mulino: 'mulino', fienile: 'fienile', stalla: 'stalla', recinto: 'recinto', orto: 'orti', campo: 'campi', cimitero: 'cimitero', falo: 'falò', torre: 'torri', bancarella: 'bancarelle', mura: 'mura' };
+      info = T('{n} case', { n: case_.length }) + (case_.length < nCase ? ' ' + T('(su {tot} richieste: l\'area è piccola)', { tot: nCase }) : '') + Object.entries(conta).map(([k, n]) => ', ' + (n > 1 ? n + ' ' : '') + T(NOMI[k] || k)).join('');
     }
 
     function rigenera() {
@@ -172,7 +229,7 @@
     const CAMPI = {
       oggetti: [['dens', 'Densità (ogni 100 caselle)', 'range', 1, 40, 1], ['dist', 'Distanza minima', 'range', 0.5, 6, 0.1], ['smin', 'Dimensione minima', 'range', 0.3, 2, 0.1], ['smax', 'Dimensione massima', 'range', 0.3, 3, 0.1], ['muri', 'Distanza dai muri', 'range', 0, 3, 0.1], ['rot', 'Rotazione casuale', 'check'], ['acqua', 'Evita l\'acqua', 'check'], ['esist', 'Evita gli oggetti già messi', 'check']],
       sentiero: [['largh', 'Larghezza', 'range', 1, 4, 1], ['serp', 'Quanto serpeggia', 'range', 0, 12, 1], ['ter', 'Terreno del sentiero', 'terr'], ['ponte', 'Ponte sull\'acqua se serve', 'check'], ['pena', 'Preferisci aggirare l\'acqua fino a (caselle)', 'range', 2, 40, 1]],
-      villaggio: [['ab', 'Abitanti', 'range', 4, 300, 1], ['ang', 'Angolazione delle case (±°)', 'range', 0, 45, 1], ['dmin', 'Casa più piccola (caselle)', 'range', 2, 8, 1], ['dmax', 'Casa più grande (caselle)', 'range', 3, 12, 1], ['spaz', 'Spazio tra le case', 'range', 0, 5, 0.5], ['ter', 'Terreno delle strade', 'terr'], ['piazza', 'Piazza centrale (da 50 abitanti)', 'check'], ['campi', 'Campi coltivati (da 30 abitanti)', 'check'], ['alberi', 'Alberi attorno', 'check']]
+      villaggio: [['ab', 'Abitanti', 'range', 4, 300, 1], ['ang', 'Angolazione delle case (±°)', 'range', 0, 45, 1], ['dmin', 'Casa più piccola (caselle)', 'range', 2, 8, 1], ['dmax', 'Casa più grande (caselle)', 'range', 3, 12, 1], ['spaz', 'Spazio tra le case', 'range', 0, 5, 0.5], ['ter', 'Terreno delle strade', 'terr'], ['piazza', 'Piazza centrale (da 50 abitanti)', 'check'], ['campi', 'Campi coltivati (da 30 abitanti)', 'check'], ['alberi', 'Alberi attorno', 'check'], ['taverna', 'Taverna (da 20)', 'check'], ['chiesa', 'Chiesa (da 60)', 'check'], ['mercato', 'Mercato con bancarelle (da 50)', 'check'], ['fontana', 'Fontana in piazza (da 80)', 'check'], ['mulino', 'Mulino (da 40)', 'check'], ['fattorie', 'Fienili, stalle e recinti (da 25)', 'check'], ['orti', 'Orti dietro le case (da 20)', 'check'], ['cimitero', 'Cimitero (da 60)', 'check'], ['falo', 'Falò (da 10)', 'check'], ['torri', 'Torri di guardia (con le mura, o da 80)', 'check'], ['mura', 'Mura con porta (consigliate da 100)', 'check']]
     };
     const GR = { oggetti: 'ogg', sentiero: 'sent', villaggio: 'vill' };
     function campo([k, nome, tipo, mn, mx, st]) {

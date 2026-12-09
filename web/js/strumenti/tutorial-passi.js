@@ -583,7 +583,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.mm.pannello.t": "Terreni, oggetti e luci",
     "v.mm.pannello": "Qui scegli il terreno o l'oggetto da mettere; per una luce, raggio e colore. Con un oggetto selezionato: R lo ruota, + e − lo ingrandiscono.",
     "v.mm.gen.t": "I generatori",
-    "v.mm.gen": "Il pulsante **Generatori** crea oggetti a caso in un'area, un sentiero che evita acqua e ostacoli (con ponte se serve) o un villaggio con strade, case, pozzo e campi. Regoli densità, distanze, angolazione e seme, guardi l'anteprima e poi premi **Applica**.",
+    "v.mm.gen": "Il pulsante **Generatori** crea oggetti a caso in un'area, un sentiero che evita acqua e ostacoli (con ponte se serve) o un villaggio con strade, case, taverna, chiesa, mercato, mulino, fattorie, campi, mura con porta e altro, in base agli abitanti. Regoli densità, distanze, angolazione e seme, guardi l'anteprima e poi premi **Applica**.",
     "v.mm.fx.t": "Effetto luci",
     "v.mm.fx": "Se lo accendi, le luci che hai messo scuriscono la mappa e la illuminano attorno a sé. L'effetto si disegna nell'immagine che esporti e non viene ricalcolato durante il gioco.",
     "v.mm.salva.t": "Salvare ed esportare",

@@ -38,7 +38,6 @@
     colonna: { nome: 'Colonna', w: 1, d(c) { cerchio(c, 0, 0, 0.38, '#a8a8ad', '#4a4a50'); cerchio(c, 0, 0, 0.26, '#c4c4c9', '#6a6a70'); } },
     pozzo: { nome: 'Pozzo', w: 1.6, d(c) { cerchio(c, 0, 0, 0.45, '#8d8d92', '#444'); cerchio(c, 0, 0, 0.3, '#2c4a66', '#1c2d3f'); } },
     falo: { nome: 'Falò', w: 1, d(c) { cerchio(c, 0, 0, 0.36, '#555', '#2a2a2a'); cerchio(c, 0, 0, 0.24, '#e8782a'); cerchio(c, 0, 0, 0.14, '#ffd24a'); } },
-    casa: { nome: 'Casa', w: 1, d(c) { rett(c, -0.45, -0.35, 0.9, 0.7, '#9a4a3a', '#2a1a14'); c.strokeStyle = '#2a1a14'; c.lineWidth = 0.04; c.beginPath(); c.moveTo(-0.45, 0); c.lineTo(0.45, 0); c.stroke(); } },
     tappeto: { nome: 'Tappeto', w: 2, d(c) { rett(c, -0.45, -0.3, 0.9, 0.6, '#8a2f3a', '#4a141c'); rett(c, -0.36, -0.22, 0.72, 0.44, '#b84a55', '#d6b04c'); } }
   };
   const catalogo = [];                                    // oggetti da immagine (risorse/mappe/catalogo.json)
@@ -85,20 +84,37 @@
     }
   }
   const TETTI = ['#9a4a3a', '#7a5a3a', '#6a6f7a', '#8a6a2f', '#5a7a5a'];
-  function casa(c, z, o) {                                 // una casa semplice: rettangolo con il tetto a due falde
-    const w = (o.cw || 4) * (o.s || 1) * z, h = (o.ch || 3) * (o.s || 1) * z, col = o.col || TETTI[0];
+  // edifici e recinti: disegnati dal codice, di misura libera (cw × ch caselle, ruotabili). d(c, w, h, o): w e h in pixel, centro in (0,0)
+  const tetto = (c, w, h, col, z) => {
+    c.fillStyle = col; c.fillRect(-w / 2, -h / 2, w, h);
+    c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(-w / 2, -h / 2, w, h / 2); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-w / 2, 0, w, h / 2);
+    c.strokeStyle = 'rgba(30,20,15,.8)'; c.lineWidth = Math.max(1.5, z * 0.07); c.strokeRect(-w / 2, -h / 2, w, h); c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(w / 2, 0); c.stroke();
+  };
+  const tondo = (c, r, f, z) => { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = f; c.fill(); c.strokeStyle = 'rgba(30,20,15,.8)'; c.lineWidth = Math.max(1.5, z * 0.07); c.stroke(); };
+  const EDIF = {
+    casa: { nome: 'Casa', cw: 4, ch: 3, d: (c, w, h, o, z) => tetto(c, w, h, o.col || TETTI[0], z) },
+    taverna: { nome: 'Taverna', cw: 7, ch: 5, d(c, w, h, o, z) { tetto(c, w, h, o.col || '#7a3f2a', z); c.fillStyle = '#3a2a22'; c.fillRect(w * 0.28, -h * 0.38, w * 0.1, h * 0.16); c.fillStyle = '#d6b04c'; c.fillRect(-w * 0.08, h * 0.5 - z * 0.05, w * 0.16, z * 0.3); } },
+    chiesa: { nome: 'Chiesa', cw: 8, ch: 5, d(c, w, h, o, z) { tetto(c, w * 0.78, h * 0.55, o.col || '#7a7f8a', z); c.save(); c.translate(-w * 0.05, 0); tetto(c, w * 0.3, h, o.col || '#7a7f8a', z); c.restore(); c.save(); c.translate(-w * 0.5 + w * 0.08, 0); c.fillStyle = '#9a9aa2'; c.fillRect(-w * 0.08, -h * 0.2, w * 0.16, h * 0.4); c.strokeStyle = '#333'; c.lineWidth = Math.max(1, z * 0.05); c.strokeRect(-w * 0.08, -h * 0.2, w * 0.16, h * 0.4); c.restore(); } },
+    fienile: { nome: 'Fienile', cw: 6, ch: 5, d(c, w, h, o, z) { tetto(c, w, h, o.col || '#b9984a', z); c.strokeStyle = 'rgba(70,45,10,.7)'; c.lineWidth = Math.max(1, z * 0.06); c.beginPath(); c.moveTo(-w / 2, -h / 2); c.lineTo(w / 2, h / 2); c.moveTo(w / 2, -h / 2); c.lineTo(-w / 2, h / 2); c.stroke(); } },
+    stalla: { nome: 'Stalla', cw: 6, ch: 4, d(c, w, h, o, z) { tetto(c, w, h, o.col || '#6e5236', z); c.strokeStyle = 'rgba(20,10,5,.6)'; c.lineWidth = Math.max(1, z * 0.05); for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(-w / 2 + w * i / 4, -h / 2); c.lineTo(-w / 2 + w * i / 4, h / 2); c.stroke(); } } },
+    mulino: { nome: 'Mulino', cw: 5, ch: 5, d(c, w, h, o, z) { tetto(c, w * 0.55, h * 0.55, o.col || '#8a7a5a', z); c.strokeStyle = '#4a3a22'; c.lineWidth = Math.max(2, z * 0.12); const L = Math.min(w, h) * 0.5; for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * L, Math.sin(a) * L); c.stroke(); } c.beginPath(); c.arc(0, 0, z * 0.12, 0, 7); c.fillStyle = '#2a1a10'; c.fill(); } },
+    torre: { nome: 'Torre', cw: 3, ch: 3, d(c, w, h, o, z) { tondo(c, Math.min(w, h) / 2, '#8d8d92', z); c.beginPath(); c.arc(0, 0, Math.min(w, h) * 0.32, 0, 7); c.fillStyle = '#6a6a70'; c.fill(); c.setLineDash([z * 0.2, z * 0.15]); c.strokeStyle = '#3a3a40'; c.lineWidth = Math.max(1, z * 0.07); c.beginPath(); c.arc(0, 0, Math.min(w, h) * 0.42, 0, 7); c.stroke(); c.setLineDash([]); } },
+    bancarella: { nome: 'Bancarella', cw: 2, ch: 1.5, d(c, w, h, o, z) { c.fillStyle = '#7a5530'; c.fillRect(-w / 2, -h / 2, w, h); const n = 4; for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? '#f0e6d2' : o.col || '#b9473f'; c.fillRect(-w / 2 + w * i / n, -h / 2, w / n, h * 0.7); } c.strokeStyle = 'rgba(30,20,15,.8)'; c.lineWidth = Math.max(1, z * 0.05); c.strokeRect(-w / 2, -h / 2, w, h); } },
+    fontana: { nome: 'Fontana', cw: 3, ch: 3, d(c, w, h, o, z) { tondo(c, Math.min(w, h) / 2, '#b5b5ba', z); c.beginPath(); c.arc(0, 0, Math.min(w, h) * 0.37, 0, 7); c.fillStyle = '#4f86b8'; c.fill(); c.beginPath(); c.arc(0, 0, Math.min(w, h) * 0.1, 0, 7); c.fillStyle = '#d8d8dc'; c.fill(); } },
+    recinto: { nome: 'Recinto', cw: 6, ch: 4, d(c, w, h, o, z) { c.strokeStyle = '#6e4a26'; c.lineWidth = Math.max(2, z * 0.1); c.strokeRect(-w / 2, -h / 2, w, h); c.fillStyle = '#4e3118'; const n = Math.max(2, Math.round(w / z / 0.8)), m = Math.max(2, Math.round(h / z / 0.8)); const post = (x, y) => { c.beginPath(); c.arc(x, y, Math.max(1.5, z * 0.09), 0, 7); c.fill(); }; for (let i = 0; i <= n; i++) { post(-w / 2 + w * i / n, -h / 2); post(-w / 2 + w * i / n, h / 2); } for (let j = 1; j < m; j++) { post(-w / 2, -h / 2 + h * j / m); post(w / 2, -h / 2 + h * j / m); } } },
+    cimitero: { nome: 'Cimitero', cw: 8, ch: 6, d(c, w, h, o, z) { c.fillStyle = 'rgba(70,95,60,.85)'; c.fillRect(-w / 2, -h / 2, w, h); c.strokeStyle = '#2a2a30'; c.lineWidth = Math.max(2, z * 0.09); c.strokeRect(-w / 2, -h / 2, w, h); const nx = Math.max(2, Math.floor(w / z / 1.3)), ny = Math.max(1, Math.floor(h / z / 1.5)); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const x = -w / 2 + w * (i + 0.5) / nx, y = -h / 2 + h * (j + 0.5) / ny; c.fillStyle = '#9a9aa2'; c.fillRect(x - z * 0.17, y - z * 0.22, z * 0.34, z * 0.4); c.strokeStyle = '#3a3a40'; c.lineWidth = Math.max(1, z * 0.04); c.strokeRect(x - z * 0.17, y - z * 0.22, z * 0.34, z * 0.4); } } },
+    orto: { nome: 'Orto', cw: 4, ch: 2.5, d(c, w, h, o, z) { c.fillStyle = '#6b4a2f'; c.fillRect(-w / 2, -h / 2, w, h); c.strokeStyle = '#4e8a3a'; c.lineWidth = Math.max(2, z * 0.12); c.setLineDash([z * 0.18, z * 0.16]); const n = Math.max(2, Math.round(h / z / 0.5)); for (let j = 0; j < n; j++) { const y = -h / 2 + h * (j + 0.5) / n; c.beginPath(); c.moveTo(-w / 2 + z * 0.1, y); c.lineTo(w / 2 - z * 0.1, y); c.stroke(); } c.setLineDash([]); c.strokeStyle = '#3b2410'; c.lineWidth = Math.max(1, z * 0.05); c.strokeRect(-w / 2, -h / 2, w, h); } }
+  };
+  function edificio(c, z, o) {
+    const e = EDIF[o.t] || EDIF.casa, w = (o.cw || e.cw) * (o.s || 1) * z, h = (o.ch || e.ch) * (o.s || 1) * z;
     c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = z * 0.2; c.shadowOffsetY = z * 0.08;
-    c.fillStyle = col; c.fillRect(-w / 2, -h / 2, w, h); c.shadowColor = 'transparent';
-    c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(-w / 2, -h / 2, w, h / 2);
-    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-w / 2, 0, w, h / 2);
-    c.strokeStyle = 'rgba(30,20,15,.8)'; c.lineWidth = Math.max(1.5, z * 0.07); c.strokeRect(-w / 2, -h / 2, w, h);
-    c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(w / 2, 0); c.stroke();
+    e.d(c, w, h, o, z); c.shadowColor = 'transparent';
   }
   function disegnaOggetti(c, z, ox, oy) {
     for (const o of D.ogg) {
       const def = OGG[o.t], cat = catalogo.find(k => k.id === o.t);
       c.save(); c.translate(ox + o.x * z, oy + o.y * z); c.rotate((o.r || 0) * Math.PI / 180);
-      if (o.t === 'casa') { casa(c, z, o); c.restore(); continue; }
+      if (EDIF[o.t]) { edificio(c, z, o); c.restore(); continue; }
       const lato = ((def ? def.w : cat ? cat.w : 1) * (o.s || 1));
       if (def) { c.scale(z * lato, z * lato); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = z * 0.12; c.shadowOffsetY = z * 0.05; def.d(c); }
       else if (cat) { const im = immagine(cat.file); if (im.complete && im.naturalWidth) { const hh = lato * im.naturalHeight / im.naturalWidth; c.drawImage(im, -lato * z / 2, -hh * z / 2, lato * z, hh * z); } }
@@ -169,7 +185,7 @@
     else { ctx.beginPath(); ctx.moveTo(ox + t.a.x * z, oy + t.a.y * z); ctx.lineTo(ox + t.b.x * z, oy + t.b.y * z); ctx.stroke(); }
     ctx.restore();
   }
-  const larghezza = o => o.t === 'casa' ? Math.max(o.cw || 4, o.ch || 3) * (o.s || 1) : ((OGG[o.t] ? OGG[o.t].w : (catalogo.find(k => k.id === o.t) || {}).w || 1) * (o.s || 1));
+  const larghezza = o => EDIF[o.t] ? Math.max(o.cw || EDIF[o.t].cw, o.ch || EDIF[o.t].ch) * (o.s || 1) : ((OGG[o.t] ? OGG[o.t].w : (catalogo.find(k => k.id === o.t) || {}).w || 1) * (o.s || 1));
 
   // ---- coordinate e strumenti ----
   const inCaselle = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - vista.x) / vista.z, y: (e.clientY - r.top - vista.y) / vista.z }; };
@@ -197,7 +213,7 @@
     else if (strum === 'stanza') trascina = { tipo: 'stanza', anteprima: true, a: v, b: v };
     else if (strum === 'muro' || strum === 'porta') trascina = { tipo: strum, anteprima: true, a: v, b: v };
     else if (strum === 'luce') { punto(); P.luci.push({ x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), r: raggio, col: luceCol }); sel = { k: 'luce', i: P.luci.length - 1 }; }
-    else if (strum === 'oggetto') { punto(); P.ogg.push({ t: oggId, x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), s: 1, r: 0, ...(oggId === 'casa' ? { cw: 4, ch: 3, col: TETTI[0] } : {}) }); sel = { k: 'ogg', i: P.ogg.length - 1 }; }
+    else if (strum === 'oggetto') { punto(); P.ogg.push({ t: oggId, x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), s: 1, r: 0, ...(EDIF[oggId] ? { cw: EDIF[oggId].cw, ch: EDIF[oggId].ch } : {}) }); sel = { k: 'ogg', i: P.ogg.length - 1 }; }
     else if (strum === 'seleziona') {
       sel = trova(p);
       if (sel) { punto(); trascina = { tipo: 'sposta', ultimo: p }; }
@@ -349,12 +365,13 @@
   }
   function riempiOggetti() {
     const box = radice.querySelector('.mmListaOgg'); box.textContent = '';
-    const voci = [...Object.entries(OGG).map(([id, o]) => ({ id, nome: o.nome })), ...catalogo.map(k => ({ id: k.id, nome: k.nome, file: k.file }))];
+    const voci = [...Object.entries(OGG).map(([id, o]) => ({ id, nome: o.nome })), ...Object.entries(EDIF).map(([id, o]) => ({ id, nome: o.nome })), ...catalogo.map(k => ({ id: k.id, nome: k.nome, file: k.file }))];
     for (const v of voci) {
       const b = el('button', { type: 'button', 'data-ogg': v.id, title: T(v.nome), onclick: () => { oggId = v.id; aggiornaUI(); } });
       const m = document.createElement('canvas'); m.width = m.height = 40; b.append(m, T(v.nome)); box.append(b);
       const mc = m.getContext('2d');
-      if (OGG[v.id]) { mc.translate(20, 20); const s = 34 / Math.max(1, OGG[v.id].w < 1 ? 1 : 1); mc.scale(s, s); OGG[v.id].d(mc); }
+      if (EDIF[v.id]) { const e = EDIF[v.id], k = 34 / Math.max(e.cw, e.ch); mc.translate(20, 20); e.d(mc, e.cw * k, e.ch * k, {}, k); }
+      else if (OGG[v.id]) { mc.translate(20, 20); const s = 34 / Math.max(1, OGG[v.id].w < 1 ? 1 : 1); mc.scale(s, s); OGG[v.id].d(mc); }
       else { const im = immagine(v.file), fine = () => { const k = Math.min(36 / im.naturalWidth, 36 / im.naturalHeight); mc.drawImage(im, 20 - im.naturalWidth * k / 2, 20 - im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); }; im.complete ? fine() : im.addEventListener('load', fine); }
     }
   }
@@ -363,7 +380,7 @@
     if (w === P.w && h === P.h) return;
     punto(); const ter = new Array(w * h).fill(0);
     for (let y = 0; y < Math.min(h, P.h); y++) for (let x = 0; x < Math.min(w, P.w); x++) ter[y * w + x] = P.ter[y * P.w + x];
-    P.ter = ter; P.w = w; P.h = h; aggiornaUI(); ridisegna();
+    P.ter = ter; P.w = w; P.h = h; aggiornaUI(); adatta();
   }
   async function caricaCatalogo() {
     try {
@@ -373,6 +390,10 @@
       if (radice) riempiOggetti();
     } catch { /* il catalogo è facoltativo */ }
   }
+  function adatta() {                                      // porta tutta la mappa dentro la finestra
+    const r = cv.getBoundingClientRect(); vista.z = Math.max(6, Math.min(60, Math.min((r.width - 40) / P.w, (r.height - 40) / P.h))); vista.x = (r.width - P.w * vista.z) / 2; vista.y = (r.height - P.h * vista.z) / 2;
+    ridisegna();
+  }
   function apriEditor() {
     const m = document.getElementById('sceneMenu'); if (m) m.hidden = true;
     if (!radice) {
@@ -381,12 +402,11 @@
       caricaCatalogo();
     }
     radice.hidden = false; aggiornaUI();
-    const r = cv.getBoundingClientRect(); vista.z = Math.max(16, Math.min(60, Math.min((r.width - 40) / P.w, (r.height - 40) / P.h))); vista.x = (r.width - P.w * vista.z) / 2; vista.y = (r.height - P.h * vista.z) / 2;
-    ridisegna();
+    adatta();
   }
   function chiudi() { if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
   const api = {
-    T, el, OGG, TERRENI, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
+    T, el, OGG, EDIF, TERRENI, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
     imposta(np) { punto(); P = np; sel = null; PV = null; aggiornaUI(); ridisegna(); }, anteprima(pv) { PV = pv; ridisegna(); }, hook(h) { hook = h; }, sopra(f) { sopra = f; }, gen: null
   };
   window.LibreMapMaker = { apri: apriEditor, chiudi };
