@@ -333,14 +333,87 @@
     try {
       if (cosa === 'png') { immagineProgetto().c.toBlob(b => scarica(b, nomeFile() + '.png'), 'image/png'); }
       else if (cosa === 'uvtt') scarica(fileUvtt(), nomeFile() + '.dd2vtt');
-      else if (cosa === 'progetto') scarica(new Blob([JSON.stringify(P)], { type: 'application/json' }), nomeFile() + '.libre-mappa');
+      else if (cosa === 'progetto') {                     // le immagini importate usate viaggiano dentro il file: si riapre ovunque
+        const asset = {};
+        for (const o of P.ogg) if (String(o.t).startsWith('mio:') && !asset[o.t]) { const k = catalogo.find(c => c.id === o.t); if (k) asset[o.t] = { nome: k.nome, w: k.w, src: k.file }; }
+        scarica(new Blob([JSON.stringify(Object.keys(asset).length ? { ...P, asset } : P)], { type: 'application/json' }), nomeFile() + '.libre-mappa');
+      }
       else if (cosa === 'scena') { if (typeof importaMappeUvtt !== 'function') return; chiudi(); importaMappeUvtt([fileUvtt()]); }
     } catch (err) { avviso(err.message); }
   }
   function avviso(t) { const s = radice.querySelector('.mmAvviso'); s.textContent = t; s.hidden = !t; clearTimeout(avviso.t); avviso.t = setTimeout(() => { s.hidden = true; }, 4000); }
   async function leggiProgetto(file) {
-    try { const p = JSON.parse(await file.text()); if (!valido(p)) throw 0; punto(); P = p; sel = null; aggiornaUI(); ridisegna(); }
+    try {
+      const p = JSON.parse(await file.text()); if (!valido(p)) throw 0;
+      const asset = p.asset && typeof p.asset === 'object' ? p.asset : {}; delete p.asset;
+      for (const [id, a] of Object.entries(asset)) if (/^mio:[\w-]{1,40}$/.test(id) && a && typeof a.src === 'string' && /^data:image\/(png|webp|jpeg);base64,/.test(a.src) && a.src.length < 4e6 && !catalogo.some(k => k.id === id)) await salvaMio({ id, nome: String(a.nome || '').slice(0, 30) || T('Immagine'), w: Math.max(0.2, Math.min(30, +a.w || 1)), src: a.src });
+      punto(); P = p; sel = null; riempiOggetti(); aggiornaUI(); ridisegna();
+    }
     catch { avviso(T('Questo file non si legge: non è un progetto del map maker.')); }
+  }
+
+  // ---- immagini importate («Miei»): restano in questo browser (IndexedDB) e viaggiano dentro il file del progetto ----
+  let togliSfondo = false, dbP = null;
+  const dbApri = () => dbP || (dbP = new Promise((ok, no) => { const r = indexedDB.open('libre-map-maker', 1); r.onupgradeneeded = () => r.result.createObjectStore('miei', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  async function dbFai(modo, fn) { const db = await dbApri(); return new Promise((ok, no) => { const t = db.transaction('miei', modo), r = fn(t.objectStore('miei')); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); }
+  const voceMia = a => ({ id: a.id, nome: a.nome, file: a.src, w: a.w, mio: true });
+  async function caricaMiei() {
+    try { for (const a of (await dbFai('readonly', s => s.getAll())) || []) if (a && a.id && typeof a.src === 'string' && !catalogo.some(k => k.id === a.id)) catalogo.push(voceMia(a)); }
+    catch { /* senza IndexedDB (navigazione privata): le immagini restano finché la pagina è aperta */ }
+    if (radice) { riempiOggetti(); aggiornaUI(); } ridisegna();
+  }
+  async function salvaMio(a) {
+    const i = catalogo.findIndex(k => k.id === a.id); if (i >= 0) catalogo[i] = voceMia(a); else catalogo.push(voceMia(a));
+    try { await dbFai('readwrite', s => s.put(a)); } catch { avviso(T('Non riesco a salvare l\'immagine in questo browser: resta finché la pagina è aperta.')); }
+  }
+  const apriImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('img')); i.src = src; });
+  // lo sfondo di un solo colore (quello dei quattro angoli) diventa trasparente, partendo dai bordi
+  function viaSfondo(c) {
+    const k = c.getContext('2d'), W = c.width, H = c.height, d = k.getImageData(0, 0, W, H), p = d.data;
+    const ang = [0, W - 1, (H - 1) * W, H * W - 1].map(i => [p[i * 4], p[i * 4 + 1], p[i * 4 + 2]]);
+    const dist = (i, q) => Math.max(Math.abs(p[i * 4] - q[0]), Math.abs(p[i * 4 + 1] - q[1]), Math.abs(p[i * 4 + 2] - q[2]));
+    const base = ang[0]; if (ang.some(q => Math.max(Math.abs(q[0] - base[0]), Math.abs(q[1] - base[1]), Math.abs(q[2] - base[2])) > 40)) return false;
+    const vis = new Uint8Array(W * H), coda = [];
+    for (let x = 0; x < W; x++) coda.push(x, (H - 1) * W + x); for (let y = 0; y < H; y++) coda.push(y * W, y * W + W - 1);
+    while (coda.length) {
+      const i = coda.pop(); if (vis[i]) continue; vis[i] = 1;
+      const dd = dist(i, base); if (dd > 48) continue;
+      p[i * 4 + 3] = dd < 28 ? 0 : Math.min(p[i * 4 + 3], Math.round((dd - 28) / 20 * 255));       // bordo sfumato
+      const x = i % W, y = (i / W) | 0;
+      if (x > 0) coda.push(i - 1); if (x < W - 1) coda.push(i + 1); if (y > 0) coda.push(i - W); if (y < H - 1) coda.push(i + W);
+    }
+    k.putImageData(d, 0, 0); return true;
+  }
+  async function importaImmagini(files) {
+    const lista = [...files].filter(f => /^image\/(png|webp|jpeg)$/.test(f.type) || /\.(png|webp|jpe?g)$/i.test(f.name));
+    if (!lista.length) { avviso(T('Servono immagini PNG, WebP o JPG.')); return; }
+    let n = 0, ultimo = null, sfondo = 0;
+    for (const f of lista) {
+      const url = URL.createObjectURL(f);
+      try {
+        const im = await apriImg(url), k = Math.min(1, 512 / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        if (togliSfondo && !viaSfondo(c)) sfondo++;
+        let src = c.toDataURL('image/webp', 0.9); if (!src.startsWith('data:image/webp')) src = c.toDataURL('image/png');
+        const id = 'mio:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        await salvaMio({ id, nome: f.name.replace(/\.[^.]+$/, '').slice(0, 30) || T('Immagine'), w: 1, src });
+        n++; ultimo = id;
+      } catch { /* immagine non leggibile: si salta */ } finally { URL.revokeObjectURL(url); }
+    }
+    if (ultimo) { oggId = ultimo; strum = 'oggetto'; sel = null; }
+    riempiOggetti(); aggiornaUI(); ridisegna();
+    avviso(n ? T('Immagini importate: {n}. Le trovi tra gli oggetti, in «Miei».', { n }) + (sfondo ? ' ' + T('In {n} lo sfondo non era di un solo colore ed è rimasto.', { n: sfondo }) : '') : T('Non sono riuscito a leggere queste immagini.'));
+  }
+  function larghezzaMia(v) {
+    const k = catalogo.find(c => c.mio && c.id === oggId); if (!k || !(v > 0)) return;
+    k.w = Math.max(0.2, Math.min(30, Math.round(v * 10) / 10)); salvaMio({ id: k.id, nome: k.nome, w: k.w, src: k.file }); ridisegna();
+  }
+  async function eliminaMio() {
+    const k = catalogo.find(c => c.mio && c.id === oggId); if (!k) return;
+    if (!confirm(T('Eliminare «{nome}» dai tuoi oggetti? Sparisce anche dalle mappe che lo usano, tranne quelle salvate come progetto.', { nome: k.nome }))) return;
+    catalogo.splice(catalogo.indexOf(k), 1); try { await dbFai('readwrite', s => s.delete(k.id)); } catch { }
+    oggId = 'albero'; riempiOggetti(); aggiornaUI(); ridisegna();
   }
 
   // ---- interfaccia ----
@@ -354,7 +427,8 @@
     const q = id => radice.querySelector(id);
     q('#mmNome').value = P.nome; q('#mmW').value = P.w; q('#mmH').value = P.h; q('#mmGriglia').checked = P.griglia;
     q('.mmTerr').hidden = !['pennello', 'rettangolo', 'stanza'].includes(strum); q('.mmPenn').hidden = strum !== 'pennello' && strum !== 'gomma';
-    q('.mmOgg').hidden = strum !== 'oggetto'; q('.mmLuce').hidden = !(strum === 'luce' || (sel && sel.k === 'luce'));
+    q('.mmOgg').hidden = strum !== 'oggetto';
+    const mio = catalogo.find(k => k.mio && k.id === oggId); q('.mmMioSel').hidden = !mio; if (mio) q('#mmMioW').value = mio.w; q('.mmLuce').hidden = !(strum === 'luce' || (sel && sel.k === 'luce'));
     const l = sel && sel.k === 'luce' ? P.luci[sel.i] : null; if (l) { q('#mmRaggio').value = l.r; q('#mmLuceCol').value = l.col; } else { q('#mmRaggio').value = raggio; q('#mmLuceCol').value = luceCol; }
     q('#mmFx').checked = !!P.fx.on; q('#mmBuio').value = Math.round(P.fx.buio * 100); q('#mmBuio').disabled = !P.fx.on; q('#mmDin').checked = !!P.fx.dinamiche; q('#mmDin').disabled = !P.fx.on;
     q('.mmAiuto').textContent = T((STRUMENTI.find(s => s[0] === strum) || [])[2] || '');
@@ -382,7 +456,14 @@
       el('p', { class: 'mmAiuto' }),
       el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }), el('div', { class: 'mmGriglieTerr' }, TERRENI.map(t => el('button', { type: 'button', 'data-terr': t.id, title: T(t.nome), onclick: () => { terr = t.id; aggiornaUI(); } }, el('i', { style: 'background:' + t.col }), T(t.nome))))),
       el('div', { class: 'mmPenn' }, el('label', {}, T('Pennello'), el('select', { onchange: e => { pennelloDim = +e.target.value; } }, [1, 2, 3, 5].map(n => el('option', { value: n, text: n + '×' + n }))))),
-      el('div', { class: 'mmOgg' }, el('h4', { text: T('Oggetti') }), el('div', { class: 'mmListaOgg' })),
+      el('div', { class: 'mmOgg' }, el('h4', { text: T('Oggetti') }),
+        el('div', { class: 'mmMiei' },
+          el('label', { class: 'mmApri mmImporta', title: T('Scegli una o più immagini PNG, WebP o JPG (puoi anche trascinarle sulla mappa)') }, T('Importa immagini'), el('input', { type: 'file', accept: 'image/png,image/webp,image/jpeg', multiple: '', hidden: '', onchange: e => { importaImmagini(e.target.files); e.target.value = ''; } })),
+          el('label', { class: 'mmPic', title: T('Per le immagini senza trasparenza: lo sfondo di un solo colore diventa trasparente') }, el('input', { id: 'mmTogli', type: 'checkbox', onchange: e => { togliSfondo = e.target.checked; } }), T('Togli lo sfondo uniforme')),
+          el('div', { class: 'mmMioSel' },
+            el('label', {}, T('Larghezza (caselle)'), el('input', { id: 'mmMioW', type: 'number', min: '0.2', max: '30', step: '0.1', onchange: e => larghezzaMia(+e.target.value) })),
+            bottone('Elimina', 'Toglie questa immagine dai tuoi oggetti', eliminaMio))),
+        el('div', { class: 'mmListaOgg' })),
       el('div', { class: 'mmLuce' }, el('h4', { text: T('Luce') }),
         el('label', {}, T('Raggio (caselle)'), el('input', { id: 'mmRaggio', type: 'range', min: '1', max: '30', step: '1', oninput: e => { const v = +e.target.value; if (sel && sel.k === 'luce') P.luci[sel.i].r = v; else raggio = v; ridisegna(); salvaAuto(); } })),
         el('label', {}, T('Colore'), el('input', { id: 'mmLuceCol', type: 'color', oninput: e => { if (sel && sel.k === 'luce') P.luci[sel.i].col = e.target.value; else luceCol = e.target.value; ridisegna(); salvaAuto(); } }))),
@@ -399,15 +480,29 @@
     ctx = cv.getContext('2d');
     cv.addEventListener('pointerdown', giu); cv.addEventListener('pointermove', muovi); cv.addEventListener('pointerup', su); cv.addEventListener('pointercancel', su);
     cv.addEventListener('wheel', rotella, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
+    // file trascinati: le immagini diventano oggetti, un .libre-mappa si apre; il tavolo dietro non li riceve
+    radice.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy'; } });
+    radice.addEventListener('drop', e => {
+      const f = [...((e.dataTransfer && e.dataTransfer.files) || [])]; if (!f.length) return;
+      e.preventDefault(); e.stopPropagation();
+      const prog = f.find(x => /\.libre-mappa$/i.test(x.name)); if (prog) return leggiProgetto(prog);
+      importaImmagini(f);
+    });
     riempiOggetti();
     if (window.LibreMapMakerGen) api.gen = window.LibreMapMakerGen(api, radice);
   }
   function riempiOggetti() {
     const box = radice.querySelector('.mmListaOgg'); box.textContent = '';
-    const voci = [...Object.entries(OGG).map(([id, o]) => ({ id, nome: o.nome })), ...Object.entries(EDIF).map(([id, o]) => ({ id, nome: o.nome })), ...catalogo.map(k => ({ id: k.id, nome: k.nome, file: k.file }))];
+    // a gruppi: i disegnati dal codice, gli edifici, le categorie del catalogo (una categoria «Edifici» si unisce a quella) e i miei
+    const gruppi = new Map([['Disegnati', Object.entries(OGG).map(([id, o]) => ({ id, nome: o.nome }))], ['Edifici', Object.entries(EDIF).map(([id, o]) => ({ id, nome: o.nome }))]]);
+    for (const k of catalogo) { const g = k.mio ? 'Miei' : k.cat || 'Altri oggetti'; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g).push({ id: k.id, nome: k.nome, file: k.file, mio: k.mio }); }
+    if (gruppi.has('Miei')) { const m = gruppi.get('Miei'); gruppi.delete('Miei'); gruppi.set('Miei', m); }
+    const voci = [...gruppi].flatMap(([titolo, lista]) => [{ titolo }, ...lista]);
     for (const v of voci) {
-      const b = el('button', { type: 'button', 'data-ogg': v.id, title: T(v.nome), onclick: () => { oggId = v.id; aggiornaUI(); } });
-      const m = document.createElement('canvas'); m.width = m.height = 40; b.append(m, T(v.nome)); box.append(b);
+      if (v.titolo) { box.append(el('h5', { text: T(v.titolo) })); continue; }
+      const nome = v.mio ? v.nome : T(v.nome);                 // i nomi delle immagini importate sono dell'utente: non si traducono
+      const b = el('button', { type: 'button', 'data-ogg': v.id, title: nome, onclick: () => { oggId = v.id; aggiornaUI(); } });
+      const m = document.createElement('canvas'); m.width = m.height = 40; b.append(m, el('span', { text: nome })); box.append(b);
       const mc = m.getContext('2d');
       if (EDIF[v.id]) { const e = EDIF[v.id], k = 34 / Math.max(e.cw, e.ch); mc.translate(20, 20); e.d(mc, e.cw * k, e.ch * k, {}, k); }
       else if (OGG[v.id]) { mc.translate(20, 20); const s = 34 / Math.max(1, OGG[v.id].w < 1 ? 1 : 1); mc.scale(s, s); OGG[v.id].d(mc); }
@@ -425,7 +520,11 @@
     try {
       const r = await fetch('risorse/mappe/catalogo.json', { cache: 'no-cache' }); if (!r.ok) return;
       const j = await r.json();
-      for (const k of Array.isArray(j.oggetti) ? j.oggetti : []) if (k && k.id && k.file && !OGG[k.id]) catalogo.push({ id: String(k.id), nome: String(k.nome || k.id), file: 'risorse/mappe/' + String(k.file), w: +k.w > 0 ? +k.w : 1 });
+      // { oggetti: [{ id, nome, file, w }] } e/o { categorie: [{ nome, oggetti: [...] }] }; file relativo a risorse/mappe/
+      const metti = (k, cat) => { if (k && k.id && k.file && !OGG[k.id] && !EDIF[k.id] && !String(k.id).startsWith('mio:') && !/^(https?:|data:|\/)/i.test(String(k.file)) && !catalogo.some(c => c.id === String(k.id))) catalogo.push({ id: String(k.id), nome: String(k.nome || k.id), file: 'risorse/mappe/' + String(k.file), w: +k.w > 0 ? +k.w : 1, cat }); };
+      for (const k of Array.isArray(j.oggetti) ? j.oggetti : []) metti(k, null);
+      for (const c of Array.isArray(j.categorie) ? j.categorie : []) for (const k of Array.isArray(c && c.oggetti) ? c.oggetti : []) metti(k, String(c.nome || ''));
+      catalogo.sort((a, b) => (a.mio ? 1 : 0) - (b.mio ? 1 : 0));
       if (radice) riempiOggetti();
     } catch { /* il catalogo è facoltativo */ }
   }
@@ -447,7 +546,7 @@
         radice.remove(); radice = null; cv = null; api.gen = null; PV = null; hook = null; sopra = null;
         if (aperto) apriEditor();
       });
-      caricaCatalogo();
+      caricaCatalogo().then(caricaMiei);
     }
     if (!radice) costruisci();
     radice.hidden = false; aggiornaUI();

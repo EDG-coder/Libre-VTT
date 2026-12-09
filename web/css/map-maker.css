@@ -63,3 +63,11 @@
 .mmGenBt { display: flex; gap: 6px; }
 .mmGenBt button { flex: 1; }
 #mmRoot .mmPannello label.mmPic, #mmRoot .mmGenCampi label.mmPic { flex-direction: row; align-items: center; gap: 6px; }
+.mmListaOgg h5 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.mmListaOgg button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mmMiei { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.mmMiei .mmImporta { text-align: center; }
+.mmMioSel { display: flex; gap: 6px; align-items: end; }
+.mmMioSel[hidden] { display: none; }
+.mmMioSel label { flex: 1; }
+.mmMioSel input { width: 100%; box-sizing: border-box; }
