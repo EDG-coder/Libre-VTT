@@ -512,6 +512,10 @@
     "Qui scegli il terreno o l'oggetto da mettere; per una luce, raggio e colore. Con un oggetto selezionato: R lo ruota, + e − lo ingrandiscono.": "Pick the terrain or item to place here; for a light, radius and color. With an item selected: R rotates it, + and − resize it.",
     "Salvare ed esportare": "Saving and exporting",
     "Il lavoro si salva da solo in questo browser. **Salva progetto** scarica un file per modificare la mappa più tardi; **Immagine PNG** e **Mappa .dd2vtt** (con muri, porte e luci) la esportano; **Apri come scena** la porta subito nel tavolo.": "Your work saves itself in this browser. **Save project** downloads a file so you can edit the map later; **PNG image** and **.dd2vtt map** (with walls, doors and lights) export it; **Open as scene** brings it straight to the table.",
+    "I generatori": "The generators",
+    "Il pulsante **Generatori** crea oggetti a caso in un'area, un sentiero che evita acqua e ostacoli (con ponte se serve) o un villaggio con strade, case, pozzo e campi. Regoli densità, distanze, angolazione e seme, guardi l'anteprima e poi premi **Applica**.": "The **Generators** button creates random items in an area, a path that avoids water and obstacles (with a bridge if needed) or a village with roads, houses, a well and fields. Adjust density, distances, angle and seed, check the preview, then press **Apply**.",
+    "Effetto luci": "Lighting effect",
+    "Se lo accendi, le luci che hai messo scuriscono la mappa e la illuminano attorno a sé. L'effetto si disegna nell'immagine che esporti e non viene ricalcolato durante il gioco.": "When on, the lights you placed darken the map and light up the area around them. The effect is drawn into the image you export and isn't recalculated during the game.",
     "Il tutorial": "The tutorial",
     "Qui ritrovi questo tutorial: rifare la guida, farti spiegare quello che hai davanti, accendere o spegnere le spiegazioni automatiche.": "Here you'll find this tutorial again: take the guide again, have what is on screen explained, turn the automatic explanations on or off.",
   };

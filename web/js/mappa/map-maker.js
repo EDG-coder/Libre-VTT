@@ -12,7 +12,7 @@
     { id: 3, nome: 'Pietra', col: '#8d8d92' }, { id: 4, nome: 'Legno', col: '#a9794a' },
     { id: 5, nome: 'Sabbia', col: '#d8c590' }, { id: 6, nome: 'Acqua', col: '#4f86b8' },
     { id: 7, nome: 'Neve', col: '#e6edf2' }, { id: 8, nome: 'Palude', col: '#59693f' },
-    { id: 9, nome: 'Lava', col: '#c8431f' }, { id: 10, nome: 'Pergamena', col: '#e1cfa0' }
+    { id: 9, nome: 'Lava', col: '#c8431f' }, { id: 10, nome: 'Pergamena', col: '#e1cfa0' }, { id: 11, nome: 'Campo', col: '#b8a24f' }
   ];
   const colTerreno = id => (TERRENI.find(t => t.id === id) || {}).col;
   const STRUMENTI = [
@@ -38,6 +38,7 @@
     colonna: { nome: 'Colonna', w: 1, d(c) { cerchio(c, 0, 0, 0.38, '#a8a8ad', '#4a4a50'); cerchio(c, 0, 0, 0.26, '#c4c4c9', '#6a6a70'); } },
     pozzo: { nome: 'Pozzo', w: 1.6, d(c) { cerchio(c, 0, 0, 0.45, '#8d8d92', '#444'); cerchio(c, 0, 0, 0.3, '#2c4a66', '#1c2d3f'); } },
     falo: { nome: 'Falò', w: 1, d(c) { cerchio(c, 0, 0, 0.36, '#555', '#2a2a2a'); cerchio(c, 0, 0, 0.24, '#e8782a'); cerchio(c, 0, 0, 0.14, '#ffd24a'); } },
+    casa: { nome: 'Casa', w: 1, d(c) { rett(c, -0.45, -0.35, 0.9, 0.7, '#9a4a3a', '#2a1a14'); c.strokeStyle = '#2a1a14'; c.lineWidth = 0.04; c.beginPath(); c.moveTo(-0.45, 0); c.lineTo(0.45, 0); c.stroke(); } },
     tappeto: { nome: 'Tappeto', w: 2, d(c) { rett(c, -0.45, -0.3, 0.9, 0.6, '#8a2f3a', '#4a141c'); rett(c, -0.36, -0.22, 0.72, 0.44, '#b84a55', '#d6b04c'); } }
   };
   const catalogo = [];                                    // oggetti da immagine (risorse/mappe/catalogo.json)
@@ -46,7 +47,7 @@
 
   // ---- progetto ----
   let P = nuovo(30, 22);
-  function nuovo(w, h) { return { v: 1, nome: T('Mappa'), w, h, cella: 70, ter: new Array(w * h).fill(0), sfondo: 0, muri: [], porte: [], luci: [], ogg: [], griglia: true }; }
+  function nuovo(w, h) { return { v: 1, nome: T('Mappa'), w, h, cella: 70, ter: new Array(w * h).fill(0), sfondo: 0, muri: [], porte: [], luci: [], ogg: [], griglia: true, fx: { on: false, buio: 0.55, tinta: '#0a0c1e', dinamiche: true } }; }
   const clona = p => JSON.parse(JSON.stringify(p));
   let annulla = [], rifai = [];
   function punto() { annulla.push(JSON.stringify(P)); if (annulla.length > 60) annulla.shift(); rifai = []; salvaAuto(); }
@@ -54,19 +55,21 @@
   function avanti() { if (!rifai.length) return; annulla.push(JSON.stringify(P)); P = JSON.parse(rifai.pop()); sel = null; salvaAuto(); aggiornaUI(); ridisegna(); }
   let tAuto = 0;
   function salvaAuto() { clearTimeout(tAuto); tAuto = setTimeout(() => { try { localStorage.setItem(CHIAVE, JSON.stringify(P)); } catch { } }, 400); }
-  function valido(p) { return p && p.v === 1 && p.w >= 4 && p.w <= 200 && p.h >= 4 && p.h <= 200 && Array.isArray(p.ter) && p.ter.length === p.w * p.h; }
+  function valido(p) { if (p && !p.fx) p.fx = { on: false, buio: 0.55, tinta: '#0a0c1e', dinamiche: true }; return p && p.v === 1 && p.w >= 4 && p.w <= 200 && p.h >= 4 && p.h <= 200 && Array.isArray(p.ter) && p.ter.length === p.w * p.h; }
 
   // ---- stato dell'editor ----
   let radice, cv, ctx, vista = { x: 40, y: 40, z: 40 }, strum = 'pennello', terr = 3, oggId = 'albero', raggio = 6, pennelloDim = 1, luceCol = '#ffd27a';
+  let D = P;                                              // il progetto che si disegna (P, o la proposta di un generatore)
+  let PV = null, hook = null, sopra = null;
   let sel = null, trascina = null, spazio = false, dimTerr = null;
 
   // ---- disegno ----
   const hash = (x, y) => { let h = Math.imul(x * 374761393 + y * 668265263, 1274126177); h ^= h >>> 13; return ((Math.imul(h, 1103515245) >>> 8) & 255) / 255; };
   function sfumatura(col, k) { const n = parseInt(col.slice(1), 16), f = 1 + k; const m = v => Math.max(0, Math.min(255, Math.round(v * f))); return `rgb(${m(n >> 16)},${m((n >> 8) & 255)},${m(n & 255)})`; }
   function disegnaTerreno(c, z, ox, oy, da, a) {
-    const w = P.w, h = P.h;
+    const w = D.w, h = D.h;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const id = P.ter[y * w + x], col = colTerreno(id);
+      const id = D.ter[y * w + x], col = colTerreno(id);
       if (!col) continue;
       const px = ox + x * z, py = oy + y * z, r = hash(x, y);
       c.fillStyle = sfumatura(col, (r - 0.5) * 0.12); c.fillRect(px, py, z + 0.6, z + 0.6);
@@ -76,14 +79,26 @@
       else if (id === 1 || id === 8) { c.strokeStyle = id === 1 ? 'rgba(30,70,20,.5)' : 'rgba(30,45,20,.5)'; for (let i = 0; i < 4; i++) { const bx = px + hash(x + i, y * 3) * z, by = py + (0.3 + hash(x * 5, y + i) * 0.6) * z; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + z * 0.05, by - z * 0.14); c.stroke(); } }
       else if (id === 6) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(px + z * (0.25 + r * 0.4), py + z * 0.55, z * 0.18, 3.4, 6); c.stroke(); }
       else if (id === 5 || id === 2) { c.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 3; i++) c.fillRect(px + hash(x + i, y) * z * 0.9, py + hash(x, y + i * 7) * z * 0.9, Math.max(1, z / 22), Math.max(1, z / 22)); }
+      else if (id === 11) { c.strokeStyle = 'rgba(90,70,20,.45)'; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(px + z * i / 4, py); c.lineTo(px + z * i / 4, py + z); c.stroke(); } }
       else if (id === 10) { c.strokeStyle = 'rgba(120,90,40,.25)'; c.beginPath(); c.moveTo(px + z * r, py); c.lineTo(px + z * (1 - r), py + z); c.stroke(); }
       c.restore();
     }
   }
+  const TETTI = ['#9a4a3a', '#7a5a3a', '#6a6f7a', '#8a6a2f', '#5a7a5a'];
+  function casa(c, z, o) {                                 // una casa semplice: rettangolo con il tetto a due falde
+    const w = (o.cw || 4) * (o.s || 1) * z, h = (o.ch || 3) * (o.s || 1) * z, col = o.col || TETTI[0];
+    c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = z * 0.2; c.shadowOffsetY = z * 0.08;
+    c.fillStyle = col; c.fillRect(-w / 2, -h / 2, w, h); c.shadowColor = 'transparent';
+    c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(-w / 2, -h / 2, w, h / 2);
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-w / 2, 0, w, h / 2);
+    c.strokeStyle = 'rgba(30,20,15,.8)'; c.lineWidth = Math.max(1.5, z * 0.07); c.strokeRect(-w / 2, -h / 2, w, h);
+    c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(w / 2, 0); c.stroke();
+  }
   function disegnaOggetti(c, z, ox, oy) {
-    for (const o of P.ogg) {
+    for (const o of D.ogg) {
       const def = OGG[o.t], cat = catalogo.find(k => k.id === o.t);
       c.save(); c.translate(ox + o.x * z, oy + o.y * z); c.rotate((o.r || 0) * Math.PI / 180);
+      if (o.t === 'casa') { casa(c, z, o); c.restore(); continue; }
       const lato = ((def ? def.w : cat ? cat.w : 1) * (o.s || 1));
       if (def) { c.scale(z * lato, z * lato); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = z * 0.12; c.shadowOffsetY = z * 0.05; def.d(c); }
       else if (cat) { const im = immagine(cat.file); if (im.complete && im.naturalWidth) { const hh = lato * im.naturalHeight / im.naturalWidth; c.drawImage(im, -lato * z / 2, -hh * z / 2, lato * z, hh * z); } }
@@ -92,35 +107,50 @@
   }
   function disegnaMuri(c, z, ox, oy) {
     c.lineCap = 'round';
-    for (const m of P.muri) { c.strokeStyle = '#2a2420'; c.lineWidth = Math.max(2, z * 0.13); c.beginPath(); c.moveTo(ox + m.x1 * z, oy + m.y1 * z); c.lineTo(ox + m.x2 * z, oy + m.y2 * z); c.stroke(); }
-    for (const m of P.porte) {
+    for (const m of D.muri) { c.strokeStyle = '#2a2420'; c.lineWidth = Math.max(2, z * 0.13); c.beginPath(); c.moveTo(ox + m.x1 * z, oy + m.y1 * z); c.lineTo(ox + m.x2 * z, oy + m.y2 * z); c.stroke(); }
+    for (const m of D.porte) {
       const x1 = ox + m.x1 * z, y1 = oy + m.y1 * z, x2 = ox + m.x2 * z, y2 = oy + m.y2 * z;
       c.strokeStyle = '#2a2420'; c.lineWidth = Math.max(3, z * 0.2); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
       c.strokeStyle = '#b8864b'; c.lineWidth = Math.max(2, z * 0.13); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
     }
   }
-  function disegnaMappa(c, z, ox, oy) {
-    c.fillStyle = '#d9cfae'; c.fillRect(ox, oy, P.w * z, P.h * z);
+  // effetto luci: scurisce la mappa e la illumina attorno alle luci. Si applica solo qui e nell'immagine esportata
+  function effettoLuci(c, z, ox, oy, W, H) {
+    const fx = D.fx; if (!fx || !fx.on) return;
+    const o = document.createElement('canvas'); o.width = Math.max(1, Math.ceil(W)); o.height = Math.max(1, Math.ceil(H));
+    const k = o.getContext('2d'); k.fillStyle = fx.tinta || '#0a0c1e'; k.globalAlpha = Math.max(0, Math.min(0.92, fx.buio)); k.fillRect(ox, oy, D.w * z, D.h * z); k.globalAlpha = 1;
+    k.globalCompositeOperation = 'destination-out';
+    for (const l of D.luci) { const x = ox + l.x * z, y = oy + l.y * z, g = k.createRadialGradient(x, y, 0, x, y, l.r * z); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.45, 'rgba(0,0,0,.8)'); g.addColorStop(1, 'rgba(0,0,0,0)'); k.fillStyle = g; k.beginPath(); k.arc(x, y, l.r * z, 0, 7); k.fill(); }
+    c.drawImage(o, 0, 0);
+    c.save(); c.globalCompositeOperation = 'soft-light';
+    for (const l of D.luci) { const x = ox + l.x * z, y = oy + l.y * z, g = c.createRadialGradient(x, y, 0, x, y, l.r * z * 0.8); g.addColorStop(0, l.col + 'cc'); g.addColorStop(1, l.col + '00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, l.r * z * 0.8, 0, 7); c.fill(); }
+    c.restore();
+  }
+  function disegnaMappa(c, z, ox, oy, W, H) {
+    c.fillStyle = '#d9cfae'; c.fillRect(ox, oy, D.w * z, D.h * z);
     disegnaTerreno(c, z, ox, oy); disegnaOggetti(c, z, ox, oy); disegnaMuri(c, z, ox, oy);
+    effettoLuci(c, z, ox, oy, W || D.w * z, H || D.h * z);
   }
   function ridisegna() {
     if (!cv) return;
     const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
     if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
     ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#26282c'; ctx.fillRect(0, 0, r.width, r.height);
+    D = PV || P;
     const { x: ox, y: oy, z } = vista;
-    disegnaMappa(ctx, z, ox, oy);
-    if (P.griglia) {
+    disegnaMappa(ctx, z, ox, oy, r.width, r.height);
+    if (D.griglia) {
       ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 1; ctx.beginPath();
-      for (let i = 0; i <= P.w; i++) { ctx.moveTo(ox + i * z + 0.5, oy); ctx.lineTo(ox + i * z + 0.5, oy + P.h * z); }
-      for (let j = 0; j <= P.h; j++) { ctx.moveTo(ox, oy + j * z + 0.5); ctx.lineTo(ox + P.w * z, oy + j * z + 0.5); }
+      for (let i = 0; i <= D.w; i++) { ctx.moveTo(ox + i * z + 0.5, oy); ctx.lineTo(ox + i * z + 0.5, oy + D.h * z); }
+      for (let j = 0; j <= D.h; j++) { ctx.moveTo(ox, oy + j * z + 0.5); ctx.lineTo(ox + D.w * z, oy + j * z + 0.5); }
       ctx.stroke();
     }
-    for (const l of P.luci) {                                                  // le luci si vedono solo qui, non nell'immagine
+    for (const l of D.luci) {                                                  // le luci si vedono solo qui, non nell'immagine
       const x = ox + l.x * z, y = oy + l.y * z, g = ctx.createRadialGradient(x, y, 0, x, y, l.r * z);
       g.addColorStop(0, l.col + '66'); g.addColorStop(1, l.col + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, l.r * z, 0, 7); ctx.fill();
       ctx.beginPath(); ctx.arc(x, y, Math.max(5, z * 0.22), 0, 7); ctx.fillStyle = l.col; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke();
     }
+    if (sopra) sopra(ctx, vista);
     if (sel) evidenzia(sel);
     if (trascina && trascina.anteprima) anteprima(trascina);
     if (dimTerr) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(ox + dimTerr.x * z + 0.5, oy + dimTerr.y * z + 0.5, dimTerr.w * z, dimTerr.h * z); }
@@ -139,7 +169,7 @@
     else { ctx.beginPath(); ctx.moveTo(ox + t.a.x * z, oy + t.a.y * z); ctx.lineTo(ox + t.b.x * z, oy + t.b.y * z); ctx.stroke(); }
     ctx.restore();
   }
-  const larghezza = o => ((OGG[o.t] ? OGG[o.t].w : (catalogo.find(k => k.id === o.t) || {}).w || 1) * (o.s || 1));
+  const larghezza = o => o.t === 'casa' ? Math.max(o.cw || 4, o.ch || 3) * (o.s || 1) : ((OGG[o.t] ? OGG[o.t].w : (catalogo.find(k => k.id === o.t) || {}).w || 1) * (o.s || 1));
 
   // ---- coordinate e strumenti ----
   const inCaselle = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - vista.x) / vista.z, y: (e.clientY - r.top - vista.y) / vista.z }; };
@@ -160,12 +190,14 @@
     cv.setPointerCapture(e.pointerId);
     if (e.button === 1 || e.button === 2 || spazio) { trascina = { tipo: 'pan', sx: e.clientX, sy: e.clientY, vx: vista.x, vy: vista.y }; return; }
     const p = inCaselle(e), v = vertice(p);
+    if (hook && hook.giu(p, e)) { ridisegna(); return; }
+    if (PV) return;                                       // con un'anteprima aperta non si modifica la mappa
     if (strum === 'pennello' || strum === 'gomma') { punto(); dipingi(p, strum === 'gomma' ? 0 : terr); trascina = { tipo: 'pennello' }; }
     else if (strum === 'rettangolo') trascina = { tipo: 'rett', anteprima: true, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, b: { x: Math.floor(p.x) + 1, y: Math.floor(p.y) + 1 } };
     else if (strum === 'stanza') trascina = { tipo: 'stanza', anteprima: true, a: v, b: v };
     else if (strum === 'muro' || strum === 'porta') trascina = { tipo: strum, anteprima: true, a: v, b: v };
     else if (strum === 'luce') { punto(); P.luci.push({ x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), r: raggio, col: luceCol }); sel = { k: 'luce', i: P.luci.length - 1 }; }
-    else if (strum === 'oggetto') { punto(); P.ogg.push({ t: oggId, x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), s: 1, r: 0 }); sel = { k: 'ogg', i: P.ogg.length - 1 }; }
+    else if (strum === 'oggetto') { punto(); P.ogg.push({ t: oggId, x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), s: 1, r: 0, ...(oggId === 'casa' ? { cw: 4, ch: 3, col: TETTI[0] } : {}) }); sel = { k: 'ogg', i: P.ogg.length - 1 }; }
     else if (strum === 'seleziona') {
       sel = trova(p);
       if (sel) { punto(); trascina = { tipo: 'sposta', ultimo: p }; }
@@ -173,6 +205,7 @@
     aggiornaUI(); ridisegna();
   }
   function muovi(e) {
+    if (hook && hook.muovi(inCaselle(e))) { ridisegna(); return; }
     if (!trascina) return;
     if (trascina.tipo === 'pan') { vista.x = trascina.vx + e.clientX - trascina.sx; vista.y = trascina.vy + e.clientY - trascina.sy; }
     else if (trascina.tipo === 'pennello') dipingi(inCaselle(e), strum === 'gomma' ? 0 : terr);
@@ -186,6 +219,7 @@
     ridisegna();
   }
   function su() {
+    if (hook && hook.su()) { ridisegna(); return; }
     const t = trascina; trascina = null;
     if (!t) return;
     if (t.tipo === 'rett') {
@@ -222,7 +256,7 @@
   function immagineProgetto() {
     const cella = Math.max(16, Math.min(P.cella, Math.floor(8192 / Math.max(P.w, P.h))));
     const c = document.createElement('canvas'); c.width = P.w * cella; c.height = P.h * cella;
-    disegnaMappa(c.getContext('2d'), cella, 0, 0);
+    D = P; disegnaMappa(c.getContext('2d'), cella, 0, 0, c.width, c.height);
     return { c, cella };
   }
   const scarica = (blob, nome) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
@@ -234,7 +268,7 @@
       format: 0.3, resolution: { map_origin: apri(0, 0), map_size: apri(P.w, P.h), pixels_per_grid: cella },
       line_of_sight: P.muri.map(m => [apri(m.x1, m.y1), apri(m.x2, m.y2)]),
       portals: P.porte.map(m => ({ position: apri((m.x1 + m.x2) / 2, (m.y1 + m.y2) / 2), bounds: [apri(m.x1, m.y1), apri(m.x2, m.y2)], rotation: 0, closed: !m.aperta, freestanding: false })),
-      lights: P.luci.map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
+      lights: (P.fx.on && !P.fx.dinamiche ? [] : P.luci).map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
       environment: { baked_lighting: true, ambient_light: 'ffffffff' }, image: c.toDataURL('image/png').split(',')[1]
     };
   }
@@ -266,6 +300,7 @@
     q('.mmTerr').hidden = !['pennello', 'rettangolo', 'stanza'].includes(strum); q('.mmPenn').hidden = strum !== 'pennello' && strum !== 'gomma';
     q('.mmOgg').hidden = strum !== 'oggetto'; q('.mmLuce').hidden = !(strum === 'luce' || (sel && sel.k === 'luce'));
     const l = sel && sel.k === 'luce' ? P.luci[sel.i] : null; if (l) { q('#mmRaggio').value = l.r; q('#mmLuceCol').value = l.col; } else { q('#mmRaggio').value = raggio; q('#mmLuceCol').value = luceCol; }
+    q('#mmFx').checked = !!P.fx.on; q('#mmBuio').value = Math.round(P.fx.buio * 100); q('#mmBuio').disabled = !P.fx.on; q('#mmDin').checked = !!P.fx.dinamiche; q('#mmDin').disabled = !P.fx.on;
     q('.mmAiuto').textContent = T((STRUMENTI.find(s => s[0] === strum) || [])[2] || '');
     q('#mmUndo').disabled = !annulla.length; q('#mmRedo').disabled = !rifai.length;
   }
@@ -278,6 +313,7 @@
       el('label', { class: 'mmPic' }, el('input', { id: 'mmGriglia', type: 'checkbox', onchange: e => { P.griglia = e.target.checked; ridisegna(); } }), T('Griglia')),
       el('button', { id: 'mmUndo', type: 'button', title: T('Annulla (Ctrl+Z)'), onclick: indietro, text: T('Annulla') }),
       el('button', { id: 'mmRedo', type: 'button', title: T('Ripeti (Ctrl+Maiusc+Z)'), onclick: avanti, text: T('Ripeti') }),
+      bottone('Generatori', 'Oggetti a caso, sentieri e villaggi con regole e anteprima', () => api.gen && api.gen.apri()),
       el('span', { class: 'mmMolla' }),
       el('label', { class: 'mmApri', title: T('Apri un progetto salvato (.libre-mappa)') }, T('Apri progetto'), el('input', { type: 'file', accept: '.libre-mappa,application/json', hidden: '', onchange: e => { if (e.target.files[0]) leggiProgetto(e.target.files[0]); e.target.value = ''; } })),
       bottone('Salva progetto', 'Scarica il progetto per modificarlo dopo', () => esporta('progetto')),
@@ -294,6 +330,11 @@
       el('div', { class: 'mmLuce' }, el('h4', { text: T('Luce') }),
         el('label', {}, T('Raggio (caselle)'), el('input', { id: 'mmRaggio', type: 'range', min: '1', max: '30', step: '1', oninput: e => { const v = +e.target.value; if (sel && sel.k === 'luce') P.luci[sel.i].r = v; else raggio = v; ridisegna(); salvaAuto(); } })),
         el('label', {}, T('Colore'), el('input', { id: 'mmLuceCol', type: 'color', oninput: e => { if (sel && sel.k === 'luce') P.luci[sel.i].col = e.target.value; else luceCol = e.target.value; ridisegna(); salvaAuto(); } }))),
+      el('div', { class: 'mmFx' }, el('h4', { text: T('Effetto luci') }),
+        el('label', { class: 'mmPic' }, el('input', { id: 'mmFx', type: 'checkbox', onchange: e => { P.fx.on = e.target.checked; salvaAuto(); aggiornaUI(); ridisegna(); } }), T('Fissa le luci nell\'immagine')),
+        el('label', {}, T('Buio attorno'), el('input', { id: 'mmBuio', type: 'range', min: '0', max: '90', step: '5', oninput: e => { P.fx.buio = +e.target.value / 100; salvaAuto(); ridisegna(); } })),
+        el('label', { class: 'mmPic' }, el('input', { id: 'mmDin', type: 'checkbox', onchange: e => { P.fx.dinamiche = e.target.checked; salvaAuto(); } }), T('Esporta anche le luci dinamiche')),
+        el('p', { class: 'mmNota', text: T('L\'effetto resta disegnato nella mappa esportata: nel gioco non viene ricalcolato.') })),
       el('p', { class: 'mmNota', text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }));
     cv = el('canvas', { class: 'mmTela' });
     radice.append(barra, el('div', { class: 'mmCorpo' }, sinistra, cv, destra), el('div', { class: 'mmAvviso', hidden: '' }));
@@ -304,6 +345,7 @@
     document.addEventListener('keydown', tasto, true); document.addEventListener('keyup', e => { if (e.code === 'Space') spazio = false; });
     window.addEventListener('resize', ridisegna);
     riempiOggetti();
+    if (window.LibreMapMakerGen) api.gen = window.LibreMapMakerGen(api, radice);
   }
   function riempiOggetti() {
     const box = radice.querySelector('.mmListaOgg'); box.textContent = '';
@@ -342,7 +384,11 @@
     const r = cv.getBoundingClientRect(); vista.z = Math.max(16, Math.min(60, Math.min((r.width - 40) / P.w, (r.height - 40) / P.h))); vista.x = (r.width - P.w * vista.z) / 2; vista.y = (r.height - P.h * vista.z) / 2;
     ridisegna();
   }
-  function chiudi() { if (radice) radice.hidden = true; }
+  function chiudi() { if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
+  const api = {
+    T, el, OGG, TERRENI, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
+    imposta(np) { punto(); P = np; sel = null; PV = null; aggiornaUI(); ridisegna(); }, anteprima(pv) { PV = pv; ridisegna(); }, hook(h) { hook = h; }, sopra(f) { sopra = f; }, gen: null
+  };
   window.LibreMapMaker = { apri: apriEditor, chiudi };
 
   const voce = document.getElementById('sceneMapMaker');

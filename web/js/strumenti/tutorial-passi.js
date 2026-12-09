@@ -186,6 +186,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'v.mm', el: '#mmRoot .mmCorpo' },
       { id: 'v.mm.strumenti', el: '#mmRoot .mmStrumenti' },
       { id: 'v.mm.pannello', el: '#mmRoot .mmPannello' },
+      { id: 'v.mm.gen', el: '#mmRoot .mmBarra' },
+      { id: 'v.mm.fx', el: '#mmRoot .mmFx' },
       { id: 'v.mm.salva', el: '#mmRoot .mmBarra' }
     ] },
     { id: 'visibilita', around: '#luceBox', when: '#luceBox.open', steps: [
@@ -580,6 +582,10 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.mm.strumenti": "**Pennello**, **Rettangolo** e **Gomma** per il terreno; **Stanza** crea pavimento e muri in un colpo; **Muro** e **Porta** si trascinano da un angolo all'altro; **Luce** e **Oggetto** si mettono con un clic. **Seleziona** serve a spostare o cancellare (Canc) quello che hai messo.",
     "v.mm.pannello.t": "Terreni, oggetti e luci",
     "v.mm.pannello": "Qui scegli il terreno o l'oggetto da mettere; per una luce, raggio e colore. Con un oggetto selezionato: R lo ruota, + e − lo ingrandiscono.",
+    "v.mm.gen.t": "I generatori",
+    "v.mm.gen": "Il pulsante **Generatori** crea oggetti a caso in un'area, un sentiero che evita acqua e ostacoli (con ponte se serve) o un villaggio con strade, case, pozzo e campi. Regoli densità, distanze, angolazione e seme, guardi l'anteprima e poi premi **Applica**.",
+    "v.mm.fx.t": "Effetto luci",
+    "v.mm.fx": "Se lo accendi, le luci che hai messo scuriscono la mappa e la illuminano attorno a sé. L'effetto si disegna nell'immagine che esporti e non viene ricalcolato durante il gioco.",
     "v.mm.salva.t": "Salvare ed esportare",
     "v.mm.salva": "Il lavoro si salva da solo in questo browser. **Salva progetto** scarica un file per modificare la mappa più tardi; **Immagine PNG** e **Mappa .dd2vtt** (con muri, porte e luci) la esportano; **Apri come scena** la porta subito nel tavolo.",
     "v.note.t": "Le note",
