@@ -15,6 +15,15 @@
     { id: 9, nome: 'Lava', col: '#c8431f' }, { id: 10, nome: 'Pergamena', col: '#e1cfa0' }, { id: 11, nome: 'Campo', col: '#b8a24f' }
   ];
   const colTerreno = id => (TERRENI.find(t => t.id === id) || {}).col;
+  // texture di terreno dal catalogo (risorse/mappe/catalogo.json, «terreni»): nel progetto un numero da 100 in su, e P.tex dice quale texture
+  const terreniCat = [];
+  const texDi = id => { const k = D.tex && D.tex[id]; return k ? terreniCat.find(t => t.id === k) : null; };
+  function idTer(v) {                                     // il valore del pennello (numero, o «t:<id>» per una texture) → il numero nel progetto
+    if (typeof v === 'number') return v;
+    const k = v.slice(2); P.tex = P.tex || {};
+    for (const [n, x] of Object.entries(P.tex)) if (x === k) return +n;
+    let n = 100; while (P.tex[n]) n++; P.tex[n] = k; return n;
+  }
   const STRUMENTI = [
     ['pennello', 'Pennello', 'Dipingi il terreno trascinando'], ['rettangolo', 'Rettangolo', 'Riempi un rettangolo di terreno'],
     ['gomma', 'Gomma', 'Cancella il terreno'], ['stanza', 'Stanza', 'Trascina: crea una stanza con i muri attorno'],
@@ -60,6 +69,7 @@
     for (const k of ['muri', 'porte', 'luci', 'ogg']) p[k] = (Array.isArray(p[k]) ? p[k] : []).filter(o => o && typeof o === 'object');
     p.muri = p.muri.filter(m => [m.x1, m.y1, m.x2, m.y2].every(Number.isFinite)); p.porte = p.porte.filter(m => [m.x1, m.y1, m.x2, m.y2].every(Number.isFinite));
     p.luci = p.luci.filter(l => Number.isFinite(l.x) && Number.isFinite(l.y) && l.r > 0 && /^#[0-9a-f]{6}$/i.test(l.col)); p.ogg = p.ogg.filter(o => typeof o.t === 'string' && Number.isFinite(o.x) && Number.isFinite(o.y));
+    p.tex = p.tex && typeof p.tex === 'object' ? Object.fromEntries(Object.entries(p.tex).filter(([n, k]) => +n >= 100 && typeof k === 'string')) : {};
     p.nome = String(p.nome || '').slice(0, 40); p.cella = +p.cella > 0 ? +p.cella : 70;
     return p.v === 1 && p.w >= 4 && p.w <= 200 && p.h >= 4 && p.h <= 200 && Array.isArray(p.ter) && p.ter.length === p.w * p.h; }
 
@@ -75,7 +85,9 @@
   function disegnaTerreno(c, z, ox, oy, da, a) {
     const w = D.w, h = D.h;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const id = D.ter[y * w + x], col = colTerreno(id);
+      const id = D.ter[y * w + x];
+      if (id >= 100) { const t = texDi(id), im = t && immagine(t.file); if (im && im.complete && im.naturalWidth) c.drawImage(im, ox + x * z, oy + y * z, z + 0.6, z + 0.6); else { c.fillStyle = '#8c8577'; c.fillRect(ox + x * z, oy + y * z, z + 0.6, z + 0.6); } continue; }
+      const col = colTerreno(id);
       if (!col) continue;
       const px = ox + x * z, py = oy + y * z, r = hash(x, y);
       c.fillStyle = sfumatura(col, (r - 0.5) * 0.12); c.fillRect(px, py, z + 0.6, z + 0.6);
@@ -231,7 +243,7 @@
     const p = inCaselle(e), v = vertice(p);
     if (hook && hook.giu(p, e)) { ridisegna(); return; }
     if (PV) return;                                       // con un'anteprima aperta non si modifica la mappa
-    if (strum === 'pennello' || strum === 'gomma') { punto(); giuPunto = annulla.length; dipingi(p, strum === 'gomma' ? 0 : terr); trascina = { tipo: 'pennello' }; }
+    if (strum === 'pennello' || strum === 'gomma') { punto(); giuPunto = annulla.length; dipingi(p, strum === 'gomma' ? 0 : idTer(terr)); trascina = { tipo: 'pennello' }; }
     else if (strum === 'rettangolo') trascina = { tipo: 'rett', anteprima: true, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, b: { x: Math.floor(p.x) + 1, y: Math.floor(p.y) + 1 } };
     else if (strum === 'stanza') trascina = { tipo: 'stanza', anteprima: true, a: v, b: v };
     else if (strum === 'muro' || strum === 'porta') trascina = { tipo: strum, anteprima: true, a: v, b: v };
@@ -254,7 +266,7 @@
     if (hook && hook.muovi(inCaselle(e))) { ridisegna(); return; }
     if (!trascina) return;
     if (trascina.tipo === 'pan') { vista.x = trascina.vx + e.clientX - trascina.sx; vista.y = trascina.vy + e.clientY - trascina.sy; }
-    else if (trascina.tipo === 'pennello') dipingi(inCaselle(e), strum === 'gomma' ? 0 : terr);
+    else if (trascina.tipo === 'pennello') dipingi(inCaselle(e), strum === 'gomma' ? 0 : idTer(terr));
     else if (trascina.tipo === 'rett') { const p = inCaselle(e), a = trascina.a; trascina.b = { x: Math.floor(p.x) + (p.x >= a.x ? 1 : 0), y: Math.floor(p.y) + (p.y >= a.y ? 1 : 0) }; }
     else if (trascina.anteprima) trascina.b = vertice(inCaselle(e));
     else if (trascina.tipo === 'sposta' && sel) {
@@ -275,10 +287,10 @@
     if (!t) return;
     if (t.tipo === 'rett') {
       const x0 = Math.max(0, Math.min(t.a.x, t.b.x)), x1 = Math.min(P.w, Math.max(t.a.x, t.b.x)), y0 = Math.max(0, Math.min(t.a.y, t.b.y)), y1 = Math.min(P.h, Math.max(t.a.y, t.b.y));
-      punto(); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P.ter[y * P.w + x] = terr;
+      punto(); const n = idTer(terr); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P.ter[y * P.w + x] = n;
     } else if (t.tipo === 'stanza') {
       const x0 = Math.min(t.a.x, t.b.x), x1 = Math.max(t.a.x, t.b.x), y0 = Math.min(t.a.y, t.b.y), y1 = Math.max(t.a.y, t.b.y);
-      if (x1 > x0 && y1 > y0) { punto(); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P.ter[y * P.w + x] = terr; P.muri.push({ x1: x0, y1: y0, x2: x1, y2: y0 }, { x1: x1, y1: y0, x2: x1, y2: y1 }, { x1: x1, y1: y1, x2: x0, y2: y1 }, { x1: x0, y1: y1, x2: x0, y2: y0 }); }
+      if (x1 > x0 && y1 > y0) { punto(); const n = idTer(terr); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P.ter[y * P.w + x] = n; P.muri.push({ x1: x0, y1: y0, x2: x1, y2: y0 }, { x1: x1, y1: y0, x2: x1, y2: y1 }, { x1: x1, y1: y1, x2: x0, y2: y1 }, { x1: x0, y1: y1, x2: x0, y2: y0 }); }
     } else if (t.tipo === 'muro' || t.tipo === 'porta') {
       if (t.a.x !== t.b.x || t.a.y !== t.b.y) { punto(); (t.tipo === 'muro' ? P.muri : P.porte).push({ x1: t.a.x, y1: t.a.y, x2: t.b.x, y2: t.b.y }); }
     } else if (t.tipo === 'sposta' && t.mosso && sel) {                  // muri e porte spostati restano agganciati alla griglia
@@ -422,7 +434,8 @@
   function aggiornaUI() {
     if (!radice) return;
     radice.querySelectorAll('[data-strum]').forEach(b => b.classList.toggle('attivo', b.dataset.strum === strum));
-    radice.querySelectorAll('[data-terr]').forEach(b => b.classList.toggle('attivo', +b.dataset.terr === terr));
+    radice.querySelectorAll('[data-terr]').forEach(b => b.classList.toggle('attivo', b.dataset.terr === String(terr)));
+    radice.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('attivo', b.dataset.filtro === filtroTerr));
     radice.querySelectorAll('[data-ogg]').forEach(b => b.classList.toggle('attivo', b.dataset.ogg === oggId));
     const q = id => radice.querySelector(id);
     q('#mmNome').value = P.nome; q('#mmW').value = P.w; q('#mmH').value = P.h; q('#mmGriglia').checked = P.griglia;
@@ -454,7 +467,9 @@
     const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.map(([id, nome, aiuto]) => el('button', { type: 'button', 'data-strum': id, title: T(aiuto), onclick: () => { strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); }, text: T(nome) })));
     const destra = el('div', { class: 'mmPannello' },
       el('p', { class: 'mmAiuto' }),
-      el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }), el('div', { class: 'mmGriglieTerr' }, TERRENI.map(t => el('button', { type: 'button', 'data-terr': t.id, title: T(t.nome), onclick: () => { terr = t.id; aggiornaUI(); } }, el('i', { style: 'background:' + t.col }), T(t.nome))))),
+      el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }),
+        el('div', { class: 'mmFiltri', role: 'group' }, [['tutti', 'Tutto'], ['base', 'Di base'], ['carta', 'Carta']].map(([id, n]) => el('button', { type: 'button', 'data-filtro': id, onclick: () => { filtroTerr = id; riempiTerreni(); aggiornaUI(); }, text: T(n) }))),
+        el('div', { class: 'mmGriglieTerr' })),
       el('div', { class: 'mmPenn' }, el('label', {}, T('Pennello'), el('select', { onchange: e => { pennelloDim = +e.target.value; } }, [1, 2, 3, 5].map(n => el('option', { value: n, text: n + '×' + n }))))),
       el('div', { class: 'mmOgg' }, el('h4', { text: T('Oggetti') }),
         el('div', { class: 'mmMiei' },
@@ -480,6 +495,7 @@
     ctx = cv.getContext('2d');
     cv.addEventListener('pointerdown', giu); cv.addEventListener('pointermove', muovi); cv.addEventListener('pointerup', su); cv.addEventListener('pointercancel', su);
     cv.addEventListener('wheel', rotella, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
+    riempiTerreni();
     // file trascinati: le immagini diventano oggetti, un .libre-mappa si apre; il tavolo dietro non li riceve
     radice.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy'; } });
     radice.addEventListener('drop', e => {
@@ -490,6 +506,13 @@
     });
     riempiOggetti();
     if (window.LibreMapMakerGen) api.gen = window.LibreMapMakerGen(api, radice);
+  }
+  let filtroTerr = 'tutti';
+  function riempiTerreni() {                               // colori di base (Pergamena è «carta») e texture del catalogo, col filtro scelto
+    const box = radice.querySelector('.mmGriglieTerr'); box.textContent = '';
+    const voci = [...TERRENI.map(t => ({ v: t.id, nome: t.nome, tipo: t.id === 10 ? 'carta' : 'base', stile: 'background:' + t.col })),
+      ...terreniCat.map(t => ({ v: 't:' + t.id, nome: t.nome, tipo: t.tipo, stile: 'background:url("' + encodeURI(t.file) + '") center/cover' }))];
+    for (const t of voci) if (filtroTerr === 'tutti' || t.tipo === filtroTerr) box.append(el('button', { type: 'button', 'data-terr': String(t.v), title: T(t.nome), onclick: () => { terr = t.v; aggiornaUI(); } }, el('i', { style: t.stile }), el('span', { text: T(t.nome) })));
   }
   function riempiOggetti() {
     const box = radice.querySelector('.mmListaOgg'); box.textContent = '';
@@ -524,6 +547,8 @@
       const metti = (k, cat) => { if (k && k.id && k.file && !OGG[k.id] && !EDIF[k.id] && !String(k.id).startsWith('mio:') && !/^(https?:|data:|\/)/i.test(String(k.file)) && !catalogo.some(c => c.id === String(k.id))) catalogo.push({ id: String(k.id), nome: String(k.nome || k.id), file: 'risorse/mappe/' + String(k.file), w: +k.w > 0 ? +k.w : 1, cat }); };
       for (const k of Array.isArray(j.oggetti) ? j.oggetti : []) metti(k, null);
       for (const c of Array.isArray(j.categorie) ? j.categorie : []) for (const k of Array.isArray(c && c.oggetti) ? c.oggetti : []) metti(k, String(c.nome || ''));
+      for (const t of Array.isArray(j.terreni) ? j.terreni : []) if (t && t.id && t.file && !/^(https?:|data:|\/)/i.test(String(t.file)) && !terreniCat.some(x => x.id === String(t.id))) terreniCat.push({ id: String(t.id), nome: String(t.nome || t.id), file: 'risorse/mappe/' + String(t.file), tipo: t.tipo === 'carta' ? 'carta' : 'base' });
+      if (radice) riempiTerreni();
       catalogo.sort((a, b) => (a.mio ? 1 : 0) - (b.mio ? 1 : 0));
       if (radice) riempiOggetti();
     } catch { /* il catalogo è facoltativo */ }

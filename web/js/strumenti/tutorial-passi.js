@@ -581,7 +581,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.mm.strumenti.t": "Gli strumenti",
     "v.mm.strumenti": "**Pennello**, **Rettangolo** e **Gomma** per il terreno; **Stanza** crea pavimento e muri in un colpo; **Muro** e **Porta** si trascinano da un angolo all'altro; **Luce** e **Oggetto** si mettono con un clic. **Seleziona** serve a spostare o cancellare (Canc) quello che hai messo.",
     "v.mm.pannello.t": "Terreni, oggetti e luci",
-    "v.mm.pannello": "Qui scegli il terreno o l'oggetto da mettere; per una luce, raggio e colore. Con un oggetto selezionato: R lo ruota, + e − lo ingrandiscono. Tra gli oggetti, **Importa immagini** aggiunge le tue (PNG, WebP o JPG, anche trascinandole sulla mappa): restano in questo browser e dentro il progetto salvato.",
+    "v.mm.pannello": "Qui scegli il terreno (i filtri **Di base** e **Carta** separano i terreni dalle pergamene) o l'oggetto da mettere; per una luce, raggio e colore. Con un oggetto selezionato: R lo ruota, + e − lo ingrandiscono. Tra gli oggetti, **Importa immagini** aggiunge le tue (PNG, WebP o JPG, anche trascinandole sulla mappa): restano in questo browser e dentro il progetto salvato.",
     "v.mm.gen.t": "I generatori",
     "v.mm.gen": "Il pulsante **Generatori** crea oggetti a caso in un'area, un sentiero che evita acqua e ostacoli (con ponte se serve) o un villaggio con strade, case, taverna, chiesa, mercato, mulino, fattorie, campi, mura con porta e altro, in base agli abitanti. Regoli densità, distanze, angolazione e seme, guardi l'anteprima e poi premi **Applica**.",
     "v.mm.fx.t": "Effetto luci",
