@@ -109,7 +109,7 @@
      "id": "pianta:ninfea",
      "nome": "Ninfea",
      "file": "piante/ninfea.webp",
-     "w": 1.5
+     "w": 1.2
     },
     {
      "id": "pianta:canne",
@@ -128,6 +128,12 @@
      "nome": "Ceppo",
      "file": "piante/ceppo.webp",
      "w": 1
+    },
+    {
+     "id": "pianta:ninfee",
+     "nome": "Ninfee",
+     "file": "piante/ninfee.webp",
+     "w": 1.5
     }
    ]
   },
@@ -168,7 +174,7 @@
      "id": "struttura:porta-castello",
      "nome": "Porta del castello",
      "file": "strutture/porta-castello.webp",
-     "w": 5
+     "w": 6.5
     },
     {
      "id": "struttura:torre-tonda",
@@ -205,6 +211,36 @@
      "nome": "Colle roccioso",
      "file": "strutture/colle-roccioso.webp",
      "w": 5
+    },
+    {
+     "id": "struttura:porta-quadrata",
+     "nome": "Porta con torri quadrate",
+     "file": "strutture/porta-quadrata.webp",
+     "w": 6.5
+    },
+    {
+     "id": "struttura:portone",
+     "nome": "Portone",
+     "file": "strutture/portone.webp",
+     "w": 7
+    },
+    {
+     "id": "struttura:palizzata-doppia",
+     "nome": "Palizzata doppia",
+     "file": "strutture/palizzata-doppia.webp",
+     "w": 3
+    },
+    {
+     "id": "struttura:staccionata",
+     "nome": "Staccionata",
+     "file": "strutture/staccionata.webp",
+     "w": 3
+    },
+    {
+     "id": "struttura:siepe",
+     "nome": "Siepe",
+     "file": "strutture/siepe.webp",
+     "w": 3
     }
    ]
   }
