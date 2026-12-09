@@ -577,7 +577,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.turni.svuota.t": "Svuota",
     "v.turni.svuota": "Toglie tutti dalla fila, a fine combattimento.",
     "v.mm.t": "Il map maker",
-    "v.mm": "Qui disegni una mappa da zero: terreno, muri, porte, luci e oggetti. Rotella per ingrandire, tasto destro o Spazio + trascina per spostare la vista. Si apre dal menu delle scene.",
+    "v.mm": "Qui disegni una mappa da zero: terreno, muri, porte, luci e oggetti. Rotella per ingrandire, tasto destro o Spazio + trascina per spostare la vista; sullo schermo touch, due dita. Si apre dal menu delle scene.",
     "v.mm.strumenti.t": "Gli strumenti",
     "v.mm.strumenti": "**Pennello**, **Rettangolo** e **Gomma** per il terreno; **Stanza** crea pavimento e muri in un colpo; **Muro** e **Porta** si trascinano da un angolo all'altro; **Luce** e **Oggetto** si mettono con un clic. **Seleziona** serve a spostare o cancellare (Canc) quello che hai messo.",
     "v.mm.pannello.t": "Terreni, oggetti e luci",

@@ -41,7 +41,7 @@
       c[i] = k;
     }
     for (const o of Q.ogg) {                                                      // alberi, rocce, case: meglio girarci intorno
-      const cx = Math.floor(o.x), cy = Math.floor(o.y), r = o.t === 'casa' ? 0 : 0;
+      const cx = Math.floor(o.x), cy = Math.floor(o.y);
       if (cx >= 0 && cy >= 0 && cx < w && cy < h) c[cy * w + cx] += EDIFC[o.t] ? 60 : 9;
       if (EDIFC[o.t]) for (let y = Math.floor(o.y - (o.ch || 3)); y <= Math.ceil(o.y + (o.ch || 3)); y++) for (let x = Math.floor(o.x - (o.cw || 4)); x <= Math.ceil(o.x + (o.cw || 4)); x++) if (x >= 0 && y >= 0 && x < w && y < h && dentro(o, x + 0.5, y + 0.5)) c[y * w + x] += 60;
     }
@@ -134,7 +134,16 @@
       const ac = (t, n = 1) => { conta[t] = (conta[t] || 0) + n; };
       const acqua = (x, y) => P.ter[Math.floor(y) * P.w + Math.floor(x)] === 6;
       const dentroA = (t, B) => t.x >= B.x0 && t.y >= B.y0 && t.x < B.x1 && t.y < B.y1;
-      const libero = (o, anche) => { for (const t of angoli(o, 0.3).concat([{ x: o.x, y: o.y }])) { if (!dentroA(t, Ai) || acqua(t.x, t.y) || (!anche && bloccate.has(Math.floor(t.y) * P.w + Math.floor(t.x)))) return false; } return true; };
+      // quello che c'era già (stanze, muri, porte, edifici messi a mano) non si copre
+      const lim = [...P.muri, ...P.porte], fissi = P.ogg.filter(o => EDIFC[o.t]).map(o => ({ ...o, cw: o.cw || EDIFC[o.t].cw, ch: o.ch || EDIFC[o.t].ch }));
+      const tagliaMuro = (o, m) => { const n = Math.max(2, Math.ceil(Math.hypot(m.x2 - m.x1, m.y2 - m.y1) * 3)), g = { ...o, cw: (o.cw || 1) + 0.8, ch: (o.ch || 1) + 0.8 }; for (let i = 0; i <= n; i++) if (dentro(g, m.x1 + (m.x2 - m.x1) * i / n, m.y1 + (m.y2 - m.y1) * i / n)) return true; return false; };
+      // dentro una stanza: un muro vicino (entro 12 caselle) in tutte e quattro le direzioni; dentro mura grandi si costruisce
+      const raggio4 = (x, y, dx, dy) => lim.some(m => { const ex = m.x2 - m.x1, ey = m.y2 - m.y1, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) return false; const t = ((m.x1 - x) * ey - (m.y1 - y) * ex) / den, u = ((m.x1 - x) * dy - (m.y1 - y) * dx) / den; return t > 0 && t <= 12 && u >= 0 && u <= 1; });
+      const chiuso = (x, y) => lim.length >= 3 && raggio4(x, y, 1, 0) && raggio4(x, y, -1, 0) && raggio4(x, y, 0, 1) && raggio4(x, y, 0, -1);
+      const libero = (o, anche) => {
+        for (const t of angoli(o, 0.3).concat([{ x: o.x, y: o.y }])) { if (!dentroA(t, Ai) || acqua(t.x, t.y) || (!anche && bloccate.has(Math.floor(t.y) * P.w + Math.floor(t.x)))) return false; }
+        return !fissi.some(c => sovrapposti(c, o, 0.3)) && !lim.some(m => tagliaMuro(o, m)) && !chiuso(o.x, o.y);
+      };
       const prova = (mk, ok, n = 60, marg = 0.5) => { for (let i = 0; i < n; i++) { const o = mk(); if (o && ok(o) && !ed.some(c => sovrapposti(c, o, marg))) { ed.push(o); nuovi.push(o); return o; } } return null; };
       const piazza = v.piazza && v.ab >= 50, raggioP = 2 + Math.min(3, v.ab / 80), raggio = Math.max(raggioP + 4, Math.min(W, H) * 0.28);
       const punto = (t, s, cw, x, y) => { const o = { t, x: +x.toFixed(2), y: +y.toFixed(2), s, r: Math.round(r() * 360) }; return [o, { t: 'x', x: o.x, y: o.y, cw, ch: cw, s: 1, r: 0 }]; };
@@ -207,11 +216,12 @@
       P.ogg = prima.filter(fuori).concat(nuovi.map(o => { const { rc, ...q } = o; return q; }));
       if (v.alberi) for (let i = 0, n = Math.round(W * H / 80); i < n; i++) {
         const x = Ai.x0 + r() * (Ai.x1 - Ai.x0), y = Ai.y0 + r() * (Ai.y1 - Ai.y0), ix = Math.floor(y) * P.w + Math.floor(x);
-        if (P.ter[ix] === 6 || bloccate.has(ix) || P.ter[ix] === 11 || ed.some(c => dentro({ ...c, cw: (c.cw || 1) + 2, ch: (c.ch || 1) + 2 }, x, y)) || P.ogg.some(o => Math.hypot(o.x - x, o.y - y) < 1.8)) continue;
+        if (P.ter[ix] === 6 || bloccate.has(ix) || P.ter[ix] === 11 || lim.some(m => api.distSeg({ x, y }, m) < 1) || chiuso(x, y) || ed.some(c => dentro({ ...c, cw: (c.cw || 1) + 2, ch: (c.ch || 1) + 2 }, x, y)) || P.ogg.some(o => Math.hypot(o.x - x, o.y - y) < 1.8)) continue;
         P.ogg.push({ t: r() < 0.7 ? 'albero' : 'cespuglio', x: +x.toFixed(2), y: +y.toFixed(2), s: +(0.8 + r() * 0.5).toFixed(2), r: Math.round(r() * 360) });
       }
-      const NOMI = { taverna: 'taverna', chiesa: 'chiesa', fontana: 'fontana', pozzo: 'pozzo', mulino: 'mulino', fienile: 'fienile', stalla: 'stalla', recinto: 'recinto', orto: 'orti', campo: 'campi', cimitero: 'cimitero', falo: 'falò', torre: 'torri', bancarella: 'bancarelle', mura: 'mura' };
-      info = T('{n} case', { n: case_.length }) + (case_.length < nCase ? ' ' + T('(su {tot} richieste: l\'area è piccola)', { tot: nCase }) : '') + Object.entries(conta).map(([k, n]) => ', ' + (n > 1 ? n + ' ' : '') + T(NOMI[k] || k)).join('');
+      const NOMI = { taverna: ['taverna'], chiesa: ['chiesa'], fontana: ['fontana'], pozzo: ['pozzo'], mulino: ['mulino'], fienile: ['fienile', 'fienili'], stalla: ['stalla', 'stalle'], recinto: ['recinto', 'recinti'], orto: ['orto', 'orti'], campo: ['campo', 'campi'], cimitero: ['cimitero'], falo: ['falò', 'falò'], torre: ['torre', 'torri'], bancarella: ['bancarella', 'bancarelle'], mura: ['mura'] };
+      const nome = (k, n) => { const v = NOMI[k] || [k]; return n > 1 ? n + ' ' + T(v[1] || v[0]) : T(v[0]); };
+      info = (case_.length === 1 ? T('1 casa') : T('{n} case', { n: case_.length })) + (case_.length < nCase ? ' ' + T('(su {tot}: non c\'era più posto lungo le strade)', { tot: nCase }) : '') + Object.entries(conta).map(([k, n]) => ', ' + nome(k, n)).join('');
     }
 
     function rigenera() {
