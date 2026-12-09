@@ -75,6 +75,7 @@
 .mmFiltri button { flex: 1; padding: 4px 6px !important; font-size: 12px; }
 .mmGriglieTerr button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mmPannello { overflow-x: hidden; }
-.mmGriglieTerr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mmGriglieTerr { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.mmGriglieTerr button { padding: 3px 6px; }
 .mmGriglieTerr button, .mmListaOgg button { min-width: 0; }
-@media (max-width: 700px) { .mmGriglieTerr { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .mmGriglieTerr { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

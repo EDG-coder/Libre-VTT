@@ -1,1 +1,186 @@
-{ "oggetti": [] }
+{
+ "oggetti": [],
+ "categorie": [
+  {
+   "nome": "Rocce",
+   "oggetti": [
+    {
+     "id": "roccia:roccia-grigia",
+     "nome": "Roccia grigia",
+     "file": "rocce/roccia-grigia.webp",
+     "w": 1.5
+    },
+    {
+     "id": "roccia:roccia-scura",
+     "nome": "Roccia scura",
+     "file": "rocce/roccia-scura.webp",
+     "w": 1.5
+    },
+    {
+     "id": "roccia:roccia-marrone",
+     "nome": "Roccia marrone",
+     "file": "rocce/roccia-marrone.webp",
+     "w": 1.5
+    },
+    {
+     "id": "roccia:roccia-muschiosa",
+     "nome": "Roccia muschiosa",
+     "file": "rocce/roccia-muschiosa.webp",
+     "w": 1.5
+    },
+    {
+     "id": "roccia:roccia-cristalli",
+     "nome": "Roccia con cristalli",
+     "file": "rocce/roccia-cristalli.webp",
+     "w": 1.5
+    },
+    {
+     "id": "roccia:masso",
+     "nome": "Masso",
+     "file": "rocce/masso.webp",
+     "w": 2
+    },
+    {
+     "id": "roccia:lastre",
+     "nome": "Lastre di pietra",
+     "file": "rocce/lastre.webp",
+     "w": 1.5
+    },
+    {
+     "id": "roccia:pietra-piatta",
+     "nome": "Pietra piatta",
+     "file": "rocce/pietra-piatta.webp",
+     "w": 1.5
+    },
+    {
+     "id": "roccia:pietra-runica",
+     "nome": "Pietra runica",
+     "file": "rocce/pietra-runica.webp",
+     "w": 1.5
+    },
+    {
+     "id": "roccia:sassi",
+     "nome": "Gruppo di sassi",
+     "file": "rocce/sassi.webp",
+     "w": 1.5
+    },
+    {
+     "id": "roccia:sassolini",
+     "nome": "Sassolini",
+     "file": "rocce/sassolini.webp",
+     "w": 1.2
+    }
+   ]
+  }
+ ],
+ "terreni": [
+  {
+   "id": "erba-1",
+   "nome": "Erba fitta",
+   "file": "terreni/base/erba-1.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "erba-secca",
+   "nome": "Erba secca",
+   "file": "terreni/base/erba-secca.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "terra",
+   "nome": "Terra battuta",
+   "file": "terreni/base/terra.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "sabbia",
+   "nome": "Sabbia fine",
+   "file": "terreni/base/sabbia.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "ghiaia",
+   "nome": "Ghiaia",
+   "file": "terreni/base/ghiaia.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "neve",
+   "nome": "Neve fresca",
+   "file": "terreni/base/neve.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "fango",
+   "nome": "Fango",
+   "file": "terreni/base/fango.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "ciottoli",
+   "nome": "Ciottoli",
+   "file": "terreni/base/ciottoli.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "pietra-liscia",
+   "nome": "Pavimento di pietra",
+   "file": "terreni/base/pietra-liscia.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "carta-chiara",
+   "nome": "Pergamena chiara",
+   "file": "terreni/carta/carta-chiara.webp",
+   "tipo": "carta"
+  },
+  {
+   "id": "carta-antica",
+   "nome": "Pergamena antica",
+   "file": "terreni/carta/carta-antica.webp",
+   "tipo": "carta"
+  },
+  {
+   "id": "carta-scura",
+   "nome": "Pergamena scura",
+   "file": "terreni/carta/carta-scura.webp",
+   "tipo": "carta"
+  },
+  {
+   "id": "pergamena-rossa",
+   "nome": "Pergamena rossastra",
+   "file": "terreni/carta/pergamena-rossa.webp",
+   "tipo": "carta"
+  },
+  {
+   "id": "carta-quadretti",
+   "nome": "Carta a quadretti",
+   "file": "terreni/carta/carta-quadretti.webp",
+   "tipo": "carta"
+  },
+  {
+   "id": "carta-blu",
+   "nome": "Cianografia",
+   "file": "terreni/carta/carta-blu.webp",
+   "tipo": "carta"
+  },
+  {
+   "id": "papiro",
+   "nome": "Papiro",
+   "file": "terreni/carta/papiro.webp",
+   "tipo": "carta"
+  },
+  {
+   "id": "carta-grigioverde",
+   "nome": "Carta grigioverde",
+   "file": "terreni/carta/carta-grigioverde.webp",
+   "tipo": "carta"
+  },
+  {
+   "id": "cartone",
+   "nome": "Cartone",
+   "file": "terreni/carta/cartone.webp",
+   "tipo": "carta"
+  }
+ ]
+}
