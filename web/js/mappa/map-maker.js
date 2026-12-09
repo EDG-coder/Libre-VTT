@@ -18,11 +18,11 @@
   // texture di terreno dal catalogo (risorse/mappe/catalogo.json, «terreni»): nel progetto un numero da 100 in su, e P.tex dice quale texture
   const terreniCat = [];
   const texDi = id => { const k = D.tex && D.tex[id]; return k ? terreniCat.find(t => t.id === k) : null; };
-  function idTer(v) {                                     // il valore del pennello (numero, o «t:<id>» per una texture) → il numero nel progetto
+  function idTer(v, p = P) {                              // il valore del pennello (numero, o «t:<id>» per una texture) → il numero nel progetto
     if (typeof v === 'number') return v;
-    const k = v.slice(2); P.tex = P.tex || {};
-    for (const [n, x] of Object.entries(P.tex)) if (x === k) return +n;
-    let n = 100; while (P.tex[n]) n++; P.tex[n] = k; return n;
+    const k = v.slice(2); p.tex = p.tex || {};
+    for (const [n, x] of Object.entries(p.tex)) if (x === k) return +n;
+    let n = 100; while (p.tex[n]) n++; p.tex[n] = k; return n;
   }
   const STRUMENTI = [
     ['pennello', 'Pennello', 'Dipingi il terreno trascinando'], ['rettangolo', 'Rettangolo', 'Riempi un rettangolo di terreno'],
@@ -468,7 +468,7 @@
     const destra = el('div', { class: 'mmPannello' },
       el('p', { class: 'mmAiuto' }),
       el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }),
-        el('div', { class: 'mmFiltri', role: 'group' }, [['tutti', 'Tutto'], ['base', 'Di base'], ['carta', 'Carta']].map(([id, n]) => el('button', { type: 'button', 'data-filtro': id, onclick: () => { filtroTerr = id; riempiTerreni(); aggiornaUI(); }, text: T(n) }))),
+        el('div', { class: 'mmFiltri', role: 'group' }, [['tutti', 'Tutto'], ['base', 'Di base'], ['acqua', 'Acqua'], ['carta', 'Carta']].map(([id, n]) => el('button', { type: 'button', 'data-filtro': id, onclick: () => { filtroTerr = id; riempiTerreni(); aggiornaUI(); }, text: T(n) }))),
         el('div', { class: 'mmGriglieTerr' })),
       el('div', { class: 'mmPenn' }, el('label', {}, T('Pennello'), el('select', { onchange: e => { pennelloDim = +e.target.value; } }, [1, 2, 3, 5].map(n => el('option', { value: n, text: n + '×' + n }))))),
       el('div', { class: 'mmOgg' }, el('h4', { text: T('Oggetti') }),
@@ -510,7 +510,7 @@
   let filtroTerr = 'tutti';
   function riempiTerreni() {                               // colori di base (Pergamena è «carta») e texture del catalogo, col filtro scelto
     const box = radice.querySelector('.mmGriglieTerr'); box.textContent = '';
-    const voci = [...TERRENI.map(t => ({ v: t.id, nome: t.nome, tipo: t.id === 10 ? 'carta' : 'base', stile: 'background:' + t.col })),
+    const voci = [...TERRENI.map(t => ({ v: t.id, nome: t.nome, tipo: t.id === 10 ? 'carta' : [6, 8, 9].includes(t.id) ? 'acqua' : 'base', stile: 'background:' + t.col })),
       ...terreniCat.map(t => ({ v: 't:' + t.id, nome: t.nome, tipo: t.tipo, stile: 'background:url("' + encodeURI(t.file) + '") center/cover' }))];
     for (const t of voci) if (filtroTerr === 'tutti' || t.tipo === filtroTerr) box.append(el('button', { type: 'button', 'data-terr': String(t.v), title: T(t.nome), onclick: () => { terr = t.v; aggiornaUI(); } }, el('i', { style: t.stile }), el('span', { text: T(t.nome) })));
   }
@@ -547,7 +547,7 @@
       const metti = (k, cat) => { if (k && k.id && k.file && !OGG[k.id] && !EDIF[k.id] && !String(k.id).startsWith('mio:') && !/^(https?:|data:|\/)/i.test(String(k.file)) && !catalogo.some(c => c.id === String(k.id))) catalogo.push({ id: String(k.id), nome: String(k.nome || k.id), file: 'risorse/mappe/' + String(k.file), w: +k.w > 0 ? +k.w : 1, cat }); };
       for (const k of Array.isArray(j.oggetti) ? j.oggetti : []) metti(k, null);
       for (const c of Array.isArray(j.categorie) ? j.categorie : []) for (const k of Array.isArray(c && c.oggetti) ? c.oggetti : []) metti(k, String(c.nome || ''));
-      for (const t of Array.isArray(j.terreni) ? j.terreni : []) if (t && t.id && t.file && !/^(https?:|data:|\/)/i.test(String(t.file)) && !terreniCat.some(x => x.id === String(t.id))) terreniCat.push({ id: String(t.id), nome: String(t.nome || t.id), file: 'risorse/mappe/' + String(t.file), tipo: t.tipo === 'carta' ? 'carta' : 'base' });
+      for (const t of Array.isArray(j.terreni) ? j.terreni : []) if (t && t.id && t.file && !/^(https?:|data:|\/)/i.test(String(t.file)) && !terreniCat.some(x => x.id === String(t.id))) terreniCat.push({ id: String(t.id), nome: String(t.nome || t.id), file: 'risorse/mappe/' + String(t.file), tipo: ['carta', 'acqua'].includes(t.tipo) ? t.tipo : 'base', blocca: t.blocca === true });
       if (radice) riempiTerreni();
       catalogo.sort((a, b) => (a.mio ? 1 : 0) - (b.mio ? 1 : 0));
       if (radice) riempiOggetti();
@@ -579,7 +579,7 @@
   }
   function chiudi() { if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
   const api = {
-    T, el, OGG, EDIF, TERRENI, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
+    T, el, OGG, EDIF, TERRENI, idTer: (p, v) => idTer(v, p), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
     imposta(np) { punto(); P = np; sel = null; PV = null; aggiornaUI(); ridisegna(); }, anteprima(pv) { PV = pv; ridisegna(); }, hook(h) { hook = h; }, sopra(f) { sopra = f; }, gen: null
   };
   window.LibreMapMaker = { apri: apriEditor, chiudi };

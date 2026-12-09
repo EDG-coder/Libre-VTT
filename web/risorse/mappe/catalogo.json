@@ -129,6 +129,63 @@
    "tipo": "base"
   },
   {
+   "id": "sottobosco",
+   "nome": "Sottobosco",
+   "file": "terreni/acqua/sottobosco.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "foglie-autunno",
+   "nome": "Foglie d'autunno",
+   "file": "terreni/acqua/foglie-autunno.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "roccia-nevosa",
+   "nome": "Roccia innevata",
+   "file": "terreni/acqua/roccia-nevosa.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "mare",
+   "nome": "Mare profondo",
+   "file": "terreni/acqua/mare.webp",
+   "tipo": "acqua",
+   "blocca": true
+  },
+  {
+   "id": "acqua-bassa",
+   "nome": "Acqua bassa",
+   "file": "terreni/acqua/acqua-bassa.webp",
+   "tipo": "acqua",
+   "blocca": true
+  },
+  {
+   "id": "lago",
+   "nome": "Lago",
+   "file": "terreni/acqua/lago.webp",
+   "tipo": "acqua",
+   "blocca": true
+  },
+  {
+   "id": "palude",
+   "nome": "Acquitrino",
+   "file": "terreni/acqua/palude.webp",
+   "tipo": "acqua"
+  },
+  {
+   "id": "ghiaccio",
+   "nome": "Ghiaccio",
+   "file": "terreni/acqua/ghiaccio.webp",
+   "tipo": "acqua"
+  },
+  {
+   "id": "lava",
+   "nome": "Lava ardente",
+   "file": "terreni/acqua/lava.webp",
+   "tipo": "acqua"
+  },
+  {
    "id": "carta-chiara",
    "nome": "Pergamena chiara",
    "file": "terreni/carta/carta-chiara.webp",

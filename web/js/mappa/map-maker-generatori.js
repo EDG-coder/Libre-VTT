@@ -7,6 +7,7 @@
   const hash = (x, y, s) => { let h = Math.imul(x * 374761393 + y * 668265263 + s * 2246822519, 1274126177); h ^= h >>> 13; return ((Math.imul(h, 1103515245) >>> 8) & 65535) / 65535; };
   const rumore = (x, y, s) => { const k = 4, gx = x / k, gy = y / k, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); const a = hash(x0, y0, s), b = hash(x0 + 1, y0, s), c = hash(x0, y0 + 1, s), d = hash(x0 + 1, y0 + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
   const clona = o => JSON.parse(JSON.stringify(o));
+  let ACQ = (Q, v) => v === 6;                                                           // acqua: il colore Acqua o una texture «blocca» del catalogo
   let EDIFC = {};                                                                        // gli edifici (casa, taverna…), dal map maker
 
   // ---- un rettangolo (casa, campo) con rotazione: angoli e sovrapposizione ----
@@ -36,7 +37,7 @@
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x;
       let k = 1 + rumore(x, y, seme) * g.serp * 0.6;
-      if (Q.ter[i] === 6) k += g.ponte ? g.pena : 1e4;
+      if (ACQ(Q, Q.ter[i])) k += g.ponte ? g.pena : 1e4;
       if (x < A.x0 || x >= A.x1 || y < A.y0 || y >= A.y1) k += 1e5;
       c[i] = k;
     }
@@ -77,7 +78,7 @@
     for (const p of tutto) for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx++) {
       const x = p.x + dx, y = p.y + dy; if (x < 0 || y < 0 || x >= Q.w || y >= Q.h || Math.hypot(dx, dy) > rr + 0.01) continue;
       const i = y * Q.w + x; if (fatte.has(i)) continue; fatte.add(i);
-      Q.ter[i] = Q.ter[i] === 6 ? 4 : g.ter;                                       // sull'acqua: ponte di legno
+      Q.ter[i] = ACQ(Q, Q.ter[i]) ? 4 : g.ter;                                       // sull'acqua: ponte di legno
     }
     Q.ogg = Q.ogg.filter(o => EDIFC[o.t] || !fatte.has(Math.floor(o.y) * Q.w + Math.floor(o.x)));
     const dir = tutto.map((p, i) => { const a = tutto[Math.max(0, i - 3)], b = tutto[Math.min(tutto.length - 1, i + 3)]; return { x: p.x + 0.5, y: p.y + 0.5, ang: Math.atan2(b.y - a.y, b.x - a.x) }; });
@@ -85,7 +86,7 @@
   }
 
   window.LibreMapMakerGen = function (api, radice) {
-    const T = api.T, el = api.el; EDIFC = api.EDIF;
+    const T = api.T, el = api.el; EDIFC = api.EDIF; if (api.eAcqua) ACQ = api.eAcqua;
     const G = {
       aperto: false, tab: 'oggetti', seed: 7, area: null, sceglie: null, drag: null,
       ogg: { tipi: ['albero', 'cespuglio', 'roccia'], dens: 6, dist: 1.6, smin: 0.8, smax: 1.3, rot: true, acqua: true, muri: 0.8, esist: true },
@@ -103,7 +104,7 @@
       const lim = [...P.muri, ...P.porte];
       for (let prove = n * 40; nuovi.length < n && prove > 0; prove--) {
         const x = A.x0 + r() * (A.x1 - A.x0), y = A.y0 + r() * (A.y1 - A.y0), cx = Math.floor(x), cy = Math.floor(y);
-        if (g.acqua && P.ter[cy * P.w + cx] === 6) continue;
+        if (g.acqua && ACQ(P, P.ter[cy * P.w + cx])) continue;
         if (lim.some(m => api.distSeg({ x, y }, m) < g.muri)) continue;
         if (nuovi.concat(g.esist ? P.ogg : []).some(o => Math.hypot(o.x - x, o.y - y) < g.dist + (EDIFC[o.t] ? Math.max(o.cw, o.ch) / 2 : 0))) continue;
         nuovi.push({ t: tipi[Math.floor(r() * tipi.length)], x: +x.toFixed(2), y: +y.toFixed(2), s: +(g.smin + r() * (g.smax - g.smin)).toFixed(2), r: g.rot ? Math.round(r() * 360) : 0 });
@@ -112,7 +113,7 @@
     }
     // ---- 2. sentiero ----
     function genSentiero(P, r) {
-      const g = G.sent, A = area(P);
+      const g = { ...G.sent, ter: api.idTer(P, G.sent.ter) }, A = area(P);
       let pt = g.punti.slice();
       if (pt.length < 2) pt = [[A.x0 + 1, (A.y0 + A.y1) / 2], [A.x1 - 2, (A.y0 + A.y1) / 2]];
       const s = strada(P, pt, g, G.seed, A);
@@ -124,7 +125,7 @@
     function genVillaggio(P, r) {
       const v = G.vill, A = area(P), W = A.x1 - A.x0, H = A.y1 - A.y0, cx = (A.x0 + A.x1) / 2, cy = (A.y0 + A.y1) / 2;
       const Ai = v.mura ? { x0: A.x0 + 2, y0: A.y0 + 2, x1: A.x1 - 2, y1: A.y1 - 2 } : A;          // dove stanno gli edifici
-      const sg = { largh: 2, serp: G.sent.serp, ter: v.ter, ponte: true, pena: G.sent.pena }, bloccate = new Set(), rotta = [];
+      const sg = { largh: 2, serp: G.sent.serp, ter: api.idTer(P, v.ter), ponte: true, pena: G.sent.pena }, bloccate = new Set(), rotta = [];
       const gl = cy + (r() - 0.5) * H * 0.2, gr = cy + (r() - 0.5) * H * 0.2;
       const vie = [[[A.x0 + 1, gl], [cx, cy], [A.x1 - 2, gr]]];
       if (v.ab >= 40) vie.push([[cx, cy], [cx + (r() - 0.5) * W * 0.3, A.y0 + 1]]);
@@ -132,7 +133,7 @@
       for (const pt of vie) { const s = strada(P, pt, sg, G.seed, A); if (!s) { info = T('Non trovo un passaggio per le strade: allarga l\'area o togli ostacoli.'); return; } rotta.push(...s.dir); for (const i of s.fatte) bloccate.add(i); }
       const prima = P.ogg.slice(), nuovi = [], ed = [], conta = {}, EDIF = api.EDIF;
       const ac = (t, n = 1) => { conta[t] = (conta[t] || 0) + n; };
-      const acqua = (x, y) => P.ter[Math.floor(y) * P.w + Math.floor(x)] === 6;
+      const acqua = (x, y) => ACQ(P, P.ter[Math.floor(y) * P.w + Math.floor(x)]);
       const dentroA = (t, B) => t.x >= B.x0 && t.y >= B.y0 && t.x < B.x1 && t.y < B.y1;
       // quello che c'era già (stanze, muri, porte, edifici messi a mano) non si copre
       const lim = [...P.muri, ...P.porte], fissi = P.ogg.filter(o => EDIFC[o.t]).map(o => ({ ...o, cw: o.cw || EDIFC[o.t].cw, ch: o.ch || EDIFC[o.t].ch }));
@@ -156,7 +157,7 @@
       const vicino = rc => Math.hypot(rc.x - cx, rc.y - cy) < raggio;
       const margine = () => { const x = Ai.x0 + 2 + r() * (Ai.x1 - Ai.x0 - 4), y = Ai.y0 + 2 + r() * (Ai.y1 - Ai.y0 - 4); return Math.hypot(x - cx, y - cy) < Math.min(W, H) * 0.3 ? null : { x, y }; };
       // piazza di pietra
-      if (piazza) for (let y = Math.floor(cy - raggioP); y <= Math.ceil(cy + raggioP); y++) for (let x = Math.floor(cx - raggioP); x <= Math.ceil(cx + raggioP); x++) if (x >= 0 && y >= 0 && x < P.w && y < P.h && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= raggioP) { if (P.ter[y * P.w + x] !== 6) P.ter[y * P.w + x] = 3; bloccate.add(y * P.w + x); }
+      if (piazza) for (let y = Math.floor(cy - raggioP); y <= Math.ceil(cy + raggioP); y++) for (let x = Math.floor(cx - raggioP); x <= Math.ceil(cx + raggioP); x++) if (x >= 0 && y >= 0 && x < P.w && y < P.h && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= raggioP) { if (!ACQ(P, P.ter[y * P.w + x])) P.ter[y * P.w + x] = 3; bloccate.add(y * P.w + x); }
       // fontana (grandi villaggi) o pozzo al centro, e l'altro accanto
       if (piazza && v.fontana && v.ab >= 80) { ed.push({ t: 'fontana', x: cx, y: cy, cw: 3, ch: 3, s: 1, r: 0 }); nuovi.push({ t: 'fontana', x: +cx.toFixed(2), y: +cy.toFixed(2), cw: 3, ch: 3, s: 1, r: 0 }); ac('fontana'); }
       if (v.ab >= 15) { const px = piazza && v.fontana && v.ab >= 80 ? cx + raggioP * 0.75 : cx, py = piazza && v.fontana && v.ab >= 80 ? cy + raggioP * 0.75 : (piazza ? cy : cy - 2.5); for (let k = 0; k < 30; k++) { const an = k * 0.9, ra = k ? raggioP * 0.75 + k * 0.15 : 0; if (mettiPunto('pozzo', 0.9, 1.6, px + Math.cos(an) * ra, py + Math.sin(an) * ra, true)) { ac('pozzo'); break; } } }
@@ -168,7 +169,7 @@
       if (v.taverna && v.ab >= 20 && prova(() => candidato(6 + r() * 2, 4 + r() * 1.5, 'taverna', vicino, 0, v.ang / 2), libero, 300)) ac('taverna');
       if (v.chiesa && v.ab >= 60 && prova(() => candidato(7 + r(), 5 + r(), 'chiesa', vicino, 0.5, v.ang / 2), libero, 300)) ac('chiesa');
       if (v.mulino && v.ab >= 40) {                                                                       // sulla riva se c'è acqua, altrimenti al margine
-        const rive = []; for (let y = Math.ceil(Ai.y0) + 1; y < Ai.y1 - 1; y++) for (let x = Math.ceil(Ai.x0) + 1; x < Ai.x1 - 1; x++) if (P.ter[y * P.w + x] !== 6) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (P.ter[(y + dy) * P.w + x + dx] === 6) { rive.push([x + 0.5 - dx * 2.2, y + 0.5 - dy * 2.2]); break; }
+        const rive = []; for (let y = Math.ceil(Ai.y0) + 1; y < Ai.y1 - 1; y++) for (let x = Math.ceil(Ai.x0) + 1; x < Ai.x1 - 1; x++) if (!ACQ(P, P.ter[y * P.w + x])) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (ACQ(P, P.ter[(y + dy) * P.w + x + dx])) { rive.push([x + 0.5 - dx * 2.2, y + 0.5 - dy * 2.2]); break; }
         const m = prova(() => { const q = rive.length ? rive[Math.floor(r() * rive.length)] : margine(); return q && { t: 'mulino', x: +(q.x !== undefined ? q.x : q[0]).toFixed(2), y: +(q.y !== undefined ? q.y : q[1]).toFixed(2), cw: 5, ch: 5, s: 1, r: Math.round(r() * 40 - 20), col: '#8a7a5a' }; }, libero, 300); if (m) ac('mulino');
       }
       // case: lungo le strade, di misure e angoli diversi
@@ -216,7 +217,7 @@
       P.ogg = prima.filter(fuori).concat(nuovi.map(o => { const { rc, ...q } = o; return q; }));
       if (v.alberi) for (let i = 0, n = Math.round(W * H / 80); i < n; i++) {
         const x = Ai.x0 + r() * (Ai.x1 - Ai.x0), y = Ai.y0 + r() * (Ai.y1 - Ai.y0), ix = Math.floor(y) * P.w + Math.floor(x);
-        if (P.ter[ix] === 6 || bloccate.has(ix) || P.ter[ix] === 11 || lim.some(m => api.distSeg({ x, y }, m) < 1) || chiuso(x, y) || ed.some(c => dentro({ ...c, cw: (c.cw || 1) + 2, ch: (c.ch || 1) + 2 }, x, y)) || P.ogg.some(o => Math.hypot(o.x - x, o.y - y) < 1.8)) continue;
+        if (ACQ(P, P.ter[ix]) || bloccate.has(ix) || P.ter[ix] === 11 || lim.some(m => api.distSeg({ x, y }, m) < 1) || chiuso(x, y) || ed.some(c => dentro({ ...c, cw: (c.cw || 1) + 2, ch: (c.ch || 1) + 2 }, x, y)) || P.ogg.some(o => Math.hypot(o.x - x, o.y - y) < 1.8)) continue;
         P.ogg.push({ t: r() < 0.7 ? 'albero' : 'cespuglio', x: +x.toFixed(2), y: +y.toFixed(2), s: +(0.8 + r() * 0.5).toFixed(2), r: Math.round(r() * 360) });
       }
       const NOMI = { taverna: ['taverna'], chiesa: ['chiesa'], fontana: ['fontana'], pozzo: ['pozzo'], mulino: ['mulino'], fienile: ['fienile', 'fienili'], stalla: ['stalla', 'stalle'], recinto: ['recinto', 'recinti'], orto: ['orto', 'orti'], campo: ['campo', 'campi'], cimitero: ['cimitero'], falo: ['falò', 'falò'], torre: ['torre', 'torri'], bancarella: ['bancarella', 'bancarelle'], mura: ['mura'] };
@@ -245,7 +246,7 @@
     function campo([k, nome, tipo, mn, mx, st]) {
       const g = G[GR[G.tab]];
       if (tipo === 'check') return el('label', { class: 'mmPic' }, el('input', { type: 'checkbox', ...(g[k] ? { checked: '' } : {}), onchange: e => { g[k] = e.target.checked; rigenera(); } }), T(nome));
-      if (tipo === 'terr') return el('label', {}, T(nome), el('select', { onchange: e => { g[k] = +e.target.value; rigenera(); } }, [[2, 'Terra'], [3, 'Pietra'], [5, 'Sabbia'], [1, 'Erba']].map(([id, n]) => el('option', { value: id, text: T(n), ...(g[k] === id ? { selected: '' } : {}) }))));
+      if (tipo === 'terr') return el('label', {}, T(nome), el('select', { onchange: e => { const x = e.target.value; g[k] = /^\d+$/.test(x) ? +x : x; rigenera(); } }, [[2, 'Terra'], [3, 'Pietra'], [5, 'Sabbia'], [1, 'Erba'], ...api.texBase().map(t => ['t:' + t.id, t.nome])].map(([id, n]) => el('option', { value: id, text: T(n), ...(String(g[k]) === String(id) ? { selected: '' } : {}) }))));
       const out = el('output', { text: g[k] });
       return el('label', {}, T(nome), out, el('input', { type: 'range', min: mn, max: mx, step: st, value: g[k], oninput: e => { g[k] = +e.target.value; out.textContent = g[k]; rigenera(); } }));
     }
