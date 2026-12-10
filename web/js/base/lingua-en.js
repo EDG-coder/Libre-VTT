@@ -3492,6 +3492,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Chiesa a croce": "Cross-shaped church",
 "Orto recintato": "Fenced vegetable garden",
 "Siepe curata": "Trimmed hedge",
+"Bordi morbidi": "Soft edges",
+"Contorni arrotondati e sfumati tra un terreno e l'altro, con un bordo scuro ai sentieri. I pavimenti delle stanze restano a caselle.": "Rounded, feathered borders between terrains, with a dark rim along paths. Room floors stay square.",
 "Suolo": "Ground",
 "Basso": "Low",
 "Medio": "Middle",

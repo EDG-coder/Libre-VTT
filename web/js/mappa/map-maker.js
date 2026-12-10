@@ -57,7 +57,7 @@
 
   // ---- progetto ----
   let P = nuovo(30, 22);
-  function nuovo(w, h) { return { v: 1, nome: T('Mappa'), w, h, cella: 70, ter: new Array(w * h).fill(0), sfondo: 0, muri: [], porte: [], luci: [], ogg: [], nascosti: [], griglia: true, fx: { on: false, buio: 0.55, tinta: '#0a0c1e', dinamiche: true } }; }
+  function nuovo(w, h) { return { v: 1, nome: T('Mappa'), w, h, cella: 70, ter: new Array(w * h).fill(0), sfondo: 0, muri: [], porte: [], luci: [], ogg: [], nascosti: [], morbido: true, griglia: true, fx: { on: false, buio: 0.55, tinta: '#0a0c1e', dinamiche: true } }; }
   const clona = p => JSON.parse(JSON.stringify(p));
   let annulla = [], rifai = [];
   function punto() { annulla.push(JSON.stringify(P)); if (annulla.length > 60) annulla.shift(); rifai = []; salvaAuto(); }
@@ -73,6 +73,7 @@
     p.luci = p.luci.filter(l => Number.isFinite(l.x) && Number.isFinite(l.y) && l.r > 0 && /^#[0-9a-f]{6}$/i.test(l.col)); p.ogg = p.ogg.filter(o => typeof o.t === 'string' && Number.isFinite(o.x) && Number.isFinite(o.y));
     p.tex = p.tex && typeof p.tex === 'object' ? Object.fromEntries(Object.entries(p.tex).filter(([n, k]) => +n >= 100 && typeof k === 'string')) : {};
     for (const o of p.ogg) { if (o.liv !== undefined && ![0, 1, 2, 3].includes(o.liv)) delete o.liv; if (o.ombra !== undefined) o.ombra = !!o.ombra; }
+    if (p.morbido !== undefined) p.morbido = p.morbido !== false;
     p.nascosti = Array.isArray(p.nascosti) ? [...new Set(p.nascosti.filter(n => [0, 1, 2, 3].includes(n)))] : [];
     p.nome = String(p.nome || '').slice(0, 40); p.cella = +p.cella > 0 ? +p.cella : 70;
     return p.v === 1 && p.w >= 4 && p.w <= 200 && p.h >= 4 && p.h <= 200 && Array.isArray(p.ter) && p.ter.length === p.w * p.h; }
@@ -86,10 +87,47 @@
   // ---- disegno ----
   const hash = (x, y) => { let h = Math.imul(x * 374761393 + y * 668265263, 1274126177); h ^= h >>> 13; return ((Math.imul(h, 1103515245) >>> 8) & 255) / 255; };
   function sfumatura(col, k) { const n = parseInt(col.slice(1), 16), f = 1 + k; const m = v => Math.max(0, Math.min(255, Math.round(v * f))); return `rgb(${m(n >> 16)},${m((n >> 8) & 255)},${m(n & 255)})`; }
-  function disegnaTerreno(c, z, ox, oy, da, a) {
-    const w = D.w, h = D.h;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const id = D.ter[y * w + x];
+  // bordi morbidi: il terreno più diffuso fa da fondo, gli altri ci si posano sopra con contorni arrotondati, irregolari e sfumati.
+  // I sentieri (terra, sabbia, ghiaia…) hanno anche un leggero bordo scuro. I pavimenti degli interni restano a caselle nette (stanze)
+  const SENTIERI = ['terra', 'sabbia', 'fango', 'ghiaia', 'ciottoli'];
+  const eSentiero = id => id === 2 || id === 5 || (id >= 100 && SENTIERI.includes((texDi(id) || {}).id));
+  const aCaselle = id => id === 0 || id === 3 || id === 4 || (id >= 100 && (texDi(id) || {}).tipo === 'interni');
+  function disegnaTerreno(c, z, ox, oy) {
+    if (D.morbido === false || (trascina && D === P && ['pennello', 'rett'].includes(trascina.tipo))) return terrenoACaselle(c, z, ox, oy);   // mentre si dipinge: veloce
+    const w = D.w, h = D.h, T0 = c.getTransform(), k = Math.hypot(T0.a, T0.b) || 1, CW = c.canvas.width, CH = c.canvas.height;
+    const x0 = Math.max(0, Math.floor((-T0.e / k - ox) / z) - 2), y0 = Math.max(0, Math.floor((-T0.f / k - oy) / z) - 2);
+    const x1 = Math.min(w, Math.ceil(((CW - T0.e) / k - ox) / z) + 2), y1 = Math.min(h, Math.ceil(((CH - T0.f) / k - oy) / z) + 2);
+    const conta = new Map(); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const id = D.ter[y * w + x]; conta.set(id, (conta.get(id) || 0) + 1); }
+    if (conta.size <= 1) return terrenoACaselle(c, z, ox, oy);
+    const morbidi = [...conta.keys()].filter(id => !aCaselle(id)).sort((a, b) => (eSentiero(a) - eSentiero(b)) || conta.get(b) - conta.get(a));
+    const fondo = morbidi.length ? morbidi.shift() : 0;
+    terrenoACaselle(c, z, ox, oy, () => fondo, x0, y0, x1, y1);            // il fondo dappertutto
+    const tela = () => { const o = document.createElement('canvas'); o.width = CW; o.height = CH; const q = o.getContext('2d'); q.setTransform(T0); return [o, q]; };
+    const [strato, sq] = tela(), [maschera, mq] = tela();
+    for (const id of morbidi) {
+      sq.setTransform(1, 0, 0, 1, 0, 0); sq.globalCompositeOperation = 'source-over'; sq.clearRect(0, 0, CW, CH); sq.setTransform(T0);
+      mq.setTransform(1, 0, 0, 1, 0, 0); mq.clearRect(0, 0, CW, CH); mq.setTransform(T0);
+      terrenoACaselle(sq, z, ox, oy, (x, y) => id, x0, y0, x1, y1, (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && D.ter[Y * w + X] === id) return true; } return false; });
+      mq.filter = 'blur(' + (z * k * 0.16).toFixed(1) + 'px)'; mq.fillStyle = '#000'; mq.beginPath();
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (D.ter[y * w + x] === id) {
+        const r = z * (0.74 + 0.2 * hash(x * 7, y * 3)), cx = ox + (x + 0.5 + (hash(x, y * 5) - 0.5) * 0.18) * z, cy = oy + (y + 0.5 + (hash(x * 3, y) - 0.5) * 0.18) * z;
+        mq.moveTo(cx + r, cy); mq.arc(cx, cy, r, 0, 7);
+      }
+      mq.fill(); mq.filter = 'none';
+      if (eSentiero(id)) {                                                  // bordo scuro e sfumato attorno al sentiero
+        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.32; c.filter = 'blur(' + (z * k * 0.22).toFixed(1) + 'px) brightness(0)'; c.drawImage(maschera, 0, 0); c.restore();
+      }
+      sq.setTransform(1, 0, 0, 1, 0, 0); sq.globalCompositeOperation = 'destination-in'; sq.drawImage(maschera, 0, 0);
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(strato, 0, 0); c.restore();
+    }
+    terrenoACaselle(c, z, ox, oy, null, x0, y0, x1, y1, (x, y) => aCaselle(D.ter[y * w + x]) && D.ter[y * w + x] !== 0);   // pavimenti a caselle sopra
+  }
+  // il terreno a caselle: idDi sceglie cosa disegnare in una casella (di solito il suo terreno), filtro quali caselle
+  function terrenoACaselle(c, z, ox, oy, idDi, xa = 0, ya = 0, xb = D.w, yb = D.h, filtro) {
+    const w = D.w;
+    for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) {
+      if (filtro && !filtro(x, y)) continue;
+      const id = idDi ? idDi(x, y) : D.ter[y * w + x];
       if (id >= 100) { const t = texDi(id), im = t && immagine(t.file); if (im && im.complete && im.naturalWidth) { const k = t.scala || 3, sw = im.naturalWidth / k, sh = im.naturalHeight / k; c.drawImage(im, (x % k) * sw, (y % k) * sh, sw, sh, ox + x * z, oy + y * z, z + 0.6, z + 0.6); } else { c.fillStyle = '#8c8577'; c.fillRect(ox + x * z, oy + y * z, z + 0.6, z + 0.6); } continue; }
       const col = colTerreno(id);
       if (!col) continue;
@@ -637,7 +675,7 @@
     radice.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('attivo', b.dataset.filtro === filtroTerr));
     radice.querySelectorAll('[data-ogg]').forEach(b => b.classList.toggle('attivo', b.dataset.ogg === oggId));
     const q = id => radice.querySelector(id);
-    q('#mmNome').value = P.nome; q('#mmW').value = P.w; q('#mmH').value = P.h; q('#mmGriglia').checked = P.griglia;
+    q('#mmNome').value = P.nome; q('#mmW').value = P.w; q('#mmH').value = P.h; q('#mmGriglia').checked = P.griglia; q('#mmMorbido').checked = P.morbido !== false;
     q('.mmTerr').hidden = !['pennello', 'rettangolo', 'stanza'].includes(strum); q('.mmPenn').hidden = strum !== 'pennello' && strum !== 'gomma';
     q('.mmOgg').hidden = strum !== 'oggetto';
     riempiLivelli();
@@ -681,6 +719,7 @@
     const destra = el('div', { class: 'mmPannello' },
       el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }),
         el('div', { class: 'mmFiltri', role: 'group' }, [['tutti', 'Tutto'], ['base', 'Di base'], ['acqua', 'Acqua'], ['interni', 'Interni'], ['carta', 'Carta']].map(([id, n]) => el('button', { type: 'button', 'data-filtro': id, onclick: () => { filtroTerr = id; riempiTerreni(); aggiornaUI(); }, text: T(n) }))),
+        el('label', { class: 'mmPic', title: T('Contorni arrotondati e sfumati tra un terreno e l\'altro, con un bordo scuro ai sentieri. I pavimenti delle stanze restano a caselle.') }, el('input', { id: 'mmMorbido', type: 'checkbox', onchange: e => { punto(); P.morbido = e.target.checked; salvaAuto(); ridisegna(); } }), T('Bordi morbidi')),
         el('div', { class: 'mmGriglieTerr' })),
       el('div', { class: 'mmPenn' }, el('label', {}, T('Pennello'), el('select', { onchange: e => { pennelloDim = +e.target.value; } }, [1, 2, 3, 5].map(n => el('option', { value: n, text: n + '×' + n }))))),
       el('div', { class: 'mmOgg' }, el('h4', { text: T('Oggetti') }),

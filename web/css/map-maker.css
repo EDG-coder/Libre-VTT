@@ -185,3 +185,4 @@
 .mmLivelli h5 { margin: 10px 0 6px; }
 .mmRiga2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
 #mmRoot .mmCtx .mmTasto { margin-left: auto; padding-left: 16px; color: var(--muted); font-family: ui-monospace, monospace; }
+#mmRoot .mmTerr > .mmPic { margin: 2px 0 8px; }
