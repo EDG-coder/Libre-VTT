@@ -280,9 +280,9 @@
       // quello che c'era già nell'area (muri, porte, luci, oggetti) viene tolto: il dungeon prende il suo posto
       const inA = (x, y) => x >= A.x0 && x < A.x1 && y >= A.y0 && y < A.y1;
       P.muri = P.muri.filter(m => !(inA(m.x1, m.y1) && inA(m.x2, m.y2))).concat(muri); P.porte = P.porte.filter(m => !(inA(m.x1, m.y1) && inA(m.x2, m.y2))).concat(porte);
-      P.ogg = P.ogg.filter(o => !inA(o.x, o.y)); P.luci = P.luci.filter(l => !inA(l.x, l.y));
+      const prima = P.ogg.length + P.luci.length; P.ogg = P.ogg.filter(o => !inA(o.x, o.y)); P.luci = P.luci.filter(l => !inA(l.x, l.y)); const tolti = prima - P.ogg.length - P.luci.length;
       if (g.luci) for (const s of stanze) P.luci.push({ x: +(s.x + s.w / 2).toFixed(1), y: +(s.y + s.h / 2).toFixed(1), r: Math.max(4, Math.round(Math.max(s.w, s.h) * 0.8)), col: '#ffb347' });
-      info = T('{n} stanze', { n: stanze.length }) + (stanze.length < g.stanze ? ' ' + T('(su {tot}: non c\'era più posto)', { tot: g.stanze }) : '') + ', ' + T('{n} corridoi', { n: coppie.length }) + (g.porte ? ', ' + T('{n} porte', { n: porte.length }) : '');
+      info = T('{n} stanze', { n: stanze.length }) + (stanze.length < g.stanze ? ' ' + T('(su {tot}: non c\'era più posto)', { tot: g.stanze }) : '') + ', ' + T('{n} corridoi', { n: coppie.length }) + (g.porte ? ', ' + T('{n} porte', { n: porte.length }) : '') + (tolti ? '. ' + T('Toglie {n} oggetti e luci già presenti nell\'area.', { n: tolti }) : '');
     }
 
     function rigenera() {
@@ -317,7 +317,7 @@
       if (G.tab === 'oggetti') {
         const gr = new Map([['Disegnati', Object.entries(api.OGG).map(([id, o]) => [id, o.nome])]]);            // a gruppi, come nel pannello degli oggetti
         for (const k of api.catalogo) { const g = k.mio ? 'Miei' : k.cat || 'Altri oggetti'; if (!gr.has(g)) gr.set(g, []); gr.get(g).push([k.id, k.nome]); }
-        const voci = [...gr].flatMap(([titolo, lista]) => [el('h5', { text: T(titolo) }), ...lista.map(([id, nome]) => el('label', { class: 'mmPic' }, el('input', { type: 'checkbox', ...(G.ogg.tipi.includes(id) ? { checked: '' } : {}), onchange: e => { G.ogg.tipi = e.target.checked ? [...G.ogg.tipi, id] : G.ogg.tipi.filter(x => x !== id); rigenera(); } }), T(nome)))]);
+        const voci = [...gr].flatMap(([titolo, lista]) => [el('h5', { text: T(titolo) }), ...lista.map(([id, nome]) => el('label', { class: 'mmPic' }, el('input', { type: 'checkbox', ...(G.ogg.tipi.includes(id) ? { checked: '' } : {}), onchange: e => { G.ogg.tipi = e.target.checked ? [...G.ogg.tipi, id] : G.ogg.tipi.filter(x => x !== id); rigenera(); } }), el('span', { text: T(nome), title: T(nome) })))]);
         box.append(el('div', { class: 'mmGenTipi' }, voci));
       }
       if (G.tab === 'sentiero') box.append(el('div', { class: 'mmGenBt' }, el('button', { type: 'button', class: G.sceglie === 'punti' ? 'attivo' : '', title: T('Clicca sulla mappa per mettere partenza, tappe e arrivo'), onclick: () => { G.sceglie = G.sceglie === 'punti' ? null : 'punti'; disegnaPannello(); }, text: T('Metti i punti') + ' (' + G.sent.punti.length + ')' }), el('button', { type: 'button', onclick: () => { G.sent.punti = []; rigenera(); disegnaPannello(); }, text: T('Cancella i punti') })));

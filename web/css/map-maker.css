@@ -171,3 +171,6 @@
 .mmGenTab button { min-width: 0; }
 .mmGenTab { gap: 3px; }
 .mmGenTab button { padding: 5px 3px !important; font-size: 12px !important; }
+
+.mmGenTipi label { min-width: 0; }
+.mmGenTipi label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
