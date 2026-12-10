@@ -2,6 +2,183 @@
  "oggetti": [],
  "categorie": [
   {
+   "nome": "Alberi",
+   "oggetti": [
+    {
+     "id": "albero:quercia",
+     "nome": "Quercia",
+     "file": "alberi/quercia.webp",
+     "w": 2.5
+    },
+    {
+     "id": "albero:pino",
+     "nome": "Pino",
+     "file": "alberi/pino.webp",
+     "w": 2.5
+    },
+    {
+     "id": "albero:betulla",
+     "nome": "Betulla",
+     "file": "alberi/betulla.webp",
+     "w": 2.5
+    },
+    {
+     "id": "albero:salice",
+     "nome": "Salice",
+     "file": "alberi/salice.webp",
+     "w": 2.5
+    },
+    {
+     "id": "albero:albero-autunnale",
+     "nome": "Albero autunnale",
+     "file": "alberi/albero-autunnale.webp",
+     "w": 2.5
+    },
+    {
+     "id": "albero:albero-fiorito",
+     "nome": "Albero in fiore",
+     "file": "alberi/albero-fiorito.webp",
+     "w": 2.5
+    },
+    {
+     "id": "albero:cespuglio",
+     "nome": "Cespuglio folto",
+     "file": "alberi/cespuglio.webp",
+     "w": 1.5
+    },
+    {
+     "id": "albero:cespuglio-bacche",
+     "nome": "Cespuglio con bacche",
+     "file": "alberi/cespuglio-bacche.webp",
+     "w": 1.5
+    },
+    {
+     "id": "albero:cespuglio-fiorito",
+     "nome": "Cespuglio fiorito",
+     "file": "alberi/cespuglio-fiorito.webp",
+     "w": 1.5
+    }
+   ]
+  },
+  {
+   "nome": "Arredi",
+   "oggetti": [
+    {
+     "id": "arredo:tavolo",
+     "nome": "Tavolo lungo",
+     "file": "arredi/tavolo.webp",
+     "w": 1.5
+    },
+    {
+     "id": "arredo:tavolo-rotondo",
+     "nome": "Tavolo rotondo",
+     "file": "arredi/tavolo-rotondo.webp",
+     "w": 1.5
+    },
+    {
+     "id": "arredo:sedia",
+     "nome": "Sedia di legno",
+     "file": "arredi/sedia.webp",
+     "w": 0.6
+    },
+    {
+     "id": "arredo:panca",
+     "nome": "Panca",
+     "file": "arredi/panca.webp",
+     "w": 1.5
+    },
+    {
+     "id": "arredo:letto-matrimoniale",
+     "nome": "Letto matrimoniale",
+     "file": "arredi/letto-matrimoniale.webp",
+     "w": 1.5
+    },
+    {
+     "id": "arredo:letto-singolo",
+     "nome": "Letto singolo",
+     "file": "arredi/letto-singolo.webp",
+     "w": 1
+    },
+    {
+     "id": "arredo:armadio",
+     "nome": "Armadio",
+     "file": "arredi/armadio.webp",
+     "w": 1
+    },
+    {
+     "id": "arredo:libreria",
+     "nome": "Libreria",
+     "file": "arredi/libreria.webp",
+     "w": 1.5
+    },
+    {
+     "id": "arredo:camino",
+     "nome": "Camino",
+     "file": "arredi/camino.webp",
+     "w": 1.5
+    }
+   ]
+  },
+  {
+   "nome": "Oggetti",
+   "oggetti": [
+    {
+     "id": "oggetto:cassa",
+     "nome": "Forziere",
+     "file": "oggetti/cassa.webp",
+     "w": 0.8
+    },
+    {
+     "id": "oggetto:botte",
+     "nome": "Botte di legno",
+     "file": "oggetti/botte.webp",
+     "w": 0.8
+    },
+    {
+     "id": "oggetto:pozzo",
+     "nome": "Pozzo di pietra",
+     "file": "oggetti/pozzo.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:fontana",
+     "nome": "Fontana di pietra",
+     "file": "oggetti/fontana.webp",
+     "w": 2.5
+    },
+    {
+     "id": "oggetto:falo",
+     "nome": "Fuoco da campo",
+     "file": "oggetti/falo.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:bancarella",
+     "nome": "Bancarella del mercato",
+     "file": "oggetti/bancarella.webp",
+     "w": 2
+    },
+    {
+     "id": "oggetto:carro",
+     "nome": "Carro",
+     "file": "oggetti/carro.webp",
+     "w": 2
+    },
+    {
+     "id": "oggetto:lapide",
+     "nome": "Lapide",
+     "file": "oggetti/lapide.webp",
+     "w": 0.8
+    },
+    {
+     "id": "oggetto:statua",
+     "nome": "Statua",
+     "file": "oggetti/statua.webp",
+     "w": 1
+    }
+   ]
+  },
+  {
    "nome": "Rocce",
    "oggetti": [
     {
@@ -240,6 +417,77 @@
      "id": "struttura:siepe",
      "nome": "Siepe",
      "file": "strutture/siepe.webp",
+     "w": 3
+    }
+   ]
+  },
+  {
+   "nome": "Edifici",
+   "oggetti": [
+    {
+     "id": "edificio:casa-tegole",
+     "nome": "Casa di tegole",
+     "file": "edifici/casa-tegole.webp",
+     "w": 4
+    },
+    {
+     "id": "edificio:casa-paglia",
+     "nome": "Casa di paglia",
+     "file": "edifici/casa-paglia.webp",
+     "w": 4
+    },
+    {
+     "id": "edificio:casa-legno",
+     "nome": "Casa di legno",
+     "file": "edifici/casa-legno.webp",
+     "w": 4
+    },
+    {
+     "id": "edificio:casa-lunga",
+     "nome": "Casa lunga",
+     "file": "edifici/casa-lunga.webp",
+     "w": 6
+    },
+    {
+     "id": "edificio:casa-a-L",
+     "nome": "Casa ad angolo",
+     "file": "edifici/casa-a-L.webp",
+     "w": 5
+    },
+    {
+     "id": "edificio:taverna",
+     "nome": "Locanda",
+     "file": "edifici/taverna.webp",
+     "w": 7
+    },
+    {
+     "id": "edificio:chiesa",
+     "nome": "Chiesa di pietra",
+     "file": "edifici/chiesa.webp",
+     "w": 6
+    },
+    {
+     "id": "edificio:fienile",
+     "nome": "Granaio",
+     "file": "edifici/fienile.webp",
+     "w": 6
+    },
+    {
+     "id": "edificio:stalla",
+     "nome": "Scuderia",
+     "file": "edifici/stalla.webp",
+     "w": 6
+    },
+    {
+     "id": "edificio:mulino",
+     "nome": "Mulino a vento",
+     "file": "edifici/mulino.webp",
+     "w": 5
+    },
+    {
+     "id": "edificio:torre",
+     "nome": "Torre di guardia",
+     "file": "edifici/torre.webp",
      "w": 3
     }
    ]
