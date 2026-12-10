@@ -641,6 +641,36 @@
    "tipo": "base"
   },
   {
+   "id": "erba-scura",
+   "nome": "Erba scura",
+   "file": "terreni/base/erba-scura.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "erba-primavera",
+   "nome": "Erba primaverile",
+   "file": "terreni/base/erba-primavera.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "prato",
+   "nome": "Prato rasato",
+   "file": "terreni/base/prato.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "erba-trifoglio",
+   "nome": "Erba con trifoglio",
+   "file": "terreni/base/erba-trifoglio.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "erba-autunno",
+   "nome": "Erba d'autunno",
+   "file": "terreni/base/erba-autunno.webp",
+   "tipo": "base"
+  },
+  {
    "id": "mare",
    "nome": "Mare profondo",
    "file": "terreni/acqua/mare.webp",
