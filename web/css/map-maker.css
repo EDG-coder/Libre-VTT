@@ -174,3 +174,14 @@
 
 .mmGenTipi label { min-width: 0; }
 .mmGenTipi label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* livelli di altezza */
+.mmLiv { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 6px; }
+.mmLiv.qui { background: var(--panel-2); }
+.mmLiv span { flex: 1; }
+.mmLiv small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.mmLiv.spento span, .mmLiv.spento small { opacity: .45; text-decoration: line-through; }
+#mmRoot .mmOcchio { padding: 3px; width: 28px; height: 26px; justify-content: center; background: transparent; border-color: transparent; }
+#mmRoot .mmOcchio:hover { background: var(--panel-3); }
+.mmLivelli h5 { margin: 10px 0 6px; }
+.mmRiga2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+#mmRoot .mmCtx .mmTasto { margin-left: auto; padding-left: 16px; color: var(--muted); font-family: ui-monospace, monospace; }
