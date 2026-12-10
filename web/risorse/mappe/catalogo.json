@@ -420,6 +420,42 @@
      "nome": "Pietre piatte",
      "file": "rocce/pietre-piatte.webp",
      "w": 1.5
+    },
+    {
+     "id": "roccia:parete-rocciosa-b",
+     "nome": "Parete rocciosa (seguito)",
+     "file": "rocce/parete-rocciosa-b.webp",
+     "w": 5
+    },
+    {
+     "id": "roccia:parete-estremita-tonda",
+     "nome": "Fine della parete rocciosa",
+     "file": "rocce/parete-estremita-tonda.webp",
+     "w": 5
+    },
+    {
+     "id": "roccia:altopiano-roccioso",
+     "nome": "Altopiano roccioso",
+     "file": "rocce/altopiano-roccioso.webp",
+     "w": 6
+    },
+    {
+     "id": "roccia:affioramento-roccioso",
+     "nome": "Affioramento roccioso",
+     "file": "rocce/affioramento-roccioso.webp",
+     "w": 3
+    },
+    {
+     "id": "roccia:cresta-rocciosa",
+     "nome": "Cresta rocciosa",
+     "file": "rocce/cresta-rocciosa.webp",
+     "w": 2.2
+    },
+    {
+     "id": "roccia:sassi-caduti",
+     "nome": "Sassi caduti",
+     "file": "rocce/sassi-caduti.webp",
+     "w": 2
     }
    ]
   },
