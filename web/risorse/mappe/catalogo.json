@@ -835,6 +835,69 @@
      "nome": "Torre di guardia",
      "file": "edifici/torre.webp",
      "w": 3
+    },
+    {
+     "id": "edificio:tetto-ardesia-piccolo",
+     "nome": "Tetto di ardesia piccolo",
+     "file": "edifici/tetto-ardesia-piccolo.webp",
+     "w": 4,
+     "hw": 0.742
+    },
+    {
+     "id": "edificio:tetto-ardesia-medio",
+     "nome": "Tetto di ardesia",
+     "file": "edifici/tetto-ardesia-medio.webp",
+     "w": 5,
+     "hw": 0.727
+    },
+    {
+     "id": "edificio:tetto-ardesia-lungo",
+     "nome": "Tetto di ardesia lungo",
+     "file": "edifici/tetto-ardesia-lungo.webp",
+     "w": 6,
+     "hw": 0.612
+    },
+    {
+     "id": "edificio:tetto-ardesia-a-L",
+     "nome": "Tetto di ardesia ad angolo",
+     "file": "edifici/tetto-ardesia-a-L.webp",
+     "w": 6,
+     "hw": 0.992
+    },
+    {
+     "id": "edificio:villa-a-croce",
+     "nome": "Villa a croce",
+     "file": "edifici/villa-a-croce.webp",
+     "w": 7,
+     "hw": 1.0
+    },
+    {
+     "id": "edificio:tetto-in-legno",
+     "nome": "Tetto di scandole",
+     "file": "edifici/tetto-in-legno.webp",
+     "w": 4,
+     "hw": 0.734
+    },
+    {
+     "id": "edificio:tetto-due-camini",
+     "nome": "Tetto con due camini",
+     "file": "edifici/tetto-due-camini.webp",
+     "w": 6,
+     "hw": 0.714
+    },
+    {
+     "id": "edificio:torre-rotonda",
+     "nome": "Torre rotonda",
+     "file": "edifici/torre-rotonda.webp",
+     "w": 3,
+     "hw": 1.005
+    },
+    {
+     "id": "edificio:chiesa-a-croce",
+     "nome": "Chiesa a croce",
+     "file": "edifici/chiesa-a-croce.webp",
+     "w": 8,
+     "hw": 0.958
     }
    ]
   }
