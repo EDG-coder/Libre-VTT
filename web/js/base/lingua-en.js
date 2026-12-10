@@ -3745,4 +3745,5 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Generatori: oggetti a caso, sentieri, villaggi e dungeon, con regole e anteprima": "Generators: random objects, paths, villages and dungeons, with rules and preview",
 "Rotella: zoom. Tasto centrale o Spazio + trascina: sposta la vista. Tasto destro + trascina: scegli un'area da riempire a caso. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.": "Wheel: zoom. Middle button or Space + drag: move the view. Right button + drag: choose an area to fill at random. With an object selected: R rotates, + and − make it bigger or smaller, Del removes it.",
 "Toglie {n} oggetti e luci già presenti nell'area.": "Removes {n} objects and lights already in the area.",
+"Toglie un oggetto o una luce già presente nell'area.": "Removes one object or light already in the area.",
 });

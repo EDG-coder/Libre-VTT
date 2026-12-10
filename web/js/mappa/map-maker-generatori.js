@@ -295,7 +295,7 @@
       P.muri = P.muri.filter(m => !(inA(m.x1, m.y1) && inA(m.x2, m.y2))).concat(muri); P.porte = P.porte.filter(m => !(inA(m.x1, m.y1) && inA(m.x2, m.y2))).concat(porte);
       const prima = P.ogg.length + P.luci.length; P.ogg = P.ogg.filter(o => !inA(o.x, o.y)); P.luci = P.luci.filter(l => !inA(l.x, l.y)); const tolti = prima - P.ogg.length - P.luci.length;
       if (g.luci) for (const s of stanze) P.luci.push({ x: +(s.x + s.w / 2).toFixed(1), y: +(s.y + s.h / 2).toFixed(1), r: Math.max(4, Math.round(Math.max(s.w, s.h) * 0.8)), col: '#ffb347' });
-      info = T('{n} stanze', { n: stanze.length }) + (stanze.length < g.stanze ? ' ' + T('(su {tot}: non c\'era più posto)', { tot: g.stanze }) : '') + ', ' + T('{n} corridoi', { n: coppie.length }) + (g.porte ? ', ' + T('{n} porte', { n: porte.length }) : '') + (tolti ? '. ' + T('Toglie {n} oggetti e luci già presenti nell\'area.', { n: tolti }) : '');
+      info = T('{n} stanze', { n: stanze.length }) + (stanze.length < g.stanze ? ' ' + T('(su {tot}: non c\'era più posto)', { tot: g.stanze }) : '') + ', ' + T('{n} corridoi', { n: coppie.length }) + (g.porte ? ', ' + T('{n} porte', { n: porte.length }) : '') + (tolti ? '. ' + (tolti === 1 ? T('Toglie un oggetto o una luce già presente nell\'area.') : T('Toglie {n} oggetti e luci già presenti nell\'area.', { n: tolti })) : '');
     }
 
     function rigenera() {
