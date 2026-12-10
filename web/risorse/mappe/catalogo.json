@@ -564,13 +564,15 @@
    "id": "ciottoli",
    "nome": "Ciottoli",
    "file": "terreni/base/ciottoli.webp",
-   "tipo": "base"
+   "tipo": "base",
+   "scala": 2
   },
   {
    "id": "pietra-liscia",
    "nome": "Pavimento di pietra",
    "file": "terreni/base/pietra-liscia.webp",
-   "tipo": "base"
+   "tipo": "base",
+   "scala": 2
   },
   {
    "id": "sottobosco",
@@ -633,13 +635,15 @@
    "id": "lastroni",
    "nome": "Lastroni di pietra",
    "file": "terreni/interni/lastroni.webp",
-   "tipo": "interni"
+   "tipo": "interni",
+   "scala": 3
   },
   {
    "id": "piastrelle-rotte",
    "nome": "Piastrelle rotte",
    "file": "terreni/interni/piastrelle-rotte.webp",
-   "tipo": "interni"
+   "tipo": "interni",
+   "scala": 3
   },
   {
    "id": "pietra-muschiosa",
@@ -651,19 +655,22 @@
    "id": "assi-legno",
    "nome": "Assi di legno",
    "file": "terreni/interni/assi-legno.webp",
-   "tipo": "interni"
+   "tipo": "interni",
+   "scala": 2
   },
   {
    "id": "scacchi",
    "nome": "Scacchiera di marmo",
    "file": "terreni/interni/scacchi.webp",
-   "tipo": "interni"
+   "tipo": "interni",
+   "scala": 2
   },
   {
    "id": "mattoni",
    "nome": "Mattoni rossi",
    "file": "terreni/interni/mattoni.webp",
-   "tipo": "interni"
+   "tipo": "interni",
+   "scala": 2
   },
   {
    "id": "terra-grotta",
@@ -675,13 +682,15 @@
    "id": "ardesia",
    "nome": "Ardesia",
    "file": "terreni/interni/ardesia.webp",
-   "tipo": "interni"
+   "tipo": "interni",
+   "scala": 2
   },
   {
    "id": "ponte-di-nave",
    "nome": "Assi consumate",
    "file": "terreni/interni/ponte-di-nave.webp",
-   "tipo": "interni"
+   "tipo": "interni",
+   "scala": 2
   },
   {
    "id": "carta-chiara",
