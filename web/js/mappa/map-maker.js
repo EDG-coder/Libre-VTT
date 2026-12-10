@@ -468,7 +468,7 @@
     const destra = el('div', { class: 'mmPannello' },
       el('p', { class: 'mmAiuto' }),
       el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }),
-        el('div', { class: 'mmFiltri', role: 'group' }, [['tutti', 'Tutto'], ['base', 'Di base'], ['acqua', 'Acqua'], ['carta', 'Carta']].map(([id, n]) => el('button', { type: 'button', 'data-filtro': id, onclick: () => { filtroTerr = id; riempiTerreni(); aggiornaUI(); }, text: T(n) }))),
+        el('div', { class: 'mmFiltri', role: 'group' }, [['tutti', 'Tutto'], ['base', 'Di base'], ['acqua', 'Acqua'], ['interni', 'Interni'], ['carta', 'Carta']].map(([id, n]) => el('button', { type: 'button', 'data-filtro': id, onclick: () => { filtroTerr = id; riempiTerreni(); aggiornaUI(); }, text: T(n) }))),
         el('div', { class: 'mmGriglieTerr' })),
       el('div', { class: 'mmPenn' }, el('label', {}, T('Pennello'), el('select', { onchange: e => { pennelloDim = +e.target.value; } }, [1, 2, 3, 5].map(n => el('option', { value: n, text: n + '×' + n }))))),
       el('div', { class: 'mmOgg' }, el('h4', { text: T('Oggetti') }),
@@ -510,7 +510,7 @@
   let filtroTerr = 'tutti';
   function riempiTerreni() {                               // colori di base (Pergamena è «carta») e texture del catalogo, col filtro scelto
     const box = radice.querySelector('.mmGriglieTerr'); box.textContent = '';
-    const voci = [...TERRENI.map(t => ({ v: t.id, nome: t.nome, tipo: t.id === 10 ? 'carta' : [6, 8, 9].includes(t.id) ? 'acqua' : 'base', stile: 'background:' + t.col })),
+    const voci = [...TERRENI.map(t => ({ v: t.id, nome: t.nome, tipo: t.id === 10 ? 'carta' : [6, 8, 9].includes(t.id) ? 'acqua' : [3, 4].includes(t.id) ? 'interni' : 'base', stile: 'background:' + t.col })),
       ...terreniCat.map(t => ({ v: 't:' + t.id, nome: t.nome, tipo: t.tipo, stile: 'background:url("' + encodeURI(t.file) + '") center/cover' }))];
     for (const t of voci) if (filtroTerr === 'tutti' || t.tipo === filtroTerr) box.append(el('button', { type: 'button', 'data-terr': String(t.v), title: T(t.nome), onclick: () => { terr = t.v; aggiornaUI(); } }, el('i', { style: t.stile }), el('span', { text: T(t.nome) })));
   }
@@ -547,7 +547,7 @@
       const metti = (k, cat) => { if (k && k.id && k.file && !OGG[k.id] && !EDIF[k.id] && !String(k.id).startsWith('mio:') && !/^(https?:|data:|\/)/i.test(String(k.file)) && !catalogo.some(c => c.id === String(k.id))) catalogo.push({ id: String(k.id), nome: String(k.nome || k.id), file: 'risorse/mappe/' + String(k.file), w: +k.w > 0 ? +k.w : 1, cat }); };
       for (const k of Array.isArray(j.oggetti) ? j.oggetti : []) metti(k, null);
       for (const c of Array.isArray(j.categorie) ? j.categorie : []) for (const k of Array.isArray(c && c.oggetti) ? c.oggetti : []) metti(k, String(c.nome || ''));
-      for (const t of Array.isArray(j.terreni) ? j.terreni : []) if (t && t.id && t.file && !/^(https?:|data:|\/)/i.test(String(t.file)) && !terreniCat.some(x => x.id === String(t.id))) terreniCat.push({ id: String(t.id), nome: String(t.nome || t.id), file: 'risorse/mappe/' + String(t.file), tipo: ['carta', 'acqua'].includes(t.tipo) ? t.tipo : 'base', blocca: t.blocca === true });
+      for (const t of Array.isArray(j.terreni) ? j.terreni : []) if (t && t.id && t.file && !/^(https?:|data:|\/)/i.test(String(t.file)) && !terreniCat.some(x => x.id === String(t.id))) terreniCat.push({ id: String(t.id), nome: String(t.nome || t.id), file: 'risorse/mappe/' + String(t.file), tipo: ['carta', 'acqua', 'interni'].includes(t.tipo) ? t.tipo : 'base', blocca: t.blocca === true });
       if (radice) riempiTerreni();
       catalogo.sort((a, b) => (a.mio ? 1 : 0) - (b.mio ? 1 : 0));
       if (radice) riempiOggetti();

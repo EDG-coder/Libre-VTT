@@ -630,6 +630,60 @@
    "tipo": "acqua"
   },
   {
+   "id": "lastroni",
+   "nome": "Lastroni di pietra",
+   "file": "terreni/interni/lastroni.webp",
+   "tipo": "interni"
+  },
+  {
+   "id": "piastrelle-rotte",
+   "nome": "Piastrelle rotte",
+   "file": "terreni/interni/piastrelle-rotte.webp",
+   "tipo": "interni"
+  },
+  {
+   "id": "pietra-muschiosa",
+   "nome": "Pietra muschiosa",
+   "file": "terreni/interni/pietra-muschiosa.webp",
+   "tipo": "interni"
+  },
+  {
+   "id": "assi-legno",
+   "nome": "Assi di legno",
+   "file": "terreni/interni/assi-legno.webp",
+   "tipo": "interni"
+  },
+  {
+   "id": "scacchi",
+   "nome": "Scacchiera di marmo",
+   "file": "terreni/interni/scacchi.webp",
+   "tipo": "interni"
+  },
+  {
+   "id": "mattoni",
+   "nome": "Mattoni rossi",
+   "file": "terreni/interni/mattoni.webp",
+   "tipo": "interni"
+  },
+  {
+   "id": "terra-grotta",
+   "nome": "Terra di grotta",
+   "file": "terreni/interni/terra-grotta.webp",
+   "tipo": "interni"
+  },
+  {
+   "id": "ardesia",
+   "nome": "Ardesia",
+   "file": "terreni/interni/ardesia.webp",
+   "tipo": "interni"
+  },
+  {
+   "id": "ponte-di-nave",
+   "nome": "Assi consumate",
+   "file": "terreni/interni/ponte-di-nave.webp",
+   "tipo": "interni"
+  },
+  {
    "id": "carta-chiara",
    "nome": "Pergamena chiara",
    "file": "terreni/carta/carta-chiara.webp",
