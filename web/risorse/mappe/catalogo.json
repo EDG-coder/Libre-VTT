@@ -199,6 +199,36 @@
      "nome": "Botola",
      "file": "oggetti/botola.webp",
      "w": 1
+    },
+    {
+     "id": "oggetto:braciere",
+     "nome": "Braciere",
+     "file": "oggetti/braciere.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:torcia",
+     "nome": "Torcia a muro",
+     "file": "oggetti/torcia.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:ossa",
+     "nome": "Ossa",
+     "file": "oggetti/ossa.webp",
+     "w": 1.2
+    },
+    {
+     "id": "oggetto:macerie",
+     "nome": "Macerie",
+     "file": "oggetti/macerie.webp",
+     "w": 1.2
+    },
+    {
+     "id": "oggetto:tappeto",
+     "nome": "Tappeto",
+     "file": "oggetti/tappeto.webp",
+     "w": 2.5
     }
    ]
   },
@@ -442,6 +472,24 @@
      "nome": "Siepe",
      "file": "strutture/siepe.webp",
      "w": 3
+    },
+    {
+     "id": "struttura:porta-legno",
+     "nome": "Porta di legno",
+     "file": "strutture/porta-legno.webp",
+     "w": 2
+    },
+    {
+     "id": "struttura:porta-ferro",
+     "nome": "Porta di ferro",
+     "file": "strutture/porta-ferro.webp",
+     "w": 2
+    },
+    {
+     "id": "struttura:porta-segreta",
+     "nome": "Porta segreta",
+     "file": "strutture/porta-segreta.webp",
+     "w": 2
     }
    ]
   },
