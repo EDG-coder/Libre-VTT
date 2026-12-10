@@ -213,18 +213,6 @@
      "w": 1
     },
     {
-     "id": "oggetto:braciere",
-     "nome": "Braciere",
-     "file": "oggetti/braciere.webp",
-     "w": 1
-    },
-    {
-     "id": "oggetto:torcia",
-     "nome": "Torcia a muro",
-     "file": "oggetti/torcia.webp",
-     "w": 1
-    },
-    {
      "id": "oggetto:ossa",
      "nome": "Ossa",
      "file": "oggetti/ossa.webp",
@@ -325,6 +313,18 @@
      "nome": "Zattera",
      "file": "oggetti/zattera.webp",
      "w": 2
+    },
+    {
+     "id": "oggetto:balle-di-fieno",
+     "nome": "Balle di fieno",
+     "file": "oggetti/balle-di-fieno.webp",
+     "w": 2
+    },
+    {
+     "id": "oggetto:casse-impilate",
+     "nome": "Casse impilate",
+     "file": "oggetti/casse-impilate.webp",
+     "w": 1.8
     }
    ]
   },
@@ -396,6 +396,24 @@
      "nome": "Sassolini",
      "file": "rocce/sassolini.webp",
      "w": 1.2
+    },
+    {
+     "id": "roccia:scogliera-a-strati",
+     "nome": "Scogliera a strati",
+     "file": "rocce/scogliera-a-strati.webp",
+     "w": 5
+    },
+    {
+     "id": "roccia:parete-rocciosa",
+     "nome": "Parete rocciosa",
+     "file": "rocce/parete-rocciosa.webp",
+     "w": 5
+    },
+    {
+     "id": "roccia:angolo-di-scogliera",
+     "nome": "Angolo di scogliera",
+     "file": "rocce/angolo-di-scogliera.webp",
+     "w": 5
     }
    ]
   },
@@ -461,6 +479,12 @@
      "nome": "Ninfee",
      "file": "piante/ninfee.webp",
      "w": 1.5
+    },
+    {
+     "id": "pianta:ciuffo-d-erba-secca",
+     "nome": "Ciuffo d'erba secca",
+     "file": "piante/ciuffo-d-erba-secca.webp",
+     "w": 1
     }
    ]
   },
@@ -585,6 +609,94 @@
      "id": "struttura:porta-segreta",
      "nome": "Porta segreta",
      "file": "strutture/porta-segreta.webp",
+     "w": 2
+    },
+    {
+     "id": "struttura:ponte-di-corde",
+     "nome": "Ponte di corde",
+     "file": "strutture/ponte-di-corde.webp",
+     "w": 5
+    },
+    {
+     "id": "struttura:ponte-di-assi",
+     "nome": "Ponte di assi",
+     "file": "strutture/ponte-di-assi.webp",
+     "w": 4
+    }
+   ]
+  },
+  {
+   "nome": "Luci",
+   "oggetti": [
+    {
+     "id": "luce:candelabro",
+     "nome": "Candelabro",
+     "file": "luci/candelabro.webp",
+     "w": 1
+    },
+    {
+     "id": "luce:candela",
+     "nome": "Candela",
+     "file": "luci/candela.webp",
+     "w": 0.6
+    },
+    {
+     "id": "luce:lampadario",
+     "nome": "Lampadario",
+     "file": "luci/lampadario.webp",
+     "w": 2
+    },
+    {
+     "id": "luce:cristalli",
+     "nome": "Cristalli luminosi",
+     "file": "luci/cristalli.webp",
+     "w": 1
+    },
+    {
+     "id": "luce:sfera-magica",
+     "nome": "Sfera magica",
+     "file": "luci/sfera-magica.webp",
+     "w": 1
+    },
+    {
+     "id": "luce:fiaccola-a-terra",
+     "nome": "Fiaccola a terra",
+     "file": "luci/fiaccola-a-terra.webp",
+     "w": 0.8
+    },
+    {
+     "id": "oggetto:braciere",
+     "nome": "Braciere",
+     "file": "oggetti/braciere.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:torcia",
+     "nome": "Torcia a muro",
+     "file": "oggetti/torcia.webp",
+     "w": 1
+    }
+   ]
+  },
+  {
+   "nome": "Accampamento",
+   "oggetti": [
+    {
+     "id": "accampamento:tenda-verde",
+     "nome": "Tenda verde",
+     "file": "accampamento/tenda-verde.webp",
+     "w": 3
+    },
+    {
+     "id": "accampamento:tenda-grigia",
+     "nome": "Tenda grigia",
+     "file": "accampamento/tenda-grigia.webp",
+     "w": 3
+    },
+    {
+     "id": "accampamento:giaciglio",
+     "nome": "Giaciglio",
+     "file": "accampamento/giaciglio.webp",
      "w": 2
     }
    ]
