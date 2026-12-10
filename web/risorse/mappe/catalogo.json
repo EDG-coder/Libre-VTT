@@ -229,6 +229,60 @@
      "nome": "Tappeto",
      "file": "oggetti/tappeto.webp",
      "w": 2.5
+    },
+    {
+     "id": "oggetto:gabbia",
+     "nome": "Gabbia di ferro",
+     "file": "oggetti/gabbia.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:catene",
+     "nome": "Catene e ceppi",
+     "file": "oggetti/catene.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:gogna",
+     "nome": "Gogna",
+     "file": "oggetti/gogna.webp",
+     "w": 1.2
+    },
+    {
+     "id": "oggetto:tavolo-alchimista",
+     "nome": "Tavolo da alchimista",
+     "file": "oggetti/tavolo-alchimista.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:scaffale-pozioni",
+     "nome": "Scaffale di pozioni",
+     "file": "oggetti/scaffale-pozioni.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:scala-chiocciola",
+     "nome": "Scala a chiocciola",
+     "file": "oggetti/scala-chiocciola.webp",
+     "w": 2
+    },
+    {
+     "id": "oggetto:scala-a-pioli",
+     "nome": "Scala a pioli",
+     "file": "oggetti/scala-a-pioli.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:pozzanghera",
+     "nome": "Pozzanghera",
+     "file": "oggetti/pozzanghera.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:piastra-trappola",
+     "nome": "Piastra a pressione",
+     "file": "oggetti/piastra-trappola.webp",
+     "w": 1
     }
    ]
   },
