@@ -576,7 +576,8 @@
    "id": "erba-secca",
    "nome": "Erba secca",
    "file": "terreni/base/erba-secca.webp",
-   "tipo": "base"
+   "tipo": "base",
+   "scala": 4
   },
   {
    "id": "terra",
@@ -656,7 +657,8 @@
    "id": "prato",
    "nome": "Prato rasato",
    "file": "terreni/base/prato.webp",
-   "tipo": "base"
+   "tipo": "base",
+   "scala": 5
   },
   {
    "id": "erba-trifoglio",
