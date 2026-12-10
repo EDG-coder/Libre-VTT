@@ -430,6 +430,27 @@
 
   // ---- interfaccia ----
   function el(tag, att, ...fig) { const e = document.createElement(tag); for (const [k, v] of Object.entries(att || {})) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } e.append(...fig.flat().filter(Boolean)); return e; }
+  // icone a linea dell'editor (griglia 24, tratto 1,8, colore del testo)
+  const ICO = {
+    pennello: '<path d="M20 4c-5 2-8 5-9 8l3 3c3-1 6-4 6-11z"/><path d="M10 13c-2.5 0-4 1.5-4 4 0 1.5-.8 2.6-2 3 4 1.2 9 0 9-4"/>',
+    rettangolo: '<rect x="4" y="6" width="16" height="12" rx="1.5"/><path d="M8 15l4-4M12 15l4-4"/>',
+    gomma: '<path d="M8 20h12"/><path d="M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H8z"/><path d="M9 10l5 5"/>',
+    stanza: '<path d="M4 20V4h16v16"/><path d="M4 20h4m8 0h4"/>',
+    muro: '<rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 12h18M9 6v6M15 12v6"/>',
+    porta: '<path d="M6 21V4h12v17"/><path d="M4 21h16"/><circle cx="14.5" cy="13" r="1"/>',
+    luce: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    oggetto: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+    seleziona: '<path d="M5 3l14 7-6 2-2 6z"/>',
+    annulla: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    ripeti: '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+    magia: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',
+    cartella: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    giu: '<path d="M6 9l6 6 6-6"/>',
+    chiudi: '<path d="M6 6l12 12M18 6L6 18"/>',
+    mappa: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+    aiuto: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>'
+  };
+  const ico = n => { const s = el('span', { class: 'mmIco', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICO[n] || '') + '</svg>'; return s; };
   const bottone = (testo, titolo, fn, cls) => el('button', { type: 'button', class: cls || '', title: T(titolo), onclick: fn, text: T(testo) });
   function aggiornaUI() {
     if (!radice) return;
@@ -449,24 +470,36 @@
   }
   function costruisci() {
     radice = el('div', { id: 'mmRoot', hidden: '', 'data-noi18n': '' });      // i testi passano già da tr(): tradotti di nuovo diventerebbero sbagliati
-    const barra = el('div', { class: 'mmBarra' }, el('div', { class: 'mmGruppo' },
-      el('input', { id: 'mmNome', type: 'text', maxlength: '40', title: T('Nome della mappa'), oninput: e => { P.nome = e.target.value; salvaAuto(); } }),
-      el('label', { class: 'mmPic' }, T('Larghezza'), el('input', { id: 'mmW', type: 'number', min: '4', max: '200', onchange: e => ridimensiona(+e.target.value, P.h) })),
-      el('label', { class: 'mmPic' }, T('Altezza'), el('input', { id: 'mmH', type: 'number', min: '4', max: '200', onchange: e => ridimensiona(P.w, +e.target.value) })),
-      el('label', { class: 'mmPic' }, el('input', { id: 'mmGriglia', type: 'checkbox', onchange: e => { P.griglia = e.target.checked; ridisegna(); } }), T('Griglia')),
-      el('button', { id: 'mmUndo', type: 'button', title: T('Annulla (Ctrl+Z)'), onclick: indietro, text: T('Annulla') }),
-      el('button', { id: 'mmRedo', type: 'button', title: T('Ripeti (Ctrl+Maiusc+Z)'), onclick: avanti, text: T('Ripeti') }),
-      bottone('Generatori', 'Oggetti a caso, sentieri e villaggi con regole e anteprima', () => api.gen && api.gen.apri())),
-      el('div', { class: 'mmGruppo' },
-      el('label', { class: 'mmApri', title: T('Apri un progetto salvato (.libre-mappa)') }, T('Apri progetto'), el('input', { type: 'file', accept: '.libre-mappa,application/json', hidden: '', onchange: e => { if (e.target.files[0]) leggiProgetto(e.target.files[0]); e.target.value = ''; } })),
-      bottone('Salva progetto', 'Scarica il progetto per modificarlo dopo', () => esporta('progetto')),
-      bottone('Immagine PNG', 'Scarica la mappa come immagine', () => esporta('png')),
-      bottone('Mappa .dd2vtt', 'Scarica la mappa con muri, porte e luci (si apre anche in altri tavoli virtuali)', () => esporta('uvtt')),
-      bottone('Apri come scena', 'Crea subito una scena nel tavolo con questa mappa', () => esporta('scena'), 'mmPrimario'),
-      bottone('Chiudi', 'Chiudi il map maker (il lavoro resta salvato)', chiudi)));
-    const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.map(([id, nome, aiuto]) => el('button', { type: 'button', 'data-strum': id, title: T(aiuto), onclick: () => { strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); }, text: T(nome) })));
+    const voceMenu = (testo, aiuto, fn) => el('button', { type: 'button', role: 'menuitem', class: 'mmVoce', title: T(aiuto), onclick: () => { menuFile.hidden = true; fn(); } }, el('b', { text: T(testo) }), el('small', { text: T(aiuto) }));
+    const menuFile = el('div', { class: 'mmMenu', role: 'menu', hidden: '' },
+      el('label', { class: 'mmVoce', role: 'menuitem', title: T('Apri un progetto salvato (.libre-mappa)') }, el('b', { text: T('Apri progetto') }), el('small', { text: T('Apri un progetto salvato (.libre-mappa)') }),
+        el('input', { type: 'file', accept: '.libre-mappa,application/json', hidden: '', onchange: e => { menuFile.hidden = true; if (e.target.files[0]) leggiProgetto(e.target.files[0]); e.target.value = ''; } })),
+      voceMenu('Salva progetto', 'Scarica il progetto per modificarlo dopo', () => esporta('progetto')),
+      el('hr'),
+      voceMenu('Immagine PNG', 'Scarica la mappa come immagine', () => esporta('png')),
+      voceMenu('Mappa .dd2vtt', 'Scarica la mappa con muri, porte e luci (si apre anche in altri tavoli virtuali)', () => esporta('uvtt')));
+    const barra = el('div', { class: 'mmBarra' },
+      el('div', { class: 'mmGruppo mmTitolo' }, ico('mappa'),
+        el('input', { id: 'mmNome', type: 'text', maxlength: '40', title: T('Nome della mappa'), 'aria-label': T('Nome della mappa'), oninput: e => { P.nome = e.target.value; salvaAuto(); } })),
+      el('div', { class: 'mmGruppo mmMisure' },
+        el('label', { class: 'mmNum', title: T('Larghezza') }, el('span', { text: T('Larghezza') }), el('input', { id: 'mmW', type: 'number', min: '4', max: '200', onchange: e => ridimensiona(+e.target.value, P.h) })),
+        el('span', { class: 'mmPer', text: '×' }),
+        el('label', { class: 'mmNum', title: T('Altezza') }, el('span', { text: T('Altezza') }), el('input', { id: 'mmH', type: 'number', min: '4', max: '200', onchange: e => ridimensiona(P.w, +e.target.value) })),
+        el('label', { class: 'mmInterr', title: T('Griglia') }, el('input', { id: 'mmGriglia', type: 'checkbox', onchange: e => { P.griglia = e.target.checked; ridisegna(); } }), el('span', { text: T('Griglia') }))),
+      el('div', { class: 'mmGruppo mmAnnulla' },
+        el('button', { id: 'mmUndo', type: 'button', class: 'mmIcona', title: T('Annulla (Ctrl+Z)'), 'aria-label': T('Annulla'), onclick: indietro }, ico('annulla')),
+        el('button', { id: 'mmRedo', type: 'button', class: 'mmIcona', title: T('Ripeti (Ctrl+Maiusc+Z)'), 'aria-label': T('Ripeti'), onclick: avanti }, ico('ripeti'))),
+      el('div', { class: 'mmGruppo mmGenBtn' },
+        el('button', { type: 'button', class: 'mmFantasma', title: T('Oggetti a caso, sentieri e villaggi con regole e anteprima'), onclick: () => api.gen && api.gen.apri() }, ico('magia'), el('span', { text: T('Generatori') }))),
+      el('div', { class: 'mmMolla' }),
+      el('div', { class: 'mmGruppo mmFile' },
+        el('div', { class: 'mmMenuBox' },
+          el('button', { type: 'button', class: 'mmFantasma', 'aria-haspopup': 'menu', onclick: e => { e.stopPropagation(); menuFile.hidden = !menuFile.hidden; } }, ico('cartella'), el('span', { text: T('File') }), ico('giu')), menuFile),
+        el('button', { type: 'button', class: 'mmPrimario', title: T('Crea subito una scena nel tavolo con questa mappa'), onclick: () => esporta('scena') }, el('span', { text: T('Apri come scena') }))),
+      el('div', { class: 'mmGruppo mmChiudi' },
+        el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi il map maker (il lavoro resta salvato)'), 'aria-label': T('Chiudi'), onclick: chiudi }, ico('chiudi'))));
+    const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.flatMap(([id, nome, aiuto]) => [['muro', 'luce', 'seleziona'].includes(id) ? el('hr') : null, el('button', { type: 'button', 'data-strum': id, title: T(aiuto), onclick: () => { strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); } }, ico(id), el('span', { text: T(nome) }))]));
     const destra = el('div', { class: 'mmPannello' },
-      el('p', { class: 'mmAiuto' }),
       el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }),
         el('div', { class: 'mmFiltri', role: 'group' }, [['tutti', 'Tutto'], ['base', 'Di base'], ['acqua', 'Acqua'], ['interni', 'Interni'], ['carta', 'Carta']].map(([id, n]) => el('button', { type: 'button', 'data-filtro': id, onclick: () => { filtroTerr = id; riempiTerreni(); aggiornaUI(); }, text: T(n) }))),
         el('div', { class: 'mmGriglieTerr' })),
@@ -486,11 +519,12 @@
         el('label', { class: 'mmPic' }, el('input', { id: 'mmFx', type: 'checkbox', onchange: e => { P.fx.on = e.target.checked; salvaAuto(); aggiornaUI(); ridisegna(); } }), T('Fissa le luci nell\'immagine')),
         el('label', {}, T('Buio attorno'), el('input', { id: 'mmBuio', type: 'range', min: '0', max: '90', step: '5', oninput: e => { P.fx.buio = +e.target.value / 100; salvaAuto(); ridisegna(); } })),
         el('label', { class: 'mmPic' }, el('input', { id: 'mmDin', type: 'checkbox', onchange: e => { P.fx.dinamiche = e.target.checked; salvaAuto(); } }), T('Esporta anche le luci dinamiche')),
-        el('p', { class: 'mmNota', text: T('L\'effetto resta disegnato nella mappa esportata: nel gioco non viene ricalcolato.') })),
-      el('p', { class: 'mmNota', text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }),
-      el('p', { class: 'mmNota mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
+        el('p', { class: 'mmNota', text: T('L\'effetto resta disegnato nella mappa esportata: nel gioco non viene ricalcolato.') })));
     cv = el('canvas', { class: 'mmTela' });
-    radice.append(barra, el('div', { class: 'mmCorpo' }, sinistra, cv, destra), el('div', { class: 'mmAvviso', hidden: '' }));
+    const scorc = el('div', { class: 'mmScorc', hidden: '' }, el('p', { text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }), el('p', { class: 'mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
+    const area = el('div', { class: 'mmArea' }, cv, el('div', { class: 'mmHint' }, el('span', { class: 'mmAiuto' }), el('button', { type: 'button', class: 'mmIcona mmPiccola', title: T('Scorciatoie'), 'aria-label': T('Scorciatoie'), onclick: () => { scorc.hidden = !scorc.hidden; } }, ico('aiuto'))), scorc);
+    radice.append(barra, el('div', { class: 'mmCorpo' }, sinistra, area, destra), el('div', { class: 'mmAvviso', hidden: '' }));
+    radice.addEventListener('click', e => { if (!e.target.closest('.mmMenuBox')) menuFile.hidden = true; });
     document.body.append(radice);
     ctx = cv.getContext('2d');
     cv.addEventListener('pointerdown', giu); cv.addEventListener('pointermove', muovi); cv.addEventListener('pointerup', su); cv.addEventListener('pointercancel', su);
@@ -512,7 +546,11 @@
     const box = radice.querySelector('.mmGriglieTerr'); box.textContent = '';
     const voci = [...TERRENI.map(t => ({ v: t.id, nome: t.nome, tipo: t.id === 10 ? 'carta' : [6, 8, 9].includes(t.id) ? 'acqua' : [3, 4].includes(t.id) ? 'interni' : 'base', stile: 'background:' + t.col })),
       ...terreniCat.map(t => ({ v: 't:' + t.id, nome: t.nome, tipo: t.tipo, stile: 'background:url("' + encodeURI(t.file) + '") center/cover' }))];
-    for (const t of voci) if (filtroTerr === 'tutti' || t.tipo === filtroTerr) box.append(el('button', { type: 'button', 'data-terr': String(t.v), title: T(t.nome), onclick: () => { terr = t.v; aggiornaUI(); } }, el('i', { style: t.stile }), el('span', { text: T(t.nome) })));
+    let gruppoT = null;                                    // titoli «Tinte unite» (colori del programma) e «Texture» (immagini del catalogo)
+    for (const t of voci) if (filtroTerr === 'tutti' || t.tipo === filtroTerr) {
+      const g = typeof t.v === 'number' ? 'Tinte unite' : 'Texture'; if (g !== gruppoT) { gruppoT = g; box.append(el('h5', { text: T(g) })); }
+      box.append(el('button', { type: 'button', 'data-terr': String(t.v), title: T(t.nome), onclick: () => { terr = t.v; aggiornaUI(); } }, el('i', { style: t.stile }), el('span', { text: T(t.nome) })));
+    }
   }
   function riempiOggetti() {
     const box = radice.querySelector('.mmListaOgg'); box.textContent = '';

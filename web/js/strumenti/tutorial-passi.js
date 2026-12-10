@@ -587,7 +587,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.mm.fx.t": "Effetto luci",
     "v.mm.fx": "Se lo accendi, le luci che hai messo scuriscono la mappa e la illuminano attorno a sé. L'effetto si disegna nell'immagine che esporti e non viene ricalcolato durante il gioco.",
     "v.mm.salva.t": "Salvare ed esportare",
-    "v.mm.salva": "Il lavoro si salva da solo in questo browser. **Salva progetto** scarica un file per modificare la mappa più tardi; **Immagine PNG** e **Mappa .dd2vtt** (con muri, porte e luci) la esportano; **Apri come scena** la porta subito nel tavolo.",
+    "v.mm.salva": "Il lavoro si salva da solo in questo browser. Nel menu **File**: **Apri progetto** riapre un file salvato, **Salva progetto** scarica un file per modificare la mappa più tardi, **Immagine PNG** e **Mappa .dd2vtt** (con muri, porte e luci) la esportano. **Apri come scena**, in alto a destra, la porta subito nel tavolo.",
     "v.note.t": "Le note",
     "v.note": "Un blocco appunti che resta salvato nella campagna.",
     "v.note.schede.t": "Mie e del gruppo",
