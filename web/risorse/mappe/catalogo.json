@@ -57,6 +57,18 @@
      "nome": "Cespuglio fiorito",
      "file": "alberi/cespuglio-fiorito.webp",
      "w": 1.5
+    },
+    {
+     "id": "albero:palma",
+     "nome": "Palma",
+     "file": "alberi/palma.webp",
+     "w": 2.5
+    },
+    {
+     "id": "albero:albero-spoglio",
+     "nome": "Albero spoglio",
+     "file": "alberi/albero-spoglio.webp",
+     "w": 2.5
     }
    ]
   },
@@ -166,9 +178,9 @@
     },
     {
      "id": "oggetto:lapide",
-     "nome": "Lapide",
+     "nome": "Tomba con lapide",
      "file": "oggetti/lapide.webp",
-     "w": 1.5
+     "w": 1.2
     },
     {
      "id": "oggetto:statua",
@@ -240,7 +252,7 @@
      "id": "oggetto:catene",
      "nome": "Catene e ceppi",
      "file": "oggetti/catene.webp",
-     "w": 1
+     "w": 1.5
     },
     {
      "id": "oggetto:gogna",
@@ -283,6 +295,36 @@
      "nome": "Piastra a pressione",
      "file": "oggetti/piastra-trappola.webp",
      "w": 1
+    },
+    {
+     "id": "oggetto:tomba-croce",
+     "nome": "Tomba con croce",
+     "file": "oggetti/tomba-croce.webp",
+     "w": 1.2
+    },
+    {
+     "id": "oggetto:ragnatela",
+     "nome": "Ragnatela d'angolo",
+     "file": "oggetti/ragnatela.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:barca-a-remi",
+     "nome": "Barca a remi",
+     "file": "oggetti/barca-a-remi.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:barca-a-vela",
+     "nome": "Barca a vela",
+     "file": "oggetti/barca-a-vela.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:zattera",
+     "nome": "Zattera",
+     "file": "oggetti/zattera.webp",
+     "w": 2
     }
    ]
   },
