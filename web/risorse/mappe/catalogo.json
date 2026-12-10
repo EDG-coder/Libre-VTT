@@ -910,6 +910,34 @@
      "file": "edifici/chiesa-a-croce.webp",
      "w": 8,
      "hw": 0.958
+    },
+    {
+     "id": "edificio:villa-a-croce-rame",
+     "nome": "Villa a croce (terracotta)",
+     "file": "edifici/villa-a-croce-rame.webp",
+     "w": 7,
+     "hw": 1.0
+    },
+    {
+     "id": "edificio:chiesa-a-croce-rame",
+     "nome": "Chiesa a croce (terracotta)",
+     "file": "edifici/chiesa-a-croce-rame.webp",
+     "w": 8,
+     "hw": 0.958
+    },
+    {
+     "id": "edificio:tetto-due-camini-rame",
+     "nome": "Tetto con due camini (terracotta)",
+     "file": "edifici/tetto-due-camini-rame.webp",
+     "w": 6,
+     "hw": 0.714
+    },
+    {
+     "id": "edificio:tetto-ardesia-a-L-rame",
+     "nome": "Tetto ad angolo (terracotta)",
+     "file": "edifici/tetto-ardesia-a-L-rame.webp",
+     "w": 6,
+     "hw": 0.992
     }
    ]
   }
@@ -1174,6 +1202,24 @@
    "nome": "Cartone",
    "file": "terreni/carta/cartone.webp",
    "tipo": "carta"
+  },
+  {
+   "id": "prato-a-china",
+   "nome": "Prato a china",
+   "file": "terreni/base/prato-a-china.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "bosco-a-china",
+   "nome": "Sottobosco a china",
+   "file": "terreni/base/bosco-a-china.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "terra-chiara",
+   "nome": "Terra battuta chiara",
+   "file": "terreni/base/terra-chiara.webp",
+   "tipo": "base"
   }
  ]
 }

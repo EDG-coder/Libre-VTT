@@ -89,7 +89,7 @@
   function sfumatura(col, k) { const n = parseInt(col.slice(1), 16), f = 1 + k; const m = v => Math.max(0, Math.min(255, Math.round(v * f))); return `rgb(${m(n >> 16)},${m((n >> 8) & 255)},${m(n & 255)})`; }
   // bordi morbidi: il terreno più diffuso fa da fondo, gli altri ci si posano sopra con contorni arrotondati, irregolari e sfumati.
   // I sentieri (terra, sabbia, ghiaia…) hanno anche un leggero bordo scuro. I pavimenti degli interni restano a caselle nette (stanze)
-  const SENTIERI = ['terra', 'sabbia', 'fango', 'ghiaia', 'ciottoli'];
+  const SENTIERI = ['terra', 'terra-chiara', 'sabbia', 'fango', 'ghiaia', 'ciottoli'];
   const eSentiero = id => id === 2 || id === 5 || (id >= 100 && SENTIERI.includes((texDi(id) || {}).id));
   const aCaselle = id => id === 0 || id === 3 || id === 4 || (id >= 100 && (texDi(id) || {}).tipo === 'interni');
   function disegnaTerreno(c, z, ox, oy) {
