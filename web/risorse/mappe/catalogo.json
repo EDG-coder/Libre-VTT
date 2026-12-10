@@ -414,6 +414,12 @@
      "nome": "Angolo di scogliera",
      "file": "rocce/angolo-di-scogliera.webp",
      "w": 5
+    },
+    {
+     "id": "roccia:pietre-piatte",
+     "nome": "Pietre piatte",
+     "file": "rocce/pietre-piatte.webp",
+     "w": 1.5
     }
    ]
   },
@@ -485,6 +491,24 @@
      "nome": "Ciuffo d'erba secca",
      "file": "piante/ciuffo-d-erba-secca.webp",
      "w": 1
+    },
+    {
+     "id": "pianta:rametti",
+     "nome": "Rametti",
+     "file": "piante/rametti.webp",
+     "w": 1
+    },
+    {
+     "id": "pianta:radici",
+     "nome": "Radici",
+     "file": "piante/radici.webp",
+     "w": 2
+    },
+    {
+     "id": "pianta:cespuglio-fitto",
+     "nome": "Cespuglio fitto",
+     "file": "piante/cespuglio-fitto.webp",
+     "w": 1.5
     }
    ]
   },
@@ -675,6 +699,12 @@
      "nome": "Torcia a muro",
      "file": "oggetti/torcia.webp",
      "w": 1
+    },
+    {
+     "id": "luce:lanterna",
+     "nome": "Lanterna",
+     "file": "luci/lanterna.webp",
+     "w": 0.8
     }
    ]
   },
