@@ -57,6 +57,18 @@
      "nome": "Cespuglio fiorito",
      "file": "alberi/cespuglio-fiorito.webp",
      "w": 1.5
+    },
+    {
+     "id": "albero:palma",
+     "nome": "Palma",
+     "file": "alberi/palma.webp",
+     "w": 2.5
+    },
+    {
+     "id": "albero:albero-spoglio",
+     "nome": "Albero spoglio",
+     "file": "alberi/albero-spoglio.webp",
+     "w": 2.5
     }
    ]
   },
@@ -166,9 +178,9 @@
     },
     {
      "id": "oggetto:lapide",
-     "nome": "Lapide",
+     "nome": "Tomba con lapide",
      "file": "oggetti/lapide.webp",
-     "w": 1.5
+     "w": 1.2
     },
     {
      "id": "oggetto:statua",
@@ -199,6 +211,120 @@
      "nome": "Botola",
      "file": "oggetti/botola.webp",
      "w": 1
+    },
+    {
+     "id": "oggetto:braciere",
+     "nome": "Braciere",
+     "file": "oggetti/braciere.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:torcia",
+     "nome": "Torcia a muro",
+     "file": "oggetti/torcia.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:ossa",
+     "nome": "Ossa",
+     "file": "oggetti/ossa.webp",
+     "w": 1.2
+    },
+    {
+     "id": "oggetto:macerie",
+     "nome": "Macerie",
+     "file": "oggetti/macerie.webp",
+     "w": 1.2
+    },
+    {
+     "id": "oggetto:tappeto",
+     "nome": "Tappeto",
+     "file": "oggetti/tappeto.webp",
+     "w": 2.5
+    },
+    {
+     "id": "oggetto:gabbia",
+     "nome": "Gabbia di ferro",
+     "file": "oggetti/gabbia.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:catene",
+     "nome": "Catene e ceppi",
+     "file": "oggetti/catene.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:gogna",
+     "nome": "Gogna",
+     "file": "oggetti/gogna.webp",
+     "w": 1.2
+    },
+    {
+     "id": "oggetto:tavolo-alchimista",
+     "nome": "Tavolo da alchimista",
+     "file": "oggetti/tavolo-alchimista.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:scaffale-pozioni",
+     "nome": "Scaffale di pozioni",
+     "file": "oggetti/scaffale-pozioni.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:scala-chiocciola",
+     "nome": "Scala a chiocciola",
+     "file": "oggetti/scala-chiocciola.webp",
+     "w": 2
+    },
+    {
+     "id": "oggetto:scala-a-pioli",
+     "nome": "Scala a pioli",
+     "file": "oggetti/scala-a-pioli.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:pozzanghera",
+     "nome": "Pozzanghera",
+     "file": "oggetti/pozzanghera.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:piastra-trappola",
+     "nome": "Piastra a pressione",
+     "file": "oggetti/piastra-trappola.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:tomba-croce",
+     "nome": "Tomba con croce",
+     "file": "oggetti/tomba-croce.webp",
+     "w": 1.2
+    },
+    {
+     "id": "oggetto:ragnatela",
+     "nome": "Ragnatela d'angolo",
+     "file": "oggetti/ragnatela.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:barca-a-remi",
+     "nome": "Barca a remi",
+     "file": "oggetti/barca-a-remi.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:barca-a-vela",
+     "nome": "Barca a vela",
+     "file": "oggetti/barca-a-vela.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:zattera",
+     "nome": "Zattera",
+     "file": "oggetti/zattera.webp",
+     "w": 2
     }
    ]
   },
@@ -442,6 +568,24 @@
      "nome": "Siepe",
      "file": "strutture/siepe.webp",
      "w": 3
+    },
+    {
+     "id": "struttura:porta-legno",
+     "nome": "Porta di legno",
+     "file": "strutture/porta-legno.webp",
+     "w": 2
+    },
+    {
+     "id": "struttura:porta-ferro",
+     "nome": "Porta di ferro",
+     "file": "strutture/porta-ferro.webp",
+     "w": 2
+    },
+    {
+     "id": "struttura:porta-segreta",
+     "nome": "Porta segreta",
+     "file": "strutture/porta-segreta.webp",
+     "w": 2
     }
    ]
   },
@@ -528,7 +672,8 @@
    "id": "erba-secca",
    "nome": "Erba secca",
    "file": "terreni/base/erba-secca.webp",
-   "tipo": "base"
+   "tipo": "base",
+   "scala": 4
   },
   {
    "id": "terra",
@@ -590,6 +735,37 @@
    "id": "roccia-nevosa",
    "nome": "Roccia innevata",
    "file": "terreni/acqua/roccia-nevosa.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "erba-scura",
+   "nome": "Erba scura",
+   "file": "terreni/base/erba-scura.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "erba-primavera",
+   "nome": "Erba primaverile",
+   "file": "terreni/base/erba-primavera.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "prato",
+   "nome": "Prato rasato",
+   "file": "terreni/base/prato.webp",
+   "tipo": "base",
+   "scala": 5
+  },
+  {
+   "id": "erba-trifoglio",
+   "nome": "Erba con trifoglio",
+   "file": "terreni/base/erba-trifoglio.webp",
+   "tipo": "base"
+  },
+  {
+   "id": "erba-autunno",
+   "nome": "Erba d'autunno",
+   "file": "terreni/base/erba-autunno.webp",
    "tipo": "base"
   },
   {
