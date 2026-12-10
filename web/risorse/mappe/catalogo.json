@@ -682,6 +682,18 @@
      "nome": "Ponte di assi",
      "file": "strutture/ponte-di-assi.webp",
      "w": 4
+    },
+    {
+     "id": "struttura:orto",
+     "nome": "Orto recintato",
+     "file": "strutture/orto.webp",
+     "w": 4
+    },
+    {
+     "id": "struttura:siepe-curata",
+     "nome": "Siepe curata",
+     "file": "strutture/siepe-curata.webp",
+     "w": 3
     }
    ]
   },

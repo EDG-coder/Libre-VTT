@@ -3490,6 +3490,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Tetto con due camini": "Roof with two chimneys",
 "Torre rotonda": "Round tower",
 "Chiesa a croce": "Cross-shaped church",
+"Orto recintato": "Fenced vegetable garden",
+"Siepe curata": "Trimmed hedge",
 "Suolo": "Ground",
 "Basso": "Low",
 "Medio": "Middle",
