@@ -1,51 +1,124 @@
 /* Map maker: editor di mappe a schermo intero */
 #sceneMapMaker { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; border: 1px dashed var(--line); border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
 #sceneMapMaker:hover { background: var(--panel-3); }
-#mmRoot { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-size: 14px; }
+#mmRoot { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-size: 13.5px; }
 #mmRoot[hidden] { display: none; }
-#mmRoot button, #mmRoot .mmApri { font: inherit; color: var(--text); background: var(--panel-3); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+#mmRoot hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.mmIco { display: inline-flex; width: 18px; height: 18px; flex: none; }
+.mmIco svg { width: 100%; height: 100%; }
+
+/* pulsanti: un solo stile, tre varianti (normale, fantasma, primario) */
+#mmRoot button, #mmRoot .mmApri { font: inherit; color: var(--text); background: var(--panel-3); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 #mmRoot button:hover:not(:disabled):not(.attivo):not(.mmPrimario), #mmRoot .mmApri:hover { background: var(--panel-2); }
-#mmRoot button:disabled { opacity: .45; cursor: default; }
+#mmRoot button:focus-visible, #mmRoot .mmApri:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+#mmRoot button:disabled { opacity: .4; cursor: default; }
 #mmRoot button.attivo { background: var(--btn); border-color: var(--btn); color: #fff; }
-#mmRoot .mmPrimario { background: var(--btn); border-color: var(--btn); color: #fff; }
+#mmRoot .mmPrimario { background: var(--btn); border-color: var(--btn); color: #fff; font-weight: 600; }
+#mmRoot .mmPrimario:hover { background: var(--btn-hover); }
+#mmRoot .mmFantasma { background: transparent; border-color: transparent; }
+#mmRoot .mmFantasma:hover:not(:disabled) { background: var(--panel-3); }
+#mmRoot .mmIcona { background: transparent; border-color: transparent; padding: 0; width: 34px; height: 34px; }
+#mmRoot .mmIcona:hover:not(:disabled) { background: var(--panel-3); }
+#mmRoot .mmPiccola { width: 28px; height: 28px; }
 #mmRoot input[type=text], #mmRoot input[type=number], #mmRoot select { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; }
-.mmBarra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.mmGruppo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.mmBarra #mmNome { width: 150px; }
-.mmBarra input[type=number] { width: 64px; }
-.mmPic { display: flex; align-items: center; gap: 5px; color: var(--text-soft); }
+#mmRoot input:focus-visible, #mmRoot select:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+
+/* barra in alto: nome e misure a sinistra, azioni a destra */
+.mmBarra { display: flex; align-items: center; gap: 4px 14px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); min-height: 52px; box-sizing: border-box; }
+.mmGruppo { display: flex; align-items: center; gap: 6px; }
+.mmMolla { flex: 1; }
+.mmTitolo { color: var(--text-soft); }
+#mmRoot .mmBarra #mmNome { width: 170px; background: var(--panel-2); border-color: var(--line); font-size: 15px; font-weight: 600; color: var(--text); padding: 5px 6px; }
+#mmRoot .mmBarra #mmNome:hover { border-color: var(--muted); }
+.mmMisure { gap: 5px; color: var(--text-soft); }
+.mmNum { display: flex; align-items: center; }
+.mmNum span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.mmBarra .mmNum input { width: 54px; text-align: center; }
+.mmPer { color: var(--muted); }
+.mmInterr { display: flex; align-items: center; gap: 7px; margin-left: 8px; cursor: pointer; }
+#mmRoot .mmInterr input { appearance: none; -webkit-appearance: none; width: 30px; height: 18px; border-radius: 9px; background: var(--panel-3); border: 1px solid var(--line); position: relative; margin: 0; cursor: pointer; transition: background .15s; }
+#mmRoot .mmInterr input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-soft); transition: transform .15s, background .15s; }
+#mmRoot .mmInterr input:checked { background: var(--btn); border-color: var(--btn); }
+#mmRoot .mmInterr input:checked::after { transform: translateX(12px); background: #fff; }
+.mmMenuBox { position: relative; }
+.mmMenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; min-width: 260px; padding: 6px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.mmMenu[hidden] { display: none; }
+.mmVoce { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; padding: 7px 10px; border-radius: 7px; cursor: pointer; border: 0 !important; background: transparent !important; }
+.mmVoce:hover { background: var(--panel-3) !important; }
+.mmVoce b { font-weight: 600; font-size: 13.5px; }
+.mmVoce small { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+
+/* corpo: strumenti, tela, pannello */
 .mmCorpo { flex: 1; min-height: 0; display: flex; }
-.mmStrumenti { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--panel); border-right: 1px solid var(--line); width: 120px; overflow-y: auto; }
-.mmTela { flex: 1; min-width: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; display: block; }
-.mmPannello { width: 230px; padding: 10px; background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-.mmPannello h4 { margin: 0 0 6px; font-size: 13px; color: var(--text-soft); }
-.mmPannello label { display: flex; flex-direction: column; gap: 4px; color: var(--text-soft); }
-.mmAiuto { margin: 0; color: var(--text-soft); min-height: 2.6em; }
+.mmStrumenti { display: flex; flex-direction: column; gap: 3px; padding: 8px; background: var(--panel); border-right: 1px solid var(--line); width: 76px; box-sizing: border-box; overflow-y: auto; }
+#mmRoot .mmStrumenti button { flex-direction: column; gap: 3px; padding: 8px 2px 6px; font-size: 11.5px; background: transparent; border-color: transparent; color: var(--text-soft); }
+#mmRoot .mmStrumenti button .mmIco { width: 22px; height: 22px; }
+#mmRoot .mmStrumenti button:hover:not(.attivo) { background: var(--panel-3); color: var(--text); }
+#mmRoot .mmStrumenti button.attivo { color: #fff; }
+.mmStrumenti hr { width: 60%; align-self: center; margin: 5px 0; }
+.mmArea { flex: 1; min-width: 0; position: relative; }
+.mmTela { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; display: block; }
+.mmHint { pointer-events: none; opacity: .88; position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 24px); padding: 3px 4px 3px 12px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 999px; color: var(--text-soft); font-size: 12.5px; }
+.mmHint .mmAiuto { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mmScorc { position: absolute; left: 12px; bottom: 52px; max-width: 340px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.35); color: var(--text-soft); font-size: 12.5px; line-height: 1.45; }
+.mmScorc[hidden] { display: none; }
+.mmScorc p { margin: 0; }
+.mmScorc p + p { margin-top: 6px; }
+.mmPannello { width: 272px; padding: 12px; background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; }
+.mmPannello h4 { margin: 0 0 8px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.mmPannello label { display: flex; flex-direction: column; gap: 5px; color: var(--text-soft); }
+.mmPannello label.mmApri { color: var(--text); }
 .mmNota { margin: 0; font-size: 12px; color: var(--muted); }
-.mmGriglieTerr, .mmListaOgg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.mmGriglieTerr button, .mmListaOgg button { display: flex; align-items: center; gap: 6px; padding: 4px 6px; text-align: left; font-size: 12.5px; }
-.mmGriglieTerr i { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(0,0,0,.4); flex: none; }
-.mmListaOgg { grid-template-columns: 1fr; }
-.mmListaOgg canvas { width: 28px; height: 28px; flex: none; }
 .mmAvviso { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; box-shadow: 0 6px 22px rgba(0,0,0,.4); }
 .mmAvviso[hidden] { display: none; }
-@media (max-width: 800px) { .mmPannello { width: 170px; } .mmStrumenti { width: 92px; } }
 .mmTocco { display: none; }
 @media (pointer: coarse) { .mmTocco { display: block; } }
-/* telefono: la mappa al centro, gli strumenti in una fila sopra, le opzioni sotto; la barra scorre di lato */
+
+/* terreni e oggetti: miniature a griglia, il nome sotto */
+.mmGriglieTerr, .mmListaOgg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mmGriglieTerr h5, .mmListaOgg h5 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12px; font-weight: 600; color: var(--text-soft); }
+.mmGriglieTerr h5:first-child, .mmListaOgg h5:first-child { margin-top: 0; }
+#mmRoot .mmGriglieTerr button, #mmRoot .mmListaOgg button { flex-direction: column; gap: 4px; padding: 4px; font-size: 11.5px; line-height: 1.2; text-align: center; background: transparent; }
+#mmRoot .mmGriglieTerr button:hover:not(.attivo), #mmRoot .mmListaOgg button:hover:not(.attivo) { background: var(--panel-3); }
+.mmGriglieTerr i { width: 100%; aspect-ratio: 1; height: auto; border-radius: 5px; border: 1px solid rgba(0,0,0,.35); flex: none; display: block; }
+.mmListaOgg canvas { width: 100%; height: auto; aspect-ratio: 1; flex: none; background: var(--panel-2); border-radius: 5px; }
+.mmGriglieTerr button span, .mmListaOgg button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mmRoot .mmGriglieTerr button.attivo i, #mmRoot .mmListaOgg button.attivo canvas { box-shadow: 0 0 0 2px #fff; }
+.mmFiltri { display: flex; gap: 2px; padding: 2px; margin-bottom: 8px; background: var(--panel-2); border-radius: 8px; }
+#mmRoot .mmFiltri button { flex: 1 1 auto; min-width: 0; padding: 4px 3px; font-size: 11.5px; background: transparent; border-color: transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.mmMiei { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.mmMiei .mmImporta { text-align: center; }
+.mmMioSel { display: flex; gap: 6px; align-items: end; }
+.mmMioSel[hidden] { display: none; }
+.mmMioSel label { flex: 1; }
+.mmMioSel input { width: 100%; box-sizing: border-box; }
+#mmRoot .mmPannello label.mmPic, #mmRoot .mmGenCampi label.mmPic { flex-direction: row; align-items: center; gap: 6px; }
+
+/* telefono: due righe in alto (nome e Annulla/Ripeti; misure, generatori e file), gli strumenti in una fila, poi la mappa e le opzioni */
+@media (max-width: 900px) { .mmPannello { width: 236px; } .mmGenBtn .mmFantasma span:not(.mmIco) { display: none; } }
 @media (max-width: 700px) {
-  .mmBarra { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding: 6px 8px; }
-  .mmGruppo { flex-wrap: nowrap; flex: none; }
-  .mmGruppo > * { flex: none; }
-  .mmBarra #mmNome { width: 110px; }
+  .mmBarra { flex-wrap: wrap; padding: 6px 8px; gap: 4px 6px; min-height: 0; }
+  .mmBarra::before { content: ""; order: 5; flex-basis: 100%; height: 0; }
+  .mmTitolo { order: 1; flex: 1 1 0; min-width: 0; }
+  .mmAnnulla { order: 2; } .mmGenBtn { order: 3; } .mmChiudi { order: 4; }
+  .mmMisure { order: 6; } .mmFile { order: 7; margin-left: auto; }
+  .mmMolla { display: none; }
+  .mmInterr span { display: none; } .mmInterr { margin-left: 4px; }
+  .mmFile .mmFantasma span:not(.mmIco) { display: none; }
+  #mmRoot .mmFile .mmFantasma { padding: 6px 4px; } #mmRoot .mmFile .mmPrimario { padding: 6px 9px; font-size: 12.5px; } .mmFile { gap: 2px; }
+  .mmMisure { gap: 3px; } .mmBarra .mmNum input { width: 42px; }
+  #mmRoot .mmBarra #mmNome { width: 100%; min-width: 0; }
+  .mmMenuBox .mmMenu { position: fixed; top: 96px; right: 8px; left: 8px; }
   .mmCorpo { flex-direction: column; }
-  .mmStrumenti { flex-direction: row; width: auto; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px 8px; flex: none; }
-  .mmStrumenti button { flex: none; }
-  .mmTela { flex: 1 1 0; height: auto; min-height: 200px; }
-  .mmPannello { width: auto; flex: none; max-height: 36vh; border-left: 0; border-top: 1px solid var(--line); }
-  .mmGriglieTerr { grid-template-columns: repeat(3, 1fr); }
-  .mmListaOgg { grid-template-columns: 1fr 1fr; }
+  .mmStrumenti { flex-direction: row; width: auto; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); padding: 4px 6px; flex: none; }
+  .mmStrumenti hr { width: 0; height: 28px; align-self: center; border-top: 0; border-left: 1px solid var(--line); margin: 0 4px; }
+  #mmRoot .mmStrumenti button { flex: none; min-width: 58px; padding: 5px 4px 4px; }
+  .mmArea { flex: 1 1 0; min-height: 200px; }
+  .mmPannello { width: auto; flex: none; max-height: 38vh; border-left: 0; border-top: 1px solid var(--line); }
+  .mmGriglieTerr, .mmListaOgg { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* generatori (pannello a parte dentro il pannello destro) */
 .mmGen { border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--panel-2); }
 .mmGen[hidden] { display: none; }
 .mmGen h4 { margin: 0; }
@@ -62,21 +135,42 @@
 .mmGenTipi label { flex-direction: row !important; align-items: center; gap: 5px; }
 .mmGenBt { display: flex; gap: 6px; }
 .mmGenBt button { flex: 1; }
-#mmRoot .mmPannello label.mmPic, #mmRoot .mmGenCampi label.mmPic { flex-direction: row; align-items: center; gap: 6px; }
-.mmListaOgg h5 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
-.mmListaOgg button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mmMiei { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-.mmMiei .mmImporta { text-align: center; }
-.mmMioSel { display: flex; gap: 6px; align-items: end; }
-.mmMioSel[hidden] { display: none; }
-.mmMioSel label { flex: 1; }
-.mmMioSel input { width: 100%; box-sizing: border-box; }
-.mmFiltri { display: flex; gap: 3px; margin-bottom: 6px; }
-.mmFiltri button { flex: 1 1 auto; min-width: 0; padding: 4px 3px !important; font-size: 11.5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 800px) and (min-width: 701px) { .mmFiltri { flex-wrap: wrap; } }
-.mmGriglieTerr button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mmPannello { overflow-x: hidden; }
-.mmGriglieTerr { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-.mmGriglieTerr button { padding: 3px 6px; }
-.mmGriglieTerr button, .mmListaOgg button { min-width: 0; }
-@media (max-width: 700px) { .mmGriglieTerr { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* stato attivo: dopo le regole dei gruppi, così vince */
+#mmRoot .mmStrumenti button.attivo, #mmRoot .mmFiltri button.attivo { background: var(--btn); border-color: var(--btn); color: #fff; }
+#mmRoot .mmGriglieTerr button.attivo, #mmRoot .mmListaOgg button.attivo { background: color-mix(in srgb, var(--btn) 28%, transparent); border-color: var(--btn); }
+#mmRoot .mmVoce { align-items: flex-start; text-align: left; justify-content: flex-start; padding: 7px 10px; }
+.mmGriglieTerr button span, .mmListaOgg button span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+
+/* il suggerimento non intercetta i clic sulla mappa (solo il «?») */
+.mmHint button { pointer-events: auto; }
+/* terreni: 15 colonne, le texture ne occupano 5 (3 per riga), le tinte unite 3 (5 per riga) */
+.mmGriglieTerr { grid-template-columns: repeat(15, minmax(0, 1fr)); }
+.mmGriglieTerr button { grid-column: span 5; }
+.mmGriglieTerr button.mmTinta { grid-column: span 3; font-size: 10.5px; padding: 3px; }
+.mmGriglieTerr button.mmTinta i { border-radius: 4px; }
+@media (max-width: 700px) { .mmGriglieTerr { grid-template-columns: repeat(20, minmax(0, 1fr)); } .mmGriglieTerr button { grid-column: span 5; } .mmGriglieTerr button.mmTinta { grid-column: span 4; } }
+/* generatori: elenco degli oggetti per categoria */
+.mmGenTipi h5 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12px; font-weight: 600; color: var(--text-soft); }
+.mmGenTipi h5:first-child { margin-top: 0; }
+.mmGenTipi { max-height: 240px; overflow-y: auto; padding-right: 4px; }
+
+/* menu dell'area scelta (tasto destro e trascina, o strumento Area) */
+.mmCtx { position: absolute; z-index: 6; min-width: 220px; max-width: calc(100% - 16px); max-height: calc(100% - 16px); overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 1px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.mmCtxTit { padding: 4px 8px 6px; font-weight: 600; }
+.mmCtxH { padding: 6px 8px 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+#mmRoot .mmCtx button { width: 100%; justify-content: flex-start; background: transparent; border-color: transparent; text-align: left; }
+#mmRoot .mmCtx button:hover:not(.attivo) { background: var(--panel-3); }
+.mmCtxQ { display: flex; gap: 2px; padding: 2px; margin: 0 4px 4px; background: var(--panel-2); border-radius: 8px; }
+#mmRoot .mmCtxQ button { flex: 1; justify-content: center; padding: 4px; font-size: 12px; }
+#mmRoot .mmCtxQ button.attivo { background: var(--btn); color: #fff; }
+
+/* tinte unite: solo il riquadro (il nome è nel suggerimento e per i lettori di schermo) */
+.mmGriglieTerr button.mmTinta span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.mmGriglieTerr button.mmTinta { padding: 3px; position: relative; }
+.mmGenTab { flex-wrap: wrap; }
+.mmGenTab button { min-width: 0; }
+.mmGenTab { gap: 3px; }
+.mmGenTab button { padding: 5px 3px !important; font-size: 12px !important; }
+
+.mmGenTipi label { min-width: 0; }
+.mmGenTipi label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

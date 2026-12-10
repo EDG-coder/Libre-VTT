@@ -90,6 +90,7 @@
     const G = {
       aperto: false, tab: 'oggetti', seed: 7, area: null, sceglie: null, drag: null,
       ogg: { tipi: ['albero', 'cespuglio', 'roccia'], dens: 6, dist: 1.6, smin: 0.8, smax: 1.3, rot: true, acqua: true, muri: 0.8, esist: true },
+      dun: { stanze: 8, smin: 4, smax: 9, corr: 1, ter: 't:pietra-liscia', muri: true, porte: true, luci: true },
       sent: { punti: [], largh: 2, serp: 5, ter: 2, ponte: true, pena: 12 },
       vill: { ab: 40, ang: 15, dmin: 3, dmax: 6, spaz: 1.5, ter: 2, campi: true, piazza: true, alberi: true, taverna: true, chiesa: true, mercato: true, fontana: true, mulino: true, fattorie: true, orti: true, cimitero: true, falo: true, torri: true, mura: false }
     };
@@ -225,12 +226,71 @@
       info = (case_.length === 1 ? T('1 casa') : T('{n} case', { n: case_.length })) + (case_.length < nCase ? ' ' + T('(su {tot}: non c\'era più posto lungo le strade)', { tot: nCase }) : '') + Object.entries(conta).map(([k, n]) => ', ' + nome(k, n)).join('');
     }
 
+    // ---- 4. dungeon: stanze rettangolari non sovrapposte, collegate da corridoi, con muri, porte e luci ----
+    function genDungeon(P, r) {
+      const g = G.dun, A = area(P), x0 = Math.ceil(A.x0) + 1, y0 = Math.ceil(A.y0) + 1, x1 = Math.floor(A.x1) - 1, y1 = Math.floor(A.y1) - 1;   // un bordo libero per i muri esterni
+      const smax = Math.max(g.smin, g.smax), larg = Math.max(1, g.corr), stanze = [];
+      if (x1 - x0 < g.smin || y1 - y0 < g.smin) { info = T('L\'area è troppo piccola per le stanze: allargala o riduci la loro dimensione.'); return; }
+      for (let prove = g.stanze * 80; stanze.length < g.stanze && prove > 0; prove--) {
+        const w = g.smin + Math.floor(r() * (smax - g.smin + 1)), h = g.smin + Math.floor(r() * (smax - g.smin + 1));
+        if (w > x1 - x0 || h > y1 - y0) continue;
+        const x = x0 + Math.floor(r() * (x1 - x0 - w + 1)), y = y0 + Math.floor(r() * (y1 - y0 - h + 1));
+        if (stanze.some(s => x < s.x + s.w + 2 && x + w + 2 > s.x && y < s.y + s.h + 2 && y + h + 2 > s.y)) continue;         // almeno 2 caselle tra due stanze
+        stanze.push({ x, y, w, h });
+      }
+      if (!stanze.length) { info = T('Non c\'è posto per nessuna stanza: allarga l\'area o riduci le stanze.'); return; }
+      const W = P.w, H = P.h, tipo = new Int16Array(W * H).fill(-2);                       // -2 vuoto, -1 corridoio, 0.. numero della stanza
+      for (let k = 0; k < stanze.length; k++) { const s = stanze[k]; for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) tipo[y * W + x] = k; }
+      const centro = s => ({ x: Math.floor(s.x + s.w / 2), y: Math.floor(s.y + s.h / 2) });
+      const scava = (x, y) => { for (let dy = 0; dy < larg; dy++) for (let dx = 0; dx < larg; dx++) { const xx = x + dx, yy = y + dy; if (xx >= x0 - 1 && yy >= y0 - 1 && xx < x1 + 1 && yy < y1 + 1 && tipo[yy * W + xx] === -2) tipo[yy * W + xx] = -1; } };
+      const corridoio = (a, b) => {
+        let { x, y } = a; const orizz = r() < 0.5;
+        const tratto = (tx, ty) => { while (x !== tx || y !== ty) { scava(x, y); if (x !== tx) x += Math.sign(tx - x); else y += Math.sign(ty - y); } };
+        if (orizz) { tratto(b.x, y); tratto(b.x, b.y); } else { tratto(x, b.y); tratto(b.x, b.y); }
+        scava(b.x, b.y);
+      };
+      // collegamento: ogni stanza alla più vicina già collegata (albero minimo), più qualche anello in più
+      const dentro = [0], fuori = stanze.map((_, i) => i).slice(1), coppie = [];
+      while (fuori.length) {
+        let mig = null;
+        for (const i of dentro) for (const j of fuori) { const d = Math.hypot(centro(stanze[i]).x - centro(stanze[j]).x, centro(stanze[i]).y - centro(stanze[j]).y); if (!mig || d < mig.d) mig = { i, j, d }; }
+        coppie.push([mig.i, mig.j]); dentro.push(mig.j); fuori.splice(fuori.indexOf(mig.j), 1);
+      }
+      for (let k = 0; k < Math.floor(stanze.length / 4); k++) { const i = Math.floor(r() * stanze.length), j = Math.floor(r() * stanze.length); if (i !== j && !coppie.some(c => (c[0] === i && c[1] === j) || (c[0] === j && c[1] === i))) coppie.push([i, j]); }
+      for (const [i, j] of coppie) corridoio(centro(stanze[i]), centro(stanze[j]));
+      // terreno: l'area diventa vuota, tranne pavimento di stanze e corridoi
+      const pav = api.idTer(P, g.ter);
+      for (let y = Math.max(0, Math.floor(A.y0)); y < Math.min(H, Math.ceil(A.y1)); y++) for (let x = Math.max(0, Math.floor(A.x0)); x < Math.min(W, Math.ceil(A.x1)); x++) P.ter[y * W + x] = tipo[y * W + x] === -2 ? 0 : pav;
+      // muri e porte: i lati dove il pavimento confina con il vuoto sono muri; dove una stanza incontra un corridoio, una porta
+      const orizzM = new Map(), vertM = new Map(), orizzP = new Map(), vertP = new Map();           // linea → caselle lungo la linea
+      const aggiungi = (m, linea, pos) => { if (!m.has(linea)) m.set(linea, []); m.get(linea).push(pos); };
+      const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -2 : tipo[y * W + x];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const a = at(x, y); if (a === -2) continue;
+        for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+          const b = at(x + dx, y + dy), porta = g.porte && b !== -2 && ((a >= 0 && b === -1) || (a === -1 && b >= 0));
+          if (b !== -2 && !porta) continue;
+          if (b === -2 && !g.muri) continue;
+          if (porta && a === -1) continue;                                                         // la porta si registra una volta sola, dal lato della stanza
+          if (dy === 0) { const lx = dx > 0 ? x + 1 : x; aggiungi(porta ? vertP : vertM, lx, y); } else { const ly = dy > 0 ? y + 1 : y; aggiungi(porta ? orizzP : orizzM, ly, x); }
+        }
+      }
+      const unisci = (m, vert, dest) => { for (const [linea, v] of m) { v.sort((a, b) => a - b); let s = v[0], p = v[0]; const fine = e => dest.push(vert ? { x1: linea, y1: s, x2: linea, y2: e + 1 } : { x1: s, y1: linea, x2: e + 1, y2: linea }); for (let i = 1; i < v.length; i++) { if (v[i] === p + 1) { p = v[i]; continue; } if (v[i] !== p) { fine(p); s = v[i]; p = v[i]; } } fine(p); } };
+      const muri = [], porte = []; unisci(orizzM, false, muri); unisci(vertM, true, muri); unisci(orizzP, false, porte); unisci(vertP, true, porte);
+      // quello che c'era già nell'area (muri, porte, luci, oggetti) viene tolto: il dungeon prende il suo posto
+      const inA = (x, y) => x >= A.x0 && x < A.x1 && y >= A.y0 && y < A.y1;
+      P.muri = P.muri.filter(m => !(inA(m.x1, m.y1) && inA(m.x2, m.y2))).concat(muri); P.porte = P.porte.filter(m => !(inA(m.x1, m.y1) && inA(m.x2, m.y2))).concat(porte);
+      const prima = P.ogg.length + P.luci.length; P.ogg = P.ogg.filter(o => !inA(o.x, o.y)); P.luci = P.luci.filter(l => !inA(l.x, l.y)); const tolti = prima - P.ogg.length - P.luci.length;
+      if (g.luci) for (const s of stanze) P.luci.push({ x: +(s.x + s.w / 2).toFixed(1), y: +(s.y + s.h / 2).toFixed(1), r: Math.max(4, Math.round(Math.max(s.w, s.h) * 0.8)), col: '#ffb347' });
+      info = T('{n} stanze', { n: stanze.length }) + (stanze.length < g.stanze ? ' ' + T('(su {tot}: non c\'era più posto)', { tot: g.stanze }) : '') + ', ' + T('{n} corridoi', { n: coppie.length }) + (g.porte ? ', ' + T('{n} porte', { n: porte.length }) : '') + (tolti ? '. ' + T('Toglie {n} oggetti e luci già presenti nell\'area.', { n: tolti }) : '');
+    }
+
     function rigenera() {
       clearTimeout(tm);
       tm = setTimeout(() => {
         if (!G.aperto) return;
         Q = clona(api.P); info = '';
-        try { ({ oggetti: genOggetti, sentiero: genSentiero, villaggio: genVillaggio })[G.tab](Q, rng(G.seed * 7919 + 13)); }
+        try { ({ oggetti: genOggetti, sentiero: genSentiero, villaggio: genVillaggio, dungeon: genDungeon })[G.tab](Q, rng(G.seed * 7919 + 13)); }
         catch (e) { info = e.message; }
         api.anteprima(Q); radice.querySelector('.mmGenInfo').textContent = info; api.ridisegna();
       }, 120);
@@ -239,10 +299,11 @@
     // ---- interfaccia ----
     const CAMPI = {
       oggetti: [['dens', 'Densità (ogni 100 caselle)', 'range', 1, 40, 1], ['dist', 'Distanza minima', 'range', 0.5, 6, 0.1], ['smin', 'Dimensione minima', 'range', 0.3, 2, 0.1], ['smax', 'Dimensione massima', 'range', 0.3, 3, 0.1], ['muri', 'Distanza dai muri', 'range', 0, 3, 0.1], ['rot', 'Rotazione casuale', 'check'], ['acqua', 'Evita l\'acqua', 'check'], ['esist', 'Evita gli oggetti già messi', 'check']],
+      dungeon: [['stanze', 'Numero di stanze', 'range', 2, 30, 1], ['smin', 'Stanza più piccola (caselle)', 'range', 3, 12, 1], ['smax', 'Stanza più grande (caselle)', 'range', 4, 20, 1], ['corr', 'Larghezza dei corridoi', 'range', 1, 3, 1], ['ter', 'Pavimento', 'terr'], ['muri', 'Disegna i muri', 'check'], ['porte', 'Metti le porte tra stanze e corridoi', 'check'], ['luci', 'Una luce in ogni stanza', 'check']],
       sentiero: [['largh', 'Larghezza', 'range', 1, 4, 1], ['serp', 'Quanto serpeggia', 'range', 0, 12, 1], ['ter', 'Terreno del sentiero', 'terr'], ['ponte', 'Ponte sull\'acqua se serve', 'check'], ['pena', 'Preferisci aggirare l\'acqua fino a (caselle)', 'range', 2, 40, 1]],
       villaggio: [['ab', 'Abitanti', 'range', 4, 300, 1], ['ang', 'Angolazione delle case (±°)', 'range', 0, 45, 1], ['dmin', 'Casa più piccola (caselle)', 'range', 2, 8, 1], ['dmax', 'Casa più grande (caselle)', 'range', 3, 12, 1], ['spaz', 'Spazio tra le case', 'range', 0, 5, 0.5], ['ter', 'Terreno delle strade', 'terr'], ['piazza', 'Piazza centrale (da 50 abitanti)', 'check'], ['campi', 'Campi coltivati (da 30 abitanti)', 'check'], ['alberi', 'Alberi attorno', 'check'], ['taverna', 'Taverna (da 20)', 'check'], ['chiesa', 'Chiesa (da 60)', 'check'], ['mercato', 'Mercato con bancarelle (da 50)', 'check'], ['fontana', 'Fontana in piazza (da 80)', 'check'], ['mulino', 'Mulino (da 40)', 'check'], ['fattorie', 'Fienili, stalle e recinti (da 25)', 'check'], ['orti', 'Orti dietro le case (da 20)', 'check'], ['cimitero', 'Cimitero (da 60)', 'check'], ['falo', 'Falò (da 10)', 'check'], ['torri', 'Torri di guardia (con le mura, o da 80)', 'check'], ['mura', 'Mura con porta (consigliate da 100)', 'check']]
     };
-    const GR = { oggetti: 'ogg', sentiero: 'sent', villaggio: 'vill' };
+    const GR = { oggetti: 'ogg', sentiero: 'sent', villaggio: 'vill', dungeon: 'dun' };
     function campo([k, nome, tipo, mn, mx, st]) {
       const g = G[GR[G.tab]];
       if (tipo === 'check') return el('label', { class: 'mmPic' }, el('input', { type: 'checkbox', ...(g[k] ? { checked: '' } : {}), onchange: e => { g[k] = e.target.checked; rigenera(); } }), T(nome));
@@ -254,8 +315,10 @@
       const box = radice.querySelector('.mmGenCampi'); box.textContent = '';
       radice.querySelectorAll('.mmGenTab button').forEach(b => b.classList.toggle('attivo', b.dataset.tab === G.tab));
       if (G.tab === 'oggetti') {
-        const voci = [...Object.entries(api.OGG).map(([id, o]) => [id, o.nome]), ...api.catalogo.map(k => [k.id, k.nome])];
-        box.append(el('div', { class: 'mmGenTipi' }, voci.map(([id, nome]) => el('label', { class: 'mmPic' }, el('input', { type: 'checkbox', ...(G.ogg.tipi.includes(id) ? { checked: '' } : {}), onchange: e => { G.ogg.tipi = e.target.checked ? [...G.ogg.tipi, id] : G.ogg.tipi.filter(x => x !== id); rigenera(); } }), T(nome)))));
+        const gr = new Map([['Disegnati', Object.entries(api.OGG).map(([id, o]) => [id, o.nome])]]);            // a gruppi, come nel pannello degli oggetti
+        for (const k of api.catalogo) { const g = k.mio ? 'Miei' : k.cat || 'Altri oggetti'; if (!gr.has(g)) gr.set(g, []); gr.get(g).push([k.id, k.nome]); }
+        const voci = [...gr].flatMap(([titolo, lista]) => [el('h5', { text: T(titolo) }), ...lista.map(([id, nome]) => el('label', { class: 'mmPic' }, el('input', { type: 'checkbox', ...(G.ogg.tipi.includes(id) ? { checked: '' } : {}), onchange: e => { G.ogg.tipi = e.target.checked ? [...G.ogg.tipi, id] : G.ogg.tipi.filter(x => x !== id); rigenera(); } }), el('span', { text: T(nome), title: T(nome) })))]);
+        box.append(el('div', { class: 'mmGenTipi' }, voci));
       }
       if (G.tab === 'sentiero') box.append(el('div', { class: 'mmGenBt' }, el('button', { type: 'button', class: G.sceglie === 'punti' ? 'attivo' : '', title: T('Clicca sulla mappa per mettere partenza, tappe e arrivo'), onclick: () => { G.sceglie = G.sceglie === 'punti' ? null : 'punti'; disegnaPannello(); }, text: T('Metti i punti') + ' (' + G.sent.punti.length + ')' }), el('button', { type: 'button', onclick: () => { G.sent.punti = []; rigenera(); disegnaPannello(); }, text: T('Cancella i punti') })));
       CAMPI[G.tab].forEach(f => box.append(campo(f)));
@@ -265,7 +328,7 @@
     }
     const pannello = el('div', { class: 'mmGen', hidden: '' },
       el('h4', { text: T('Generatori') }),
-      el('div', { class: 'mmGenTab' }, [['oggetti', 'Oggetti'], ['sentiero', 'Sentiero'], ['villaggio', 'Villaggio']].map(([id, n]) => el('button', { type: 'button', 'data-tab': id, onclick: () => { G.tab = id; G.sceglie = null; disegnaPannello(); rigenera(); }, text: T(n) }))),
+      el('div', { class: 'mmGenTab' }, [['oggetti', 'Oggetti'], ['sentiero', 'Sentiero'], ['villaggio', 'Villaggio'], ['dungeon', 'Dungeon']].map(([id, n]) => el('button', { type: 'button', 'data-tab': id, onclick: () => { G.tab = id; G.sceglie = null; disegnaPannello(); rigenera(); }, text: T(n) }))),
       el('div', { class: 'mmGenBt' }, el('button', { type: 'button', class: 'mmGenAreaBt', title: T('Trascina sulla mappa per scegliere dove generare'), onclick: () => { G.sceglie = G.sceglie === 'area' ? null : 'area'; disegnaPannello(); }, text: T('Scegli area') }), el('button', { type: 'button', onclick: () => { G.area = null; G.sceglie = null; disegnaPannello(); rigenera(); api.ridisegna(); }, text: T('Tutta la mappa') })),
       el('p', { class: 'mmNota mmGenArea' }),
       el('div', { class: 'mmGenSeme' }, el('label', {}, T('Seme'), el('input', { type: 'number', min: '1', onchange: e => { G.seed = Math.max(1, +e.target.value | 0); rigenera(); } })), el('button', { type: 'button', title: T('Prova un altro risultato con le stesse regole'), onclick: () => { G.seed = 1 + Math.floor(Math.random() * 99999); disegnaPannello(); rigenera(); }, text: T('Rigenera') })),
