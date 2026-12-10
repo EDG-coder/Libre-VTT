@@ -79,7 +79,7 @@
      "id": "arredo:sedia",
      "nome": "Sedia di legno",
      "file": "arredi/sedia.webp",
-     "w": 0.6
+     "w": 0.7
     },
     {
      "id": "arredo:panca",
@@ -126,7 +126,7 @@
      "id": "oggetto:cassa",
      "nome": "Forziere",
      "file": "oggetti/cassa.webp",
-     "w": 0.8
+     "w": 1
     },
     {
      "id": "oggetto:botte",
@@ -168,12 +168,36 @@
      "id": "oggetto:lapide",
      "nome": "Lapide",
      "file": "oggetti/lapide.webp",
-     "w": 0.8
+     "w": 1.5
     },
     {
      "id": "oggetto:statua",
      "nome": "Statua",
      "file": "oggetti/statua.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:altare",
+     "nome": "Altare di pietra",
+     "file": "oggetti/altare.webp",
+     "w": 1.5
+    },
+    {
+     "id": "oggetto:sarcofago",
+     "nome": "Sarcofago",
+     "file": "oggetti/sarcofago.webp",
+     "w": 1.2
+    },
+    {
+     "id": "oggetto:colonna",
+     "nome": "Colonna di pietra",
+     "file": "oggetti/colonna.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:botola",
+     "nome": "Botola",
+     "file": "oggetti/botola.webp",
      "w": 1
     }
    ]
