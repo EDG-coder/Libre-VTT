@@ -28,8 +28,8 @@
 .mmGruppo { display: flex; align-items: center; gap: 6px; }
 .mmMolla { flex: 1; }
 .mmTitolo { color: var(--text-soft); }
-#mmRoot .mmBarra #mmNome { width: 170px; background: transparent; border-color: transparent; font-size: 15px; font-weight: 600; color: var(--text); padding: 5px 6px; }
-#mmRoot .mmBarra #mmNome:hover { border-color: var(--line); }
+#mmRoot .mmBarra #mmNome { width: 170px; background: var(--panel-2); border-color: var(--line); font-size: 15px; font-weight: 600; color: var(--text); padding: 5px 6px; }
+#mmRoot .mmBarra #mmNome:hover { border-color: var(--muted); }
 .mmMisure { gap: 5px; color: var(--text-soft); }
 .mmNum { display: flex; align-items: center; }
 .mmNum span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -58,7 +58,7 @@
 .mmStrumenti hr { width: 60%; align-self: center; margin: 5px 0; }
 .mmArea { flex: 1; min-width: 0; position: relative; }
 .mmTela { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; display: block; }
-.mmHint { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 24px); padding: 3px 4px 3px 12px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 999px; color: var(--text-soft); font-size: 12.5px; }
+.mmHint { pointer-events: none; opacity: .88; position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 24px); padding: 3px 4px 3px 12px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 999px; color: var(--text-soft); font-size: 12.5px; }
 .mmHint .mmAiuto { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mmScorc { position: absolute; left: 12px; bottom: 52px; max-width: 340px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.35); color: var(--text-soft); font-size: 12.5px; line-height: 1.45; }
 .mmScorc[hidden] { display: none; }
@@ -140,3 +140,34 @@
 #mmRoot .mmGriglieTerr button.attivo, #mmRoot .mmListaOgg button.attivo { background: color-mix(in srgb, var(--btn) 28%, transparent); border-color: var(--btn); }
 #mmRoot .mmVoce { align-items: flex-start; text-align: left; justify-content: flex-start; padding: 7px 10px; }
 .mmGriglieTerr button span, .mmListaOgg button span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+
+/* il suggerimento non intercetta i clic sulla mappa (solo il «?») */
+.mmHint button { pointer-events: auto; }
+/* terreni: 15 colonne, le texture ne occupano 5 (3 per riga), le tinte unite 3 (5 per riga) */
+.mmGriglieTerr { grid-template-columns: repeat(15, minmax(0, 1fr)); }
+.mmGriglieTerr button { grid-column: span 5; }
+.mmGriglieTerr button.mmTinta { grid-column: span 3; font-size: 10.5px; padding: 3px; }
+.mmGriglieTerr button.mmTinta i { border-radius: 4px; }
+@media (max-width: 700px) { .mmGriglieTerr { grid-template-columns: repeat(20, minmax(0, 1fr)); } .mmGriglieTerr button { grid-column: span 5; } .mmGriglieTerr button.mmTinta { grid-column: span 4; } }
+/* generatori: elenco degli oggetti per categoria */
+.mmGenTipi h5 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12px; font-weight: 600; color: var(--text-soft); }
+.mmGenTipi h5:first-child { margin-top: 0; }
+.mmGenTipi { max-height: 240px; overflow-y: auto; padding-right: 4px; }
+
+/* menu dell'area scelta (tasto destro e trascina, o strumento Area) */
+.mmCtx { position: absolute; z-index: 6; min-width: 220px; max-width: calc(100% - 16px); max-height: calc(100% - 16px); overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 1px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.mmCtxTit { padding: 4px 8px 6px; font-weight: 600; }
+.mmCtxH { padding: 6px 8px 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+#mmRoot .mmCtx button { width: 100%; justify-content: flex-start; background: transparent; border-color: transparent; text-align: left; }
+#mmRoot .mmCtx button:hover:not(.attivo) { background: var(--panel-3); }
+.mmCtxQ { display: flex; gap: 2px; padding: 2px; margin: 0 4px 4px; background: var(--panel-2); border-radius: 8px; }
+#mmRoot .mmCtxQ button { flex: 1; justify-content: center; padding: 4px; font-size: 12px; }
+#mmRoot .mmCtxQ button.attivo { background: var(--btn); color: #fff; }
+
+/* tinte unite: solo il riquadro (il nome è nel suggerimento e per i lettori di schermo) */
+.mmGriglieTerr button.mmTinta span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.mmGriglieTerr button.mmTinta { padding: 3px; position: relative; }
+.mmGenTab { flex-wrap: wrap; }
+.mmGenTab button { min-width: 0; }
+.mmGenTab { gap: 3px; }
+.mmGenTab button { padding: 5px 3px !important; font-size: 12px !important; }

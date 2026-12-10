@@ -29,7 +29,9 @@
     ['gomma', 'Gomma', 'Cancella il terreno'], ['stanza', 'Stanza', 'Trascina: crea una stanza con i muri attorno'],
     ['muro', 'Muro', 'Trascina da un angolo all\'altro per disegnare un muro'], ['porta', 'Porta', 'Trascina per mettere una porta (si apre e chiude nel tavolo)'],
     ['luce', 'Luce', 'Clicca per mettere una luce'], ['oggetto', 'Oggetto', 'Clicca per mettere l\'oggetto scelto'],
-    ['seleziona', 'Seleziona', 'Seleziona, sposta o cancella (Canc) muri, porte, luci e oggetti']
+    ['seleziona', 'Seleziona', 'Seleziona, sposta o cancella (Canc) muri, porte, luci e oggetti'],
+    ['area', 'Area', 'Trascina per scegliere un\'area: si apre un menu per riempirla di oggetti a caso (col mouse anche con il tasto destro)'],
+    ['mappa', 'Mappa', 'Trascina i bordi della mappa per ingrandirla o ridurla, una casella alla volta']
   ];
   // ---- oggetti disegnati dal codice: ogni disegno sta in un quadrato di 1×1 caselle centrato su (0,0) ----
   const cerchio = (c, x, y, r, f, s) => { c.beginPath(); c.arc(x, y, r, 0, 7); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = 0.04; c.stroke(); } };
@@ -59,8 +61,8 @@
   const clona = p => JSON.parse(JSON.stringify(p));
   let annulla = [], rifai = [];
   function punto() { annulla.push(JSON.stringify(P)); if (annulla.length > 60) annulla.shift(); rifai = []; salvaAuto(); }
-  function indietro() { if (!annulla.length) return; rifai.push(JSON.stringify(P)); P = JSON.parse(annulla.pop()); sel = null; salvaAuto(); aggiornaUI(); ridisegna(); }
-  function avanti() { if (!rifai.length) return; annulla.push(JSON.stringify(P)); P = JSON.parse(rifai.pop()); sel = null; salvaAuto(); aggiornaUI(); ridisegna(); }
+  function indietro() { if (!annulla.length) return; rifai.push(JSON.stringify(P)); const w = P.w, h = P.h; P = JSON.parse(annulla.pop()); sel = null; salvaAuto(); aggiornaUI(); if (P.w !== w || P.h !== h) adatta(); else ridisegna(); }
+  function avanti() { if (!rifai.length) return; annulla.push(JSON.stringify(P)); const w = P.w, h = P.h; P = JSON.parse(rifai.pop()); sel = null; salvaAuto(); aggiornaUI(); if (P.w !== w || P.h !== h) adatta(); else ridisegna(); }
   let tAuto = 0;
   function salvaAuto() { clearTimeout(tAuto); tAuto = setTimeout(() => { try { localStorage.setItem(CHIAVE, JSON.stringify(P)); } catch { } }, 400); }
   function valido(p) {
@@ -77,7 +79,7 @@
   let radice, cv, ctx, vista = { x: 40, y: 40, z: 40 }, strum = 'pennello', terr = 3, oggId = 'albero', raggio = 6, pennelloDim = 1, luceCol = '#ffd27a';
   let D = P;                                              // il progetto che si disegna (P, o la proposta di un generatore)
   let PV = null, hook = null, sopra = null;
-  let sel = null, trascina = null, spazio = false, dimTerr = null;
+  let sel = null, trascina = null, spazio = false, dimTerr = null, areaSel = null, quantita = 1;
 
   // ---- disegno ----
   const hash = (x, y) => { let h = Math.imul(x * 374761393 + y * 668265263, 1274126177); h ^= h >>> 13; return ((Math.imul(h, 1103515245) >>> 8) & 255) / 255; };
@@ -188,6 +190,8 @@
     if (sopra) sopra(ctx, vista);
     if (sel) evidenzia(sel);
     if (trascina && trascina.anteprima) anteprima(trascina);
+    if (strum === 'mappa' && !PV) disegnaBordi();
+    if (areaSel) { ctx.save(); ctx.fillStyle = 'rgba(255,210,74,.14)'; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2; ctx.setLineDash([8, 5]); const q = areaSel; ctx.fillRect(ox + q.x0 * z, oy + q.y0 * z, (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); ctx.strokeRect(ox + q.x0 * z, oy + q.y0 * z, (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); ctx.restore(); }
     if (dimTerr) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(ox + dimTerr.x * z + 0.5, oy + dimTerr.y * z + 0.5, dimTerr.w * z, dimTerr.h * z); }
   }
   function evidenzia(s) {
@@ -205,6 +209,103 @@
     ctx.restore();
   }
   const larghezza = o => EDIF[o.t] ? Math.max(o.cw || EDIF[o.t].cw, o.ch || EDIF[o.t].ch) * (o.s || 1) : ((OGG[o.t] ? OGG[o.t].w : (catalogo.find(k => k.id === o.t) || {}).w || 1) * (o.s || 1));
+
+  // ---- cambiare la dimensione trascinando i bordi (una casella alla volta) ----
+  function contenuto() {                                  // il rettangolo che contiene oggetti, luci, muri e porte (il terreno si può tagliare)
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, n = 0;
+    const add = (x, y, r = 0) => { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); n++; };
+    for (const o of P.ogg) add(o.x, o.y, larghezza(o) / 2);
+    for (const l of P.luci) add(l.x, l.y);
+    for (const m of [...P.muri, ...P.porte]) { add(m.x1, m.y1); add(m.x2, m.y2); }
+    return n ? { x0, y0, x1, y1 } : null;
+  }
+  // I bordi proposti (decimali, in caselle della mappa attuale) diventano bordi interi. Crescere: alla casella più vicina.
+  // Ridurre: per difetto, ma se un oggetto verrebbe tagliato si arrotonda per eccesso, e al massimo si ferma dove finisce il contenuto.
+  function risolviBordi(pr, lato) {
+    const C = contenuto(), MIN = 4, MAX = 200;
+    const asse = (a, b, c0, c1, dimBassa) => {
+      let A = a <= 0 ? Math.round(a) : Math.ceil(a), B = b >= (asse.W) ? Math.round(b) : Math.floor(b);
+      if (a > 0 && c0 !== null && c0 < A) { A = Math.floor(a); if (c0 < A) A = Math.floor(c0); }
+      if (b < asse.W && c1 !== null && c1 > B) { B = Math.ceil(b); if (c1 > B) B = Math.ceil(c1); }
+      if (B - A < MIN) { if (dimBassa) A = B - MIN; else B = A + MIN; }
+      if (B - A > MAX) { if (dimBassa) A = B - MAX; else B = A + MAX; }
+      return [A, B];
+    };
+    asse.W = P.w; const [L, R] = asse(pr.l, pr.r, C ? C.x0 : null, C ? C.x1 : null, !!lato.l && !lato.r);
+    asse.W = P.h; const [T, B] = asse(pr.t, pr.b, C ? C.y0 : null, C ? C.y1 : null, !!lato.t && !lato.b);
+    return { L, R, T, B };
+  }
+  function cambiaMisura(L, R, T, B) {
+    const w = R - L, h = B - T; if (!L && !T && w === P.w && h === P.h) return;
+    punto();
+    const ter = new Array(w * h).fill(0);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const ox = x + L, oy = y + T; if (ox >= 0 && oy >= 0 && ox < P.w && oy < P.h) ter[y * w + x] = P.ter[oy * P.w + ox]; }
+    for (const o of P.ogg) { o.x = +(o.x - L).toFixed(2); o.y = +(o.y - T).toFixed(2); }
+    for (const l of P.luci) { l.x = +(l.x - L).toFixed(2); l.y = +(l.y - T).toFixed(2); }
+    for (const m of [...P.muri, ...P.porte]) { m.x1 -= L; m.x2 -= L; m.y1 -= T; m.y2 -= T; }
+    P.ter = ter; P.w = w; P.h = h; vista.x += L * vista.z; vista.y += T * vista.z; sel = null;
+    salvaAuto(); aggiornaUI();
+    const r = cv.getBoundingClientRect(), z = vista.z;
+    if (vista.x < 30 || vista.y < 30 || vista.x + w * z > r.width - 30 || vista.y + h * z > r.height - 30) adatta(); else ridisegna();   // se la mappa non entra più, torna tutta in vista
+  }
+  function latoVicino(e) {                                // quale bordo (o angolo) della mappa è sotto il puntatore
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, z = vista.z, tol = e.pointerType === 'touch' ? 22 : 10;
+    const X0 = vista.x, Y0 = vista.y, X1 = X0 + P.w * z, Y1 = Y0 + P.h * z, inX = px >= X0 - tol && px <= X1 + tol, inY = py >= Y0 - tol && py <= Y1 + tol;
+    const L = { l: inY && Math.abs(px - X0) <= tol, r: inY && Math.abs(px - X1) <= tol, t: inX && Math.abs(py - Y0) <= tol, b: inX && Math.abs(py - Y1) <= tol };
+    return L.l || L.r || L.t || L.b ? L : null;
+  }
+  const cursoreLato = L => (L.l && L.t) || (L.r && L.b) ? 'nwse-resize' : (L.r && L.t) || (L.l && L.b) ? 'nesw-resize' : L.l || L.r ? 'ew-resize' : 'ns-resize';
+  function disegnaBordi() {
+    const { x: ox, y: oy, z } = vista, t = trascina && trascina.tipo === 'bordo' ? trascina : null;
+    ctx.save(); ctx.strokeStyle = '#7c5cff'; ctx.lineWidth = 2; ctx.strokeRect(ox + 0.5, oy + 0.5, P.w * z, P.h * z);
+    if (t && t.ris) {
+      const q = t.ris; ctx.fillStyle = 'rgba(124,92,255,.16)'; ctx.setLineDash([8, 5]); ctx.strokeStyle = '#fff';
+      ctx.fillRect(ox + q.L * z, oy + q.T * z, (q.R - q.L) * z, (q.B - q.T) * z); ctx.strokeRect(ox + q.L * z, oy + q.T * z, (q.R - q.L) * z, (q.B - q.T) * z); ctx.setLineDash([]);
+      const txt = (q.R - q.L) + ' × ' + (q.B - q.T), cx = ox + (q.L + q.R) * z / 2, cy = oy + q.T * z - 12;
+      ctx.font = '600 13px system-ui, sans-serif'; const w = ctx.measureText(txt).width + 16; ctx.fillStyle = '#12151c'; ctx.fillRect(cx - w / 2, cy - 12, w, 24); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, cx, cy);
+    }
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#7c5cff'; ctx.lineWidth = 2;
+    for (const [fx, fy] of [[0, 0], [.5, 0], [1, 0], [1, .5], [1, 1], [.5, 1], [0, 1], [0, .5]]) { ctx.beginPath(); ctx.rect(ox + fx * P.w * z - 5, oy + fy * P.h * z - 5, 10, 10); ctx.fill(); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  // ---- area scelta (tasto destro e trascina, o lo strumento Area): menu per riempirla a caso ----
+  function chiudiMenuArea(tieni) { const m = radice && radice.querySelector('.mmCtx'); if (m) m.remove(); if (areaSel && !tieni) { areaSel = null; ridisegna(); } }
+  function gruppiSparpaglia() {
+    const g = [{ nome: 'Alberi e rocce disegnati', ids: ['albero', 'cespuglio', 'roccia'], ruota: true }];
+    const per = new Map(); for (const k of catalogo) { if (k.cat === 'Edifici') continue; const n = k.mio ? 'Le mie immagini' : k.cat || 'Altri oggetti'; if (!per.has(n)) per.set(n, []); per.get(n).push(k.id); }
+    for (const [nome, ids] of per) g.push({ nome, ids, ruota: !['Arredi', 'Strutture'].includes(nome) });
+    return g;
+  }
+  function sparpaglia(ids, ruota) {
+    const a = areaSel, w = a.x1 - a.x0, h = a.y1 - a.y0, dens = [3, 8, 16][quantita], n = Math.max(1, Math.round(dens * w * h / 100)), lim = [...P.muri, ...P.porte];
+    punto(); let fatti = 0;
+    for (let pr = n * 60; fatti < n && pr > 0; pr--) {
+      const x = a.x0 + 0.3 + Math.random() * Math.max(0.1, w - 0.6), y = a.y0 + 0.3 + Math.random() * Math.max(0.1, h - 0.6);
+      const o = { t: ids[Math.floor(Math.random() * ids.length)], x: +x.toFixed(2), y: +y.toFixed(2), s: +(0.85 + Math.random() * 0.35).toFixed(2), r: ruota ? Math.round(Math.random() * 360) : 0 };
+      if (api.eAcqua(P, P.ter[Math.floor(y) * P.w + Math.floor(x)])) continue;
+      if (lim.some(m => distSeg(o, m) < 0.5)) continue;
+      if (P.ogg.some(q => Math.hypot(q.x - x, q.y - y) < (larghezza(q) + larghezza(o)) * 0.35 + 0.15)) continue;
+      P.ogg.push(o); fatti++;
+    }
+    salvaAuto(); chiudiMenuArea(); avviso(T('{n} oggetti aggiunti', { n: fatti }));
+  }
+  function azioneArea(fn) { const a = areaSel; punto(); fn(a); salvaAuto(); chiudiMenuArea(); aggiornaUI(); ridisegna(); }
+  function apriMenuArea(ev) {
+    const a = areaSel; if (!a) return; chiudiMenuArea(true);
+    const q = el('div', { class: 'mmCtxQ', role: 'group' }, ['Pochi', 'Medi', 'Tanti'].map((n, i) => el('button', { type: 'button', class: i === quantita ? 'attivo' : '', onclick: e => { quantita = i; q.querySelectorAll('button').forEach((b, j) => b.classList.toggle('attivo', j === i)); }, text: T(n) })));
+    const m = el('div', { class: 'mmCtx', role: 'menu' },
+      el('div', { class: 'mmCtxTit', text: T('Area: {w}×{h} caselle', { w: a.x1 - a.x0, h: a.y1 - a.y0 }) }),
+      el('div', { class: 'mmCtxH', text: T('Quantità') }), q,
+      el('div', { class: 'mmCtxH', text: T('Sparpaglia a caso') }),
+      ...gruppiSparpaglia().map(g => el('button', { type: 'button', role: 'menuitem', onclick: () => sparpaglia(g.ids, g.ruota), text: g.mio ? g.nome : T(g.nome) })),
+      el('hr'),
+      el('button', { type: 'button', role: 'menuitem', onclick: () => azioneArea(r => { const n = idTer(terr); for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) P.ter[y * P.w + x] = n; }), text: T('Riempi col terreno scelto') }),
+      el('button', { type: 'button', role: 'menuitem', onclick: () => azioneArea(r => { P.ogg = P.ogg.filter(o => !(o.x >= r.x0 && o.x < r.x1 && o.y >= r.y0 && o.y < r.y1)); }), text: T('Cancella gli oggetti nell\'area') }),
+      el('button', { type: 'button', role: 'menuitem', onclick: () => azioneArea(r => { for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) P.ter[y * P.w + x] = 0; }), text: T('Cancella il terreno nell\'area') }));
+    radice.append(m);
+    const R = radice.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(ev.clientX, R.width - m.offsetWidth - 8)) + 'px'; m.style.top = Math.max(8, Math.min(ev.clientY, R.height - m.offsetHeight - 8)) + 'px';
+  }
 
   // ---- coordinate e strumenti ----
   const inCaselle = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - vista.x) / vista.z, y: (e.clientY - r.top - vista.y) / vista.z }; };
@@ -238,11 +339,19 @@
       }
       if (dita.size > 2) return;
     }
-    giuPunto = -1;
+    giuPunto = -1; chiudiMenuArea();
+    if (e.button === 2 && e.pointerType !== 'touch' && !PV) { const p = inCaselle(e); areaSel = null; trascina = { tipo: 'areaDx', sx: e.clientX, sy: e.clientY, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, mosso: false }; return; }
     if (e.button === 1 || e.button === 2 || spazio) { trascina = { tipo: 'pan', sx: e.clientX, sy: e.clientY, vx: vista.x, vy: vista.y }; return; }
     const p = inCaselle(e), v = vertice(p);
     if (hook && hook.giu(p, e)) { ridisegna(); return; }
     if (PV) return;                                       // con un'anteprima aperta non si modifica la mappa
+    if (strum === 'area') { areaSel = null; trascina = { tipo: 'areaDx', sx: e.clientX, sy: e.clientY, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, mosso: true }; return; }
+    if (strum === 'mappa') {
+      const L = latoVicino(e);
+      if (L) { trascina = { tipo: 'bordo', lato: L, ris: { L: 0, R: P.w, T: 0, B: P.h } }; ridisegna(); }
+      else trascina = { tipo: 'pan', sx: e.clientX, sy: e.clientY, vx: vista.x, vy: vista.y };
+      return;
+    }
     if (strum === 'pennello' || strum === 'gomma') { punto(); giuPunto = annulla.length; dipingi(p, strum === 'gomma' ? 0 : idTer(terr)); trascina = { tipo: 'pennello' }; }
     else if (strum === 'rettangolo') trascina = { tipo: 'rett', anteprima: true, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, b: { x: Math.floor(p.x) + 1, y: Math.floor(p.y) + 1 } };
     else if (strum === 'stanza') trascina = { tipo: 'stanza', anteprima: true, a: v, b: v };
@@ -264,8 +373,13 @@
     }
     if (trascina && trascina.tipo === 'fermo') return;
     if (hook && hook.muovi(inCaselle(e))) { ridisegna(); return; }
-    if (!trascina) return;
-    if (trascina.tipo === 'pan') { vista.x = trascina.vx + e.clientX - trascina.sx; vista.y = trascina.vy + e.clientY - trascina.sy; }
+    if (!trascina) { if (strum === 'mappa' && e.pointerType !== 'touch') { const L = latoVicino(e); cv.style.cursor = L ? cursoreLato(L) : 'grab'; } return; }
+    if (trascina.tipo === 'areaDx') {
+      if (!trascina.mosso && Math.hypot(e.clientX - trascina.sx, e.clientY - trascina.sy) > 6) trascina.mosso = true;
+      if (trascina.mosso) { const p = inCaselle(e), a = trascina.a, bx = Math.floor(p.x), by = Math.floor(p.y); areaSel = { x0: Math.max(0, Math.min(a.x, bx)), y0: Math.max(0, Math.min(a.y, by)), x1: Math.min(P.w, Math.max(a.x, bx) + 1), y1: Math.min(P.h, Math.max(a.y, by) + 1) }; }
+    }
+    else if (trascina.tipo === 'bordo') { const p = inCaselle(e), L = trascina.lato; trascina.ris = risolviBordi({ l: L.l ? p.x : 0, r: L.r ? p.x : P.w, t: L.t ? p.y : 0, b: L.b ? p.y : P.h }, L); }
+    else if (trascina.tipo === 'pan') { vista.x = trascina.vx + e.clientX - trascina.sx; vista.y = trascina.vy + e.clientY - trascina.sy; }
     else if (trascina.tipo === 'pennello') dipingi(inCaselle(e), strum === 'gomma' ? 0 : idTer(terr));
     else if (trascina.tipo === 'rett') { const p = inCaselle(e), a = trascina.a; trascina.b = { x: Math.floor(p.x) + (p.x >= a.x ? 1 : 0), y: Math.floor(p.y) + (p.y >= a.y ? 1 : 0) }; }
     else if (trascina.anteprima) trascina.b = vertice(inCaselle(e));
@@ -285,6 +399,8 @@
     if (hook && hook.su()) { ridisegna(); return; }
     const t = trascina; trascina = null;
     if (!t) return;
+    if (t.tipo === 'areaDx') { if (t.mosso && areaSel && areaSel.x1 > areaSel.x0 && areaSel.y1 > areaSel.y0) apriMenuArea(e); else areaSel = null; ridisegna(); return; }
+    if (t.tipo === 'bordo') { if (t.ris) cambiaMisura(t.ris.L, t.ris.R, t.ris.T, t.ris.B); ridisegna(); return; }
     if (t.tipo === 'rett') {
       const x0 = Math.max(0, Math.min(t.a.x, t.b.x)), x1 = Math.min(P.w, Math.max(t.a.x, t.b.x)), y0 = Math.max(0, Math.min(t.a.y, t.b.y)), y1 = Math.min(P.h, Math.max(t.a.y, t.b.y));
       punto(); const n = idTer(terr); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P.ter[y * P.w + x] = n;
@@ -313,7 +429,8 @@
     if (e.code === 'Space') { spazio = true; e.preventDefault(); return; }
     if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? avanti() : indietro(); return; }
     if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'y') { e.preventDefault(); avanti(); return; }
-    if (k === 'Escape') { const g = radice.querySelector('.mmGen'); if (api.gen && g && !g.hidden) api.gen.chiudi(); else chiudi(); return; }
+    if (k === 'Escape' && (areaSel || radice.querySelector('.mmCtx'))) { chiudiMenuArea(); return; }
+    if (k === 'Escape') { const mf = radice.querySelector('.mmMenu'); if (mf && !mf.hidden) { chiudiMenuFile(true); return; } const g = radice.querySelector('.mmGen'); if (api.gen && g && !g.hidden) api.gen.chiudi(); else chiudi(); return; }
     if (!sel) return;
     if (k === 'Delete' || k === 'Backspace') { punto(); P[sel.k === 'ogg' ? 'ogg' : sel.k === 'luce' ? 'luci' : sel.k].splice(sel.i, 1); sel = null; e.preventDefault(); }
     else if (sel.k === 'ogg') { const o = P.ogg[sel.i]; if (k === 'r' || k === 'R') { punto(); o.r = ((o.r || 0) + 45) % 360; } else if (k === '+' || k === '=') { punto(); o.s = Math.min(6, (o.s || 1) * 1.15); } else if (k === '-') { punto(); o.s = Math.max(0.2, (o.s || 1) / 1.15); } }
@@ -448,13 +565,21 @@
     giu: '<path d="M6 9l6 6 6-6"/>',
     chiudi: '<path d="M6 6l12 12M18 6L6 18"/>',
     mappa: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+    area: '<rect x="4" y="5" width="16" height="14" rx="1.5" stroke-dasharray="3 3"/><path d="M9 12h6M12 9v6"/>',
+    misura: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
     aiuto: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>'
   };
   const ico = n => { const s = el('span', { class: 'mmIco', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICO[n] || '') + '</svg>'; return s; };
   const bottone = (testo, titolo, fn, cls) => el('button', { type: 'button', class: cls || '', title: T(titolo), onclick: fn, text: T(testo) });
+  function chiudiMenuFile(fuoco) {
+    const m = radice && radice.querySelector('.mmMenu'); if (!m) return; m.hidden = true;
+    const b = radice.querySelector('.mmBtFile'); if (b) { b.setAttribute('aria-expanded', 'false'); if (fuoco) b.focus(); }
+  }
   function aggiornaUI() {
     if (!radice) return;
     radice.querySelectorAll('[data-strum]').forEach(b => b.classList.toggle('attivo', b.dataset.strum === strum));
+    if (cv) cv.style.cursor = strum === 'mappa' ? 'grab' : '';
+    if (strum !== 'area' && !(trascina && trascina.tipo === 'areaDx')) chiudiMenuArea();
     radice.querySelectorAll('[data-terr]').forEach(b => b.classList.toggle('attivo', b.dataset.terr === String(terr)));
     radice.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('attivo', b.dataset.filtro === filtroTerr));
     radice.querySelectorAll('[data-ogg]').forEach(b => b.classList.toggle('attivo', b.dataset.ogg === oggId));
@@ -470,10 +595,10 @@
   }
   function costruisci() {
     radice = el('div', { id: 'mmRoot', hidden: '', 'data-noi18n': '' });      // i testi passano già da tr(): tradotti di nuovo diventerebbero sbagliati
-    const voceMenu = (testo, aiuto, fn) => el('button', { type: 'button', role: 'menuitem', class: 'mmVoce', title: T(aiuto), onclick: () => { menuFile.hidden = true; fn(); } }, el('b', { text: T(testo) }), el('small', { text: T(aiuto) }));
+    const voceMenu = (testo, aiuto, fn) => el('button', { type: 'button', role: 'menuitem', class: 'mmVoce', title: T(aiuto), onclick: () => { chiudiMenuFile(); fn(); } }, el('b', { text: T(testo) }), el('small', { text: T(aiuto) }));
     const menuFile = el('div', { class: 'mmMenu', role: 'menu', hidden: '' },
-      el('label', { class: 'mmVoce', role: 'menuitem', title: T('Apri un progetto salvato (.libre-mappa)') }, el('b', { text: T('Apri progetto') }), el('small', { text: T('Apri un progetto salvato (.libre-mappa)') }),
-        el('input', { type: 'file', accept: '.libre-mappa,application/json', hidden: '', onchange: e => { menuFile.hidden = true; if (e.target.files[0]) leggiProgetto(e.target.files[0]); e.target.value = ''; } })),
+      el('label', { class: 'mmVoce', role: 'menuitem', tabindex: '0', title: T('Apri un progetto salvato (.libre-mappa)'), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.querySelector('input').click(); } } }, el('b', { text: T('Apri progetto') }), el('small', { text: T('Apri un progetto salvato (.libre-mappa)') }),
+        el('input', { type: 'file', accept: '.libre-mappa,application/json', hidden: '', onchange: e => { chiudiMenuFile(); if (e.target.files[0]) leggiProgetto(e.target.files[0]); e.target.value = ''; } })),
       voceMenu('Salva progetto', 'Scarica il progetto per modificarlo dopo', () => esporta('progetto')),
       el('hr'),
       voceMenu('Immagine PNG', 'Scarica la mappa come immagine', () => esporta('png')),
@@ -490,15 +615,15 @@
         el('button', { id: 'mmUndo', type: 'button', class: 'mmIcona', title: T('Annulla (Ctrl+Z)'), 'aria-label': T('Annulla'), onclick: indietro }, ico('annulla')),
         el('button', { id: 'mmRedo', type: 'button', class: 'mmIcona', title: T('Ripeti (Ctrl+Maiusc+Z)'), 'aria-label': T('Ripeti'), onclick: avanti }, ico('ripeti'))),
       el('div', { class: 'mmGruppo mmGenBtn' },
-        el('button', { type: 'button', class: 'mmFantasma', title: T('Oggetti a caso, sentieri e villaggi con regole e anteprima'), onclick: () => api.gen && api.gen.apri() }, ico('magia'), el('span', { text: T('Generatori') }))),
+        el('button', { type: 'button', class: 'mmFantasma', title: T('Generatori: oggetti a caso, sentieri, villaggi e dungeon, con regole e anteprima'), 'aria-label': T('Generatori'), onclick: () => api.gen && api.gen.apri() }, ico('magia'), el('span', { text: T('Generatori') }))),
       el('div', { class: 'mmMolla' }),
       el('div', { class: 'mmGruppo mmFile' },
         el('div', { class: 'mmMenuBox' },
-          el('button', { type: 'button', class: 'mmFantasma', 'aria-haspopup': 'menu', onclick: e => { e.stopPropagation(); menuFile.hidden = !menuFile.hidden; } }, ico('cartella'), el('span', { text: T('File') }), ico('giu')), menuFile),
+          el('button', { type: 'button', class: 'mmFantasma mmBtFile', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': T('File'), title: T('File'), onclick: e => { e.stopPropagation(); if (menuFile.hidden) { menuFile.hidden = false; e.currentTarget.setAttribute('aria-expanded', 'true'); const v = menuFile.querySelector('.mmVoce'); if (v) v.focus(); } else chiudiMenuFile(); } }, ico('cartella'), el('span', { text: T('File') }), ico('giu')), menuFile),
         el('button', { type: 'button', class: 'mmPrimario', title: T('Crea subito una scena nel tavolo con questa mappa'), onclick: () => esporta('scena') }, el('span', { text: T('Apri come scena') }))),
       el('div', { class: 'mmGruppo mmChiudi' },
         el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi il map maker (il lavoro resta salvato)'), 'aria-label': T('Chiudi'), onclick: chiudi }, ico('chiudi'))));
-    const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.flatMap(([id, nome, aiuto]) => [['muro', 'luce', 'seleziona'].includes(id) ? el('hr') : null, el('button', { type: 'button', 'data-strum': id, title: T(aiuto), onclick: () => { strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); } }, ico(id), el('span', { text: T(nome) }))]));
+    const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.flatMap(([id, nome, aiuto]) => [['muro', 'luce', 'seleziona', 'area'].includes(id) ? el('hr') : null, el('button', { type: 'button', 'data-strum': id, title: T(aiuto), onclick: () => { strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); } }, ico(id === 'mappa' ? 'misura' : id), el('span', { text: T(nome) }))]));
     const destra = el('div', { class: 'mmPannello' },
       el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }),
         el('div', { class: 'mmFiltri', role: 'group' }, [['tutti', 'Tutto'], ['base', 'Di base'], ['acqua', 'Acqua'], ['interni', 'Interni'], ['carta', 'Carta']].map(([id, n]) => el('button', { type: 'button', 'data-filtro': id, onclick: () => { filtroTerr = id; riempiTerreni(); aggiornaUI(); }, text: T(n) }))),
@@ -521,10 +646,16 @@
         el('label', { class: 'mmPic' }, el('input', { id: 'mmDin', type: 'checkbox', onchange: e => { P.fx.dinamiche = e.target.checked; salvaAuto(); } }), T('Esporta anche le luci dinamiche')),
         el('p', { class: 'mmNota', text: T('L\'effetto resta disegnato nella mappa esportata: nel gioco non viene ricalcolato.') })));
     cv = el('canvas', { class: 'mmTela' });
-    const scorc = el('div', { class: 'mmScorc', hidden: '' }, el('p', { text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }), el('p', { class: 'mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
+    const scorc = el('div', { class: 'mmScorc', hidden: '' }, el('p', { text: T('Rotella: zoom. Tasto centrale o Spazio + trascina: sposta la vista. Tasto destro + trascina: scegli un\'area da riempire a caso. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }), el('p', { class: 'mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
     const area = el('div', { class: 'mmArea' }, cv, el('div', { class: 'mmHint' }, el('span', { class: 'mmAiuto' }), el('button', { type: 'button', class: 'mmIcona mmPiccola', title: T('Scorciatoie'), 'aria-label': T('Scorciatoie'), onclick: () => { scorc.hidden = !scorc.hidden; } }, ico('aiuto'))), scorc);
     radice.append(barra, el('div', { class: 'mmCorpo' }, sinistra, area, destra), el('div', { class: 'mmAvviso', hidden: '' }));
-    radice.addEventListener('click', e => { if (!e.target.closest('.mmMenuBox')) menuFile.hidden = true; });
+    radice.addEventListener('click', e => { if (!e.target.closest('.mmMenuBox')) chiudiMenuFile(); });
+    menuFile.addEventListener('keydown', e => {            // frecce, Home e Fine dentro il menu File
+      const v = [...menuFile.querySelectorAll('.mmVoce')], i = v.indexOf(document.activeElement);
+      const vai = n => { e.preventDefault(); e.stopPropagation(); v[(n + v.length) % v.length].focus(); };
+      if (e.key === 'ArrowDown') vai(i + 1); else if (e.key === 'ArrowUp') vai(i - 1); else if (e.key === 'Home') vai(0); else if (e.key === 'End') vai(v.length - 1);
+      else if (e.key === 'Tab') chiudiMenuFile();
+    });
     document.body.append(radice);
     ctx = cv.getContext('2d');
     cv.addEventListener('pointerdown', giu); cv.addEventListener('pointermove', muovi); cv.addEventListener('pointerup', su); cv.addEventListener('pointercancel', su);
@@ -549,7 +680,7 @@
     let gruppoT = null;                                    // titoli «Tinte unite» (colori del programma) e «Texture» (immagini del catalogo)
     for (const t of voci) if (filtroTerr === 'tutti' || t.tipo === filtroTerr) {
       const g = typeof t.v === 'number' ? 'Tinte unite' : 'Texture'; if (g !== gruppoT) { gruppoT = g; box.append(el('h5', { text: T(g) })); }
-      box.append(el('button', { type: 'button', 'data-terr': String(t.v), title: T(t.nome), onclick: () => { terr = t.v; aggiornaUI(); } }, el('i', { style: t.stile }), el('span', { text: T(t.nome) })));
+      box.append(el('button', { type: 'button', class: typeof t.v === 'number' ? 'mmTinta' : '', 'data-terr': String(t.v), title: T(t.nome), onclick: () => { terr = t.v; aggiornaUI(); } }, el('i', { style: t.stile }), el('span', { text: T(t.nome) })));
     }
   }
   function riempiOggetti() {
