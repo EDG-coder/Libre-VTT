@@ -86,7 +86,7 @@
     const w = D.w, h = D.h;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const id = D.ter[y * w + x];
-      if (id >= 100) { const t = texDi(id), im = t && immagine(t.file); if (im && im.complete && im.naturalWidth) c.drawImage(im, ox + x * z, oy + y * z, z + 0.6, z + 0.6); else { c.fillStyle = '#8c8577'; c.fillRect(ox + x * z, oy + y * z, z + 0.6, z + 0.6); } continue; }
+      if (id >= 100) { const t = texDi(id), im = t && immagine(t.file); if (im && im.complete && im.naturalWidth) { const k = t.scala || 3, sw = im.naturalWidth / k, sh = im.naturalHeight / k; c.drawImage(im, (x % k) * sw, (y % k) * sh, sw, sh, ox + x * z, oy + y * z, z + 0.6, z + 0.6); } else { c.fillStyle = '#8c8577'; c.fillRect(ox + x * z, oy + y * z, z + 0.6, z + 0.6); } continue; }
       const col = colTerreno(id);
       if (!col) continue;
       const px = ox + x * z, py = oy + y * z, r = hash(x, y);
@@ -547,7 +547,7 @@
       const metti = (k, cat) => { if (k && k.id && k.file && !OGG[k.id] && !EDIF[k.id] && !String(k.id).startsWith('mio:') && !/^(https?:|data:|\/)/i.test(String(k.file)) && !catalogo.some(c => c.id === String(k.id))) catalogo.push({ id: String(k.id), nome: String(k.nome || k.id), file: 'risorse/mappe/' + String(k.file), w: +k.w > 0 ? +k.w : 1, cat }); };
       for (const k of Array.isArray(j.oggetti) ? j.oggetti : []) metti(k, null);
       for (const c of Array.isArray(j.categorie) ? j.categorie : []) for (const k of Array.isArray(c && c.oggetti) ? c.oggetti : []) metti(k, String(c.nome || ''));
-      for (const t of Array.isArray(j.terreni) ? j.terreni : []) if (t && t.id && t.file && !/^(https?:|data:|\/)/i.test(String(t.file)) && !terreniCat.some(x => x.id === String(t.id))) terreniCat.push({ id: String(t.id), nome: String(t.nome || t.id), file: 'risorse/mappe/' + String(t.file), tipo: ['carta', 'acqua'].includes(t.tipo) ? t.tipo : 'base', blocca: t.blocca === true });
+      for (const t of Array.isArray(j.terreni) ? j.terreni : []) if (t && t.id && t.file && !/^(https?:|data:|\/)/i.test(String(t.file)) && !terreniCat.some(x => x.id === String(t.id))) terreniCat.push({ id: String(t.id), nome: String(t.nome || t.id), file: 'risorse/mappe/' + String(t.file), tipo: ['carta', 'acqua'].includes(t.tipo) ? t.tipo : 'base', blocca: t.blocca === true, scala: Math.min(8, Math.max(1, Math.round(+t.scala) || 3)) });
       if (radice) riempiTerreni();
       catalogo.sort((a, b) => (a.mio ? 1 : 0) - (b.mio ? 1 : 0));
       if (radice) riempiOggetti();
