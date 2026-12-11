@@ -847,6 +847,16 @@
   };
   window.LibreMapMaker = { apri: apriEditor, chiudi };
 
+  // Beta: spento di default, si accende da Impostazioni › Map maker (beta); vale per questo dispositivo.
+  const CHIAVE_ON = 'libre-map-maker-attivo';
+  const acceso = () => { try { return localStorage.getItem(CHIAVE_ON) === '1'; } catch { return false; } };
   const voce = document.getElementById('sceneMapMaker');
+  const ckAcceso = document.getElementById('mapMakerCk');
+  const mostra = () => { if (voce) voce.hidden = !acceso(); if (!acceso()) chiudi(); };
   if (voce) voce.addEventListener('click', apriEditor);
+  if (ckAcceso) {
+    ckAcceso.checked = acceso();
+    ckAcceso.addEventListener('change', () => { try { localStorage.setItem(CHIAVE_ON, ckAcceso.checked ? '1' : '0'); } catch {} mostra(); });
+  }
+  mostra();
 })();
