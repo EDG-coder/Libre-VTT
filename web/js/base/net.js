@@ -17,7 +17,8 @@ try {
   const q = new URLSearchParams(location.search);
   if (q.has('gs')) localStorage.setItem('uffa-gs-port', String(Math.max(0, Math.min(65535, +q.get('gs') || 0))));
   if (q.has('ui')) localStorage.setItem('uffa-ui-port', String(+q.get('ui') || 4100));
-  if (q.has('gs') || q.has('ui')) history.replaceState(null, '', location.pathname + location.hash);
+  if (q.has('vista')) { sessionStorage.setItem('uffa-vista', '1'); if (/^[a-f0-9]{24}$/.test(q.get('vista'))) localStorage.setItem('uffa-token-vista', q.get('vista')); }
+  if (q.has('gs') || q.has('ui') || q.has('vista')) history.replaceState(null, '', location.pathname + location.hash);
 } catch {}
 try {
   const g = localStorage.getItem('uffa-gs-port');
@@ -26,25 +27,32 @@ try {
 } catch { NET.uiPort = 4100; }
 try { NET.views = JSON.parse(localStorage.getItem('uffa-views') || '{}') || {}; } catch { NET.views = {}; }
 
+// «Vista giocatore»: la seconda finestra che il master apre dalle Impostazioni (per uno schermo in più o la TV).
+// Entra in partita come un giocatore a sé, con un'identità sua (altrimenti, nello stesso browser, risulterebbe
+// il master): il gettone e la firma stanno sotto altri nomi, e il nome è «Vista giocatore».
+const NET_VISTA = (() => { try { return sessionStorage.getItem('uffa-vista') === '1'; } catch { return false; } })();
+const NET_K_TOKEN = NET_VISTA ? 'uffa-token-vista' : 'uffa-token', NET_K_FIRMA = NET_VISTA ? 'uffa-firma-vista' : 'uffa-firma';
+if (NET_VISTA) document.documentElement.classList.add('vista-giocatore');
+
 let netFromServer = false;
 
 const netToken = () => {
   let t = '';
-  try { t = localStorage.getItem('uffa-token') || ''; } catch {}
+  try { t = localStorage.getItem(NET_K_TOKEN) || ''; } catch {}
   if (!/^[a-f0-9]{24}$/.test(t)) {
     t = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
-    try { localStorage.setItem('uffa-token', t); } catch {}
+    try { localStorage.setItem(NET_K_TOKEN, t); } catch {}
   }
   return t;
 };
 // La firma del gettone, data dall'host: senza, il gettone non basta per rientrare con la stessa identità.
-const netFirma = () => { try { const f = localStorage.getItem('uffa-firma') || ''; return /^[a-f0-9]{32}$/.test(f) ? f : undefined; } catch { return undefined; } };
+const netFirma = () => { try { const f = localStorage.getItem(NET_K_FIRMA) || ''; return /^[a-f0-9]{32}$/.test(f) ? f : undefined; } catch { return undefined; } };
 // Il nome al tavolo è di ogni campagna: lo tiene l'host (nel suo registro) e, per chi si unisce, l'avviatore.
 // Nell'app quindi il browser non ne ricorda uno per tutte (prima con «uffa-name» passava da una campagna all'altra):
 // al primo ingresso in una campagna ci si presenta con il proprio ID (lo aggiunge il server di gioco di qui).
 // Sul sito invece non c'è un avviatore: lì il nome resta nel browser, come prima.
 const netNomeNelBrowser = () => !!window.LIBRE_WEB;
-const netName = () => { if (!netNomeNelBrowser()) return ''; try { return localStorage.getItem('uffa-name') || ''; } catch { return ''; } };
+const netName = () => { if (NET_VISTA) return 'Vista giocatore'; if (!netNomeNelBrowser()) return ''; try { return localStorage.getItem('uffa-name') || ''; } catch { return ''; } };
 const netRicordaNome = n => { if (netNomeNelBrowser()) try { localStorage.setItem('uffa-name', n); } catch {} };
 
 // Finché non si sa niente, vale la regola di prima: sei solo, quindi comandi tu.
@@ -93,7 +101,7 @@ function netChiave(op, x) {
 const NET_CODA_CHIAVE = 'uffa-coda', NET_CODA_VALIDA = 10 * 60 * 1000;
 function netCodaSalva() {
   try {
-    if (NET.coda.length) sessionStorage.setItem(NET_CODA_CHIAVE, JSON.stringify({ ts: Date.now(), token: NET.me && NET.me.token || localStorage.getItem('uffa-token') || '', n: NET.n, sess: NET.sessione, coda: NET.coda.map(e => ({ n: e.n, q: e.q, op: e.op, x: e.x, k: e.k })) }));
+    if (NET.coda.length) sessionStorage.setItem(NET_CODA_CHIAVE, JSON.stringify({ ts: Date.now(), token: NET.me && NET.me.token || localStorage.getItem(NET_K_TOKEN) || '', n: NET.n, sess: NET.sessione, coda: NET.coda.map(e => ({ n: e.n, q: e.q, op: e.op, x: e.x, k: e.k })) }));
     else sessionStorage.removeItem(NET_CODA_CHIAVE);
   } catch {}
 }
@@ -379,7 +387,7 @@ function netHandle(m) {
       NET.retrying = false; NET.hostDown = false; NET.tries = 0; NET.pending = false;
       NET.offline = !!m.offline;                 // il master non c'è: è la copia salvata, non la partita
       if (NET.offline) NET.hostDown = true;      // i dadi, ecc. si comportano come da scollegati
-      try { localStorage.setItem('uffa-token', m.you.token); if (m.you.firma) localStorage.setItem('uffa-firma', m.you.firma); } catch {}
+      try { localStorage.setItem(NET_K_TOKEN, m.you.token); if (m.you.firma) localStorage.setItem(NET_K_FIRMA, m.you.firma); } catch {}
       NET.conferme = Array.isArray(m.sa) && m.sa.includes('ok');   // l'host conferma gli intenti? (dalla 3.7)
       NET.sa = Array.isArray(m.sa) ? m.sa : [];
       try { if (window.DocumentiRete) DocumentiRete.riconnesso(); } catch {}    // i documenti condivisi aperti si rimettono in pari con il server
@@ -1414,6 +1422,8 @@ function netSyncForm() {
           : NET.me.role === 'master'
             ? `Stai conducendo tu. Collegati adesso: ${NET.players.length}.`
             : `Sei un giocatore in questa sessione (${NET.me.name}).`;
+  const vg = $('netVista');
+  if (vg) vg.hidden = NET_VISTA || !NET.on || !isMaster() || !!window.LIBRE_WEB;
   const lv = $('netLeave');
   if (lv) lv.hidden = !(NET.on || NET.retrying || NET.hostDown);
   const dp = $('netDadiProv');
@@ -1464,6 +1474,16 @@ if ($('netPanel') && !window.LIBRE_WEB) {
     window.open($('netPanel').href, 'libre-pannello', 'popup,width=1180,height=860');
   });
 }
+if ($('netVista')) $('netVista').addEventListener('click', () => {
+  // un'altra finestra, staccata dalla prima: va portata su un altro schermo; ?vista la fa entrare come giocatore
+  // il master prepara il posto (gettone nuovo, già ammesso) e la finestra entra con quello
+  // (sempre lo stesso per questo browser: riaprendo la finestra non si riempie l'elenco dei giocatori)
+  let tk = ''; try { tk = localStorage.getItem('uffa-vista-posto') || ''; } catch {}
+  if (!/^[a-f0-9]{24}$/.test(tk)) { tk = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('uffa-vista-posto', tk); } catch {} }
+  netSend({ t: 'vista.prepara', token: tk });
+  const w = window.open(location.pathname + '?vista=' + tk, 'libre-vista-giocatore', 'popup,width=1280,height=800');
+  if (!w) netSay('Il browser ha bloccato la nuova finestra: consentila per questo indirizzo e riprova.', 'warn');
+});
 if ($('netNameIn')) {
   $('netNameIn').addEventListener('change', e => {
     const n = e.target.value.trim().slice(0, 40);

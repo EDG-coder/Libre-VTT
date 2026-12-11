@@ -2137,6 +2137,18 @@ function onMessage(c, raw) {
     return;
   }
 
+  if (m.t === 'vista.prepara') {                                  // il master apre la «vista giocatore»: una finestra sua, che entra senza attendere
+    if (c.role !== 'master' || c.pending || !c.token) return;
+    const token = str(m.token, 64);
+    if (!/^[a-f0-9]{24}$/.test(token) || token === c.token) return;
+    const rec = recOf(token);
+    if (rec.role === 'master') return;
+    rec.approved = true; rec.banned = false;
+    if (!rec.name) rec.name = 'Vista giocatore';
+    scheduleSave(); sendPlayers();
+    return;
+  }
+
   if (m.t === 'leave') {                                          // si è scollegato a mano
     logAction(c, 'uscita', true, 'scollegato da sé');
     c.token = ''; c.name = ''; c.pending = false;
