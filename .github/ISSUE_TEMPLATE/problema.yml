@@ -24,7 +24,7 @@ body:
     attributes:
       label: LIBRE VTT version
       description: "On the home screen, open «What's happening»: it is written at the bottom."
-      placeholder: 26.12.4
+      placeholder: 26.12.11
     validations:
       required: true
   - type: dropdown

@@ -1,6 +1,6 @@
 {
   "name": "libre-vtt",
-  "version": "26.12.4",
+  "version": "26.12.11",
   "private": true,
   "scripts": {
     "start": "node server/server.js",
