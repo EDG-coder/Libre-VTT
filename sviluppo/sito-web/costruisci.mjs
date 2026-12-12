@@ -131,7 +131,7 @@ function pagina(lingua) {                       // '' (da sola) | 'it' | 'eng'
     .replace('content="immagini/bosco.webp"', `content="${URL_SITO}/immagini/bosco.webp"`);
   if (!dir) return h;
   // nelle sottocartelle i file della pagina e il tavolo stanno un livello più su
-  h = h.replace(/(\b(?:src|href|action)=")(pagina\.css|discord\.js|lingua\.js|pagina\.js|zoom\.js|pagina-en\.js|favicon\.ico|favicon\.svg|apple-touch-icon\.png|gioca-ora\/|plugin\/|scarica\/|gioca\/|immagini\/)/g, '$1../$2')
+  h = h.replace(/(\b(?:src|href|action)=")(pagina\.css|discord\.js|lingua\.js|tema\.js|pagina\.js|zoom\.js|pagina-en\.js|favicon\.ico|favicon\.svg|apple-touch-icon\.png|gioca-ora\/|plugin\/|scarica\/|gioca\/|immagini\/)/g, '$1../$2')
     .replace('href="./"', `href="../${dir}/"`)
     .replaceAll('href="../gioca-ora/"', `href="../gioca-ora/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
     .replaceAll('href="../plugin/"', `href="../plugin/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
