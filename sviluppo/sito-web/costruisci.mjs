@@ -119,6 +119,15 @@ function pagina(lingua) {                       // '' (da sola) | 'it' | 'eng'
     `<link rel="canonical" href="${indirizzo}">\n<meta property="og:url" content="${indirizzo}">\n` +
     `<link rel="alternate" hreflang="it" href="${URL_SITO}/it/">\n<link rel="alternate" hreflang="en" href="${URL_SITO}/eng/">\n` +
     `<link rel="alternate" hreflang="x-default" href="${URL_SITO}/it/">`)
+    .replace('<!--JSONLD-->', () => '<script type="application/ld+json">' + JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'LIBRE VTT',
+      applicationCategory: 'GameApplication', operatingSystem: 'Windows, macOS, Linux, Android, iOS (browser)',
+      description: lingua === 'eng' ? META.descrizione : dec((modello.match(/name="description" content="([^"]*)"/) || [])[1] || ''),
+      inLanguage: lingua === 'eng' ? 'en' : 'it', url: indirizzo, softwareVersion: versione,
+      downloadUrl: `${URL_SITO}/scarica/`, license: 'https://www.gnu.org/licenses/agpl-3.0.html',
+      image: `${URL_SITO}/immagini/bosco.webp`, isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }
+    }).replace(/</g, '\\u003c') + '</script>')
     .replace('content="immagini/bosco.webp"', `content="${URL_SITO}/immagini/bosco.webp"`);
   if (!dir) return h;
   // nelle sottocartelle i file della pagina e il tavolo stanno un livello più su
