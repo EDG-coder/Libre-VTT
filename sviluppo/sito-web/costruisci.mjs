@@ -113,11 +113,12 @@ const meta = (h, riga, valore) => h.replace(riga, (m, a, b) => a + esc(valore) +
 function pagina(lingua) {                       // '' (da sola) | 'it' | 'eng'
   let h = modello;
   const dir = lingua || '';
-  const indirizzo = `${URL_SITO}/${dir ? dir + '/' : ''}`;
+  // «/» sceglie la lingua da sola e ha lo stesso contenuto di «/it/»: il suo canonical è «/it/» (niente pagine doppie)
+  const indirizzo = `${URL_SITO}/${dir ? dir + '/' : 'it/'}`;
   h = h.replace('<!--SITO_URL-->\n<!--LINGUE-->',
     `<link rel="canonical" href="${indirizzo}">\n<meta property="og:url" content="${indirizzo}">\n` +
     `<link rel="alternate" hreflang="it" href="${URL_SITO}/it/">\n<link rel="alternate" hreflang="en" href="${URL_SITO}/eng/">\n` +
-    `<link rel="alternate" hreflang="x-default" href="${URL_SITO}/">`)
+    `<link rel="alternate" hreflang="x-default" href="${URL_SITO}/it/">`)
     .replace('content="immagini/bosco.webp"', `content="${URL_SITO}/immagini/bosco.webp"`);
   if (!dir) return h;
   // nelle sottocartelle i file della pagina e il tavolo stanno un livello più su
@@ -126,6 +127,7 @@ function pagina(lingua) {                       // '' (da sola) | 'it' | 'eng'
     .replaceAll('href="../gioca-ora/"', `href="../gioca-ora/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
     .replaceAll('href="../plugin/"', `href="../plugin/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
     .replaceAll('href="../scarica/"', `href="../scarica/?lang=${dir === 'eng' ? 'en' : 'it'}"`);
+  h = h.replace('<a href="it/" hreflang="it">', '<a href="../it/" hreflang="it">').replace('<a href="eng/" hreflang="en">', '<a href="../eng/" hreflang="en">');
   h = h.replace('<html lang="it">', `<html lang="${dir === 'eng' ? 'en' : 'it'}">`);
   if (dir === 'eng') {
     // l'inglese già scritto nel file (chi indicizza e chi ha JavaScript spento lo vede); pagina.js poi lo conferma
@@ -160,7 +162,7 @@ writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${UR
 // le pagine di presentazione (senza lingua, /it/ e /eng/); il tavolo /gioca/ è noindex
 writeFileSync(join(OUT, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  `  <url><loc>${URL_SITO}/</loc></url>\n  <url><loc>${URL_SITO}/gioca-ora/</loc></url>\n  <url><loc>${URL_SITO}/scarica/</loc></url>\n  <url><loc>${URL_SITO}/plugin/</loc></url>\n  <url><loc>${URL_SITO}/plugin/invia/</loc></url>\n  <url><loc>${URL_SITO}/plugin/analizza/</loc></url>\n  <url><loc>${URL_SITO}/it/</loc></url>\n  <url><loc>${URL_SITO}/eng/</loc></url>\n</urlset>\n`);
+  `  <url><loc>${URL_SITO}/gioca-ora/</loc></url>\n  <url><loc>${URL_SITO}/scarica/</loc></url>\n  <url><loc>${URL_SITO}/plugin/</loc></url>\n  <url><loc>${URL_SITO}/plugin/invia/</loc></url>\n  <url><loc>${URL_SITO}/plugin/analizza/</loc></url>\n  <url><loc>${URL_SITO}/it/</loc></url>\n  <url><loc>${URL_SITO}/eng/</loc></url>\n</urlset>\n`);
 // la cornice dove gira il codice dei plugin del master in sandbox: come la serve il programma (server/server.js),
 // senza rete e senza origine, con solo il suo script
 const sandboxHtml = readFileSync(da('web/plugin-sandbox.html'), 'utf8');

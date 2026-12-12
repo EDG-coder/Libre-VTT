@@ -27,6 +27,9 @@ window.PAGINA_EN = {
     "Partita del master in corso: riapri": "GM game running: reopen",
     "Scarica LIBRE VTT": "Download LIBRE VTT",
     "Tutte le versioni": "All versions",
+    "LIBRE VTT è gratuito e senza account: il master scarica l'app per Windows, Mac, Linux o Android, i giocatori entrano dal browser con il codice. Qui trovi il pacchetto giusto per il tuo sistema, con tutto già dentro.": "LIBRE VTT is free and needs no account: the GM downloads the app for Windows, Mac, Linux or Android, players join from the browser with the code. Here you find the right package for your system, with everything included.",
+    "Il controllo guarda i permessi che il plugin chiede, le chiamate di rete, il codice che ne carica altro e i file inclusi, e li riassume in chiaro. Serve a capire cosa fa un plugin prima di installarlo: la decisione resta tua. Il plugin che passa i controlli del catalogo è comunque scritto da terzi.": "The check looks at the permissions the plugin asks for, its network calls, code that loads more code and the files it includes, and summarizes them in plain words. It helps you understand what a plugin does before installing it: the decision is yours. A plugin that passes the catalog checks is still written by third parties.",
+    "I passi da fare": "Steps to follow",
     "Sto riconoscendo il tuo sistema…": "Detecting your system…",
     "Non riesco a riconoscere il tuo sistema: scegli qui sotto.": "I can't recognise your system: choose below.",
     "Il tuo sistema:": "Your system:",
@@ -248,7 +251,7 @@ window.PAGINA_EN = {
 };
 window.PAGINA_META_EN = {
   titolo: 'LIBRE VTT · free and open virtual tabletop',
-  descrizione: "LIBRE VTT is a free and open virtual tabletop for tabletop RPGs: maps, tokens, fog of war, dynamic lighting, sheets and dice. The GM uses the app, players join from the browser with the GM's code.",
+  descrizione: "Free and open virtual tabletop for tabletop RPGs: maps, tokens, fog of war, dynamic lighting, character sheets and dice. Play from your browser.",
   ogTitolo: 'LIBRE VTT · free virtual tabletop',
   ogDescrizione: "Maps, tokens, fog, dynamic lighting, sheets and dice. Free, no account: players join from the browser with the GM's code.",
   parole: 'virtual tabletop, VTT, tabletop RPG, TTRPG, 5e, SRD, fog of war, dynamic lighting, free, open source'
