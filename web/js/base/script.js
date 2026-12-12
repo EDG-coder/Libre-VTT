@@ -1249,7 +1249,8 @@ addEventListener('keydown', e => { if (e.key === 'Escape') closeSceneMenu(); });
 
 function renderSceneUI() {
   $('sceneName').textContent = cur.name;
-  document.title = 'LIBRE VTT - ' + cur.name;
+  // la vista giocatore ha un titolo suo: chi fa lo streaming di una sola finestra (OBS, Discord) distingue le due
+  document.title = (document.documentElement.classList.contains('vista-giocatore') ? 'VISTA GIOCATORE - ' : '') + 'LIBRE VTT - ' + cur.name;
   IC.rich($('sceneIcon'), cur.type === 'map' ? '⟦worldMap⟧' : '⟦clapperBoard⟧');
   $('gridSceneName').textContent = '«' + cur.name + '»';
   if ($('sceneFolderNew')) $('sceneFolderNew').hidden = !cartelleAttive();
