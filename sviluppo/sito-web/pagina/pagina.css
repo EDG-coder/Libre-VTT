@@ -255,3 +255,4 @@ body.master-aperto { overflow: hidden; }
 /* il selettore della lingua: «IT | EN», quella in uso in evidenza */
 #lingua span { opacity: .55; }
 #lingua span.su { opacity: 1; font-weight: 800; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.guida-installa { margin-top: 28px; } .guida-installa ul { padding-left: 20px; } .guida-installa li { margin: 6px 0; }
