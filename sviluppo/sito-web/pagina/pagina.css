@@ -218,11 +218,12 @@ a.altro { color: var(--accent-2); }
 .visore-testa { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .visore-testa span { color: var(--muted); flex: 1; }
 .visore-testa .btn { cursor: pointer; font: inherit; font-size: 13px; padding: 4px 10px; }
-.sorgente { margin: 0; padding: 10px 0; max-height: 560px; overflow: auto; font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; tab-size: 2; counter-reset: r; }
-.sorgente .riga { display: block; counter-increment: r; padding: 0 12px 0 0; white-space: pre; }
-.sorgente .riga::before { content: attr(data-n); display: inline-block; width: 3.4em; margin-right: 10px; text-align: right; color: var(--muted); user-select: none; }
+.sorgente { margin: 0; padding: 0 0 10px; max-height: 560px; overflow-x: hidden; overflow-y: auto; font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; tab-size: 2; counter-reset: r; }
+.sorgente .riga { display: block; counter-increment: r; padding: 0 12px 0 calc(3.4em + 10px); text-indent: calc(-3.4em - 10px); white-space: pre-wrap; overflow-wrap: anywhere; }
+.sorgente .riga:first-child { margin-top: 10px; }
+.sorgente .riga::before { content: attr(data-n); display: inline-block; width: 3.4em; margin-right: 10px; text-indent: 0; text-align: right; color: var(--muted); user-select: none; }
 .sorgente .riga.giallo { background: rgba(217, 154, 27, .18); } .sorgente .riga.rosso { background: rgba(229, 83, 75, .22); }
-.sorgente .binario { padding: 0 14px; color: var(--muted); }
+.sorgente .binario { padding: 0 14px; color: var(--muted); white-space: pre-wrap; }
 @media (max-width: 720px) { .scelta-an, .lettore { grid-template-columns: 1fr; } .albero { max-height: 200px; } }
 
 /* zoom delle immagini */
@@ -257,7 +258,7 @@ body.master-aperto { overflow: hidden; }
 .consigli { margin: 14px 0 0; padding-left: 20px; color: var(--soft); }
 .scarica-pagina h2 { margin-top: 28px; }
 
-.sorgente .riga-titolo { display: block; padding: 8px 12px; margin: 6px 0 4px; background: var(--panel-3); color: var(--soft); font-weight: 700; position: sticky; top: 0; left: 0; }
+.sorgente .riga-titolo { display: block; padding: 8px 12px; margin: 0 0 4px; background: var(--panel-3); color: var(--soft); font-weight: 700; position: sticky; top: 0; z-index: 1; overflow-wrap: anywhere; white-space: pre-wrap; }
 .dati a, .plugin-scheda .dati a { color: var(--accent-2); }
 
 /* il selettore della lingua: «IT | EN», quella in uso in evidenza */
