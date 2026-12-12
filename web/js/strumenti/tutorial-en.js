@@ -377,7 +377,7 @@
     "Chat": "Chat",
     "Schede separate per i tiri e per le regole.": "Separate tabs for rolls and for rules.",
     "Sessione": "Session",
-    "Il tuo nome al tavolo, lo stato del collegamento e i pulsanti per il pannello della sessione e per **tornare alla home** senza chiudere la partita. Se conduci, **Apri vista giocatore** apre una seconda finestra con il tavolo come lo vedono i giocatori: portala su un altro schermo o sulla TV.": "Your name at the table, the connection status and the buttons for the session panel and to **go back to home** without closing the game. If you run the game, **Open player view** opens a second window with the table as players see it: drag it to another screen or the TV.",
+    "Il tuo nome al tavolo, lo stato del collegamento e i pulsanti per il pannello della sessione e per **tornare alla home** senza chiudere la partita. Se conduci, **Apri vista giocatore** apre una seconda finestra con il tavolo come lo vedono i giocatori: portala su un altro schermo o sulla TV. La vista mostra solo la mappa e le impostazioni dell'aspetto: non ha menu, uscita né partite nuove.": "Your name at the table, the connection status and the buttons for the session panel and to **go back to home** without closing the game. If you run the game, **Open player view** opens a second window with the table as players see it: drag it to another screen or the TV. The view only shows the map and the appearance settings: no menus, no exit and no new games.",
     "Ping": "Ping",
     "Colore, misura e durata del cerchio che compare quando tieni premuto su un punto della mappa.": "Colour, size and duration of the circle that appears when you hold on a spot of the map.",
     "Predefinite e altre campagne": "Defaults and other campaigns",

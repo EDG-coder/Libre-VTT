@@ -33,6 +33,13 @@ try { NET.views = JSON.parse(localStorage.getItem('uffa-views') || '{}') || {}; 
 const NET_VISTA = (() => { try { return sessionStorage.getItem('uffa-vista') === '1'; } catch { return false; } })();
 const NET_K_TOKEN = NET_VISTA ? 'uffa-token-vista' : 'uffa-token', NET_K_FIRMA = NET_VISTA ? 'uffa-firma-vista' : 'uffa-firma';
 if (NET_VISTA) document.documentElement.classList.add('vista-giocatore');
+if (NET_VISTA) {
+  // la vista è solo la mappa: niente menu contestuali, scorciatoie né file trascinati (aprirebbero schede o altre pagine)
+  const ferma = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+  for (const t of ['contextmenu', 'dragover', 'drop']) addEventListener(t, ferma, true);
+  addEventListener('keydown', e => e.stopImmediatePropagation(), true);
+  addEventListener('DOMContentLoaded', () => setTimeout(() => { const t = document.querySelector('#side .tab[data-tab="settings"]'); if (t) t.click(); }, 0));
+}
 
 let netFromServer = false;
 

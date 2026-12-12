@@ -4,6 +4,7 @@
 // come testo, mai come HTML.
 (function () {
   'use strict';
+  if (document.documentElement.classList.contains('vista-giocatore')) return;     // vista giocatore: solo la mappa, niente di tutto questo
   let lista = [], aperta = null, avvisate = '';
 
   const ora = t => { try { return new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };

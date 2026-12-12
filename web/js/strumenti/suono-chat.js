@@ -5,6 +5,7 @@
 // nel browser di questo dispositivo (IndexedDB) e si possono cancellare. Al massimo un suono ogni 1,5 s.
 (function () {
   'use strict';
+  if (document.documentElement.classList.contains('vista-giocatore')) return;     // vista giocatore: solo la mappa, niente di tutto questo
   const tr = window.tr || (s => s);
   const $ = id => document.getElementById(id);
   const CH = 'libre-suono-chat';

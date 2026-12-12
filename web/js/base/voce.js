@@ -11,6 +11,7 @@
 // Sul telefono Android la WebView non ha la sintesi vocale: parla l'app (comandi «parla» e «zitto» del ponte).
 (function () {
   'use strict';
+  if (document.documentElement.classList.contains('vista-giocatore')) return;     // vista giocatore: solo la mappa, niente di tutto questo
   if (window.LIBRE_VOCE) return;
   const tr = window.tr || (s => s);
   const $ = id => document.getElementById(id);

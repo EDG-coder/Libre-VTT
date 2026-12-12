@@ -734,3 +734,17 @@ html.graficaLeggera #padAiuti { background: rgba(18, 21, 28, .94); }
 #padTendina button.su { background: var(--accent, #7c5cff); outline: 3px solid #fff; outline-offset: -3px; }
 #padTendina button.su.scelta::before { color: #fff; }
 #padTendina button:disabled { opacity: .4; }
+
+/* ---------- «Vista giocatore»: solo la mappa ----------
+   La seconda finestra del master (Impostazioni › Sessione) serve a mostrare la partita su un altro schermo.
+   Non ha menu, pannelli, strumenti né uscita: non si può lasciare la partita né aprirne un'altra da lì. */
+html.vista-giocatore #dock, html.vista-giocatore #dockZone,
+html.vista-giocatore #toolDrawer, html.vista-giocatore #musicPlayerHost, html.vista-giocatore #rulerPlus,
+html.vista-giocatore #ctx, html.vista-giocatore #marquee, html.vista-giocatore #compSugg, html.vista-giocatore #spellPop,
+html.vista-giocatore #scenePreview, html.vista-giocatore .sheetWin, html.vista-giocatore .voceFinestra,
+html.vista-giocatore dialog, html.vista-giocatore dialog::backdrop { display: none !important; }
+html.vista-giocatore { overflow: hidden; }
+/* le Impostazioni restano, ma solo quelle dell'aspetto (lingua, tema, schermo intero): il resto è del master */
+html.vista-giocatore #side .tab:not([data-tab="settings"]) { display: none !important; }
+html.vista-giocatore #tab-settings > :not([data-sect="look"]):not(.impGruppo[data-gruppo="tuo"]) { display: none !important; }
+html.vista-giocatore #tab-settings .impCerca, html.vista-giocatore #tab-settings input[type="search"] { display: none !important; }

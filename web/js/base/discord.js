@@ -4,6 +4,7 @@
 // di scene o di personaggi, solo se fai il master o giochi e quante persone ci sono. Acceso solo dove c'è il server locale.
 (function () {
   'use strict';
+  if (document.documentElement.classList.contains('vista-giocatore')) return;     // vista giocatore: solo la mappa, niente di tutto questo
   const $ = id => document.getElementById(id);
   const tr = window.tr || (s => s);
   const CH = 'libre-discord';
