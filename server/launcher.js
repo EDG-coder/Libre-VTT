@@ -1441,6 +1441,25 @@ function statoAggAuto() {
   const a = AGGAUTO.leggiImpostazioni(), st = AGGAUTO.leggiStato();
   return { ...a, firma: AGGAUTO.firmaPossibile(), stanotte: st.stanotte || null, proposta: st.proposta || null };
 }
+// ---------- Blocco di emergenza ----------
+// Un file su GitHub (.github/blocco-emergenza.json, ramo main) che il proprietario del progetto può accendere:
+//   { "attivo": true, "versioniFinoA": "26.12.11", "messaggio": "…", "messaggioEn": "…" }
+// Se è acceso e questa versione è quella indicata o più vecchia, la home chiede di aggiornare prima di giocare.
+// Senza rete, o se il file manca o non si legge, NON si blocca niente (si deve poter giocare anche offline).
+let ultimoBlocco = null;
+async function controllaBlocco() {
+  if (MOBILE || amb('NO_AGGIORNAMENTI')) return { attivo: false };
+  if (ultimoBlocco && Date.now() - ultimoBlocco.quando < 5 * 60e3) return ultimoBlocco.dati;
+  const repo = repoGitHub();
+  if (!VERSIONE || !repo) return { attivo: false };
+  let j = null;
+  try { j = JSON.parse(await scaricaTesto(amb('URL_BLOCCO') || `https://raw.githubusercontent.com/${repo}/main/.github/blocco-emergenza.json`) || 'null'); } catch { return { attivo: false }; }
+  const dati = j && j.attivo === true && /^\d+(\.\d+){1,3}(-\d+)?$/.test(String(j.versioniFinoA || '')) && confrontaVersioni(j.versioniFinoA, VERSIONE) >= 0
+    ? { attivo: true, messaggio: String(j.messaggio || '').slice(0, 600), messaggioEn: String(j.messaggioEn || '').slice(0, 600) }
+    : { attivo: false };
+  ultimoBlocco = { quando: Date.now(), dati };
+  return dati;
+}
 let ultimoControllo = null;
 async function controllaAggiornamento(forza) {
   // nelle app per telefoni e tablet niente controllo su GitHub: gli aggiornamenti arrivano dallo store
@@ -2291,6 +2310,7 @@ const server = http.createServer(async (req, res) => {
       ok({ stanotte: AGGAUTO.programmaStanotte(String(m.versione || '')) });
     });
   }
+  if (u.pathname === '/api/blocco') return ok(await controllaBlocco());
   if (u.pathname === '/api/aggiornamento') return ok(await controllaAggiornamento(u.searchParams.has('ora')));
   if (u.pathname === '/api/aggiornamento/installa' && req.method === 'POST') {
     return corpo(async () => ok(await installaAggiornamento()));

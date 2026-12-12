@@ -51,6 +51,13 @@
     border-radius: 16px; padding: 16px 18px;
   }
   .box h2 { margin: 0 0 10px; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  /* blocco di emergenza: l'avviso di aggiornamento copre tutta la home, senza «Più tardi» */
+  .box.blocco { position: fixed; inset: 0; z-index: 9999; margin: 0; border-radius: 0; border: 0; overflow: auto;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: var(--bg, #12151c); padding: 24px; }
+  .box.blocco > * { max-width: 560px; width: 100%; }
+  .box.blocco .row { justify-content: center; }
+  .box.blocco .t { font-size: 1.3rem; }
+  .box.blocco #aggNovita2 { text-align: left; max-height: 220px; }
   .row { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
   input[type=text] {
     flex: 1; min-width: 180px; font: inherit; font-size: .9rem; padding: 9px 12px;
@@ -454,6 +461,7 @@
     <div class="row">
       <button class="b go" id="aggSi">Aggiorna</button>
       <button class="b hide" id="aggStanotte">Aggiorna stanotte</button>
+      <button class="b hide" id="bloccoIgnora">Continua lo stesso, a mio rischio</button>
       <button class="b" id="aggNovita">Novità</button>
       <button class="b" id="aggNo">Più tardi</button>
     </div>
@@ -1526,10 +1534,10 @@ async function controlloDaApp() {
 }
 // rapido: alla prima apertura il programma può rispondere con quello che sa già (la notifica ha già letto la release)
 const chiediAgg = rapido => NAT.disponibile ? controlloDaApp() : fetch('/api/aggiornamento' + (rapido === true ? '' : '?ora=1')).then(r => r.json());
-async function controllaAgg(rapido) {
+async function controllaAgg(rapido, obbligo) {
   try { AGG = await chiediAgg(rapido); } catch { return; }   // ogni volta, senza ricordi
   ultimoAgg = Date.now();
-  if (!AGG || !AGG.nuova || aggSaltata(AGG.nuova)) return;
+  if (!AGG || !AGG.nuova || (!obbligo && aggSaltata(AGG.nuova))) return;
   const ios = AGG.mobile === 'ios', android = AGG.mobile === 'android';
   $('aggTit').textContent = `È uscita LIBRE VTT ${AGG.nuova}`;
   $('aggTesto').textContent = `Tu hai la ${AGG.attuale}. ` + (ios
@@ -1556,6 +1564,12 @@ async function controllaAgg(rapido) {
   lista.classList.toggle('hide', !lista.children.length);
   $('aggNovita').textContent = lista.children.length ? 'Pagina della versione' : 'Novità';
   $('boxAgg').classList.remove('hide');
+  // blocco di emergenza: l'avviso copre la home e non si può rimandare
+  if (obbligo) {
+    $('boxAgg').classList.add('blocco'); $('aggNo').classList.add('hide'); $('bloccoIgnora').classList.remove('hide');
+    $('aggTit').textContent = tr('Aggiornamento obbligatorio');
+    $('aggTesto').textContent = (obbligo.testo ? obbligo.testo + ' ' : '') + tr('Aggiorna LIBRE VTT alla {nuova} prima di giocare.', { nuova: AGG.nuova });
+  }
   // «Aggiorna stanotte»: solo dove l'installazione di nascosto è possibile (attività di sistema attiva e chiave di controllo)
   $('aggStanotte').classList.add('hide');
   if (!ios && !android && AGG.file) {
@@ -1606,15 +1620,33 @@ $('aggSi').onclick = async () => {
   } catch (e) { $('aggErr').textContent = 'Non sono riuscito ad aggiornare: ' + e.message; $('aggErr').classList.remove('hide'); }
   finally { $('aggSi').disabled = false; }
 };
+// Il blocco di emergenza (vedi server/launcher.js): se il proprietario lo accende su GitHub, si aggiorna prima di giocare.
+// Senza rete o senza una versione nuova da installare non si blocca niente.
+// Il programma è libero e il blocco non è una serratura: «Continua lo stesso» lo supera, fino alla prossima apertura.
+function sbloccaHome() {
+  $('boxAgg').classList.remove('blocco'); $('aggNo').classList.remove('hide'); $('bloccoIgnora').classList.add('hide');
+}
+$('bloccoIgnora').onclick = () => {
+  if (!confirm(tr('Il difetto descritto qui può colpire le tue campagne. Continuare senza aggiornare?'))) return;
+  try { sessionStorage.setItem('libre_blocco_ignorato', '1'); } catch {}
+  sbloccaHome();
+};
+async function controllaBlocco() {
+  let b; try { b = await fetch('/api/blocco').then(r => r.json()); } catch { return; }
+  let ignorato = false; try { ignorato = sessionStorage.getItem('libre_blocco_ignorato') === '1'; } catch {}
+  if (!b || !b.attivo || ignorato) { sbloccaHome(); return; }
+  const testo = I18N.lingua === 'en' && b.messaggioEn ? b.messaggioEn : b.messaggio;
+  await controllaAgg(false, { testo });
+}
 // Nelle app per telefoni e tablet niente controllo su GitHub: le versioni nuove arrivano dallo store.
 const AGG_SPENTI = !!NAT.disponibile;
 if (AGG_SPENTI) $('aggRiga').classList.add('hide');
-else setTimeout(() => controllaAgg(true), 300);
+else setTimeout(async () => { await controllaBlocco(); if ($('boxAgg').classList.contains('hide')) controllaAgg(true); }, 300);
 $('aggOra').addEventListener('click', e => controllaOra(e));
 // ogni volta che si torna nell'app (o nella finestra) si ricontrolla (al massimo una volta al minuto)
 let ultimoAgg = Date.now();
 document.addEventListener('visibilitychange', () => {
-  if (!AGG_SPENTI && document.visibilityState === 'visible' && Date.now() - ultimoAgg > 60e3) { ultimoAgg = Date.now(); controllaAgg(); }
+  if (!AGG_SPENTI && document.visibilityState === 'visible' && Date.now() - ultimoAgg > 60e3) { ultimoAgg = Date.now(); controllaBlocco().then(() => { if (!$('boxAgg').classList.contains('blocco')) controllaAgg(); }); }
 });
 // «Controlla aggiornamenti» in fondo alla pagina: subito, senza aspettare
 async function controllaOra(ev) {
