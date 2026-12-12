@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LIBRE VTT · tavolo da gioco virtuale libero e gratuito</title>
-<meta name="description" content="LIBRE VTT è un tavolo da gioco virtuale libero e gratuito per giochi di ruolo: mappe, segnalini, nebbia di guerra, luce dinamica, schede e dadi. Il master usa l'app, i giocatori entrano anche dal browser con il suo codice.">
+<meta name="description" content="Tavolo da gioco virtuale libero e gratuito per giochi di ruolo: mappe, segnalini, nebbia di guerra, luce dinamica, schede e dadi. Si gioca dal browser.">
 <meta name="keywords" content="tavolo virtuale, virtual tabletop, VTT, giochi di ruolo, TTRPG, 5e, SRD, nebbia di guerra, luce dinamica, gratis, open source">
 <meta name="theme-color" content="#12151c">
 <meta property="og:type" content="website">
@@ -14,6 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <!--SITO_URL-->
 <!--LINGUE-->
+<!--JSONLD-->
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -60,7 +61,7 @@
   <section class="griglia">
     <article>
       <h2 data-t="Nebbia e luce dinamica">Nebbia e luce dinamica</h2>
-      <p data-t="Muri, porte e finestre bloccano la vista: ogni giocatore vede solo quello che vede il suo personaggio, il master vede attraverso il velo.">Muri, porte e finestre bloccano la vista: ogni giocatore vede solo quello che vede il suo personaggio, il master vede attraverso il velo.</p>
+      <p data-t="Muri, porte e finestre bloccano la vista: ogni giocatore vede solo quello che vede il suo personaggio, il master vede tutta la mappa e tutti i segnalini.">Muri, porte e finestre bloccano la vista: ogni giocatore vede solo quello che vede il suo personaggio, il master vede tutta la mappa e tutti i segnalini.</p>
     </article>
     <article>
       <h2 data-t="Schede e compendio">Schede e compendio</h2>
@@ -68,7 +69,7 @@
     </article>
     <article>
       <h2 data-t="I tuoi file restano tuoi">I tuoi file restano tuoi</h2>
-      <p data-t="La campagna sta sul computer del master, non su un server di qualcun altro. Si può copiare tutta oppure esportare come modulo leggero da dare a un altro master, senza chiavi né giocatori.">La campagna sta sul computer del master, non su un server di qualcun altro. Si può copiare tutta oppure esportare come modulo leggero da dare a un altro master, senza chiavi né giocatori.</p>
+      <p data-t="La campagna sta sul computer del master, non su un server di qualcun altro. Si può copiare tutta oppure esportare come modulo leggero da dare a un altro master, senza i tuoi giocatori, la chat e i codici d'accesso.">La campagna sta sul computer del master, non su un server di qualcun altro. Si può copiare tutta oppure esportare come modulo leggero da dare a un altro master, senza i tuoi giocatori, la chat e i codici d'accesso.</p>
     </article>
     <article>
       <h2 data-t="Libero e aperto">Libero e aperto</h2>
@@ -120,7 +121,7 @@
 
   <section id="scarica" class="scarica">
     <h2 data-t="Scarica l'app">Scarica l'app</h2>
-    <p class="sotto"><span data-t="Ultima versione:">Ultima versione:</span> <strong id="versione"><!--VERSIONE--></strong> · <span data-t="I file si scaricano direttamente da GitHub.">I file si scaricano direttamente da GitHub.</span></p>
+    <p class="sotto"><span data-t="Ultima versione:">Ultima versione:</span> <strong id="versione">v<!--VERSIONE--></strong> · <span data-t="I file si scaricano direttamente da GitHub.">I file si scaricano direttamente da GitHub.</span></p>
     <div class="sistemi">
       <article data-so="windows">
         <h3>Windows</h3>
@@ -147,7 +148,7 @@
         <a class="altro" href="https://github.com/EDG-coder/Libre-VTT/releases/latest/download/LIBRE-VTT-Android.apk" data-t="Telefoni più vecchi: APK universale">Telefoni più vecchi: APK universale</a>
       </article>
       <article data-so="ios">
-        <h3>iPhone e iPad</h3>
+        <h3 data-t="iPhone e iPad">iPhone e iPad</h3>
         <p class="req" data-t="Per giocare basta il browser: «Gioca ora» qui sopra.">Per giocare basta il browser: «Gioca ora» qui sopra.</p>
         <a class="btn" href="https://github.com/EDG-coder/Libre-VTT/releases/latest/download/LIBRE-VTT-iOS.ipa" data-t="App (.ipa, con Sideloadly o AltStore)">App (.ipa, con Sideloadly o AltStore)</a>
         <a class="altro" href="https://github.com/EDG-coder/Libre-VTT/releases/latest/download/LIBRE-VTT-Xcode.zip" data-t="Progetto Xcode (.zip)">Progetto Xcode (.zip)</a>
@@ -158,6 +159,7 @@
 </main>
 
 <footer class="piede">
+  <p class="lingue-sito"><a href="it/" hreflang="it">Italiano</a> · <a href="eng/" hreflang="en">English</a></p>
   <p><span data-t="LIBRE VTT è software libero (AGPL-3.0).">LIBRE VTT è software libero (AGPL-3.0).</span> <a href="https://github.com/EDG-coder/Libre-VTT" rel="noopener" data-t="Codice e segnalazioni su GitHub">Codice e segnalazioni su GitHub</a></p>
   <p class="piccolo">This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") and the System Reference Document 5.2 ("SRD 5.2") by Wizards of the Coast LLC, available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 and SRD 5.2 are licensed under the Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/legalcode). LIBRE VTT is not affiliated with or endorsed by Wizards of the Coast.</p>
 </footer>

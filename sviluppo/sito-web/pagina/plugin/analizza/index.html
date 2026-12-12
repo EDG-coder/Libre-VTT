@@ -7,6 +7,12 @@
 <meta name="description" content="Apri un plugin di LIBRE VTT (.zip o dal catalogo) e leggine il codice, i permessi e i punti da guardare, senza eseguirlo.">
 <meta name="theme-color" content="#12151c">
 <link rel="canonical" href="https://libre-vtt.pages.dev/plugin/analizza/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Analizza un plugin · LIBRE VTT">
+<meta property="og:description" content="Apri un plugin di LIBRE VTT (.zip o dal catalogo) e leggine il codice, i permessi e i punti da guardare, senza eseguirlo.">
+<meta property="og:url" content="https://libre-vtt.pages.dev/plugin/analizza/">
+<meta property="og:image" content="https://libre-vtt.pages.dev/immagini/bosco.webp">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
@@ -41,6 +47,7 @@
         <select id="dalCatalogo"><option value="" data-t="— scegli —">— scegli —</option></select>
       </div>
     </div>
+    <p class="nota" data-t="Il controllo guarda i permessi che il plugin chiede, le chiamate di rete, il codice che ne carica altro e i file inclusi, e li riassume in chiaro. Serve a capire cosa fa un plugin prima di installarlo: la decisione resta tua. Il plugin che passa i controlli del catalogo è comunque scritto da terzi.">Il controllo guarda i permessi che il plugin chiede, le chiamate di rete, il codice che ne carica altro e i file inclusi, e li riassume in chiaro. Serve a capire cosa fa un plugin prima di installarlo: la decisione resta tua. Il plugin che passa i controlli del catalogo è comunque scritto da terzi.</p>
     <p id="errore" class="rosso" hidden role="alert"></p>
 
     <div id="risultato" hidden>
