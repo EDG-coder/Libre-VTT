@@ -94,6 +94,9 @@ const persist = {
     } catch { return null; }
   },
   save(key, value, flush) {
+    // La «vista giocatore» (seconda finestra del master) usa lo stesso server del master: se salvasse, la sua copia
+    // ridotta (una sola scena, solo le sue schede) prenderebbe il posto della campagna vera. Lì non si salva niente.
+    if (document.documentElement.classList.contains('vista-giocatore')) return;
     const body = JSON.stringify(value);
     if (online) {
       fetch('api/state?key=' + key, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: !!flush && body.length < 60000 }).catch(() => {});
