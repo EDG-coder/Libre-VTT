@@ -1,6 +1,6 @@
-// ---------- Modalità bambino ----------
-// Alla prima apertura chiede se si vuole il filtro dei contenuti. Se sì, accende i filtri e chiede un codice di sicurezza
-// che protegge la pagina delle scelte (parole da censurare, immagini, sicurezza, disattivazione).
+// ---------- Filtro dei contenuti e modalità bambino ----------
+// Il filtro nasconde parole offensive e immagini inadatte (scelte: parole, immagini, soglia). La «modalità bambino» è solo
+// un lucchetto: chiude le impostazioni del filtro dietro a un codice di sicurezza. Sono due cose separate.
 // È un filtro tutto LOCALE sul dispositivo di chi lo accende: agli altri giocatori non cambia niente.
 // Le immagini le controlla NSFWJS (MobileNetV2, in web/lib/nsfw/): modello e codice sono nell'app, non si scarica nulla.
 (function () {
@@ -23,7 +23,7 @@
     'cunt', 'whore', 'slut', 'bastard', 'faggot', 'fag', 'nigger', 'nigga', 'retard', 'blowjob', 'handjob', 'cum', 'jerk off', 'wank', 'wanker',
     'porn', 'porno', 'tits', 'boobs', 'dildo', 'rape', 'rapist'
   ];
-  const VUOTO = { chiesto: false, attiva: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60 };
+  const VUOTO = { chiesto: false, attiva: false, bambino: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60 };
   const daLocale = () => {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(CH) || '{}') || {}; } catch { /* nuova */ }
@@ -118,18 +118,26 @@
 
   function domandaEta() {
     const w = finestra(`<h3>${trh('Benvenuto! Vuoi attivare il filtro dei contenuti?')}</h3>
-      <p>${trh('Se sì, le parole offensive e le immagini inadatte vengono nascoste su questo dispositivo (modalità bambino, consigliata per i minorenni). Si sceglie un codice di sicurezza, che serve per cambiare le impostazioni o spegnere il filtro.')}</p>
+      <p>${trh('Se sì, le parole offensive e le immagini inadatte vengono nascoste su questo dispositivo. Le scelte del filtro si cambiano quando vuoi dalle impostazioni.')}</p>
       <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('No, grazie')}</button><button class="bambBtn bambGo" id="bSi" type="button">${trh('Sì, attiva il filtro')}</button></div>`);
-    w.q('#bNo').onclick = () => { S.chiesto = true; S.attiva = false; salva(); w.chiudi(); };
-    w.q('#bSi').onclick = () => {
-      w.chiudi();
-      chiediCodiceNuovo('Attiva la modalità bambino', () => { S.chiesto = true; S.attiva = true; salva(); applica(); aggiornaPulsante(); },
-        () => domandaEta());      // senza codice non si accende: si torna alla domanda
-    };
+    w.q('#bNo').onclick = () => { S.chiesto = true; S.attiva = false; salva(); w.chiudi(); aggiornaPulsante(); };
+    w.q('#bSi').onclick = () => { S.chiesto = true; S.attiva = true; salva(); w.chiudi(); applica(); aggiornaPulsante(); domandaBambino(); };
+  }
+  // la modalità bambino è solo il lucchetto: chiude le impostazioni del filtro dietro a un codice
+  function domandaBambino() {
+    const w = finestra(`<h3>${trh('Vuoi chiudere le impostazioni del filtro con un codice?')}</h3>
+      <p>${trh('È la modalità bambino, consigliata per i minorenni: chi gioca non può cambiare o spegnere il filtro senza il codice (lo sceglie un adulto). Puoi attivarla anche dopo, dalle impostazioni.')}</p>
+      <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('No, lascia libere')}</button><button class="bambBtn bambGo" id="bSi" type="button">${trh('Sì, scegli un codice')}</button></div>`);
+    w.q('#bNo').onclick = w.chiudi;
+    w.q('#bSi').onclick = () => { w.chiudi(); proteggi(); };
+  }
+  function proteggi(dopo) {
+    chiediCodiceNuovo('Attiva la modalità bambino', () => { S.bambino = true; salva(); aggiornaPulsante(); if (dopo) dopo(); }, dopo);
   }
 
-  function paginaSicurezza() {
-    const w = finestra(`<h3>${trh('Modalità bambino: scelte di sicurezza')}</h3>
+  function paginaFiltro() {
+    const w = finestra(`<h3>${trh('Filtro dei contenuti')}</h3>
+      <label class="bambRiga"><input type="checkbox" id="bAtt"> ${trh('Filtro acceso')}</label>
       <label class="bambRiga"><input type="checkbox" id="bPre"> ${trh('Censura le parole dell\'elenco predefinito (italiano e inglese)')}</label>
       <label for="bPar">${trh('Altre parole da censurare (una per riga)')}</label>
       <textarea id="bPar" spellcheck="false" autocapitalize="off"></textarea>
@@ -138,33 +146,37 @@
       <input type="range" id="bSog" min="20" max="95" step="5">
       <small>${trh('Più basso = censura di più (anche immagini dubbie). Più alto = censura solo quelle quasi certe.')}</small>
       <p><small>${trh('Il controllo avviene solo su questo dispositivo: niente esce e agli altri giocatori non cambia nulla.')}</small></p>
-      <div class="bambAzioni">
-        <button class="bambBtn" id="bCod" type="button">${trh('Cambia codice')}</button>
-        <button class="bambBtn bambPericolo" id="bOff" type="button">${trh('Disattiva modalità bambino')}</button>
-        <button class="bambBtn bambGo" id="bFine" type="button">${trh('Salva e chiudi')}</button>
-      </div>`);
-    w.q('#bPre').checked = S.predefinite; w.q('#bPar').value = S.parole.join('\n'); w.q('#bImm').checked = S.immagini; w.q('#bSog').value = S.soglia;
+      <h3>${trh('Modalità bambino')}</h3>
+      <p id="bBamb"></p>
+      <div class="bambAzioni" id="bAzBamb"></div>
+      <div class="bambAzioni"><button class="bambBtn bambGo" id="bFine" type="button">${trh('Salva e chiudi')}</button></div>`);
+    w.q('#bAtt').checked = S.attiva; w.q('#bPre').checked = S.predefinite; w.q('#bPar').value = S.parole.join('\n'); w.q('#bImm').checked = S.immagini; w.q('#bSog').value = S.soglia;
     const agg = () => { w.q('#bN').textContent = w.q('#bSog').value; w.q('#bN').dataset.noi18n = ''; };
     w.q('#bSog').oninput = agg; agg();
-    w.q('#bFine').onclick = () => {
-      S.predefinite = w.q('#bPre').checked; S.immagini = w.q('#bImm').checked; S.soglia = +w.q('#bSog').value;
-      S.parole = w.q('#bPar').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 500);
-      salva(); w.chiudi(); applica();
+    const salvaScelte = () => {
+      S.attiva = w.q('#bAtt').checked; S.predefinite = w.q('#bPre').checked; S.immagini = w.q('#bImm').checked; S.soglia = +w.q('#bSog').value;
+      S.parole = w.q('#bPar').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 150);
+      salva(); applica(); aggiornaPulsante();
     };
-    w.q('#bCod').onclick = () => { w.chiudi(); chiediCodiceNuovo('Cambia il codice di sicurezza', paginaSicurezza, paginaSicurezza); };
-    w.q('#bOff').onclick = () => {
-      const c = finestra(`<h3>${trh('Disattivare la modalità bambino?')}</h3><p>${trh('Parole e immagini non verranno più censurate su questo dispositivo.')}</p>
-        <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('Annulla')}</button><button class="bambBtn bambPericolo" id="bSi" type="button">${trh('Disattiva')}</button></div>`);
-      c.q('#bNo').onclick = c.chiudi;
-      c.q('#bSi').onclick = () => { S.attiva = false; salva(); c.chiudi(); w.chiudi(); applica(); aggiornaPulsante(); };
+    w.q('#bFine').onclick = () => { salvaScelte(); w.chiudi(); };
+    // il lucchetto: acceso, per entrare qui serve il codice; spento, queste scelte le cambia chiunque
+    const disegnaBamb = () => {
+      const az = w.q('#bAzBamb'); az.textContent = '';
+      const btn = (testo, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'bambBtn ' + cls; b.textContent = tr(testo); b.onclick = fn; az.append(b); };
+      if (S.bambino) {
+        w.q('#bBamb').textContent = tr('Accesa: per cambiare queste scelte serve il codice di sicurezza.');
+        btn('Cambia codice', '', () => { salvaScelte(); w.chiudi(); chiediCodiceNuovo('Cambia il codice di sicurezza', paginaFiltro, paginaFiltro); });
+        btn('Spegni la modalità bambino', 'bambPericolo', () => { S.bambino = false; S.sale = ''; S.hash = ''; salva(); aggiornaPulsante(); disegnaBamb(); });
+      } else {
+        w.q('#bBamb').textContent = tr('Spenta: chiunque può cambiare queste scelte. Accendila per chiuderle dietro a un codice di sicurezza.');
+        btn('Accendi la modalità bambino…', 'bambGo', () => { salvaScelte(); w.chiudi(); proteggi(paginaFiltro); });
+      }
+      for (const e of az.querySelectorAll('button')) e.dataset.noi18n = '';
     };
+    disegnaBamb();
   }
   function apriImpostazioni() {
-    if (!S.attiva) {
-      chiediCodiceNuovo('Attiva la modalità bambino', () => { S.chiesto = true; S.attiva = true; salva(); applica(); aggiornaPulsante(); paginaSicurezza(); });
-      return;
-    }
-    chiediCodice(paginaSicurezza);
+    if (S.bambino) chiediCodice(paginaFiltro); else paginaFiltro();
   }
 
   // ---- le parole ----
@@ -178,7 +190,7 @@
     // niente «lookbehind» (non c'è su iPhone con iOS 15): il carattere prima si cattura e si rimette
     reParole = new RegExp('(^|[^\\p{L}\\p{N}])(' + parti.join('|') + ')(?![\\p{L}\\p{N}])', 'giu');
   }
-  function censuraTesto(t) {
+  function censuraTesto(t, sost) {
     if (!reParole || !t) return t;
     // il confronto è senza accenti; la normalizzazione toglie solo segni combinati, quindi le lunghezze tornano
     const p = piega(t);
@@ -186,7 +198,7 @@
     let out = '', da = 0, m; reParole.lastIndex = 0;
     while ((m = reParole.exec(p))) {
       const ini = m.index + m[1].length, fine = ini + m[2].length;
-      out += t.slice(da, ini) + '•'.repeat(Math.min(m[2].length, 8)); da = fine;
+      out += t.slice(da, ini) + (sost || '•'.repeat(Math.min(m[2].length, 8))); da = fine;
       if (m[0].length === 0) reParole.lastIndex++;
     }
     return da ? out + t.slice(da) : t;
@@ -290,8 +302,8 @@
   // ---- il pulsante nelle impostazioni ----
   function aggiornaPulsante() {
     const b = document.getElementById('bambinoBtn'), st = document.getElementById('bambinoStato');
-    if (st) st.textContent = S.attiva ? tr('Modalità bambino: attiva') : tr('Modalità bambino: spenta');
-    if (b) b.textContent = S.attiva ? tr('Scelte di sicurezza…') : tr('Attiva la modalità bambino…');
+    if (st) st.textContent = (S.attiva ? tr('Filtro dei contenuti: acceso') : tr('Filtro dei contenuti: spento')) + ' · ' + (S.bambino ? tr('modalità bambino: accesa') : tr('modalità bambino: spenta'));
+    if (b) b.textContent = tr('Impostazioni del filtro…');
   }
   async function avvia() {
     await leggi();
@@ -307,7 +319,14 @@
       setTimeout(prova, 600);
     }
   }
-  window.BAMBINO = { gestito: () => GESTITO, attiva: () => S.attiva, censuraTesto, punteggio, impostazioni: apriImpostazioni };
+  // Il messaggio si censura PRIMA di entrare nella chat (non dopo): così anche il lettore dello schermo e gli aiuti del sistema
+  // (che leggono appena il messaggio compare) trovano già il testo pulito.
+  if (typeof window.msgEl === 'function' && !window.msgEl.__bambino) {
+    const prima = window.msgEl;
+    window.msgEl = function (m) { const d = prima.apply(this, arguments); if (S.attiva && !HOME) { if (!reParole) costruisciRegex(); censuraNodo(d); } return d; };
+    window.msgEl.__bambino = true;
+  }
+  window.BAMBINO = { gestito: () => GESTITO, parlato: t => S.attiva && !HOME ? (reParole || costruisciRegex(), censuraTesto(t, ' ' + tr('(censurato)') + ' ').replace(/•{2,}/g, ' ' + tr('(censurato)') + ' ')) : t, attiva: () => S.attiva, censuraTesto, punteggio, impostazioni: apriImpostazioni };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia); else avvia();
   addEventListener('lingua', aggiornaPulsante);
 })();

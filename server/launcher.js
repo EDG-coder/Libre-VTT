@@ -158,13 +158,13 @@ function stato() {
 // Un filtro di parole e immagini, tutto sul dispositivo. Le scelte stanno in un file dell'utente; il tavolo le legge
 // (senza il codice) dal suo server. Qui si controlla solo che i dati siano della forma giusta.
 function leggiBambino() {
-  const v = { chiesto: false, attiva: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60 };
+  const v = { chiesto: false, attiva: false, bambino: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60 };
   try { Object.assign(v, JSON.parse(fs.readFileSync(BAMBINO_FILE, 'utf8'))); } catch { /* non ancora scelto */ }
   return v;
 }
 function salvaBambino(m) {
   const v = {
-    chiesto: !!m.chiesto, attiva: !!m.attiva,
+    chiesto: !!m.chiesto, attiva: !!m.attiva, bambino: !!m.bambino,
     sale: String(m.sale || '').slice(0, 64), hash: String(m.hash || '').slice(0, 64),
     parole: (Array.isArray(m.parole) ? m.parole : []).map(x => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 150),
     predefinite: m.predefinite !== false, immagini: m.immagini !== false,

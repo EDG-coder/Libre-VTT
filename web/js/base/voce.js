@@ -124,6 +124,7 @@
       || voci.find(v => (v.lang || '').toLowerCase().startsWith(l)) || mia || null;
   }
   function parla(testo, { interrompi = false } = {}) {
+    if (window.BAMBINO && window.BAMBINO.parlato) testo = window.BAMBINO.parlato(String(testo == null ? '' : testo));      // il filtro dei contenuti vale anche per la voce
     const t = pulisci(testo);
     if (!t || !puo) return false;
     if (interrompi) zitto(true);
