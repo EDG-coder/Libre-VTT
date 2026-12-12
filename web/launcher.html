@@ -461,6 +461,7 @@
     <div class="row">
       <button class="b go" id="aggSi">Aggiorna</button>
       <button class="b hide" id="aggStanotte">Aggiorna stanotte</button>
+      <button class="b hide" id="bloccoIgnora">Continua lo stesso, a mio rischio</button>
       <button class="b" id="aggNovita">Novità</button>
       <button class="b" id="aggNo">Più tardi</button>
     </div>
@@ -1565,7 +1566,7 @@ async function controllaAgg(rapido, obbligo) {
   $('boxAgg').classList.remove('hide');
   // blocco di emergenza: l'avviso copre la home e non si può rimandare
   if (obbligo) {
-    $('boxAgg').classList.add('blocco'); $('aggNo').classList.add('hide');
+    $('boxAgg').classList.add('blocco'); $('aggNo').classList.add('hide'); $('bloccoIgnora').classList.remove('hide');
     $('aggTit').textContent = tr('Aggiornamento obbligatorio');
     $('aggTesto').textContent = (obbligo.testo ? obbligo.testo + ' ' : '') + tr('Aggiorna LIBRE VTT alla {nuova} prima di giocare.', { nuova: AGG.nuova });
   }
@@ -1621,9 +1622,19 @@ $('aggSi').onclick = async () => {
 };
 // Il blocco di emergenza (vedi server/launcher.js): se il proprietario lo accende su GitHub, si aggiorna prima di giocare.
 // Senza rete o senza una versione nuova da installare non si blocca niente.
+// Il programma è libero e il blocco non è una serratura: «Continua lo stesso» lo supera, fino alla prossima apertura.
+function sbloccaHome() {
+  $('boxAgg').classList.remove('blocco'); $('aggNo').classList.remove('hide'); $('bloccoIgnora').classList.add('hide');
+}
+$('bloccoIgnora').onclick = () => {
+  if (!confirm(tr('Il difetto descritto qui può colpire le tue campagne. Continuare senza aggiornare?'))) return;
+  try { sessionStorage.setItem('libre_blocco_ignorato', '1'); } catch {}
+  sbloccaHome();
+};
 async function controllaBlocco() {
   let b; try { b = await fetch('/api/blocco').then(r => r.json()); } catch { return; }
-  if (!b || !b.attivo) { if ($('boxAgg').classList.contains('blocco')) { $('boxAgg').classList.remove('blocco'); $('aggNo').classList.remove('hide'); } return; }
+  let ignorato = false; try { ignorato = sessionStorage.getItem('libre_blocco_ignorato') === '1'; } catch {}
+  if (!b || !b.attivo || ignorato) { sbloccaHome(); return; }
   const testo = I18N.lingua === 'en' && b.messaggioEn ? b.messaggioEn : b.messaggio;
   await controllaAgg(false, { testo });
 }

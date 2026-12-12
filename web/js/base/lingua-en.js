@@ -123,6 +123,8 @@
 "Apri la pagina": "Open the page",
 "Pagina della versione": "Release page",
 "Aggiornamento obbligatorio": "Update required",
+"Continua lo stesso, a mio rischio": "Continue anyway, at my own risk",
+"Il difetto descritto qui può colpire le tue campagne. Continuare senza aggiornare?": "The problem described here can affect your campaigns. Continue without updating?",
 "Aggiorna LIBRE VTT alla {nuova} prima di giocare.": "Update LIBRE VTT to {nuova} before you play.",
 "Aggiornando si chiude la partita in corso. Vado avanti?": "Updating will close the current game. Go ahead?",
 "Scarico LIBRE VTT {nuova}: {p}%…": "Downloading LIBRE VTT {nuova}: {p}%…",
