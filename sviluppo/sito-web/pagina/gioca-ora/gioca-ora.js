@@ -11,7 +11,7 @@
   const ls = { get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
   const HEX = '0123456789abcdef';
 
-  const titoli = { it: document.title, en: 'Play now · LIBRE VTT' };
+  const titoli = { it: document.title, en: 'Play now: join a game · LIBRE VTT' };
   function applica() {
     document.documentElement.lang = lingua;
     document.title = titoli[lingua];
