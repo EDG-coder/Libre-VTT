@@ -73,6 +73,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     { id: 'i.impController', around: '#side', el: '#tab-settings [data-sect="controller"]', before: [SIDE, TAB('settings'), { open: '#tab-settings [data-sect="controller"]' }, { scroll: '#tab-settings [data-sect="controller"]' }] },
     { id: 'i.impTastiera', covers: ['v.imp.tastiera'], around: '#side', el: 'label.check:has(#tastieraAutoCk)', before: [SIDE, TAB('settings'), { open: '#tab-settings [data-sect="controller"]' }, { scroll: '#tastieraAutoCk' }] },
     { id: 'i.impDiscord', around: '#side', el: '#sezDiscord', need: '#sezDiscord:not([hidden])', before: [SIDE, TAB('settings'), { open: '#tab-settings [data-sect="discord"]' }, { scroll: '#sezDiscord' }] },
+    { id: 'i.impBambino', around: '#side', el: '#sezBambino', before: [SIDE, TAB('settings'), { open: '#tab-settings [data-sect="bambino"]' }, { scroll: '#sezBambino' }] },
     { id: 'i.impTutorial', around: '#side', el: '#tutImpBtn', before: [SIDE, TAB('settings'), { open: '#tab-settings [data-sect="tools"]' }, { scroll: '#tutImpBtn' }] },
     { id: 'i.impHome', around: '#side', el: '#netHome', need: '#netHome', before: [SIDE, TAB('settings'), { open: '#tab-settings [data-sect="sessione"]' }, { scroll: '#netHome' }] },
     { id: 'i.latoChiudi', el: '#sideToggle', do: { hidden: '#side.open' } },
@@ -900,6 +901,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.scheda.conc": "Spunta **Concentrazione** quando mantieni un incantesimo a concentrazione (si spunta da sola quando lo lanci). Se subisci danni, il gioco ti chiede il tiro salvezza su Costituzione; la casella si toglie a 0 PF. Accanto c'è **Reazione**, da spuntare a mano.",
     "i.impDiscord.t": "Dillo su Discord",
     "i.impDiscord": "Se usi Discord sullo stesso computer, qui puoi far vedere ai tuoi amici che stai **giocando a Libre-VTT**. Si vede solo se fai il master o giochi e quante persone ci sono: mai nomi di campagne, scene o personaggi. È acceso di default: se non vuoi, spegnilo qui.",
+    "i.impBambino.t": "Modalità bambino",
+    "i.impBambino": "Un **filtro dei contenuti** per i più piccoli, solo su questo dispositivo: nasconde le **parole offensive** (elenco italiano e inglese, più le tue) e **sfoca le immagini inadatte**, controllate sul dispositivo senza mandare niente fuori. Alla prima apertura ti chiede se vuoi attivarlo e scegli un **codice di sicurezza**: con quello entri nelle scelte (parole, immagini, quanto deve essere sicuro prima di censurare) e puoi spegnerlo. Agli altri giocatori non cambia nulla.",
     "i.impTutorial.t": "Il tutorial",
     "i.impTutorial": "Qui ritrovi questo tutorial: rifare la guida, farti spiegare quello che hai davanti, accendere o spegnere le spiegazioni automatiche.",
   };
