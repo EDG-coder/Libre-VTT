@@ -16,7 +16,7 @@
   const PERMESSI = { 'chat.read': 'Leggere la chat', 'chat.write': 'Scrivere in chat', 'chat.commands': 'Comandi con /', 'ui.buttons': 'Pulsanti sul tavolo', 'ui.notify': 'Avvisi', 'game.read': 'Leggere schede, segnalini e turni', 'game.write': 'Cambiare le schede', 'plugin.net': 'Parlare con i plugin degli altri giocatori' };
   const dimensione = b => b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
 
-  const titoli = { it: document.title, en: 'Plugins · LIBRE VTT' };
+  const titoli = { it: document.title, en: 'LIBRE VTT plugins: catalog, install and apply' };
   function applica() {
     document.documentElement.lang = lingua;
     document.title = titoli[lingua];

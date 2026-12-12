@@ -1,7 +1,7 @@
 // Le traduzioni inglesi della pagina di presentazione (chiave = il testo italiano di data-t / data-ta / data-p).
 // Le leggono pagina.js (nel browser) e costruisci.mjs (per scrivere /eng/ già tradotta).
 window.PAGINA_EN = {
-    "I plugin accettati dal progetto. «Installa» ti dà il file .zip per il computer; «Applica» li usa quando giochi dal browser; «Guarda» mostra tutto il codice.": "The plugins accepted by the project. “Install” gives you the .zip file for your computer; “Apply” uses them when you play from the browser; “Look” shows all the code.",
+    "I plugin accettati dal progetto. «Installa» ti dà il file .zip per il computer; «Applica» li rende attivi quando giochi dal browser; «Guarda» mostra tutto il codice.": "The plugins accepted by the project. “Install” gives you the .zip file for your computer; “Apply” uses them when you play from the browser; “Look” shows all the code.",
     "Scarica il .zip, poi nell'app apri ⚙ › Plugin › «Installa da .zip…». Da lì lo accendi quando vuoi.": "Download the .zip, then in the app open ⚙ › Plugins › “Install from .zip…”. From there you switch it on whenever you like.",
     "Oltre ai campi di sempre il catalogo vuole: author (il tuo nome utente di GitHub, e nient'altro), source (l'indirizzo https del tuo repository), license, libreVtt (le versioni compatibili) e una description anche in inglese. Se chiedi l'accesso completo serve anche fullAccessReason: perché la sandbox non basta.": "Besides the usual fields the catalogue requires: author (your GitHub username, and nothing else), source (the https address of your repository), license, libreVtt (the compatible versions) and a description in English too. If you ask for full access you also need fullAccessReason: why the sandbox is not enough.",
     "Imposta git config user.name con il tuo nome utente di GitHub e fai ogni commit con git commit -s: la riga Signed-off-by deve avere quel nome. Una pull request per plugin, che tocca solo la cartella del plugin e indice.json. Apri la pull request con il modulo ?template=plugin.md.": "Set git config user.name to your GitHub username and make every commit with git commit -s: the Signed-off-by line must carry that name. One pull request per plugin, touching only the plugin's folder and indice.json. Open the pull request with the form ?template=plugin.md.",
@@ -133,8 +133,8 @@ window.PAGINA_EN = {
     "Attenzione: l'impronta NON è quella fissata dal catalogo.": "Warning: the fingerprint is NOT the one pinned by the catalogue.",
     "Home": "Home",
     "Plugin": "Plugins",
-    "I plugin accettati dal progetto. «Scarica» ti dà il file .zip per il computer; «Applica» li usa quando giochi dal browser.": "The plugins accepted by the project. “Install” gives you the .zip file for your computer; “Apply” uses them when you play from the browser; “Look” shows all the code.",
-    "Ogni plugin è stato guardato dall'amministratore solo in modo veloce, senza nessuna garanzia: chi lo ha scritto ne resta responsabile. Quelli ad accesso completo hanno gli stessi poteri di LIBRE VTT: applicali solo se ti fidi di chi li ha scritti.": "Each plugin was only given a quick look by the admin, with no guarantee: whoever wrote it stays responsible for it. Full-access ones have the same powers as LIBRE VTT: apply them only if you trust their author.",
+    "I plugin accettati dal progetto. «Scarica» ti dà il file .zip per il computer; «Applica» li rende attivi quando giochi dal browser.": "The plugins accepted by the project. “Install” gives you the .zip file for your computer; “Apply” uses them when you play from the browser; “Look” shows all the code.",
+    "Ogni plugin ha avuto dall'amministratore solo un'occhiata rapida, senza garanzie: chi lo ha scritto ne resta responsabile. Quelli ad accesso completo hanno gli stessi poteri di LIBRE VTT: applicali solo se ti fidi di chi li ha scritti.": "Each plugin was only given a quick look by the admin, with no guarantee: whoever wrote it stays responsible for it. Full-access ones have the same powers as LIBRE VTT: apply them only if you trust their author.",
     "Ancora nessun plugin nel catalogo.": "No plugins in the catalogue yet.",
     "Non riesco a leggere il catalogo: riprova fra poco.": "I can't read the catalogue: try again in a moment.",
     "Come si usano": "How to use them",
@@ -192,7 +192,9 @@ window.PAGINA_EN = {
     'Gioca ora': 'Play now',
     'Come funziona': 'How it works',
     'Scarica': 'Download',
-    'Il tavolo da gioco virtuale libero: il master sul suo computer, i giocatori anche dal browser.': 'The free virtual tabletop: the GM on their computer, players right from the browser.',
+    "Il tavolo da gioco virtuale libero, dal browser e dall'app": "The free virtual tabletop, from the browser and from the app",
+    "Plugin accettati dal progetto LIBRE VTT": "Plugins accepted by the LIBRE VTT project",
+    "Le tue partite e come unirti a una nuova partita": "Your games and how to join a new one",
     'Mappe, segnalini, nebbia di guerra, luce dinamica, schede collegate ai segnalini e dadi in chat. Gratis, senza account, senza pubblicità.': 'Maps, tokens, fog of war, dynamic lighting, sheets linked to tokens and dice in chat. Free, no account, no ads.',
     "Scarica l'app": 'Download the app',
     'Una sessione nel bosco: segnalini sulla griglia e dadi in chat': 'A session in the woods: tokens on the grid and dice in chat',
