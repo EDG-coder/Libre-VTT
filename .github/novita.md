@@ -1,41 +1,13 @@
-## What's new in 26.12.11
+## What's new in 26.12.12
 
-**New**
-- **Map maker (beta):** draw a map from scratch with terrain textures, walls, doors, lights and hundreds of objects, plus generators (dungeon, village, camp). Off by default: turn it on in Settings › Map maker, then open it from the scenes menu.
-- **Player view:** for the GM, Settings › Session has **Open player view**, a second window showing the table as players see it. Move it to another screen or the TV.
-- **Plugin catalog** on the website (`/plugin/`): browse, send and check plugins, and apply them straight from the site. More plugin events, game data and a channel between plugins; new turn-timer plugin.
-- **Chat commands:** typing `/` suggests commands, and `/help` lists them.
-- **Run the game from the website on Xbox and phones:** if folders are not allowed, the campaign is saved in the browser; the list of saved campaigns is always visible. **Play now** has two equal cards, player and GM.
-- **Discord:** show friends you are playing (Rich Presence, off by default) and run the table as a Discord Activity from **Play now**.
-- **New players join as spectators** (the GM's choice).
-- **Full screen** button in Settings.
-- **Guided tutorial** covers the new features.
+**Urgent fix**
+- **Urgent update: if you used version 26.12.11, update now.** In that version **Open player view** could overwrite the campaign saved on disk with a reduced copy (one scene, only some sheets and chat), so scenes could disappear. Until you update, do not open the player view. If scenes are missing, close LIBRE VTT and copy the campaign folder before doing anything else.
+- The player view is now only a view: it never saves anything, and it shows just the map and the Appearance settings (no menus, no exit, no new games).
+- The player view window is titled "VISTA GIOCATORE - LIBRE VTT - scene name", so streaming programs (OBS, Discord) tell it apart from the GM window.
 
-**Fixes**
-- The chat can be resized by touch on iPad.
-- Icon placeholders (⟦…⟧) no longer show as text.
-- Sheets: attacks and spells added by hand can be removed.
-- The on-screen keyboard also works with a mouse click.
-- Compressed network traffic, and a warning when the GM's connection is struggling.
-- Discord presence no longer disappears after a few seconds.
+## Novità della 26.12.12
 
-## Novità della 26.12.11
-
-**Nuovo**
-- **Map maker (beta):** disegni una mappa da zero con texture di terreno, muri, porte, luci e centinaia di oggetti, più generatori (sotterraneo, villaggio, accampamento). Spento di default: si accende in Impostazioni › Map maker e si apre dal menu delle scene.
-- **Vista giocatore:** per il master, in Impostazioni › Sessione c'è **Apri vista giocatore**, una seconda finestra con il tavolo come lo vedono i giocatori. Portala su un altro schermo o sulla TV.
-- **Catalogo plugin** sul sito (`/plugin/`): sfogli, invii e controlli i plugin, e li applichi direttamente dal sito. Più eventi, dati di gioco e un canale tra plugin; nuovo plugin turn-timer.
-- **Comandi in chat:** scrivendo `/` compaiono i suggerimenti e `/help` elenca i comandi.
-- **Condurre dal sito su Xbox e telefoni:** se le cartelle non sono permesse la campagna si salva nel browser; l'elenco delle campagne salvate è sempre visibile. **Gioca ora** ha due card alla pari, giocatore e master.
-- **Discord:** fai vedere agli amici che stai giocando (Rich Presence, spenta di default) e usa il tavolo come Activity di Discord da **Gioca ora**.
-- **I nuovi giocatori entrano come spettatori** (scelta del master).
-- Pulsante **Schermo intero** nelle Impostazioni.
-- Il **tutorial guidato** copre le novità.
-
-**Correzioni**
-- La chat si ridimensiona col tocco su iPad.
-- I segnaposto delle icone (⟦…⟧) non compaiono più come testo.
-- Schede: attacchi e incantesimi aggiunti a mano si possono eliminare.
-- La tastiera sullo schermo funziona anche col clic del mouse.
-- Traffico di rete compresso e avviso quando la connessione del master fatica.
-- La presenza su Discord non sparisce più dopo pochi secondi.
+**Correzione urgente**
+- **Aggiornamento urgente: se hai usato la versione 26.12.11, aggiorna subito.** In quella versione **Apri vista giocatore** poteva sovrascrivere la campagna salvata sul disco con una copia ridotta (una scena, solo alcune schede e la chat), facendo sparire le scene. Finché non aggiorni, non aprire la vista giocatore. Se mancano delle scene, chiudi LIBRE VTT e copia la cartella della campagna prima di fare altro.
+- La vista giocatore ora è solo una vista: non salva mai niente e mostra solo la mappa e le impostazioni dell'aspetto (niente menu, uscita né partite nuove).
+- La finestra della vista giocatore si intitola «VISTA GIOCATORE - LIBRE VTT - nome scena», così i programmi di streaming (OBS, Discord) la distinguono da quella del master.
