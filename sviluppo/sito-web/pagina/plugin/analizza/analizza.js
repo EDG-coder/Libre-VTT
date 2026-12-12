@@ -149,7 +149,7 @@
     const f = stato.files.find(x => x.nome === nome); if (!f) return;
     for (const li of $('albero').children) li.classList.toggle('attivo', li.dataset.nome === nome);
     $('nomeFile').textContent = nome; $('infoFile').textContent = ' · ' + dimensione(f.dati.length);
-    const pre = $('codice'); pre.textContent = '';
+    const pre = $('codice'); pre.textContent = ''; pre.scrollLeft = 0;
     if (f.testo == null) { pre.append(el('span', 'binario', t('File non di testo: non si può leggere qui.'))); $('copia').hidden = true; return; }
     $('copia').hidden = false;
     // le righe da guardare dei rilievi, per questo file
@@ -171,7 +171,7 @@
       f.testo.split('\n').forEach((tx, i) => { const r = el('span', 'riga' + (segnate.has(i + 1) ? ' ' + segnate.get(i + 1) : '')); r.dataset.n = i + 1; r.append(document.createTextNode(tx + '\n')); pre.append(r); });
       pre.append(document.createTextNode('\n'));
     }
-    pre.scrollTop = 0;
+    pre.scrollTop = 0; pre.scrollLeft = 0;
   }
   $('tutti').addEventListener('click', apriTutti);
   $('copia').addEventListener('click', () => { const f = stato && stato.files.find(x => x.nome === $('nomeFile').textContent); if (f && f.testo != null && navigator.clipboard) navigator.clipboard.writeText(f.testo).catch(() => {}); });
