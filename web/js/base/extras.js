@@ -1085,6 +1085,7 @@ function openChatWin(id) {
   });
 }
 function msgMenu(el) {
+  if (el.classList.contains('cancellato')) return [{ label: 'Mostra di nuovo il messaggio', fn: () => chatNascondi(el.dataset.id, false) }];
   const items = [{ label: 'Copia il testo', fn: () => copyText(el.textContent) }];
   const win = el.closest('.chatWin');
   if (win) items.push('-', { label: 'Elimina il messaggio', danger: true, fn: () => { win._chat.msgs = win._chat.msgs.filter(m => m.id !== el.dataset.id); win._redraw(); saveChans(); } });
@@ -1092,7 +1093,10 @@ function msgMenu(el) {
     items.push('-', { label: 'Nuova finestra di chat…', fn: newChannel });
     const m = chat.find(x => x.id === el.dataset.id);
     // in partita: i propri messaggi, e tutti per chi conduce
-    if (m && (typeof chatPuoCancellare !== 'function' || chatPuoCancellare(m))) items.push({ label: 'Elimina il messaggio', danger: true, fn: () => deleteChat(el.dataset.id) });
+    // chiunque può nascondere un messaggio solo per sé; chi può (autore o master) lo toglie per tutti
+    if (m) items.push({ label: 'Elimina per me', danger: true, fn: () => chatNascondi(el.dataset.id, true) });
+    if (m && (typeof chatPuoCancellare !== 'function' || chatPuoCancellare(m)))
+      items.push({ label: (typeof NET !== 'undefined' && NET.on) ? 'Elimina per tutti' : 'Elimina il messaggio', danger: true, fn: () => deleteChat(el.dataset.id) });
   }
   return items;
 }
