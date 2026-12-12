@@ -8,6 +8,10 @@
   if (document.documentElement.classList.contains('vista-giocatore')) return;
   const tr = window.tr || (s => s);
   const CH = 'libre-bambino';
+  // Dove stanno le scelte: nella home (rotellina) si salvano nel programma, in un file dell'utente; il tavolo del
+  // programma le legge da lì. Dove non c'è la home (il sito, «npm start») restano in questo browser.
+  const SCR = document.currentScript, HOME = !!(SCR && SCR.dataset.pagina === 'home');
+  let GESTITO = false;
   const PREDEFINITE = [
     // italiano
     'cazzo', 'cazzi', 'minchia', 'merda', 'merdoso', 'stronzo', 'stronza', 'stronzi', 'puttana', 'puttane', 'troia', 'troie', 'zoccola',
@@ -19,13 +23,24 @@
     'cunt', 'whore', 'slut', 'bastard', 'faggot', 'fag', 'nigger', 'nigga', 'retard', 'blowjob', 'handjob', 'cum', 'jerk off', 'wank', 'wanker',
     'porn', 'porno', 'tits', 'boobs', 'dildo', 'rape', 'rapist'
   ];
-  const carica = () => {
+  const VUOTO = { chiesto: false, attiva: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60 };
+  const daLocale = () => {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(CH) || '{}') || {}; } catch { /* nuova */ }
-    return Object.assign({ chiesto: false, attiva: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60 }, s);
+    return Object.assign({}, VUOTO, s);
   };
-  let S = carica();
-  const salva = () => { try { localStorage.setItem(CH, JSON.stringify(S)); } catch { /* spazio finito: resta per questa sessione */ } };
+  let S = Object.assign({}, VUOTO);
+  const salva = () => {
+    if (HOME) { fetch('/api/bambino', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S) }).catch(() => {}); return; }
+    try { localStorage.setItem(CH, JSON.stringify(S)); } catch { /* spazio finito: resta per questa sessione */ }
+  };
+  async function leggi() {
+    try {
+      const r = await fetch('/api/bambino', { cache: 'no-store' });
+      if (r.ok) { GESTITO = !HOME; S = Object.assign({}, VUOTO, await r.json()); return; }
+    } catch { /* niente home: si resta su questo browser */ }
+    if (!HOME) S = daLocale();
+  }
 
   // ---- il codice: mai in chiaro, solo un'impronta SHA-256 con sale, ripetuta ----
   const K = new Uint32Array([0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
@@ -73,7 +88,7 @@
       <input type="password" id="bC1" autocomplete="new-password" placeholder="${trh('Codice')}" aria-label="${trh('Codice')}">
       <input type="password" id="bC2" autocomplete="new-password" placeholder="${trh('Ripeti il codice')}" aria-label="${trh('Ripeti il codice')}">
       <div class="bambErr" id="bErr" role="alert"></div>
-      <div class="bambAzioni"><button class="btn ghost" id="bNo" type="button">${trh('Annulla')}</button><button class="btn" id="bOk" type="button">${trh('Salva il codice')}</button></div>`);
+      <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('Annulla')}</button><button class="bambBtn bambGo" id="bOk" type="button">${trh('Salva il codice')}</button></div>`);
     w.q('#bNo').onclick = () => { w.chiudi(); if (annulla) annulla(); };
     const ok = () => {
       const a = w.q('#bC1').value, b = w.q('#bC2').value;
@@ -88,7 +103,7 @@
     const w = finestra(`<h3>${trh('Codice di sicurezza')}</h3>
       <input type="password" id="bC" autocomplete="current-password" placeholder="${trh('Codice')}" aria-label="${trh('Codice')}">
       <div class="bambErr" id="bErr" role="alert"></div>
-      <div class="bambAzioni"><button class="btn ghost" id="bNo" type="button">${trh('Annulla')}</button><button class="btn" id="bOk" type="button">${trh('Entra')}</button></div>`);
+      <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('Annulla')}</button><button class="bambBtn bambGo" id="bOk" type="button">${trh('Entra')}</button></div>`);
     w.q('#bNo').onclick = w.chiudi;
     const ok = () => {
       const t = Date.now();
@@ -104,7 +119,7 @@
   function domandaEta() {
     const w = finestra(`<h3>${trh('Benvenuto! Vuoi attivare il filtro dei contenuti?')}</h3>
       <p>${trh('Se sì, le parole offensive e le immagini inadatte vengono nascoste su questo dispositivo (modalità bambino, consigliata per i minorenni). Si sceglie un codice di sicurezza, che serve per cambiare le impostazioni o spegnere il filtro.')}</p>
-      <div class="bambAzioni"><button class="btn ghost" id="bNo" type="button">${trh('No, grazie')}</button><button class="btn" id="bSi" type="button">${trh('Sì, attiva il filtro')}</button></div>`);
+      <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('No, grazie')}</button><button class="bambBtn bambGo" id="bSi" type="button">${trh('Sì, attiva il filtro')}</button></div>`);
     w.q('#bNo').onclick = () => { S.chiesto = true; S.attiva = false; salva(); w.chiudi(); };
     w.q('#bSi').onclick = () => {
       w.chiudi();
@@ -124,9 +139,9 @@
       <small>${trh('Più basso = censura di più (anche immagini dubbie). Più alto = censura solo quelle quasi certe.')}</small>
       <p><small>${trh('Il controllo avviene solo su questo dispositivo: niente esce e agli altri giocatori non cambia nulla.')}</small></p>
       <div class="bambAzioni">
-        <button class="btn ghost" id="bCod" type="button">${trh('Cambia codice')}</button>
-        <button class="btn bambPericolo" id="bOff" type="button">${trh('Disattiva modalità bambino')}</button>
-        <button class="btn" id="bFine" type="button">${trh('Salva e chiudi')}</button>
+        <button class="bambBtn" id="bCod" type="button">${trh('Cambia codice')}</button>
+        <button class="bambBtn bambPericolo" id="bOff" type="button">${trh('Disattiva modalità bambino')}</button>
+        <button class="bambBtn bambGo" id="bFine" type="button">${trh('Salva e chiudi')}</button>
       </div>`);
     w.q('#bPre').checked = S.predefinite; w.q('#bPar').value = S.parole.join('\n'); w.q('#bImm').checked = S.immagini; w.q('#bSog').value = S.soglia;
     const agg = () => { w.q('#bN').textContent = w.q('#bSog').value; w.q('#bN').dataset.noi18n = ''; };
@@ -139,7 +154,7 @@
     w.q('#bCod').onclick = () => { w.chiudi(); chiediCodiceNuovo('Cambia il codice di sicurezza', paginaSicurezza, paginaSicurezza); };
     w.q('#bOff').onclick = () => {
       const c = finestra(`<h3>${trh('Disattivare la modalità bambino?')}</h3><p>${trh('Parole e immagini non verranno più censurate su questo dispositivo.')}</p>
-        <div class="bambAzioni"><button class="btn ghost" id="bNo" type="button">${trh('Annulla')}</button><button class="btn bambPericolo" id="bSi" type="button">${trh('Disattiva')}</button></div>`);
+        <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('Annulla')}</button><button class="bambBtn bambPericolo" id="bSi" type="button">${trh('Disattiva')}</button></div>`);
       c.q('#bNo').onclick = c.chiudi;
       c.q('#bSi').onclick = () => { S.attiva = false; salva(); c.chiudi(); w.chiudi(); applica(); aggiornaPulsante(); };
     };
@@ -214,7 +229,7 @@
   const daControllare = im => {
     const s = im.currentSrc || im.src || '';
     if (!s || /^data:image\/svg/.test(s) || /\.svg(\?|$)/i.test(s)) return false;
-    if (/\/(assets|icons|lib|css|js)\//.test(new URL(s, location.href).pathname) && !/\/asset\/[a-f0-9]{64}/.test(s)) return false;     // i file del programma
+    if (!/^(data|blob):/.test(s) && /\/(assets|icons|lib|css|js)\//.test(new URL(s, location.href).pathname) && !/\/asset\/[a-f0-9]{64}/.test(s)) return false;     // i file del programma
     return true;
   };
   function giudica(im) {
@@ -278,13 +293,21 @@
     if (st) st.textContent = S.attiva ? tr('Modalità bambino: attiva') : tr('Modalità bambino: spenta');
     if (b) b.textContent = S.attiva ? tr('Scelte di sicurezza…') : tr('Attiva la modalità bambino…');
   }
-  function avvia() {
+  async function avvia() {
+    await leggi();
     const b = document.getElementById('bambinoBtn');
-    if (b) b.addEventListener('click', apriImpostazioni);
-    aggiornaPulsante(); applica();
-    if (!S.chiesto) setTimeout(domandaEta, 600);
+    if (b) { b.addEventListener('click', apriImpostazioni); if (GESTITO) b.hidden = true; }
+    const nota = document.getElementById('bambinoNota');
+    if (nota && GESTITO) nota.textContent = tr('Le scelte (parole, immagini, codice) si cambiano dalla rotellina della home.');
+    aggiornaPulsante(); if (!HOME) applica();         // la home non ha parole né immagini da filtrare: solo le scelte
+    // la domanda si fa una volta sola: nella home, o dove non c'è la home
+    if (!S.chiesto && !GESTITO) {
+      // nella home prima si sceglie l'ID (finestra sua): la domanda viene dopo, non sopra
+      const prova = () => { if (HOME && document.querySelector('dialog[open]:not(.bambVelo)')) return setTimeout(prova, 800); domandaEta(); };
+      setTimeout(prova, 600);
+    }
   }
-  window.BAMBINO = { attiva: () => S.attiva, censuraTesto, punteggio, impostazioni: apriImpostazioni };
+  window.BAMBINO = { gestito: () => GESTITO, attiva: () => S.attiva, censuraTesto, punteggio, impostazioni: apriImpostazioni };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia); else avvia();
   addEventListener('lingua', aggiornaPulsante);
 })();

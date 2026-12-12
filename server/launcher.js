@@ -59,6 +59,7 @@ if (!amb('USERDIR') && !fs.existsSync(USERDIR)) {
 }
 fs.mkdirSync(USERDIR, { recursive: true });
 const CONF_FILE = path.join(USERDIR, 'launcher.json');       // campagne recenti
+const BAMBINO_FILE = path.join(USERDIR, 'modalita-bambino.json');   // le scelte della modalità bambino (codice solo come impronta)
 const LINK_ID_FILE = path.join(USERDIR, 'uffa-link.id');     // l'ID della sessione, scritto da uffa-link
 const GUEST_DIR = path.join(USERDIR, 'ospite');               // da giocatore: solo una copia locale delle immagini
 // i manuali importati dai PDF dell'utente: un catalogo privato, fuori dalle campagne (vedi manuali-privati.js)
@@ -152,6 +153,24 @@ function stato() {
     // la prima volta l'ID si propone da solo: l'ultimo nome usato in una campagna a cui ti sei unito
     idSuggerito: idUtente() ? null : idDaProporre()
   };
+}
+// ---------- modalità bambino ----------
+// Un filtro di parole e immagini, tutto sul dispositivo. Le scelte stanno in un file dell'utente; il tavolo le legge
+// (senza il codice) dal suo server. Qui si controlla solo che i dati siano della forma giusta.
+function leggiBambino() {
+  const v = { chiesto: false, attiva: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60 };
+  try { Object.assign(v, JSON.parse(fs.readFileSync(BAMBINO_FILE, 'utf8'))); } catch { /* non ancora scelto */ }
+  return v;
+}
+function salvaBambino(m) {
+  const v = {
+    chiesto: !!m.chiesto, attiva: !!m.attiva,
+    sale: String(m.sale || '').slice(0, 64), hash: String(m.hash || '').slice(0, 64),
+    parole: (Array.isArray(m.parole) ? m.parole : []).map(x => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 150),
+    predefinite: m.predefinite !== false, immagini: m.immagini !== false,
+    soglia: Math.min(95, Math.max(1, Math.round(Number(m.soglia) || 60)))
+  };
+  fs.writeFileSync(BAMBINO_FILE, JSON.stringify(v));
 }
 // ---------- l'ID di chi usa questo LIBRE VTT ----------
 // Si sceglie al primo avvio e si cambia dalla rotellina della home. È lo stesso in tutte le campagne (il master
@@ -1147,7 +1166,7 @@ async function avvia(mode, id, campagna, opz = {}) {
   salvaConf();
   state.porte = { web: WEB_PORT, game: GAME_PORT, link: LINK_PORT };
 
-  run('tavolo', NODE, [path.join('server', 'server.js')], { env: { PORT: String(WEB_PORT), CAMPAIGN_DIR: CAMP, LIBRE_PREDEFINITE: PREDEFINITE, LIBRE_CAMP_HOME: CAMP_HOME, LIBRE_SEGRETO: SEGRETO, LIBRE_PLUGINS_DIR: PLUGINS_DIR, LIBRE_PLUGINS_STATE: PLUGINS_STATE, LIBRE_MANUALI: MANUALI_DIR, ...(MOBILE ? {} : { LIBRE_RICEVUTI_PIENI: '1' }) }, keep: true });
+  run('tavolo', NODE, [path.join('server', 'server.js')], { env: { PORT: String(WEB_PORT), CAMPAIGN_DIR: CAMP, LIBRE_PREDEFINITE: PREDEFINITE, LIBRE_CAMP_HOME: CAMP_HOME, LIBRE_SEGRETO: SEGRETO, LIBRE_PLUGINS_DIR: PLUGINS_DIR, LIBRE_PLUGINS_STATE: PLUGINS_STATE, LIBRE_MANUALI: MANUALI_DIR, LIBRE_BAMBINO_FILE: BAMBINO_FILE, ...(MOBILE ? {} : { LIBRE_RICEVUTI_PIENI: '1' }) }, keep: true });
   if (!await aspettaPorta(WEB_PORT)) return fallisci('Il tavolo non si è acceso.');
 
   if (mode !== 'solo') {
@@ -2014,6 +2033,11 @@ const server = http.createServer(async (req, res) => {
     return fs.readFile(path.join(WEB, 'js', 'base', 'nativo.js'), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
   }
+  if (u.pathname === '/modalita-bambino.js' || u.pathname === '/modalita-bambino.css') {   // la modalità bambino (impostazioni nella rotellina)
+    const css = u.pathname.endsWith('.css');
+    return fs.readFile(path.join(WEB, css ? 'css' : path.join('js', 'base'), css ? 'modalita-bambino.css' : 'modalita-bambino.js'), (e, d) =>
+      e ? invia(res, 404, 'no') : invia(res, 200, d, css ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8'));
+  }
   if (u.pathname === '/voce.js') {                            // il lettore dello schermo e della chat
     return fs.readFile(path.join(WEB, 'js', 'base', 'voce.js'), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
@@ -2288,6 +2312,8 @@ const server = http.createServer(async (req, res) => {
   if (u.pathname === '/api/campagna/esporta' && req.method === 'POST') {
     return corpo(m => ok(esportaCampagna(String(m.path || ''), m.completa === true)));
   }
+  if (u.pathname === '/api/bambino' && req.method === 'GET') return ok(leggiBambino());
+  if (u.pathname === '/api/bambino' && req.method === 'POST') return corpo(m => { salvaBambino(m || {}); ok({ ok: true }); });
   if (u.pathname === '/api/pref' && req.method === 'POST') return corpo(m => ok(salvaPref(m || {})));
   if (u.pathname === '/api/id' && req.method === 'POST') return corpo(m => ok(salvaIdUtente(m || {})));
   // aggiornamenti anche a LIBRE VTT chiuso (⚙ › Aggiornamenti): vedi server/aggiornatore.js

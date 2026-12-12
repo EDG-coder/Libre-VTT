@@ -1,19 +1,22 @@
 /* Modalità bambino: domanda iniziale, pagina di sicurezza e immagini sotto controllo */
 .bambVelo { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; z-index: 100000; background: rgba(0, 0, 0, .72); display: none; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; -webkit-user-select: text; user-select: text; }
-.bambBox { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; width: min(460px, 100%); max-height: 100%; overflow: auto; padding: 18px 18px 14px; box-sizing: border-box; font-size: 15px; }
+.bambBox { background: var(--panel, #12151c); color: var(--text, #e8ecf3); border: 1px solid var(--line, #2a3040); border-radius: 14px; width: min(460px, 100%); max-height: 100%; overflow: auto; padding: 18px 18px 14px; box-sizing: border-box; font-size: 15px; }
 .bambBox h3 { margin: 0 0 8px; font-size: 18px; }
-.bambBox p { margin: 6px 0 10px; color: var(--text-soft); line-height: 1.4; }
+.bambBox p { margin: 6px 0 10px; color: var(--text-soft, #c3cad8); line-height: 1.4; }
 .bambBox label.bambRiga { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
-.bambBox input[type=password], .bambBox input[type=text], .bambBox textarea { width: 100%; box-sizing: border-box; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: inherit; margin: 4px 0; }
+.bambBox input[type=password], .bambBox input[type=text], .bambBox textarea { width: 100%; box-sizing: border-box; background: var(--panel-2, #0c0e13); color: var(--text, #e8ecf3); border: 1px solid var(--line, #2a3040); border-radius: 8px; padding: 9px 10px; font: inherit; margin: 4px 0; }
 .bambBox textarea { min-height: 120px; resize: vertical; }
 .bambBox input[type=range] { width: 100%; }
 .bambBox .bambAzioni { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 12px; }
-.bambBox .bambAzioni .btn { margin: 0; }
 .bambBox .bambErr { color: #ff7a7a; min-height: 1.2em; margin: 2px 0; }
-.bambBox .btn.bambPericolo { background: #c0392b; border-color: #c0392b; }
-.bambBox small { color: var(--muted); }
+.bambBox small { color: var(--muted, #9aa3b5); }
 /* un'immagine in attesa del controllo non si vede; una bloccata resta sfocata */
 img.bamb-attesa { visibility: hidden !important; }
 img.bamb-bloccata { filter: blur(28px) grayscale(.6) !important; pointer-events: none; }
 .bambVelo[open] { display: flex; }
 .bambVelo::backdrop { background: transparent; }
+
+.bambBox .bambBtn { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 9px; border: 1px solid var(--line, #2a3040); background: transparent; color: inherit; cursor: pointer; margin: 0; }
+.bambBox .bambBtn.bambGo { background: var(--btn, var(--accent, #6a4cf0)); border-color: transparent; color: #fff; }
+.bambBox .bambBtn.bambPericolo { background: #c0392b; border-color: #c0392b; color: #fff; }
+.bambBox .bambBtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

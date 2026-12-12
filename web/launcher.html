@@ -291,6 +291,7 @@
 </style>
 <script src="/nativo.js"></script>
 <link rel="stylesheet" href="/tutorial.css">
+<link rel="stylesheet" href="/modalita-bambino.css">
 <script src="/tutorial-passi.js"></script>
 <script src="/tutorial.js" data-pagina="home"></script>
 </head>
@@ -356,6 +357,10 @@
     <input type="time" id="impAggNotte" aria-label="Orario di «Aggiorna stanotte»">
     <p class="nota" id="impAggEsito" role="status">Con «Chiedi» e «Sempre» un piccolo programma controlla in background, anche a LIBRE VTT chiuso (si toglie scegliendo «Mai»). Non interrompe mai una partita aperta.</p>
   </div>
+  <h3>Modalità bambino</h3>
+  <p class="nota" id="bambinoStato"></p>
+  <button class="b" type="button" id="bambinoBtn">Attiva la modalità bambino…</button>
+  <p class="nota">Nasconde parole offensive e immagini inadatte al tavolo, solo su questo dispositivo: il controllo avviene qui, senza mandare niente fuori, e agli altri giocatori non cambia nulla. Le scelte (parole, immagini, quanto deve essere sicuro prima di censurare) sono protette da un codice di sicurezza.</p>
   <h3>Plugin</h3>
   <button class="b" type="button" id="impPlugin"><span><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4a2 2 0 1 1 4 0v1h3a1 1 0 0 1 1 1v3h1a2 2 0 1 1 0 4h-1v3a1 1 0 0 1-1 1h-3v-1a2 2 0 1 0-4 0v1H6a1 1 0 0 1-1-1v-3h1a2 2 0 1 0 0-4H5V6a1 1 0 0 1 1-1h4z"/></svg> Gestisci i plugin</span><span id="impPluginConta" class="nota" data-noi18n></span></button>
   <p class="nota">Temi, regole e funzioni nuove fatti dalla community. Si applicano al tavolo subito, senza riavviare.</p>
@@ -1673,5 +1678,6 @@ async function controllaOra(ev) {
 addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 </script>
 <script src="/voce.js"></script>
+<script src="/modalita-bambino.js" data-pagina="home"></script>
 </body>
 </html>

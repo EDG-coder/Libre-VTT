@@ -34,6 +34,9 @@
 "Nasconde parole offensive e immagini inadatte solo su questo dispositivo: il controllo avviene qui, senza mandare niente fuori, e agli altri giocatori non cambia nulla. Le scelte sono protette da un codice di sicurezza.": "Hides offensive words and unsuitable images on this device only: the check happens here, sending nothing out, and nothing changes for the other players. The settings are protected by a security code.",
 "Modalità bambino": "Child mode",
 
+"Le scelte (parole, immagini, codice) si cambiano dalla rotellina della home.": "The settings (words, images, code) are changed from the gear on the home.",
+"Nasconde parole offensive e immagini inadatte al tavolo, solo su questo dispositivo: il controllo avviene qui, senza mandare niente fuori, e agli altri giocatori non cambia nulla. Le scelte (parole, immagini, quanto deve essere sicuro prima di censurare) sono protette da un codice di sicurezza.": "Hides offensive words and unsuitable images at the table, on this device only: the check happens here, sending nothing out, and nothing changes for the other players. The settings (words, images, how sure it must be before censoring) are protected by a security code.",
+
 // ---------- scheda in una finestra a parte ----------
 "Apri la scheda in una finestra a parte": "Open the sheet in a separate window",
 "Rimetti la scheda nel tavolo": "Put the sheet back on the table",
