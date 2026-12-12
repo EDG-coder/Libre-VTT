@@ -13,6 +13,8 @@
 // Cursori «semplici» (solo manina e freccia): si accendono se il browser è una console Xbox o non riconosce
 // qualcuno dei cursori speciali usati (grab, grabbing, move, crosshair, cell, help, resize). Chi vuole può forzarli
 // con localStorage «libre-cursore-semplice» = «1» (sì) o «0» (no).
+// «Vista giocatore» (seconda finestra del master): lo si sa subito, perché i pezzi non necessari non devono nemmeno partire.
+try { if (/[?&]vista=/.test(location.search)) sessionStorage.setItem('uffa-vista', '1'); if (sessionStorage.getItem('uffa-vista') === '1') document.documentElement.classList.add('vista-giocatore'); } catch (e) {}
 try {
   let f = /Xbox/i.test(navigator.userAgent) || !(window.CSS && CSS.supports);
   if (!f) for (const c of ['grab', 'grabbing', 'move', 'crosshair', 'cell', 'help', 'ew-resize', 'ns-resize', 'nwse-resize', 'nesw-resize']) if (!CSS.supports('cursor', c)) { f = true; break; }

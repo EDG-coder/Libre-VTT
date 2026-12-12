@@ -14,6 +14,7 @@
 // passano le informazioni con il parametro tut= nell'indirizzo. Niente va in rete e la partita non cambia.
 (function () {
   'use strict';
+  if (document.documentElement.classList.contains('vista-giocatore')) return;     // vista giocatore: solo la mappa, niente di tutto questo
   const PASSI = window.LIBRE_TUTORIAL_PASSI;
   if (!PASSI || window.LIBRE_TUTORIAL) return;
   const { HOME, RITORNO, TAVOLO, OVERVIEW, VIEWS, TESTI } = PASSI;

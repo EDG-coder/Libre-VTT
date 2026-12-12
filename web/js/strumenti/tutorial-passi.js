@@ -759,7 +759,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.imp.movimento.t": "Movimento in questa scena",
     "v.imp.movimento": "Se acceso, in un turno ogni giocatore sposta il suo segnalino al massimo della Velocità della scheda. Spento, ci si muove liberamente.",
     "v.imp.sessione.t": "Sessione",
-    "v.imp.sessione": "Il tuo nome al tavolo, lo stato del collegamento e i pulsanti per il pannello della sessione e per **tornare alla home** senza chiudere la partita. Se conduci, **Apri vista giocatore** apre una seconda finestra con il tavolo come lo vedono i giocatori: portala su un altro schermo o sulla TV.",
+    "v.imp.sessione": "Il tuo nome al tavolo, lo stato del collegamento e i pulsanti per il pannello della sessione e per **tornare alla home** senza chiudere la partita. Se conduci, **Apri vista giocatore** apre una seconda finestra con il tavolo come lo vedono i giocatori: portala su un altro schermo o sulla TV. La vista mostra solo la mappa e le impostazioni dell'aspetto: non ha menu, uscita né partite nuove.",
     "v.imp.ping.t": "Ping",
     "v.imp.ping": "Colore, misura e durata del cerchio che compare quando tieni premuto su un punto della mappa.",
     "v.imp.livelli.t": "Predefinite e altre campagne",
