@@ -156,6 +156,9 @@ function netRimanda() {
 }
 /** Uno spostamento di questo segnalino aspetta ancora la risposta del server: la posizione giusta è quella di qui. */
 const netMossaInAttesa = id => NET.coda.some(e => e.op === 'token.move' && e.x.id === id);
+/** Spostato qui con le frecce (o il controller) da pochi secondi: la risposta del server a una mossa precedente
+ *  non lo deve riportare indietro, e la mossa nuova non è ancora partita (spostaSelezione, extras.js). */
+const netMossoDaPoco = el => !!el && el._mossoT > 0 && Date.now() - el._mossoT < 3000;
 
 // ---------- Avviso in alto ----------
 const netBar = mk('div', '', '<span class="nbDot"></span><span class="nbTxt"></span><button type="button" class="nbX" aria-label="Chiudi">×</button>');
@@ -886,7 +889,7 @@ function aggiornaSulPosto(sc) {
     }
     if (!el) { creaDaDati(p); continue; }
     // lo sta spostando chi guarda, o lo ha appena spostato e il server non ha ancora risposto: si lascia stare
-    const muove = (el === activeEl && mode) || netMossaInAttesa(p.id);
+    const muove = (el === activeEl && mode) || netMossaInAttesa(p.id) || netMossoDaPoco(el);
     if (!muove) {
       // spostato da un altro (stessa misura, altro posto): scivola fin lì, se lo si vuole
       if (typeof scivola === 'function' && el.style.width === p.w + 'px' && el.style.height === p.h + 'px' && (el.style.left !== p.l + 'px' || el.style.top !== p.t + 'px')) scivola(el);
@@ -960,7 +963,7 @@ function mergeIntoCurrent(w) {
     const p = byId.get(id);
     if (!p) { if (NET.photosById.has(id)) el.remove(); continue; }   // tolto da qualcun altro
     here.add(id);
-    if (el === activeEl || mode) continue;                           // il master lo sta muovendo adesso
+    if (el === activeEl || mode || netMossoDaPoco(el)) continue;     // il master lo sta muovendo adesso
     if (Math.abs(num(el, 'left') - p.l) > 0.5) el.style.left = p.l + 'px';
     if (Math.abs(num(el, 'top') - p.t) > 0.5) el.style.top = p.t + 'px';
     if (!p.shape && (+p.rot || 0) !== (+el.dataset.rot || 0)) ruotaSegnalino(el, p.rot);   // girato da un giocatore

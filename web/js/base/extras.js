@@ -737,7 +737,7 @@ function spostaSelezione(dx, dy, fine) {
   for (const p of selection) {
     let x = num(p, 'left') + dx * step, y = num(p, 'top') + dy * step;
     if (grid.snap && !GRIGLIA_FORME.semplice(grid)) { const q = snapPoint(x, y, num(p, 'width'), num(p, 'height')); x = q.x; y = q.y; }
-    p.style.left = x + 'px'; p.style.top = y + 'px';
+    p.style.left = x + 'px'; p.style.top = y + 'px'; p._mossoT = Date.now();
   }
   scheduleBoardSave();
 }
