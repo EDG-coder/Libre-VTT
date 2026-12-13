@@ -22,10 +22,12 @@ Tavolo virtuale (VTT) in Node 22+, **zero dipendenze** (niente `npm install`, no
 - **Ogni nuova funzione aggiorna il tutorial guidato**: passi in `web/js/strumenti/tutorial-passi.js`, inglese in `tutorial-en.js`.
 - Ogni testo dell'interfaccia passa da `tr('frase italiana')`; l'inglese va in `web/js/base/lingua-en.js` (chiave = frase italiana, `{nome}` come segnaposto).
 - Icone: nel codice `⟦nome⟧`, da passare solo da `IC.rich/put/h/el/piano`. Mai in `textContent`, `alert` o `confirm`.
-- Mai testo dei manuali ufficiali D&D nel repo (solo SRD con attribuzione). Strumenti locali che leggono i PDF dell'utente vanno bene.
+- Mai testo dei manuali ufficiali con copyright nel repo (solo SRD con attribuzione). Strumenti locali che leggono i PDF dell'utente vanno bene.
 - **Nessuna release** se l'utente non la chiede esplicitamente, e non per una sola correzione. Versioni a data `YY.M.D` senza zeri (es. 26.12.4); `package.json` = numero del tag.
 - `.github/novita.md`: novità in inglese, con sotto l'italiano.
 - Il «cruscotto» Cloudflare non si tocca. Limite 50 MP delle immagini: non toccare.
 - Modifiche grafiche al sito o all'interfaccia: foto di anteprima e attendere conferma.
 - PR: seguire `.github/pull_request_template.md`; le PR le unisce l'utente. Il ramo `plugin-catalogo-sito` è fuori release: le PR di quel lavoro vanno verso quel ramo, non verso main.
 - Risposte brevi, non prolisse.
+- se hai dubbi non improvvisare, a meno che non ti è stato detto esplicitamente devi chiedere domande e conferme
+- se hai un suggerimento di miglioria puoi dirlo ma l'ultima parola la deve avere sempre l'utente

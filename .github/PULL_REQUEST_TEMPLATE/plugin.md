@@ -13,6 +13,6 @@
 - [ ] `author` in `plugin.json` is **my GitHub username and nothing else**: I am the one who answers for this plugin
 - [ ] Every commit is signed with my GitHub username (`git config user.name <username>`, then `git commit -s`): I accept the [Developer Certificate of Origin](https://developercertificate.org)
 - [ ] I wrote the code (or I have the right to publish it) and its licence is free software compatible with the AGPL-3.0
-- [ ] No text from the official D&D books, no copied images or sounds I have no right to
+- [ ] No text from official copyrighted rulebooks, no copied images or sounds I have no right to
 - [ ] I understand that the review is a quick, best-effort look, with no guarantee, and that I stay responsible for my plugin
 - [ ] I can be reached through the repository if a problem is found
