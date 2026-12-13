@@ -57,7 +57,8 @@ jobs:
             embeds: [{
               title: '🆕 Novità della ' + versione,
               url,
-              description: (testo || 'È uscita una nuova versione.') + '\n\n📥 Scarica: ' + url,
+              description: (testo || 'È uscita una nuova versione.') + '\n\n📥 Scarica: ' + url
+                + '\n🌐 Gioca dal sito: https://libre-vtt.pages.dev\n💬 Unisciti al Discord: https://discord.gg/D9fA3fjqEW',
               color: 0x5865f2,
             }],
           };
