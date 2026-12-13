@@ -279,7 +279,7 @@
     "Spunta i personaggi dei giocatori: la luce dinamica mostra quello che vedono loro.": "Tick the players' characters: dynamic light shows what they see.",
     "Messaggi, tiri di dado e regole citate dalle schede, per tutto il tavolo.": "Messages, dice rolls and rules quoted from the sheets, for the whole table.",
     "I messaggi": "The messages",
-    "I messaggi più nuovi sono in fondo. Clic destro su un messaggio per altre opzioni.": "The newest messages are at the bottom. Right-click a message for more options.",
+    "I messaggi più nuovi sono in fondo. Clic destro su un messaggio per altre opzioni: «Elimina per me» lo nasconde solo a te (resta «Questo messaggio è stato cancellato»); chi l'ha scritto e il master possono toglierlo a tutti.": "The newest messages are at the bottom. Right-click a message for more options: “Delete for me” hides it only for you (it shows “This message was deleted”); its author and the master can remove it for everyone.",
     "Schede della chat": "Chat tabs",
     "Se in Impostazioni › Chat lo scegli, i tiri e le regole vanno in schede separate.": "If you choose it in Settings › Chat, rolls and rules go to separate tabs.",
     "Scrivi e premi **Invio**. Maiusc+Invio va a capo.": "Type and press **Enter**. Shift+Enter starts a new line.",
