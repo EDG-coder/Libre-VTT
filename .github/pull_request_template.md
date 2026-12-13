@@ -12,6 +12,6 @@
 
 ## Checks
 
-- [ ] No text from the official D&D books
+- [ ] No text from official copyrighted rulebooks
 - [ ] New interface texts go through `tr()` and have the English translation
 - [ ] No new dependencies
