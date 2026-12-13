@@ -1,0 +1,67 @@
+# Manda le novità di una release nel canale #annunci del Discord, come «Libre VTT».
+# Parte da sola quando il workflow «Rilascio» finisce bene, oppure a mano (Actions → Annuncio su Discord)
+# indicando il tag. Serve il segreto DISCORD_ANNUNCI_WEBHOOK (URL del webhook del canale); senza, non fa nulla.
+name: Annuncio su Discord
+
+on:
+  workflow_run:
+    workflows: ['Rilascio']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag della release da annunciare (es. v26.12.12). Vuoto = l''ultima.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  annuncia:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WEBHOOK: ${{ secrets.DISCORD_ANNUNCI_WEBHOOK }}
+      TAG: ${{ github.event.inputs.tag }}
+    steps:
+      - name: Manda l'annuncio
+        run: |
+          if [ -z "$WEBHOOK" ]; then echo "Segreto DISCORD_ANNUNCI_WEBHOOK non impostato: niente da fare."; exit 0; fi
+          if [ -z "$TAG" ]; then TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName); fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body,url > release.json
+          node - "$TAG" <<'JS'
+          const fs = require('fs');
+          const tag = process.argv[2];
+          const { body, url } = JSON.parse(fs.readFileSync('release.json', 'utf8'));
+          const righe = body.split('\n');
+          // Sezione italiana («## Novità della …»); se manca, quella inglese. Si ferma alla guida ai file.
+          let da = righe.findIndex(r => /^## Novità/i.test(r));
+          if (da < 0) da = righe.findIndex(r => /^## What's new/i.test(r));
+          let testo = '';
+          if (da >= 0) {
+            let a = righe.length;
+            for (let i = da + 1; i < righe.length; i++) {
+              if (/^## /.test(righe[i]) || /^LIBRE VTT, /.test(righe[i])) { a = i; break; }
+            }
+            testo = righe.slice(da + 1, a).join('\n').trim();
+          }
+          testo = testo.replace(/^- /gm, '• ').replace(/^\*\*(.+)\*\*$/gm, '**$1**');
+          if (testo.length > 3500) testo = testo.slice(0, 3500).replace(/\n[^\n]*$/, '') + '\n…';
+          const versione = tag.replace(/^v/, '');
+          const payload = {
+            username: 'Libre VTT',
+            avatar_url: 'https://libre-vtt.pages.dev/apple-touch-icon.png',
+            allowed_mentions: { parse: [] },
+            embeds: [{
+              title: '🆕 Novità della ' + versione,
+              url,
+              description: (testo || 'È uscita una nuova versione.') + '\n\n📥 Scarica: ' + url,
+              color: 0x5865f2,
+            }],
+          };
+          fs.writeFileSync('payload.json', JSON.stringify(payload));
+          JS
+          curl -fsS -X POST -H 'Content-Type: application/json' --data @payload.json "$WEBHOOK?wait=true" > /dev/null
+          echo "Annuncio inviato per $TAG."
