@@ -20,7 +20,7 @@ The project folders are described in the [README](README.md#the-project-folders)
 
 ## Project rules
 
-- **No text from the official D&D books** in the repository: no spells, no monsters, no copied descriptions. SRD
+- **No text from official copyrighted rulebooks** in the repository: no spells, no monsters, no copied descriptions. SRD
   material (with its attribution) is fine, and so are tools that read, on the user's own computer, the PDFs they
   own.
 - **Languages**: new code and comments in English or Italian. Interface texts go through
