@@ -38,6 +38,7 @@ try {
 <link rel="stylesheet" href="css/scheda-finestra.css">
 <link rel="stylesheet" href="css/finestre.css">
 <link rel="stylesheet" href="css/map-maker.css">
+<link rel="stylesheet" href="css/modalita-bambino.css">
 <script src="js/strumenti/tutorial-passi.js"></script>
 <script src="js/strumenti/tutorial.js"></script>
 <script src="js/base/nativo.js"></script>
@@ -316,6 +317,14 @@ try {
         <label class="check"><input id="chatSchedaMuta" type="checkbox"> Non scrivere in chat salute, consumabili e contatori della scheda</label>
       </div>
 
+      <div class="sect" id="sezBambino" data-parole="filtro contenuti bambino bambini minorenni censura parole offensive immagini filtro sicurezza genitori codice" data-sect="bambino">
+        <h4>Filtro dei contenuti</h4>
+        <p class="note" id="bambinoStato"></p>
+        <div class="row"><button id="bambinoBtn" type="button" class="btn ghost">Impostazioni del filtro…</button></div>
+        <p class="note">Nasconde parole offensive e immagini inadatte solo su questo dispositivo: il controllo avviene qui, senza mandare niente fuori, e agli altri giocatori non cambia nulla. La «modalità bambino» è un lucchetto facoltativo: chiude le scelte del filtro dietro a un codice di sicurezza.</p>
+        <p class="note" id="bambinoNota"></p>
+      </div>
+
       <div class="sect" id="sezDiscord" hidden data-parole="discord presenza stato gioco amici" data-sect="discord">
         <h4>Discord</h4>
         <label class="check"><input id="discordPresenza" type="checkbox"> Fai vedere su Discord che stai giocando a Libre-VTT</label>
@@ -570,6 +579,7 @@ try {
 <script src="js/strumenti/documenti.js"></script>
 <script src="js/base/voce.js"></script>
 <script src="js/base/discord.js"></script>
+<script src="js/base/modalita-bambino.js"></script>
 <script src="js/base/undo.js"></script>
 <script src="js/strumenti/note.js"></script>
 <script src="js/mappa/scene-mini.js"></script>

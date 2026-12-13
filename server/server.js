@@ -709,6 +709,13 @@ function handle(req, res) {
       return;
     }
     if (route === 'GET /api/boot') return json(res, 200, { boot: BOOT });
+    if (route === 'GET /api/bambino') {                // le scelte della modalità bambino fatte dalla home (senza il codice)
+      const f = process.env.LIBRE_BAMBINO_FILE;
+      if (!f) return send(res, 404, 'no', 'text/plain; charset=utf-8');
+      let v = {}; try { v = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* ancora niente */ }
+      const { attiva, parole, predefinite, immagini, soglia } = v;
+      return json(res, 200, { chiesto: true, attiva: !!attiva, parole: parole || [], predefinite: predefinite !== false, immagini: immagini !== false, soglia: soglia || 60 });
+    }
     if (route === 'GET /api/state') return getState(res, q);
     if (route === 'PUT /api/state') return saveState(req, res, q);
     if (route === 'GET /api/miniatura') return getMini(res, q);
