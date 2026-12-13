@@ -620,7 +620,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.chat.t": "La chat",
     "v.chat": "Messaggi, tiri di dado e regole citate dalle schede, per tutto il tavolo.",
     "v.chat.log.t": "I messaggi",
-    "v.chat.log": "I messaggi più nuovi sono in fondo. Clic destro su un messaggio per altre opzioni.",
+    "v.chat.log": "I messaggi più nuovi sono in fondo. Clic destro su un messaggio per altre opzioni: «Elimina per me» lo nasconde solo a te (resta «Questo messaggio è stato cancellato»); chi l'ha scritto e il master possono toglierlo a tutti.",
     "v.chat.schede.t": "Schede della chat",
     "v.chat.schede": "Se in Impostazioni › Chat lo scegli, i tiri e le regole vanno in schede separate.",
     "v.chat.scrivi.t": "Scrivere",

@@ -2000,7 +2000,23 @@ function updateChat(m) {
   if (chatReady) persist.save('chat', chat);
 }
 // il messaggio in chat; i tiri nascosti hanno in fondo il pulsante del master per mostrarli a tutti
+// «Elimina per me»: nasconde il messaggio solo su questo dispositivo, al suo posto resta una riga grigia.
+// Chi lo toglie per tutti (autore o master) lo fa sparire dal server, senza segnaposto.
+const chatNascosti = (() => { try { return new Set(JSON.parse(localStorage.getItem('uffa-chatNascosti') || '[]')); } catch { return new Set(); } })();
+function chatNascondi(id, si) {
+  if (si) chatNascosti.add(id); else chatNascosti.delete(id);
+  try { localStorage.setItem('uffa-chatNascosti', JSON.stringify([...chatNascosti].slice(-500))); } catch {}
+  const m = chat.find(x => x.id === id);
+  if (m) document.querySelectorAll('.msg').forEach(el => { if (el.dataset.id === id && !el.closest('.chatWin')) el.replaceWith(msgEl(m)); });
+}
+function msgCancellatoEl(m) {
+  const d = document.createElement('div');
+  d.className = 'msg cancellato'; d.dataset.id = m.id;
+  d.textContent = tr('Questo messaggio è stato cancellato');
+  return d;
+}
 function msgEl(m) {
+  if (chatNascosti.has(m.id)) return msgCancellatoEl(m);
   const d = msgElBase(m);
   if (m.kind === 'roll' && !m.hidden && Array.isArray(m.rolls)) pulsanteSvela(d, m);
   return d;

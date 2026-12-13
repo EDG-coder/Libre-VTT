@@ -310,6 +310,7 @@ svg.drawSvg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; over
 #chatTabs button.active { background: color-mix(in srgb, var(--aura, #7c5cff) 35%, var(--panel-3)); color: var(--text); }
 #chatTabs button.dot::after { content: ""; position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #ff5f57; }
 .msg { white-space: pre-wrap; }
+.msg.cancellato { font-style: italic; opacity: .55; background: none; border: 1px dashed var(--line, rgba(128,128,128,.4)); font-size: .9em; }
 .msg.rule { align-self: stretch; max-width: none; background: color-mix(in srgb, #ffd93d 12%, var(--panel-3)); border: 1px solid rgba(255, 217, 61, .45); border-radius: 12px; }
 .msg.calc { border-left: 3px solid #4fc3a1; background: color-mix(in srgb, #4fc3a1 12%, var(--panel-3)); }
 .msg.calc .cEspr { opacity: .85; }
