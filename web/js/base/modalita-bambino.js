@@ -241,7 +241,7 @@
   const daControllare = im => {
     const s = im.currentSrc || im.src || '';
     if (!s || /^data:image\/svg/.test(s) || /\.svg(\?|$)/i.test(s)) return false;
-    if (!/^(data|blob):/.test(s) && /\/(assets|icons|lib|css|js)\//.test(new URL(s, location.href).pathname) && !/\/asset\/[a-f0-9]{64}/.test(s)) return false;     // i file del programma
+    if (!/^(data|blob):/.test(s) && /\/(assets\/Sfondi|icons|lib|css|js)\//.test(new URL(s, location.href).pathname)) return false;     // i file del programma
     return true;
   };
   function giudica(im) {
