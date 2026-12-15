@@ -4,6 +4,8 @@
 
 🌐 **Website: [libre-vtt.pages.dev](https://libre-vtt.pages.dev)** — players join from the browser, nothing to install.
 
+💬 **Community: [join our Discord server](https://discord.gg/D9fA3fjqEW)** — help, ideas, bug reports and groups to play with.
+
 [![Total downloads](https://img.shields.io/github/downloads/EDG-coder/Libre-VTT/total?label=total%20downloads)](https://github.com/EDG-coder/Libre-VTT/releases)
 [![Latest version downloads](https://img.shields.io/github/downloads/EDG-coder/Libre-VTT/latest/total?label=latest%20version%20downloads)](https://github.com/EDG-coder/Libre-VTT/releases/latest)
 [![Website](https://img.shields.io/badge/website-libre--vtt.pages.dev-f38020)](https://libre-vtt.pages.dev)
