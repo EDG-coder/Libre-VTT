@@ -240,9 +240,7 @@
   let coda = Promise.resolve();
   const daControllare = im => {
     const s = im.currentSrc || im.src || '';
-    if (!s || /^data:image\/svg/.test(s) || /\.svg(\?|$)/i.test(s)) return false;
-    if (!/^(data|blob):/.test(s) && /\/(assets|icons|lib|css|js)\//.test(new URL(s, location.href).pathname) && !/\/asset\/[a-f0-9]{64}/.test(s)) return false;     // i file del programma
-    return true;
+    return !!s;          // si controlla OGNI immagine: anche gli sfondi, le icone e i file del programma (niente eccezioni)
   };
   function giudica(im) {
     const s = im.currentSrc || im.src;
@@ -259,8 +257,8 @@
       try {
         if (!im.complete) await new Promise(r => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); });
         if (!im.naturalWidth) { im.classList.remove('bamb-attesa'); return; }
-        if (im.naturalWidth < 48 && im.naturalHeight < 48) v = 0;          // icone e puntini: niente da controllare
-        else { try { new URL(s).origin !== location.origin && (im.dataset.bambEsterna = '1'); } catch { /* relativo */ } v = await punteggio(im); }
+        try { new URL(s).origin !== location.origin && (im.dataset.bambEsterna = '1'); } catch { /* relativo */ }
+        v = await punteggio(im);
       } catch { v = 'x'; if (/^https?:/.test(s) && new URL(s).origin !== location.origin) im.dataset.bambEsterna = '1'; }
       esiti.set(s, v); decidi(v);
     });
