@@ -21,9 +21,19 @@ function salva() {
   try { fs.mkdirSync(USERDIR, { recursive: true }); const t = FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(dati)); fs.renameSync(t, FILE); } catch { /* ok */ }
 }
 const num = v => { v = Math.floor(+v); return v > 0 ? Math.min(v, MAX_PASSO) : 0; };
+// Ogni invio copre gli ultimi N secondi: si conta solo la parte non già contata, così più schede (o più finestre)
+// aperte insieme non fanno sommare le ore.
+let fineAperto = 0, fineAttivo = 0;
+function nuovo(sec, fine, ora) {
+  if (!sec) return [0, fine];
+  const inizio = Math.max(ora - sec * 1000, fine);
+  return [Math.max(0, Math.round((ora - inizio) / 1000)), ora];
+}
 function aggiungi(aperto, attivo) {
-  const d = carica(), a = num(aperto), b = Math.min(num(attivo), a || MAX_PASSO);
-  if (a || b) { d.apertoSec += a; d.attivoSec += b; salva(); }
+  const d = carica(), ora = Date.now(), a = num(aperto), b = Math.min(num(attivo), a || MAX_PASSO);
+  const [na, fa] = nuovo(a, fineAperto, ora), [nb, fb] = nuovo(b, fineAttivo, ora);
+  fineAperto = na ? fa : fineAperto; fineAttivo = nb ? fb : fineAttivo;
+  if (na || nb) { d.apertoSec += na; d.attivoSec += nb; salva(); }
   return stato();
 }
 function stato() { const d = carica(); return { apertoSec: d.apertoSec, attivoSec: d.attivoSec, dal: d.dal }; }
