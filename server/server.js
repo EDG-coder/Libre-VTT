@@ -87,6 +87,8 @@ const send = (res, code, body, type = 'text/plain; charset=utf-8') => {
   res.end(body);
 };
 const json = (res, code, obj) => send(res, code, JSON.stringify(obj), MIME['.json']);
+// i backup della campagna (copie ogni tot dentro backup/, a mano, ripristino): server/backup-nodo.js
+const BACKUP = require('./backup-nodo.js').crea(CAMP, { send, json });
 const enc = encodeURIComponent;
 const urlOf = (folder, name) => 'assets/' + (folder ? enc(folder) + '/' : '') + enc(name);
 
@@ -716,6 +718,7 @@ function handle(req, res) {
       const { attiva, parole, predefinite, immagini, soglia } = v;
       return json(res, 200, { chiesto: true, attiva: !!attiva, parole: parole || [], predefinite: predefinite !== false, immagini: immagini !== false, soglia: soglia || 60 });
     }
+    if (route === 'GET /api/backup' || route.startsWith('POST /api/backup') || route.startsWith('PUT /api/backup/') || route === 'DELETE /api/backup') return BACKUP.gestisci(req, res, route, q);
     if (route === 'GET /api/state') return getState(res, q);
     if (route === 'PUT /api/state') return saveState(req, res, q);
     if (route === 'GET /api/miniatura') return getMini(res, q);
@@ -850,4 +853,4 @@ http.createServer((req, res) => {
 }).on('error', e => {
   console.error(e.code === 'EADDRINUSE' ? `Porta ${PORT} occupata: usa PORT=3001 node server/server.js` : e.message);
   process.exit(1);
-}).listen(PORT, '127.0.0.1', () => console.log(`Apri http://localhost:${PORT}  (Ctrl+C per fermare)`));
+}).listen(PORT, '127.0.0.1', () => { console.log(`Apri http://localhost:${PORT}  (Ctrl+C per fermare)`); BACKUP.avvia(); });

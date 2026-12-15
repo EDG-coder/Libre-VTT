@@ -450,6 +450,25 @@ try {
         <p class="note">Si copiano grafica, griglia, bordo, ping, righello, nebbia, schede, chat e modelli delle schede: non scene, schede, musica o chat.</p>
       </div>
 
+      <div class="sect" data-parole="backup copia copie salvataggio ripristino ripristinare recuperare scene perse cartella automatici ogni ora manuale" data-sect="backup" id="backupSect">
+        <h4>Backup della campagna</h4>
+        <p class="note">LIBRE VTT copia da solo scene, schede, chat e note nella cartella «backup» della campagna. Immagini, musica e suoni non si copiano (pesano troppo): per una copia completa usa «Esporta campagna».</p>
+        <label class="check"><input id="bkAttivo" type="checkbox"> Backup automatici</label>
+        <label class="row">Uno ogni <select id="bkOgni"></select></label>
+        <label class="row">Copie automatiche da tenere <select id="bkQuanti"></select></label>
+        <label class="check" id="bkChiusuraRiga"><input id="bkChiusura" type="checkbox"> Anche quando chiudo LIBRE VTT</label>
+        <p class="note">Le copie fatte a mano e quelle bloccate non si cancellano mai da sole.</p>
+        <p class="note bkAvviso" id="bkAvviso" hidden></p>
+        <div class="row" style="flex-wrap:wrap">
+          <input id="bkNome" type="text" maxlength="60" placeholder="Nome della copia (facoltativo)" aria-label="Nome della copia">
+          <button id="bkOra" type="button" class="btn ghost">Fai un backup adesso</button>
+          <button id="bkApri" type="button" class="btn ghost" hidden>Apri la cartella dei backup</button>
+        </div>
+        <p class="note" id="bkPromemoria" hidden></p>
+        <p class="note" id="bkStato"></p>
+        <div id="bkLista" class="bkLista"></div>
+      </div>
+
       <h3 class="impGruppo" data-gruppo="scena"><span>Scena</span><small>Valgono per la scena aperta.</small></h3>
       <div class="sect" data-parole="griglia quadretti esagoni" data-sect="grid">
         <h4>Griglia di <span id="gridSceneName">questa scena</span></h4>
@@ -613,6 +632,7 @@ try {
 <script src="js/base/controller.js"></script>
 <script src="js/base/ordine-strumenti.js"></script>
 <script src="js/base/impostazioni-livelli.js"></script>
+<script src="js/strumenti/backup.js"></script>
 <script src="js/base/mobile.js"></script>
 <script src="js/plugins/registry.js"></script>
 <script src="js/plugins/loader.js"></script>

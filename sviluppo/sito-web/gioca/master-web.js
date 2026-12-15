@@ -147,6 +147,8 @@
       if (/\.json$/.test(x.name) && x.size < 32 * 1024 * 1024) { const b = await C.leggi('data/assets/' + x.name); if (b) testi.set('assets/' + x.name, decod.decode(b)); }
     }
   }
+  /** Dopo il ripristino di un backup: i file della cartella sono cambiati sotto il motore, che li rilegge e rimanda il mondo a tutti. */
+  async function ricaricaDaCartella() { await tuttoScritto(); await caricaDati(); if (motore) motore.ricaricaMondo(); }
   /** Un'immagine del deposito della partita, per tavolo-locale.js (gli indirizzi «asset/<hash>»). */
   async function deposito(hash) {
     if (!motore || !motore.isHash(hash)) return null;
@@ -616,7 +618,7 @@
     });
     window.LIBRE_MOTORE = motore;              // (per le prove e per chi vuole guardare dentro dalla console)
     setInterval(() => { try { motore.battito(); } catch (e) { console.error(e); } }, 5000);
-    LOCALE.pronto(LibreTavoloLocale(C, { deposito }));
+    LOCALE.pronto(LibreTavoloLocale(C, { deposito, sync: tuttoScritto, ricarica: ricaricaDaCartella }));
     rispondiMotore(motore);
     if (relayUrl) relayHost.avvia(relayUrl);
     else statoRelay({ attivo: false, errore: 'Questo sito non ha un relay: i giocatori non possono entrare.' });
@@ -627,8 +629,26 @@
     $('mwNelBrowser').hidden = C.tipo !== 'browser';
     salvaBtn.hidden = C.tipo === 'disco';
     mostraCodice();
+    promemoriaZip();
     document.title = (nomeCampagna ? nomeCampagna + ' · ' : '') + 'LIBRE VTT';
     $('mwTavolo').focus();
+  }
+  // Una campagna tenuta nel browser (o in memoria) sparisce se i dati del browser si cancellano, backup compresi:
+  // dopo più di 7 giorni dall'ultimo .zip scaricato lo si ricorda (il conto parte dalla prima volta che la si apre).
+  const CHIAVE_ZIP = 'libre-web-zip-ultimo', SETTE_GIORNI = 7 * 24 * 3600 * 1000;
+  function ultimiZip(nuovi) {
+    let m = {}; try { m = JSON.parse(localStorage.getItem(CHIAVE_ZIP) || '{}') || {}; } catch {}
+    if (nuovi) { Object.assign(m, nuovi); try { localStorage.setItem(CHIAVE_ZIP, JSON.stringify(m)); } catch {} }
+    return m;
+  }
+  function promemoriaZip() {
+    if (!C || C.tipo === 'disco') return;
+    const k = nomeCampagna || C.nome || '', m = ultimiZip();
+    if (!m[k]) { ultimiZip({ [k]: Date.now() }); return; }
+    if (Date.now() - m[k] > SETTE_GIORNI) {
+      netSay(tr('Sono passati più di 7 giorni dall\'ultimo .zip di «{n}». I dati del browser possono andare persi, backup compresi: premi «Salva la campagna (.zip)» per scaricarne uno.', { n: k }), 'warn');
+      ultimiZip({ [k]: Date.now() - SETTE_GIORNI + 24 * 3600 * 1000 });      // lo si ricorda di nuovo fra un giorno
+    }
   }
   function mostraCodice() { $('mwCodice').textContent = codiceIntero(); }
   function statoRelay(s) {
@@ -664,6 +684,7 @@
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
       C.modificata = false; salvataInMemoria = Date.now();
+      ultimiZip({ [nomeCampagna || C.nome || '']: Date.now() });
     } catch (e) { netSay(tr('Non sono riuscito a preparare il .zip:') + ' ' + e.message, 'warn'); }
     finally { salvaBtn.disabled = false; }
   };
