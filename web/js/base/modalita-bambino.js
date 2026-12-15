@@ -238,12 +238,8 @@
   }
   const esiti = new Map();           // src → punteggio (0..1) o 'x' se non si è potuto controllare
   let coda = Promise.resolve();
-  const daControllare = im => {
-    const s = im.currentSrc || im.src || '';
-    if (!s || /^data:image\/svg/.test(s) || /\.svg(\?|$)/i.test(s)) return false;
-    if (!/^(data|blob):/.test(s) && /\/(assets\/Sfondi|icons|lib|css|js)\//.test(new URL(s, location.href).pathname)) return false;     // i file del programma
-    return true;
-  };
+  // non si salta niente (nemmeno SVG o file del programma): le immagini troppo piccole le scarta giudica()
+  const daControllare = im => !!(im.currentSrc || im.src);
   function giudica(im) {
     const s = im.currentSrc || im.src;
     const decidi = v => {
