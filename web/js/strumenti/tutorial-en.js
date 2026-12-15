@@ -382,6 +382,8 @@
     "Colore, misura e durata del cerchio che compare quando tieni premuto su un punto della mappa.": "Colour, size and duration of the circle that appears when you hold on a spot of the map.",
     "Predefinite e altre campagne": "Defaults and other campaigns",
     "Salva queste impostazioni per le prossime campagne, o copiale in altre campagne.": "Save these settings for the next campaigns, or copy them into other campaigns.",
+    "Backup della campagna": "Campaign backups",
+    "LIBRE VTT copia da solo scene, schede, chat e note nella cartella «backup» della campagna: scegli ogni quanto (di base una volta all'ora) e quante copie tenere (di base 10). **Fai un backup adesso** ne salva una a mano, che non si cancella mai da sola. Dall'elenco puoi **Ripristinare** una copia (prima ne salvo una di com'è adesso), bloccarla o eliminarla. Se la campagna sembra rovinata, per esempio se spariscono di colpo delle scene, non la copio sopra quelle buone e ti avviso.": "LIBRE VTT copies scenes, sheets, chat and notes by itself into the campaign's «backup» folder: choose how often (an hour by default) and how many copies to keep (10 by default). **Back up now** saves one by hand, which is never deleted on its own. From the list you can **Restore** a copy (I first save one of how it is now), lock it or delete it. If the campaign looks damaged, for example if scenes suddenly disappear, I don't copy it over the good ones and I warn you.",
     "Il menu delle scene": "The scene menu",
     "Tutte le scene della campagna.": "All the campaign's scenes.",
     "Una scena": "A scene",

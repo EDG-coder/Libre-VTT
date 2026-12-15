@@ -97,6 +97,8 @@ const persist = {
     // La «vista giocatore» (seconda finestra del master) usa lo stesso server del master: se salvasse, la sua copia
     // ridotta (una sola scena, solo le sue schede) prenderebbe il posto della campagna vera. Lì non si salva niente.
     if (document.documentElement.classList.contains('vista-giocatore')) return;
+    // mentre si ripristina un backup niente va salvato: la copia in memoria è quella vecchia e prenderebbe il posto di quella appena rimessa
+    if (window.libreBackupInCorso) return;
     const body = JSON.stringify(value);
     if (online) {
       fetch('api/state?key=' + key, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: !!flush && body.length < 60000 }).catch(() => {});

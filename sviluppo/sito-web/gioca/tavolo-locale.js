@@ -202,6 +202,43 @@
       return json(200, { ok: true });
     }
 
+
+    // ---------- i backup della campagna (condiviso/backup-campagna.js, lo stesso dell'app) ----------
+    // I backup stanno in backup/ della campagna: nella cartella scelta sul computer, o nel browser (e allora si
+    // perdono con i dati del browser: per questo si può scaricare un .zip di un backup).
+    const BK = () => window.LibreBackup;
+    const ID_BK = /^[\w-]{1,40}$/;
+    const scritto = async () => { if (opz.sync) await opz.sync(); };      // quello ancora in attesa di arrivare nella cartella
+    if (window.LibreTavoloLocale.automatico) window.LibreTavoloLocale.automatico.ferma();      // una campagna alla volta
+    window.LibreTavoloLocale.automatico = window.LibreBackup ? window.LibreBackup.avvia(C, { prima: scritto }) : null;
+    async function apiBackup(route, req, q) {
+      const B = BK(); if (!B) return risposta('Backup non disponibile', 501);
+      const id = q.get('id') || '';
+      const conId = () => ID_BK.test(id);
+      switch (route) {
+        case 'GET /api/backup': return json(200, { ...(await B.stato(C)), cartella: '', puoAprire: false, chiusura: false, zip: true, aggiorna: 'mondo', dove: C.tipo });
+        case 'POST /api/backup': { await scritto(); const r = await B.crea(C, { tipo: 'manuale', nome: q.get('nome') || '', forza: q.get('forza') === '1' }); return json(200, { ...r, ok: r.fatto }); }
+        case 'PUT /api/backup/impostazioni': { let j; try { j = JSON.parse(await req.text()); } catch { return risposta('JSON non valido', 400); } return json(200, { ok: true, impostazioni: await B.salvaImpostazioni(C, j) }); }
+        case 'DELETE /api/backup': return conId() ? json(200, { ok: await B.elimina(C, id) }) : risposta('Richiesta non valida', 400);
+        case 'POST /api/backup/blocca': return conId() ? json(200, { ok: await B.blocca(C, id, q.get('si') === '1') }) : risposta('Richiesta non valida', 400);
+        case 'POST /api/backup/nome': return conId() ? json(200, { ok: await B.rinomina(C, id, q.get('nome') || '') }) : risposta('Richiesta non valida', 400);
+        case 'POST /api/backup/ripristina': {
+          if (!conId()) return risposta('Richiesta non valida', 400);
+          try { await scritto(); const r = await B.ripristina(C, id); if (opz.ricarica) await opz.ricarica(); return json(200, r); }
+          catch (e) { return json(409, { ok: false, errore: String(e && e.message || e) }); }
+        }
+        case 'GET /api/backup/zip': {
+          if (!conId()) return risposta('Richiesta non valida', 400);
+          try {
+            const { voci } = await B.leggiPerRipristino(C, id);
+            const zip = window.LibreCartella.creaZip(voci.map(([f, b]) => [f, b, Date.now()]));
+            return new Response(zip, { status: 200, headers: { 'Content-Type': 'application/zip', 'Cache-Control': 'no-store' } });
+          } catch (e) { return risposta(String(e && e.message || e), 409); }
+        }
+      }
+      return risposta('Richiesta non consentita', 405);
+    }
+
     // ---------- il sistema di gioco ----------
     const leggiMeta = async () => (await leggiJ(C, 'campagna.json', {})) || {};
     async function cartellaSistema() {
@@ -499,6 +536,7 @@
         try {
           if (rel.startsWith('api/')) {
             const route = metodo + ' /' + rel;
+            if (rel === 'api/backup' || rel.startsWith('api/backup/')) return apiBackup(route, req, q);
             switch (route) {
               case 'GET /api/assets': return json(200, await elencoAssets());
               case 'POST /api/assets': return caricaAsset(req, q);

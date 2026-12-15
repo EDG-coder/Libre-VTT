@@ -1504,3 +1504,13 @@ html:not(.ui-tel) body.menu-open #sceneName { min-width: 0; }
 #comandiMenu .cmDesc { font-size: 12px; opacity: .75; }
 #comandiMenu .cmVoce.plugin .cmNome::after { content: ' ·'; opacity: .5; }
 .ui-touch #comandiMenu .cmVoce { min-height: 44px; align-items: center; }
+
+/* ---------- Backup della campagna (impostazioni › Campagna) ---------- */
+.bkLista { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; margin-top: 6px; }
+.bkRiga { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 8px; border: 1px solid var(--line, rgba(128,128,128,.35)); border-radius: 8px; }
+.bkRiga .bkInfo { flex: 1 1 180px; min-width: 0; font-size: 13px; line-height: 1.35; }
+.bkRiga .bkInfo small { display: block; opacity: .75; }
+.bkRiga .bkTipo { font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid currentColor; opacity: .8; white-space: nowrap; }
+.bkRiga .btn { padding: 3px 8px; font-size: 12px; }
+.bkAvviso { border: 1px solid #c0392b; border-radius: 8px; padding: 6px 8px; }
+.bkAvviso .btn { margin-top: 4px; }

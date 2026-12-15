@@ -316,6 +316,14 @@ let session = Object.assign({ locked: false, approval: !DEDICATO, maxPlayers: 0,
 const MUTATING = new Set(['board', 'token.move', 'scatta', 'token.add', 'token.del', 'fog.set', 'luce.dimentica', 'luce.porta', 'scene.show',
   'sheet.add', 'sheet.save', 'sheet.del', 'music', 'sound', 'soundboard', 'asset.put', 'notes.save', 'notes.edit', 'doc.create', 'doc.update', 'doc.meta', 'doc.del']);
 
+/** Rilegge il mondo da world.json (per un backup appena ripristinato) e lo rimanda a tutti: quello che c'era in memoria si butta. */
+function ricaricaMondo() {
+  clearTimeout(saveTimer); clearTimeout(pushTimer);
+  docBin.clear(); docSporchi.clear();
+  world = Object.assign({ v: 1, active: null, publicScene: null, scenes: [], sheets: [], chat: [], music: null, suoni: null, fog: {} }, readJson('world.json', null) || {});
+  conPassata(() => { for (const c of clients) pushWorld(c, true); });
+}
+
 let saveTimer = 0;
 const scriviMondo = () => { docsFlush(); writeJson('world.json', world); };
 function scheduleSave() {
@@ -2137,6 +2145,14 @@ function onMessage(c, raw) {
     return;
   }
 
+  // dopo il ripristino di un backup il master chiede di rileggere il mondo dalla cartella (world.json è già quello del backup)
+  if (m.t === 'mondo.ricarica') {
+    if (c.role !== 'master' || c.pending) return;
+    ricaricaMondo();
+    logAction(c, 'backup', true, 'campagna ripristinata da un backup');
+    return;
+  }
+
   if (m.t === 'vista.prepara') {                                  // il master apre la «vista giocatore»: una finestra sua, che entra senza attendere
     if (c.role !== 'master' || c.pending || !c.token) return;
     const token = str(m.token, 64);
@@ -2699,6 +2715,6 @@ return {
   nuovoId: () => nextId++, attach, detach, onMessage, battito, broadcast, sendPlayers, playerList, aggiornaQualita, str, logAction,
   // il pannello
   API_PANNELLO, NON_HOST, apiPannello, statoPannello, panelPush,
-  importaImmaginiCampagna, salvaOra: () => { clearTimeout(saveTimer); scriviMondo(); writeJson('players.json', roster); writeJson('session.json', session); }
+  importaImmaginiCampagna, ricaricaMondo, salvaOra: () => { clearTimeout(saveTimer); scriviMondo(); writeJson('players.json', roster); writeJson('session.json', session); }
 };
 });
