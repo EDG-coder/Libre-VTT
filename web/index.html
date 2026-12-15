@@ -331,6 +331,13 @@ try {
         <p class="note">Serve l'app Discord aperta su questo computer. Si vede solo se fai il master o giochi e quante persone ci sono: mai nomi di campagne, scene o personaggi. È solo tuo e vale per questo dispositivo.</p>
       </div>
 
+      <div class="sect" id="sezOre" hidden data-parole="ore di gioco tempo contatore aperto attivo" data-sect="ore">
+        <h4>Ore di gioco</h4>
+        <p class="note"><span>VTT aperto</span>: <b id="oreAperto">0 min</b><br><span>Gioco attivo</span>: <b id="oreAttivo">0 min</b></p>
+        <p class="note">«Aperto» conta il tempo in cui il tavolo è aperto; «attivo» solo quando lo stai usando (in primo piano e mosso negli ultimi 60 secondi). Il conteggio è salvato nella cartella dell'utente, fuori dal programma: resta anche dopo gli aggiornamenti. <span id="oreDal"></span></p>
+        <div class="row"><button id="oreAzzera" type="button" class="btn ghost">Azzera il conteggio</button></div>
+      </div>
+
       <div class="sect" data-parole="voce lettore schermo accessibilità" data-sect="voce">
         <h4>Voce e lettore dello schermo</h4>
       </div>
@@ -598,6 +605,7 @@ try {
 <script src="js/strumenti/documenti.js"></script>
 <script src="js/base/voce.js"></script>
 <script src="js/base/discord.js"></script>
+<script src="js/base/ore.js"></script>
 <script src="js/base/modalita-bambino.js"></script>
 <script src="js/base/undo.js"></script>
 <script src="js/strumenti/note.js"></script>

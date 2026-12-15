@@ -3399,6 +3399,15 @@ Object.assign(window.LIBRE_LINGUE.en, {
 
 // ---------- Discord ----------
 "Discord": "Discord",
+"Ore di gioco": "Play time",
+"VTT aperto": "VTT open",
+"Gioco attivo": "Active play",
+"Azzera il conteggio": "Reset the count",
+"Azzerare il conteggio delle ore di gioco?": "Reset the play time count?",
+"{h} h {m} min": "{h} h {m} min",
+"{m} min": "{m} min",
+"Conteggio dal {data}": "Counting since {data}",
+"«Aperto» conta il tempo in cui il tavolo è aperto; «attivo» solo quando lo stai usando (in primo piano e mosso negli ultimi 60 secondi). Il conteggio è salvato nella cartella dell'utente, fuori dal programma: resta anche dopo gli aggiornamenti.": "“Open” counts the time the table is open; “active” only while you are using it (in front and moved in the last 60 seconds). The count is saved in the user's folder, outside the program, so it stays after updates.",
 "Fai vedere su Discord che stai giocando a Libre-VTT": "Show on Discord that you are playing Libre-VTT",
 "Serve l'app Discord aperta su questo computer. Si vede solo se fai il master o giochi e quante persone ci sono: mai nomi di campagne, scene o personaggi. È solo tuo e vale per questo dispositivo.": "Needs the Discord app open on this computer. It only shows whether you are the GM or a player and how many people are in the game: never campaign, scene or character names. It is yours alone and applies to this device.",
 "Fa il master": "Running the game",
