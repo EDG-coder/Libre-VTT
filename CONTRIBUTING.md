@@ -7,6 +7,7 @@ Thanks for your interest! Every bit of help counts: bug reports, ideas, translat
 Open an [issue](https://github.com/EDG-coder/Libre-VTT/issues/new/choose) and pick the right form. For a bug we
 need the version, the system and the steps to make it happen again: with these it gets fixed much sooner. For
 security problems follow [SECURITY.md](SECURITY.md) instead.
+For questions or a chat, join the [Discord server](https://discord.gg/D9fA3fjqEW).
 
 ## Running the program from the source code
 

@@ -258,7 +258,8 @@ window.PAGINA_EN = {
     "Dentro c'è già tutto, anche Node.js: non serve installare altro né avere permessi da amministratore.": 'Everything is included, even Node.js: nothing else to install and no administrator rights needed.',
     'Codice sorgente su GitHub': 'Source code on GitHub',
     'LIBRE VTT è software libero (AGPL-3.0).': 'LIBRE VTT is free software (AGPL-3.0).',
-    'Codice e segnalazioni su GitHub': 'Code and issues on GitHub'
+    'Codice e segnalazioni su GitHub': 'Code and issues on GitHub',
+    'Community su Discord': 'Community on Discord'
 };
 window.PAGINA_META_EN = {
   titolo: 'LIBRE VTT · free and open virtual tabletop',
