@@ -956,7 +956,7 @@ function standardHtml() {
 function updateTokenBars() {
   world.querySelectorAll('.photo[data-sheet]').forEach(p => {
     const sh = sheets.find(x => x.id === p.dataset.sheet), mx = sh ? iv(sh.f.hpmax) : 0;
-    if (sh && sh.name) p.dataset.name = sh.name;
+    if (sh && sh.name) { p.dataset.name = sh.name; const im = p.querySelector(':scope > img'); if (im) im.alt = sh.name; }
     if (sh && sh.f && sh.f.nomeSuToken) p.dataset.nomevis = '1'; else delete p.dataset.nomevis;   // il nome si vede solo col segno di spunta
     if (mx > 0) { p.dataset.hp = '1'; p.style.setProperty('--hpv', Math.max(0, Math.min(100, Math.round(iv(sh.f.hp) / mx * 100)))); }
     else { delete p.dataset.hp; p.style.removeProperty('--hpv'); }
