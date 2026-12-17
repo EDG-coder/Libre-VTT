@@ -19,6 +19,7 @@ execFileSync('python3', [path.join(nuova, 'sviluppo/strumenti/aggiornamenti/crea
 const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
 fs.writeFileSync(path.join(vecchia, 'server', 'chiave-aggiornamenti.pub'), publicKey.export({ type: 'spki', format: 'pem' }));
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
+const elencoNuovo = JSON.parse(fs.readFileSync(path.join(T, 'app-files.json'), 'utf8')), nomi = new Map(Object.keys(elencoNuovo.files).map(n => [n, n]));
 let manomesso = null, firmaGiusta = true; const richieste = [];
 function preparaSomme() {
   const els = fs.readFileSync(path.join(T, 'app-files.json'));
@@ -32,9 +33,10 @@ const srv = http.createServer((q, r) => {
   if (q.url === '/somme') return r.end(somme);
   if (q.url === '/sig') return r.end(sig);
   if (q.url.startsWith('/raw/')) {
-    const f = path.join(nuova, decodeURIComponent(q.url.slice(5)));
-    if (!fs.existsSync(f)) { r.statusCode = 404; return r.end(); }
-    return r.end(q.url.includes(manomesso || '\0') ? 'manomesso' : fs.readFileSync(f));
+    // solo i file che esistono davvero nell'elenco della copia nuova (il percorso non viene mai composto dalla richiesta)
+    const nome = decodeURIComponent(q.url.slice(5)), voce = elencoNuovo.files[nome];
+    if (!voce || nome !== nomi.get(nome)) { r.statusCode = 404; return r.end(); }
+    return r.end(q.url.includes(manomesso || '\0') ? 'manomesso' : fs.readFileSync(path.join(nuova, nomi.get(nome))));
   }
   r.statusCode = 404; r.end();
 });

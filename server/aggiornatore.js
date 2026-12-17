@@ -377,8 +377,9 @@ async function aggiornaSoloFile(rel) {
 /** Fra un attimo riapre LIBRE VTT (da chiamare poco prima di chiudere): serve dopo un aggiornamento fatto dall'app aperta. */
 function riapriFraPoco() {
   const [cmd, args] = comandoAvvio();
-  const codice = `setTimeout(()=>{try{require('child_process').spawn(${JSON.stringify(cmd)},${JSON.stringify(args)},{detached:true,stdio:'ignore',windowsHide:true}).unref()}catch{}},3500)`;
-  try { spawn(process.execPath, ['-e', codice], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); return true; } catch { return false; }
+  // il programma da riaprire passa come argomenti (non dentro il testo del codice)
+  const codice = "setTimeout(()=>{try{require('child_process').spawn(process.argv[1],process.argv.slice(2),{detached:true,stdio:'ignore',windowsHide:true}).unref()}catch{}},3500)";
+  try { spawn(process.execPath, ['-e', codice, cmd, ...args], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); return true; } catch { return false; }
 }
 /** Scarica, controlla e installa la versione della release. Vero se la nuova versione è al suo posto. */
 async function aggiorna(rel) {
