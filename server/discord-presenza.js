@@ -63,6 +63,14 @@ async function connetti() {
     s.write(frame(OP.HANDSHAKE, { v: 1, client_id: ID_APP }));
   } finally { connettendo = false; }
 }
+// il tavolo rinnova la presenza ogni 20 secondi: se per due minuti e mezzo non arriva niente il tavolo è stato chiuso
+// (anche di colpo) e la presenza si toglie, così alla riapertura il tempo riparte da zero
+let timerScaduta = null;
+function armaScadenza() {
+  clearTimeout(timerScaduta);
+  timerScaduta = setTimeout(() => imposta(null), 150000);
+  if (timerScaduta.unref) timerScaduta.unref();
+}
 let timerRiprova = null;
 function riprova() {
   if (timerRiprova || !inAttesa) return;
@@ -78,17 +86,18 @@ const cut = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' '
 
 // dati = { dettagli, stato, inizio (ms), giocatori, max } oppure null per togliere la presenza
 function imposta(dati) {
-  if (!dati) { ultimo = null; inAttesa = null; if (sock && pronto) sock.write(frame(OP.FRAME, { cmd: 'SET_ACTIVITY', args: { pid: process.pid }, nonce: String(++nonce) })); return; }
+  if (!dati) { clearTimeout(timerScaduta); ultimo = null; inAttesa = null; if (sock && pronto) sock.write(frame(OP.FRAME, { cmd: 'SET_ACTIVITY', args: { pid: process.pid }, nonce: String(++nonce) })); return; }
   const a = { details: cut(dati.dettagli, 120) || 'Libre-VTT', instance: false };
   const st = cut(dati.stato, 120); if (st.length >= 2) a.state = st;
   const t = Math.floor(+dati.inizio / 1000);
   if (t > 1e9 && t < 4e9) a.timestamps = { start: t };
   const g = Math.floor(+dati.giocatori), m = Math.floor(+dati.max);
   if (g >= 1 && m >= g && m <= 100) a.party = { id: 'libre-vtt', size: [g, m] };
+  armaScadenza();
   const chiave = JSON.stringify(a);
   inAttesa = a;
   if (chiave === ultimo && sock && pronto) return; ultimo = chiave;
   connetti().then(() => { invia(a); if (!sock) riprova(); }).catch(() => {});
 }
-function chiudi() { inAttesa = null; clearTimeout(timerRiprova); timerRiprova = null; try { if (sock) sock.destroy(); } catch { /* ok */ } sock = null; pronto = false; ultimo = null; }
+function chiudi() { clearTimeout(timerScaduta); inAttesa = null; clearTimeout(timerRiprova); timerRiprova = null; try { if (sock) sock.destroy(); } catch { /* ok */ } sock = null; pronto = false; ultimo = null; }
 module.exports = { imposta, chiudi, stato: () => ({ connesso: !!(sock && pronto) }) };

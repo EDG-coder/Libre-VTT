@@ -21,6 +21,7 @@ const eVideo = f => /\.(mp4|webm)$/i.test(f);
 const SVG = require('../condiviso/svg-pulito.js');
 const { intestazioniPagina, segretoOk } = require('./csp.js');
 const DISCORD = require('./discord-presenza.js');
+const ORE = require('./ore-gioco.js');
 // ---------- Musica dal computer: le canzoni stanno nella cartella musica/ della campagna ----------
 const MUSICA = path.join(CAMP, 'musica');
 const MAX_MUSICA = 40 * 1024 * 1024;
@@ -707,6 +708,16 @@ function handle(req, res) {
         let j; try { j = JSON.parse(Buffer.concat(parti).toString('utf8')); } catch { return send(res, 400, 'JSON non valido'); }
         DISCORD.imposta(j && j.on ? j : null);
         json(res, 200, DISCORD.stato());
+      });
+      return;
+    }
+    if (route === 'GET /api/ore') return json(res, 200, ORE.stato());
+    if (route === 'POST /api/ore') {
+      const parti = []; let n = 0;
+      req.on('data', d => { n += d.length; if (n > 1024) req.destroy(); else parti.push(d); });
+      req.on('end', () => {
+        let j; try { j = JSON.parse(Buffer.concat(parti).toString('utf8')); } catch { return send(res, 400, 'JSON non valido'); }
+        json(res, 200, j && j.azzera ? ORE.azzera() : ORE.aggiungi(j && j.aperto, j && j.attivo));
       });
       return;
     }
