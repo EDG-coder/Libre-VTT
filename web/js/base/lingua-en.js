@@ -190,6 +190,7 @@
 "Consenti a LIBRE VTT di installare app (l'interruttore che si è appena aperto) e torna qui: l'installazione parte da sola.": "Allow LIBRE VTT to install apps (the switch that just opened) and come back here: the installation starts by itself.",
 "Conferma l'installazione nella finestra di Android. Le campagne restano.": "Confirm the installation in the Android window. Your campaigns are kept.",
 "Installatore avviato: segui le sue istruzioni. LIBRE VTT si chiude tra un momento.": "Installer started: follow its instructions. LIBRE VTT will close in a moment.",
+"Aggiornato: LIBRE VTT si riapre da solo tra un momento.": "Updated: LIBRE VTT will reopen by itself in a moment.",
 "Non sono riuscito ad aggiornare:": "I couldn't update:",
 "Non sono riuscito ad aggiornare: {e}": "I couldn't update: {e}",
 "Controllo…": "Checking…",

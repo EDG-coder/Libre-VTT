@@ -268,6 +268,9 @@ jobs:
           # le impronte di tutti i file in un solo SHA256SUMS.txt (l'app controlla con quello sia l'aggiornamento
           # sia il collegamento): niente più un «.sha256» accanto a ogni uffa-link
           rm -f file/*.sha256
+          # l'elenco dei file del programma con le impronte: serve a scaricare solo quelli cambiati (vedi aggiornatore.js);
+          # essendo in SHA256SUMS.txt è coperto dalla firma
+          python3 sviluppo/strumenti/aggiornamenti/crea-elenco.py file/app-files.json "${TAG#v}"
           (cd file && sha256sum $(ls) > SHA256SUMS.txt && cat SHA256SUMS.txt)
           # la firma dell'elenco: con questa l'app può installare da sola («Sempre»). Il segreto si crea una volta
           # con sviluppo/strumenti/aggiornamenti/chiavi.js; senza, la release esce senza firma e l'app chiede.
