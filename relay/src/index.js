@@ -24,6 +24,9 @@ const MAX_MSG_GIOCATORE = 512 * 1024;          // i pezzi di un'immagine sono ~6
 const RAFFICA = { n: 300, ms: 10000 };         // al massimo 300 messaggi in 10 secondi per giocatore
 const intero = (v, d, min, max) => { const k = Math.floor(+v); return Number.isFinite(k) && k >= min && k <= max ? k : d; };
 const FIRMA_VALIDA_MS = 5 * 60 * 1000;
+const ATTESA_PRESENTAZIONE_MS = 10 * 1000;     // un «master» che non si presenta (firma giusta) entro 10 secondi viene chiuso
+const MAX_NON_PRESENTATI = 3;                  // collegamenti «master» in attesa di presentarsi, al massimo, per stanza
+const MAX_PRESENTAZIONE = 1024;                // la presentazione è un piccolo JSON (~300 byte)
 
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 const daHex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
@@ -68,8 +71,11 @@ export class Stanza {
     const ruolo = u.searchParams.get('ruolo') === 'master' ? 'master' : 'giocatore';
     const [client, server] = Object.values(new WebSocketPair());
     if (ruolo === 'master') {
+      const attesa = this.ctx.getWebSockets('master').filter(ws => !(ws.deserializeAttachment() || {}).ok).length;
       this.ctx.acceptWebSocket(server, ['master']);
       server.serializeAttachment({ ruolo, stanza, ok: false, da: Date.now() });
+      if (attesa >= MAX_NON_PRESENTATI) server.close(4029, 'Troppi collegamenti in attesa.');
+      else this.ctx.storage.getAlarm().then(a => a || this.ctx.storage.setAlarm(Date.now() + ATTESA_PRESENTAZIONE_MS)).catch(() => {});
     } else {
       const m = this.master();
       const quanti = this.ctx.getWebSockets().length - this.ctx.getWebSockets('master').length;
@@ -89,7 +95,10 @@ export class Stanza {
     if (typeof dati !== 'string') return;                 // solo testo
     const a = ws.deserializeAttachment() || {};
     if (a.ruolo === 'master') {
-      if (!a.ok) return this.presentazione(ws, a, dati);
+      if (!a.ok) {
+        if (dati.length > MAX_PRESENTAZIONE) { try { ws.close(4009, 'Messaggio troppo grande.'); } catch {} return; }
+        return this.presentazione(ws, a, dati);
+      }
       if (dati[0] === 'x') { const g = this.giocatore(dati.slice(1, 9)); if (g) try { g.close(4000, 'Chiuso dal master.'); } catch {} return; }
       const i = dati.indexOf('\n');
       if (i <= 0) return;
@@ -130,6 +139,17 @@ export class Stanza {
       const x = g.deserializeAttachment() || {};
       if (x.ruolo === 'giocatore') try { g.close(4001, 'Il master si è ricollegato.'); } catch {}
     }
+  }
+
+  /** Chiude i «master» che non si sono presentati in tempo; si riprogramma finché ce ne sono in attesa. */
+  async alarm() {
+    const ora = Date.now(); let resta = false;
+    for (const ws of this.ctx.getWebSockets('master')) {
+      const a = ws.deserializeAttachment() || {};
+      if (a.ok) continue;
+      if (ora - (a.da || 0) >= ATTESA_PRESENTAZIONE_MS) { try { ws.close(4010, 'Non ti sei presentato in tempo.'); } catch {} } else resta = true;
+    }
+    if (resta) await this.ctx.storage.setAlarm(ora + ATTESA_PRESENTAZIONE_MS);
   }
 
   async webSocketClose(ws, codice) { this.via(ws); try { ws.close(codice === 1005 ? 1000 : codice, 'ciao'); } catch {} }
