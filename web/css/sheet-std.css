@@ -294,8 +294,15 @@ html:not(.conFollia) .folliaBox { display: none !important; }
 .oPage .oHead { margin-bottom: 12px; }
 .sheetWin .oPage .oHdr4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .sheetWin .oPage .oHdr7 > :last-child { grid-column: span 2; }
-.sheetWin .oPage .oHdr3 { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+.sheetWin .oPage .oHdr3 { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }   /* le etichette partono tutte alla stessa altezza */
+.sheetWin .oPage .oHdr3 > .stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sheetWin .oPage .oHdr3 > .stat > .lab { font-size: .78em; }
+.sheetWin .oPage .oIni > .stat { align-items: flex-start; text-align: left; }   /* Iniziativa allineata a «Bonus iniziativa» */
+.sheetWin .oPage .oIni > .stat .rb { box-sizing: border-box; height: 22px; min-width: 56px; padding-top: 0; padding-bottom: 0; line-height: 20px; }
 .sheetWin .oPage .oAbil { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sheetWin .oPage input[type=number] { -moz-appearance: textfield; appearance: textfield; }   /* senza le frecce: il numero resta al centro del riquadro */
+.sheetWin .oPage input[type=number]::-webkit-inner-spin-button, .sheetWin .oPage input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.sheetWin .oPage .oAbil .ab b { font-size: .62em; letter-spacing: .02em; white-space: nowrap; }   /* «COSTITUZIONE» resta dentro il riquadro */
 .sheetWin .oPage .oArm { grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr)); gap: 4px 6px; }
 .sheetWin .oPage .oSvant { justify-content: center; }
 .sheetWin .oPage .oSvant > span { flex: none; }

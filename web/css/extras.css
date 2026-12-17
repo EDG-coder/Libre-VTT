@@ -583,7 +583,7 @@ svg.drawSvg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; over
 #fogSizeRow[hidden] { display: none; }
 
 /* ======================= Scheda Open 5e ======================= */
-.sheetWin .oInsp { display: flex; justify-content: center; gap: 4px; padding-top: 4px; }
+.sheetWin .oInsp { display: flex; justify-content: center; gap: 4px; }
 .sheetWin .oHint { margin: 8px 0 0; font-size: .82em; opacity: .75; }
 .sheetWin .oImg { height: 170px; margin-bottom: 6px; }
 .sheetWin .oImg.oImgSm { height: 110px; margin-top: 6px; }
