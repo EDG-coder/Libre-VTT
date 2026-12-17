@@ -451,7 +451,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.impAspetto.t": "Aspetto",
     "i.impAspetto": "Qui scegli il tema **scuro o chiaro** e alleggerisci la grafica se il computer o il tablet è lento. Il resto lo spiego quando lo apri.",
     "i.impGuida.t": "La guida dei comandi",
-    "i.impGuida": "Questo pulsante riapre la guida rapida con tutte le scorciatoie, quella che hai chiuso all'inizio.",
+    "i.impGuida": "Questo pulsante riapre la guida rapida con tutte le scorciatoie, quella che hai letto prima di entrare.",
     "i.impHome.t": "Tornare alla home",
     "i.impHome": "Anche qui, nella parte **Sessione**, c'è **Torna alla home**: ci arriveremo tra poco.",
     "i.latoChiudi.t": "Più spazio per la mappa",

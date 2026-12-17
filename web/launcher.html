@@ -1140,7 +1140,21 @@ const P = () => S.porte || {};
 const urlTavolo = () => `http://127.0.0.1:${P().web || 3000}/?gs=${S.mode === 'solo' ? 0 : (P().game || 4000)}&ui=${P().ui || location.port}`
   + `&lang=${I18N.lingua}&pref=${encodeURIComponent(JSON.stringify(PREF))}` + (window.LIBRE_TUTORIAL ? LIBRE_TUTORIAL.param() : '');
 const passa = () => { try { fetch('/api/passaggio', { keepalive: true }).catch(() => {}); } catch {} };
-$('vai').onclick = () => { passa(); location.href = urlTavolo(); };
+// Prima di entrare in una partita si risponde a tutto quello che serve (ID, guida, lettore dello schermo): dentro non si chiede più niente.
+async function primaDiEntrare(vai) {
+  if (!S.idUtente && 'idUtente' in S) {
+    controllaId();
+    await new Promise(ok => { const t = setInterval(() => { if (S.idUtente) { clearInterval(t); ok(); } }, 300); });
+  }
+  if (window.LIBRE_PRIMA) {
+    await LIBRE_PRIMA.assicura();
+    // la scelta della voce arriva al server un attimo dopo il clic: il tavolo la riceve nell'indirizzo, quindi si aspetta
+    for (let i = 0; i < 30 && !(window.LIBRE_VOCE && LIBRE_VOCE.modo && PREF.voce); i++) await new Promise(r => setTimeout(r, 100));
+  }
+  vai();
+}
+const entraAlTavolo = () => primaDiEntrare(() => { passa(); location.href = urlTavolo(); });
+$('vai').onclick = entraAlTavolo;
 // Il pannello si apre in una finestra sua, come un'app: la apre l'avviatore (vedi /api/pannello). Senza Chrome o
 // simili (o sul telefono) la apre la pagina, come finestra a sé. Da soli il pannello dice che la partita è in locale.
 $('pannello').onclick = async () => {
@@ -1170,7 +1184,7 @@ es.onmessage = ev => {
     // Da solo o ospite si va dritti al tavolo; chi conduce resta qui a prendersi il codice.
     if (S.mode && S.mode !== 'host' && !S.busy && !S.error && !window._andato) {
       window._andato = true;
-      setTimeout(() => { if (S.mode) { passa(); location.href = urlTavolo(); } }, 1400);
+      setTimeout(() => { if (S.mode) entraAlTavolo(); }, 1400);
     }
   }
 };
