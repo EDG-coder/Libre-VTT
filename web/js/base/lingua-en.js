@@ -3883,4 +3883,15 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "⟦floppyDisk⟧ Ripristinato. Ricarico il tavolo…": "⟦floppyDisk⟧ Restored. Reloading the table…",
 "Sono passati più di 7 giorni dall'ultimo .zip di «{n}». I dati del browser possono andare persi, backup compresi: premi «Salva la campagna (.zip)» per scaricarne uno.": "More than 7 days have passed since the last .zip of «{n}». Browser data can be lost, backups included: press «Save the campaign (.zip)» to download one.",
 "Non riesco ad aprire la cartella: la trovi dentro la campagna, in «backup».": "I can't open the folder: you'll find it inside the campaign, in «backup».",
+
+// ---------- aggiornamenti: scelta della prima volta ----------
+"Come vuoi gli aggiornamenti?": "How do you want updates?",
+"Scegli una volta sola: quando esce una versione nuova di LIBRE VTT, l'aggiornamento scarica solo i file cambiati e il programma si riapre da solo.": "Choose once: when a new version of LIBRE VTT comes out, the update downloads only the changed files and the program reopens by itself.",
+"Automatici": "Automatic",
+"Con LIBRE VTT chiuso li scarica e li installa da solo. Mai durante una partita.": "With LIBRE VTT closed it downloads and installs them by itself. Never during a game.",
+"Chiedimi prima": "Ask me first",
+"Ti avvisa e tu scegli: subito o stanotte. Consigliato.": "It notifies you and you choose: now or tonight. Recommended.",
+"Nessun controllo automatico": "No automatic checks",
+"Li cerca solo quando apri LIBRE VTT.": "It looks for them only when you open LIBRE VTT.",
+"Puoi cambiare idea quando vuoi dalla rotellina, sezione Aggiornamenti.": "You can change your mind any time from the gear, Updates section.",
 });

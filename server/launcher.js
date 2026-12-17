@@ -1458,7 +1458,7 @@ function versioniNuove(lista, attuale) {
 const AGGAUTO = MOBILE ? null : require('./aggiornatore');
 function statoAggAuto() {
   const a = AGGAUTO.leggiImpostazioni(), st = AGGAUTO.leggiStato();
-  return { ...a, firma: AGGAUTO.firmaPossibile(), stanotte: st.stanotte || null, proposta: st.proposta || null };
+  return { ...a, scelto: !!conf.aggiornamentoAuto, firma: AGGAUTO.firmaPossibile(), stanotte: st.stanotte || null, proposta: st.proposta || null };
 }
 // ---------- Blocco di emergenza ----------
 // Un file su GitHub (.github/blocco-emergenza.json, ramo main) che il proprietario del progetto può accendere:
