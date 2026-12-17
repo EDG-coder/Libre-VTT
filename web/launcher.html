@@ -1626,6 +1626,7 @@ $('aggSi').onclick = async () => {
       else if (x && x.permesso) { $('aggTesto').textContent = 'Consenti a LIBRE VTT di installare app (l\'interruttore che si è appena aperto) e torna qui: l\'installazione parte da sola.'; }
       return;
     }
+    if (r.riavvio) { $('aggTesto').textContent = tr('Aggiornato: LIBRE VTT si riapre da solo tra un momento.'); $('aggSi').classList.add('hide'); return; }
     if (r.avviato) { $('aggTesto').textContent = 'Installatore avviato: segui le sue istruzioni. LIBRE VTT si chiude tra un momento.'; $('aggSi').classList.add('hide'); }
   } catch (e) { $('aggErr').textContent = 'Non sono riuscito ad aggiornare: ' + e.message; $('aggErr').classList.remove('hide'); }
   finally { $('aggSi').disabled = false; }

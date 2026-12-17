@@ -295,8 +295,98 @@ async function installaSilenzioso(file) {
   if (!dest || !fs.existsSync(path.join(dest, 'avvia'))) { log('Su Linux l\'installazione senza finestre serve l\'installazione fatta dall\'installatore: questa gira da un clone.'); return false; }
   return (await aspetta('bash', [file, '--si'], { env: { ...process.env, LIBRE_DEST: dest, LIBRE_UI: 'testo', LIBRE_NON_APRIRE: '1' } })) === 0;
 }
+// ---------- aggiornare solo i file cambiati ----------
+// La release pubblica «app-files.json»: per ogni file del programma la sua impronta (SHA-256). L'elenco è tra i
+// file di SHA256SUMS.txt, che è firmato: quindi si fida dell'elenco solo se la firma è giusta. I file cambiati
+// si scaricano uno per uno dal tag della release e si accettano solo se l'impronta torna con l'elenco firmato.
+// Se qualcosa non va (firma, rete, impronta, cartella non scrivibile, una versione troppo vecchia) si ricade
+// sull'installatore intero; se la sostituzione si interrompe a metà, torna la versione di prima.
+const MAX_BYTE_FILE = 80 * 1024 * 1024;
+function percorsoSicuro(rel) {
+  if (typeof rel !== 'string' || !rel || rel.length > 300 || /[\\\0:]/.test(rel) || rel.startsWith('/')) return null;
+  const pezzi = rel.split('/');
+  if (pezzi.some(x => !x || x === '.' || x === '..')) return null;
+  const dest = path.join(ROOT, ...pezzi);
+  return dest.startsWith(ROOT + path.sep) ? dest : null;
+}
+async function elencoFile(rel) {
+  const somme = await sommeFirmate(rel.assets);
+  if (!somme) return { motivo: 'manca la firma' };
+  const asset = rel.assets.find(x => x && x.name === 'app-files.json');
+  if (!asset) return { motivo: 'questa release non ha l\'elenco dei file' };
+  const riga = somme.split(/\r?\n/).find(r => r.trim().endsWith(' app-files.json') || r.trim().endsWith('*app-files.json'));
+  const atteso = ((riga || '').match(/\b[a-f0-9]{64}\b/i) || [])[0];
+  if (!atteso) return { motivo: 'l\'elenco dei file non è tra quelli firmati' };
+  const dati = await prendi(asset.browser_download_url, { binario: true });
+  if (crypto.createHash('sha256').update(dati).digest('hex') !== atteso.toLowerCase()) return { motivo: 'l\'elenco dei file non corrisponde alla firma' };
+  let e; try { e = JSON.parse(dati.toString('utf8')); } catch { return { motivo: 'elenco illeggibile' }; }
+  if (!e || typeof e.files !== 'object' || String(e.versione || '') !== rel.versione) return { motivo: 'l\'elenco non è di questa versione' };
+  return { elenco: e };
+}
+/** Aggiorna i file del programma che sono cambiati. { fatto: true, cambiati, byte } oppure { fatto: false, motivo }. */
+async function aggiornaSoloFile(rel) {
+  const no = motivo => ({ fatto: false, motivo });
+  if (amb('SOLO_INSTALLATORE')) return no('disattivato');
+  if (fs.existsSync(path.join(ROOT, '.git'))) return no('questo è un clone di sviluppo');
+  const repo = repoGitHub();
+  if (!repo) return no('repository sconosciuto');
+  const { elenco, motivo } = await elencoFile(rel);
+  if (!elenco) return no(motivo);
+  if (elenco.minimo && confrontaVersioni(VERSIONE, elenco.minimo) < 0) return no(`da una versione così vecchia serve l'installatore (minimo ${elenco.minimo})`);
+  const cambiati = [];
+  for (const [nome, d] of Object.entries(elenco.files)) {
+    const dest = percorsoSicuro(nome);
+    if (!dest || !d || !/^[a-f0-9]{64}$/i.test(String(d.sha256 || ''))) return no('elenco non valido');
+    let uguale = false;
+    try { uguale = fs.statSync(dest).isFile() && await sha256File(dest) === d.sha256.toLowerCase(); } catch {}
+    if (!uguale) cambiati.push({ nome, dest, sha: d.sha256.toLowerCase(), byte: +d.byte || 0, exe: !!d.exe });
+  }
+  const totale = cambiati.reduce((n, f) => n + f.byte, 0);
+  if (totale > MAX_BYTE_FILE) return no('i file cambiati sono troppi: meglio l\'installatore');
+  if (!cambiati.length) return { fatto: true, cambiati: 0, byte: 0 };
+  try { fs.accessSync(ROOT, fs.constants.W_OK); } catch { return no('la cartella del programma non è scrivibile'); }
+  const base = amb('URL_FILE') || `https://raw.githubusercontent.com/${repo}/${rel.raw && rel.raw.tag_name || 'v' + rel.versione}`;
+  const area = path.join(SCARICHI, 'file-' + rel.versione);
+  fs.rmSync(SCARICHI, { recursive: true, force: true }); fs.mkdirSync(area, { recursive: true });
+  log(`Scarico ${cambiati.length} file cambiati (${Math.round(totale / 1024)} KB)…`);
+  const coda = cambiati.map((f, i) => { f.tmp = path.join(area, String(i)); return f; });
+  let errore = null;
+  await Promise.all([0, 1, 2, 3].map(async () => {
+    for (let f; !errore && (f = coda.shift());) {
+      try {
+        await prendi(base + '/' + f.nome.split('/').map(encodeURIComponent).join('/'), { dest: f.tmp });
+        if (await sha256File(f.tmp) !== f.sha) throw new Error(`${f.nome}: l'impronta non torna`);
+      } catch (e) { errore = e; }
+    }
+  }));
+  if (errore) { fs.rmSync(SCARICHI, { recursive: true, force: true }); return no(errore.message); }
+  if (!copiaPrecedente()) return no('non riesco a tenere da parte la versione di prima');
+  try {
+    for (const f of cambiati) {
+      fs.mkdirSync(path.dirname(f.dest), { recursive: true });
+      let modo = f.exe ? 0o755 : 0o644; try { modo = fs.statSync(f.dest).mode & 0o777; } catch {}
+      const nuovo = f.dest + '.nuovo';
+      fs.copyFileSync(f.tmp, nuovo); fs.chmodSync(nuovo, modo); fs.renameSync(nuovo, f.dest);
+    }
+    if (String((leggiJson(path.join(ROOT, 'package.json')) || {}).version) !== rel.versione) throw new Error('la versione scritta non è quella attesa');
+  } catch (e) { rimettiPrecedente(); fs.rmSync(SCARICHI, { recursive: true, force: true }); return no('sostituzione non riuscita: ' + e.message); }
+  fs.rmSync(SCARICHI, { recursive: true, force: true });
+  log(`Installata la ${rel.versione} (solo ${cambiati.length} file).`);
+  return { fatto: true, cambiati: cambiati.length, byte: totale };
+}
+/** Fra un attimo riapre LIBRE VTT (da chiamare poco prima di chiudere): serve dopo un aggiornamento fatto dall'app aperta. */
+function riapriFraPoco() {
+  const [cmd, args] = comandoAvvio();
+  // il programma da riaprire passa come argomenti (non dentro il testo del codice)
+  const codice = "setTimeout(()=>{try{require('child_process').spawn(process.argv[1],process.argv.slice(2),{detached:true,stdio:'ignore',windowsHide:true}).unref()}catch{}},3500)";
+  try { spawn(process.execPath, ['-e', codice, cmd, ...args], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); return true; } catch { return false; }
+}
 /** Scarica, controlla e installa la versione della release. Vero se la nuova versione è al suo posto. */
 async function aggiorna(rel) {
+  // prima la via leggera: solo i file del programma che sono cambiati (pochi MB, niente installatore)
+  const leggero = await aggiornaSoloFile(rel).catch(e => ({ fatto: false, motivo: e.message }));
+  if (leggero.fatto) return true;
+  log('Aggiornamento dei soli file non possibile (' + leggero.motivo + '): uso l\'installatore intero.');
   const file = fileSilenzioso(rel.assets);
   if (!file) { log(`La ${rel.versione} non ha il file per questo computer.`); return false; }
   const somme = await sommeFirmate(rel.assets).catch(e => { log('Controllo della firma: ' + e.message); return null; });
@@ -455,7 +545,7 @@ function togliSistema() {
 }
 
 module.exports = { normalizza, leggiImpostazioni, leggiStato, programmaStanotte, annullaStanotte, prossimaNotte, registraSistema, togliSistema,
-  firmaPossibile, giro, notifica, confrontaVersioni, MODI, ORE_MIN, ORE_MAX, LOG_FILE, STATO_FILE };
+  firmaPossibile, giro, notifica, ultimaRelease, aggiornaSoloFile, riapriFraPoco, confrontaVersioni, MODI, ORE_MIN, ORE_MAX, LOG_FILE, STATO_FILE };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

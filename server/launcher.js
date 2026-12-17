@@ -1576,6 +1576,19 @@ async function installaAggiornamento() {
   if (MOBILE === 'ios' || !a.file) return { pagina: a.pagina };
   aggiornando = true;
   try {
+    // prima la via leggera: solo i file del programma cambiati, poi LIBRE VTT si riapre da solo (niente installatore)
+    if (!MOBILE && AGGAUTO) {
+      state.busy = `Aggiorno LIBRE VTT ${a.nuova}…`; push();
+      const rel = await AGGAUTO.ultimaRelease().catch(() => null);
+      const leggero = rel && rel.versione === a.nuova ? await AGGAUTO.aggiornaSoloFile(rel).catch(e => ({ fatto: false, motivo: e.message })) : { fatto: false, motivo: 'release non trovata' };
+      if (leggero.fatto) {
+        say(`Aggiornato alla ${a.nuova} (${leggero.cambiati} file): mi riapro.`, 'ok');
+        AGGAUTO.riapriFraPoco();
+        setTimeout(() => { stopAll(); process.exit(0); }, 1500);
+        return { riavvio: true, file: leggero.cambiati };
+      }
+      say(`Aggiornamento dei soli file non possibile (${leggero.motivo}): scarico l'installatore.`, 'warn');
+    }
     const scaricati = path.join(os.homedir(), 'Downloads');
     const dir = MOBILE ? path.join(USERDIR, 'aggiornamenti') : fs.existsSync(scaricati) ? scaricati : os.tmpdir();
     fs.mkdirSync(dir, { recursive: true });
