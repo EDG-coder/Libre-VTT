@@ -558,8 +558,9 @@
   window.LIBRE_PRIMA = { assicura, guida, chiedi, mancaQualcosa: () => !guidaVista() || !imp.modo };
 
   if (CASA) quandoLibero(domanda);                                 // nella home si può rispondere subito, senza aspettare «Entra»
-  // `npm start`, o il master dal sito: si apre direttamente il tavolo, quindi si chiede qui (non dalla home, che l'ha già fatto)
-  if (TAVOLO && !dallaHome) setTimeout(() => { if (!window.LIBRE_WEB || window.LIBRE_WEB_MASTER) assicura(); }, 300);
+  // `npm start`: si apre direttamente il tavolo, quindi si chiede qui (la home l'ha già fatto). Sul sito no: lo chiede il pulsante «Entra»
+  // (giocatore, gioca-web.js) o l'apertura della campagna (master, master-web.js), mai a voce dietro la schermata d'ingresso.
+  if (TAVOLO && !dallaHome && !window.LIBRE_WEB) setTimeout(assicura, 300);
 
   // ---------- le impostazioni: nella home (rotellina) ----------
   function bottoniModo(box) {
