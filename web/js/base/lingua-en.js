@@ -106,6 +106,7 @@
 "Che cosa sta succedendo": "What's happening",
 "Controlla aggiornamenti": "Check for updates",
 "Entra nel server Discord: aiuto, idee e gruppi con cui giocare": "Join the Discord server: help, ideas and groups to play with",
+"Privacy policy": "Privacy policy",
 "Non ci siamo.": "Something went wrong.",
 "Stai giocando da solo.": "You're playing alone.",
 "Stai conducendo tu.": "You're the GM.",
