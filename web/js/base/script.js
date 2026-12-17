@@ -871,7 +871,7 @@ function createPhoto(url, w, h, l, t, aid, silent, lay) {
     if (/\/asset\/[a-f0-9]{64}/.test(url) && ++tries <= 6) { setTimeout(() => { img.src = url + '?r=' + tries; }, 900 * tries); return; }
     photo.remove(); setSelection(selection); scheduleBoardSave();
   };
-  img.src = url; img.draggable = false;
+  img.src = url; img.draggable = false; img.alt = typeof tr === 'function' ? tr('Segnalino') : '';
   photo.appendChild(img);
   addHandles(photo);
   addRotHandle(photo);
