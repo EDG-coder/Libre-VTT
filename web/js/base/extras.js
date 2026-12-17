@@ -1110,22 +1110,11 @@ const chatPaneMenu = () => [
   } }
 ];
 
-// ======================= Guida iniziale (una volta per avvio del server) =======================
-// «Non mostrare più» ricorda la versione della guida nascosta: finché la guida non cambia non riappare;
-// quando un aggiornamento la cambia (GUIDA_VERSIONE più alta) riappare una volta. Resta sempre apribile
-// da Impostazioni › «Mostra la guida dei comandi».
+// ======================= Guida dei comandi =======================
+// Resta sempre apribile da Impostazioni › «Mostra la guida dei comandi». «Non mostrare più» è ancora accettato.
 const GUIDA_VERSIONE = 1;
 const guidaNascosta = () => { try { return +localStorage.getItem('vtt-help-nascosta') || 0; } catch { return 0; } };
-async function maybeWelcome() {
-  if (guidaNascosta() >= GUIDA_VERSIONE) return;
-  // se il tutorial del tavolo è in corso (ricarico la pagina a metà), il Benvenuto non gli si mette sopra:
-  // è una finestra modale e bloccava il tutorial e la mappa
-  try { const t = JSON.parse(localStorage.getItem('libre-tutorial-tavolo')); if (t && (t.stato === 'tavolo' || t.stato === 'ritorno') && !t.spento) return; } catch {}
-  let ls = sessionStorage, stamp = '1';                          // senza server: una volta per sessione del browser
-  try { const r = await fetch('api/boot'); if (r.ok) { stamp = String((await r.json()).boot); ls = localStorage; } } catch {}
-  try { if (ls.getItem('vtt-help') === stamp) return; ls.setItem('vtt-help', stamp); } catch {}
-  $('helpDialog').showModal();
-}
+// (la guida non si apre più da sola a partita cominciata: si legge prima di entrare, vedi voce.js › LIBRE_PRIMA)
 $('helpOk').addEventListener('click', () => $('helpDialog').close());
 if ($('helpMai')) $('helpMai').addEventListener('click', () => { try { localStorage.setItem('vtt-help-nascosta', String(GUIDA_VERSIONE)); } catch {} $('helpDialog').close(); });
 $('helpOpen').addEventListener('click', () => $('helpDialog').showModal());
@@ -1140,5 +1129,5 @@ function afterBoardLoad() {                                      // chiamata da 
   renderSceneUI(); renderChatTabs(); renderChat();
   loadSheets().then(() => { updateTokenBars(); if (typeof parkRestore === 'function') parkRestore(); });
   if (typeof musicRestore === 'function') musicRestore();
-  loadChannels(); maybeWelcome();
+  loadChannels();
 }

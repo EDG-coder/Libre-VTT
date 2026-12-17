@@ -80,7 +80,7 @@
     "Aspetto": "Appearance",
     "Qui scegli il tema **scuro o chiaro** e alleggerisci la grafica se il computer o il tablet è lento. Il resto lo spiego quando lo apri.": "Here you pick the **dark or light** theme and lighten the graphics if your computer or tablet is slow. I will explain the rest when you open it.",
     "La guida dei comandi": "The command guide",
-    "Questo pulsante riapre la guida rapida con tutte le scorciatoie, quella che hai chiuso all'inizio.": "This button opens the quick guide with all the shortcuts again, the one you closed at the start.",
+    "Questo pulsante riapre la guida rapida con tutte le scorciatoie, quella che hai letto prima di entrare.": "This button opens the quick guide with all the shortcuts again, the one you read before entering.",
     "Tornare alla home": "Back to home",
     "Anche qui, nella parte **Sessione**, c'è **Torna alla home**: ci arriveremo tra poco.": "Here too, in the **Session** part, there is **Back to home**: we will get there in a moment.",
     "Più spazio per la mappa": "More room for the map",
