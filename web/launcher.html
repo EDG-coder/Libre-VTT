@@ -285,6 +285,13 @@
   .avvisoPlg button.rischio { background: transparent; border: 1px solid #b3261e; color: #ef6b62; }
   .avvisoPlg button.rischio:disabled { opacity: .4; }
   #sceltaLingua .lingue button { min-height: 52px; font-size: 1.05rem; }
+  #sceltaAgg { width: min(520px, calc(100vw - 24px)); }
+  #sceltaAgg .scelte { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  #sceltaAgg .scelte button { display: block; text-align: left; padding: 12px 14px; line-height: 1.35; white-space: normal; }
+  #sceltaAgg .scelte button b { display: block; font-size: 1rem; margin-bottom: 2px; }
+  #sceltaAgg .scelte button span { display: block; font-size: .8rem; color: var(--muted); font-weight: 400; }
+  #sceltaAgg .scelte button.go { border-color: var(--accent); }
+  #sceltaAgg .scelte button.go span { color: inherit; opacity: .85; }
   /* ---------- il tuo ID ---------- */
   .idRiga { display: flex; gap: 8px; }
   .idRiga input { flex: 1; min-width: 0; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; font: inherit; padding: 0 12px; }
@@ -308,6 +315,18 @@
   <h2 id="slTit">Scegli la lingua</h2>
   <div class="lingue seg" id="slLingue"></div>
   <p class="nota">Puoi cambiarla quando vuoi dalla rotellina <svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="18.25 10.23 20.90 10.65 20.90 13.35 18.25 13.77 17.68 15.17 19.25 17.34 17.34 19.25 15.17 17.68 13.77 18.25 13.35 20.90 10.65 20.90 10.23 18.25 8.83 17.68 6.66 19.25 4.75 17.34 6.32 15.17 5.75 13.77 3.10 13.35 3.10 10.65 5.75 10.23 6.32 8.83 4.75 6.66 6.66 4.75 8.83 6.32 10.23 5.75 10.65 3.10 13.35 3.10 13.77 5.75 15.17 6.32 17.34 4.75 19.25 6.66 17.68 8.83"/><circle cx="12" cy="12" r="3"/></svg> nella home.</p>
+</dialog>
+
+<dialog class="pref" id="sceltaAgg" aria-labelledby="saTit">
+  <h2 id="saTit">Come vuoi gli aggiornamenti?</h2>
+  <p class="nota">Scegli una volta sola: quando esce una versione nuova di LIBRE VTT, l'aggiornamento scarica solo i file cambiati e il programma si riapre da solo.</p>
+  <div class="scelte" id="saScelte">
+    <button class="b" type="button" data-v="sempre"><b>Automatici</b><span>Con LIBRE VTT chiuso li scarica e li installa da solo. Mai durante una partita.</span></button>
+    <button class="b go" type="button" data-v="chiedi"><b>Chiedimi prima</b><span>Ti avvisa e tu scegli: subito o stanotte. Consigliato.</span></button>
+    <button class="b" type="button" data-v="mai"><b>Nessun controllo automatico</b><span>Li cerca solo quando apri LIBRE VTT.</span></button>
+  </div>
+  <p class="nota">Puoi cambiare idea quando vuoi dalla rotellina, sezione Aggiornamenti.</p>
+  <p class="nota err hide" id="saErr" role="status"></p>
 </dialog>
 
 <dialog class="pref" id="sceltaId" aria-labelledby="siTit">
@@ -787,6 +806,7 @@ async function carica() {
     S = await r.json();
     if (S.pref) prefDaServer(S.pref, S.finestraScala);
     controllaId();
+    controllaAggPrimaVolta();
     if (S.log) { $('log').replaceChildren(); S.log.forEach(logLine); }
     disegna();
   } catch {}
@@ -1250,6 +1270,27 @@ function controllaId() {
   try { $('sceltaId').showModal(); } catch { $('sceltaId').setAttribute('open', ''); }
   setTimeout(() => $('siId').focus(), 0);
 }
+// ---------- aggiornamenti: la scelta della prima volta ----------
+let aggChiesto = false;
+async function controllaAggPrimaVolta() {
+  if (aggChiesto || NAT.disponibile) return;     // sui telefoni gli aggiornamenti li dà lo store
+  for (const id of ['sceltaLingua', 'sceltaId']) if ($(id).open) { $(id).addEventListener('close', () => setTimeout(controllaAggPrimaVolta, 50), { once: true }); return; }
+  aggChiesto = true;       // si controlla una volta per apertura
+  await caricaAuto();
+  if (!AUTO || AUTO.errore || AUTO.scelto !== false) return;
+  $('sceltaAgg').addEventListener('cancel', e => e.preventDefault());     // la scelta si fa una volta, poi si cambia dalle impostazioni
+  try { $('sceltaAgg').showModal(); } catch { $('sceltaAgg').setAttribute('open', ''); }
+  const b = $('saScelte').querySelector('[data-v="chiedi"]'); if (b) b.focus();
+}
+$('saScelte').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('saErr').classList.add('hide');
+  try {
+    const r = await post('/api/aggiornamento/auto', { modo: b.dataset.v });
+    if (r && r.errore) { IC.rich($('saErr'), '⟦warning⟧ ' + trA(r.errore)); $('saErr').classList.remove('hide'); return; }
+    AUTO = r; disegnaAuto(); $('sceltaAgg').close();
+  } catch (x) { IC.rich($('saErr'), '⟦warning⟧ ' + x.message); $('saErr').classList.remove('hide'); }
+};
 async function salvaId(valore, esito) {
   const r = await post('/api/id', { id: valore.trim() });
   if (!r || r.errore) { IC.rich(esito, '⟦warning⟧ ' + (window.tr || (x => x))((r && r.errore) || 'Non sono riuscito a salvarlo: riprova.')); esito.className = 'nota err'; return false; }
