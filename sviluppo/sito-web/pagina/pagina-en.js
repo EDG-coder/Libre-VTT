@@ -3,7 +3,7 @@
 window.PAGINA_EN = {
     "LIBRE VTT è gratuito e senza account. Il master conduce con l'app per Windows, Mac, Linux o Android (o, per provare, direttamente dal sito) e dà un codice: i giocatori entrano dal browser. Qui trovi il pacchetto giusto per il tuo sistema, con tutto già dentro.": "LIBRE VTT is free and needs no account. The GM runs the game with the app for Windows, Mac, Linux or Android (or, just to try it, straight from the website) and shares a code: players join from the browser. Here you find the right package for your system, with everything already inside.",
     'Novità': 'What\'s new',
-    'Cosa è cambiato a ogni versione di LIBRE VTT, dalla più recente. La lista si aggiorna da sola a ogni rilascio.': 'What changed in each version of LIBRE VTT, newest first. The list updates itself with every release.',
+    'Cosa è cambiato a ogni versione di LIBRE VTT, dalla più recente.': 'What changed in each version of LIBRE VTT, newest first.',
     'Segui le novità con un feed RSS': 'Follow the news with an RSS feed',
     'Pagina della versione su GitHub': 'Version page on GitHub',
     'Non riesco a leggere le novità adesso. Le trovi su GitHub.': 'I cannot read the news right now. You can find it on GitHub.',
