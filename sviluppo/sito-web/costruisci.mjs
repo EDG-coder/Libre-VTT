@@ -8,6 +8,7 @@
 //   /gioca/       il tavolo (web/) con accanto condiviso/, sistemi/ e gli sfondi: gira tutto nel
 //                 browser, senza programma, e salva solo in quel browser
 //   /gioca-ora/  le partite a cui ti sei unito da questo browser (riquadri con la foto) e il codice per una nuova
+//   /novita/      le novità di ogni versione (dalle release di GitHub) e il feed feed.xml
 //   /plugin/      il catalogo dei plugin (catalogo-plugins/): elenco, .zip da scaricare e i file per «Applica»
 //   /immagini/    le foto della pagina (docs/immagini/)
 //
@@ -19,6 +20,7 @@ import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { costruisciCatalogo } from './catalogo-plugin.mjs';
+import { costruisciNovita } from './novita.mjs';
 
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = resolve(process.argv[2] || join(RADICE, '_site'));
@@ -102,7 +104,9 @@ cpSync(da('docs/immagini'), join(OUT, 'immagini'), { recursive: true, filter: sa
 // ma ferma in una lingua, per mandare un link per forza italiano o inglese. Il pulsante IT/EN porta dall'una all'altra.
 // la pagina «Scarica» ha la versione come la home
 const paginaScarica = join(OUT, 'scarica', 'index.html');
-writeFileSync(paginaScarica, readFileSync(paginaScarica, 'utf8').replace('<!--VERSIONE-->', versione));
+// /novita/: le note di tutte le release (e il feed); il riquadro «Ultima versione» sta in /scarica/
+const novita = await costruisciNovita(RADICE, OUT, URL_SITO, versione, readFileSync(join(OUT, 'novita', 'index.html'), 'utf8'));
+writeFileSync(paginaScarica, readFileSync(paginaScarica, 'utf8').replace('<!--VERSIONE-->', versione).replace('<!--ULTIMA-->', novita.riquadro));
 const modello = readFileSync(join(OUT, 'index.html'), 'utf8').replace('<!--VERSIONE-->', versione);
 const finestra = {};
 new Function('window', readFileSync(join(RADICE, 'sviluppo/sito-web/pagina/pagina-en.js'), 'utf8'))(finestra);
@@ -172,7 +176,7 @@ writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${UR
 // le pagine di presentazione (senza lingua, /it/ e /eng/); il tavolo /gioca/ è noindex
 writeFileSync(join(OUT, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  `  <url><loc>${URL_SITO}/gioca-ora/</loc></url>\n  <url><loc>${URL_SITO}/scarica/</loc></url>\n  <url><loc>${URL_SITO}/privacy/</loc></url>\n  <url><loc>${URL_SITO}/plugin/</loc></url>\n  <url><loc>${URL_SITO}/plugin/invia/</loc></url>\n  <url><loc>${URL_SITO}/plugin/analizza/</loc></url>\n  <url><loc>${URL_SITO}/it/</loc></url>\n  <url><loc>${URL_SITO}/eng/</loc></url>\n</urlset>\n`);
+  `  <url><loc>${URL_SITO}/gioca-ora/</loc></url>\n  <url><loc>${URL_SITO}/scarica/</loc></url>\n  <url><loc>${URL_SITO}/novita/</loc></url>\n  <url><loc>${URL_SITO}/privacy/</loc></url>\n  <url><loc>${URL_SITO}/plugin/</loc></url>\n  <url><loc>${URL_SITO}/plugin/invia/</loc></url>\n  <url><loc>${URL_SITO}/plugin/analizza/</loc></url>\n  <url><loc>${URL_SITO}/it/</loc></url>\n  <url><loc>${URL_SITO}/eng/</loc></url>\n</urlset>\n`);
 // la cornice dove gira il codice dei plugin del master in sandbox: come la serve il programma (server/server.js),
 // senza rete e senza origine, con solo il suo script
 const sandboxHtml = readFileSync(da('web/plugin-sandbox.html'), 'utf8');
