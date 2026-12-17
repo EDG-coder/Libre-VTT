@@ -53,7 +53,7 @@ function openPagBase() {
     ${oCol(
       oBox('Combattimento', `
         <div class="hdr oHdr3">${fld('Classe armatura', 'ac', 'number')}${fld('CA temporanea', 'actemp', 'number')}${fld('Velocità', 'speed')}</div>
-        <div class="hdr oHdr3" style="margin-top:8px">${fld('Bonus iniziativa', 'initb', 'number')}${oStat('Iniziativa', '<button type="button" class="rb" data-r="init" data-c="init"></button>')}<span></span></div>
+        <div class="hdr oHdr3 oIni" style="margin-top:8px">${fld('Bonus iniziativa', 'initb', 'number')}${oStat('Iniziativa', '<button type="button" class="rb" data-r="init" data-c="init"></button>')}<span></span></div>
         <div class="hp" style="margin-top:8px">${fld('PF attuali', 'hp', 'number')}${fld('PF massimi', 'hpmax', 'number')}${fld('PF temporanei', 'hpt', 'number')}</div>
         <div class="hp" style="margin-top:8px">${fld('Dadi vita', 'hd')}${fld('Totali', 'hdt', 'number')}${fld('Usati', 'hdu', 'number')}</div>
         <div class="hp" style="margin-top:4px">${fld('Altri dadi vita', 'hd2')}${fld('Totali', 'hdt2', 'number')}${fld('Usati', 'hdu2', 'number')}</div>
