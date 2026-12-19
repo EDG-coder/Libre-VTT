@@ -223,7 +223,7 @@
       // WebGL dove c'è (iPhone/iPad con iOS 15 o più); altrimenti il processore, più lento ma funziona
       try { await tf.setBackend('webgl'); } catch { await tf.setBackend('cpu'); }
       await tf.ready();
-      modello = await tf.loadLayersModel('lib/nsfw/model.json');
+      modello = await tf.loadGraphModel('lib/nsfw/model.json');
       tf.tidy(() => modello.predict(tf.zeros([1, 224, 224, 3])).dataSync());       // primo giro a vuoto: scalda il modello
       return modello;
     })().catch(e => { caricamento = null; throw e; });
