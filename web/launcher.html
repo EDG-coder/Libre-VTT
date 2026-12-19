@@ -92,6 +92,9 @@
   #aggNovita2 ul { margin: 0; padding-left: 20px; }
   #aggNovita2 li { margin-bottom: 5px; }
   #aggNovita2 a { color: var(--accent); }
+  #novInstLista { margin: 0 0 12px; font-size: .86rem; max-height: 300px; overflow: auto; }
+  #novInstLista .ver { font-weight: 700; margin: 8px 0 4px; } #novInstLista .ver:first-child { margin-top: 0; }
+  #novInstLista ul { margin: 0; padding-left: 20px; } #novInstLista li { margin-bottom: 5px; }
   #aggRiga { text-align: center; margin: 6px 0 0; font-size: .8rem; }
   #aggRiga a { color: var(--muted); }
   #discordRiga { text-align: center; margin: 14px 0 0; font-size: 13px; }
@@ -495,6 +498,15 @@
       <button class="b" id="aggNo">Più tardi</button>
     </div>
     <p class="err hide" id="aggErr"></p>
+  </div>
+
+  <div class="box hide" id="boxNovitaInst">
+    <div class="t" id="novInstTit"></div>
+    <div id="novInstLista"></div>
+    <div class="row">
+      <button class="b go" id="novInstOk">Ok</button>
+      <button class="b" id="novInstTutte"></button>
+    </div>
   </div>
 
   <div class="cards" id="scelte">
@@ -1711,6 +1723,41 @@ async function controllaBlocco() {
 const AGG_SPENTI = !!NAT.disponibile;
 if (AGG_SPENTI) $('aggRiga').classList.add('hide');
 else setTimeout(async () => { await controllaBlocco(); if ($('boxAgg').classList.contains('hide')) controllaAgg(true); }, 300);
+// Dopo un aggiornamento (anche automatico, anche di notte): alla prima apertura la home dice a che versione si è
+// arrivati e cosa è cambiato. Si ricorda l'ultima versione vista; la prima volta in assoluto non mostra niente.
+async function novitaInstallata() {
+  let ver, vista = null;
+  try { ver = (await fetch('/api/stato').then(r => r.json())).versione; vista = localStorage.getItem('libre_versione_vista'); } catch { return; }
+  if (!ver) return;
+  const salva = () => { try { localStorage.setItem('libre_versione_vista', ver); } catch {} };
+  if (!vista || confrontaV(ver, vista) <= 0) { salva(); return; }
+  let lista;
+  try {
+    const r = await fetch('https://api.github.com/repos/EDG-coder/Libre-VTT/releases?per_page=30', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    lista = await r.json();
+  } catch { return; }          // senza rete riprova alla prossima apertura
+  const el = (tag, testo) => { const e = document.createElement(tag); if (testo != null) e.textContent = testo; return e; };
+  const en = I18N.lingua === 'en', pezzi = [];
+  const vers = (Array.isArray(lista) ? lista : []).filter(j => j && j.tag_name && !j.draft && !j.prerelease)
+    .map(j => ({ j, v: String(j.tag_name).replace(/^v/, '') })).filter(x => confrontaV(x.v, vista) > 0 && confrontaV(x.v, ver) <= 0)
+    .sort((a, b) => confrontaV(b.v, a.v));
+  for (const x of vers) {
+    const it = novitaDaTesto(x.j.body), inglese = novitaDaTesto(x.j.body, true), righe = en && inglese.length ? inglese : it;
+    if (!righe.length) continue;
+    if (vers.length > 1) { const t = el('div', x.v); t.className = 'ver'; pezzi.push(t); }
+    const ul = el('ul'); for (const t of righe) ul.append(el('li', t)); pezzi.push(ul);
+  }
+  salva();
+  $('novInstTit').textContent = tr('LIBRE VTT è stato aggiornato alla {nuova}', { nuova: ver });
+  $('novInstLista').replaceChildren(...pezzi);
+  $('novInstLista').classList.toggle('hide', !pezzi.length);
+  $('novInstTutte').textContent = tr('Tutte le novità');
+  $('boxNovitaInst').classList.remove('hide');
+}
+$('novInstOk').onclick = () => $('boxNovitaInst').classList.add('hide');
+$('novInstTutte').onclick = () => apriPagina('https://libre-vtt.pages.dev/novita/');
+if (!AGG_SPENTI) setTimeout(novitaInstallata, 600);
 $('aggOra').addEventListener('click', e => controllaOra(e));
 // ogni volta che si torna nell'app (o nella finestra) si ricontrolla (al massimo una volta al minuto)
 let ultimoAgg = Date.now();

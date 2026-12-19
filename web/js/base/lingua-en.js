@@ -181,6 +181,8 @@
 "Apri la pagina": "Open the page",
 "Pagina della versione": "Release page",
 "Aggiornamento obbligatorio": "Update required",
+"LIBRE VTT è stato aggiornato alla {nuova}": "LIBRE VTT has been updated to {nuova}",
+"Tutte le novità": "All the news",
 "Continua lo stesso, a mio rischio": "Continue anyway, at my own risk",
 "Il difetto descritto qui può colpire le tue campagne. Continuare senza aggiornare?": "The problem described here can affect your campaigns. Continue without updating?",
 "Aggiorna LIBRE VTT alla {nuova} prima di giocare.": "Update LIBRE VTT to {nuova} before you play.",

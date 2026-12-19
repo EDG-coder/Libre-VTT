@@ -1,6 +1,14 @@
 // Le traduzioni inglesi della pagina di presentazione (chiave = il testo italiano di data-t / data-ta / data-p).
 // Le leggono pagina.js (nel browser) e costruisci.mjs (per scrivere /eng/ già tradotta).
 window.PAGINA_EN = {
+    "LIBRE VTT è gratuito e senza account. Il master conduce con l'app per Windows, Mac, Linux o Android (o, per provare, direttamente dal sito) e dà un codice: i giocatori entrano dal browser. Qui trovi il pacchetto giusto per il tuo sistema, con tutto già dentro.": "LIBRE VTT is free and needs no account. The GM runs the game with the app for Windows, Mac, Linux or Android (or, just to try it, straight from the website) and shares a code: players join from the browser. Here you find the right package for your system, with everything already inside.",
+    'Novità': 'What\'s new',
+    'Cosa è cambiato a ogni versione di LIBRE VTT, dalla più recente.': 'What changed in each version of LIBRE VTT, newest first.',
+    'Segui le novità con un feed RSS': 'Follow the news with an RSS feed',
+    'Pagina della versione su GitHub': 'Version page on GitHub',
+    'Non riesco a leggere le novità adesso. Le trovi su GitHub.': 'I cannot read the news right now. You can find it on GitHub.',
+    'Ultima versione': 'Latest version',
+    'Tutte le novità, versione per versione': 'All the news, version by version',
     'Privacy policy': 'Privacy policy',
     'Ultimo aggiornamento: 17 dicembre 2026.': 'Last updated: December 17, 2026.',
     'LIBRE VTT è un tavolo virtuale gratuito e senza account. Non raccogliamo dati personali per i nostri scopi, non vendiamo nulla e non facciamo pubblicità. Qui sotto trovi, in modo semplice, cosa succede ai dati quando usi il sito e l\'app.': 'LIBRE VTT is a free virtual tabletop with no accounts. We do not collect personal data for our own purposes, we sell nothing and we show no ads. Below, in plain words, is what happens to data when you use the website and the app.',
@@ -63,7 +71,6 @@ window.PAGINA_EN = {
     "Solo il master usa l'app. Avvia la partita e dà agli altri un codice: i giocatori entrano dal browser, da computer, telefono o tablet, scegliendo «Gioca ora» sul sito. Il programma è software libero (AGPL-3.0) e gratuito, senza account né abbonamenti.": "Only the GM uses the app. They start the game and give everyone else a code: players join from the browser, on a computer, phone or tablet, by choosing “Play now” on the site. The program is free software (AGPL-3.0) and costs nothing, with no account or subscription.",
     "iPhone e iPad": "iPhone and iPad",
     "Funziona su Windows 10 e 11, macOS 11 o successivo, Linux a 64 bit e Android 7 o successivo. Ogni pacchetto contiene già Node.js.": "Works on Windows 10 and 11, macOS 11 or later, 64-bit Linux and Android 7 or later. Every package already includes Node.js.",
-    "LIBRE VTT è gratuito e senza account: il master scarica l'app per Windows, Mac, Linux o Android, i giocatori entrano dal browser con il codice. Qui trovi il pacchetto giusto per il tuo sistema, con tutto già dentro.": "LIBRE VTT is free and needs no account: the GM downloads the app for Windows, Mac, Linux or Android, players join from the browser with the code. Here you find the right package for your system, with everything included.",
     "Il controllo guarda i permessi che il plugin chiede, le chiamate di rete, il codice che ne carica altro e i file inclusi, e li riassume in chiaro. Serve a capire cosa fa un plugin prima di installarlo: la decisione resta tua. Il plugin che passa i controlli del catalogo è comunque scritto da terzi.": "The check looks at the permissions the plugin asks for, its network calls, code that loads more code and the files it includes, and summarizes them in plain words. It helps you understand what a plugin does before installing it: the decision is yours. A plugin that passes the catalog checks is still written by third parties.",
     "I passi da fare": "Steps to follow",
     "Sto riconoscendo il tuo sistema…": "Detecting your system…",

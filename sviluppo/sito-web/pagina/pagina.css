@@ -281,3 +281,15 @@ body { transition: background-color .35s ease, color .35s ease; }
 .tema[data-modo="light"] .raggi { transform: rotate(0) scale(1); }
 .tema:active svg { transform: scale(.88); transition: transform .12s; }
 @media (prefers-reduced-motion: reduce) { .tema .nucleo, .tema .taglio, .tema .raggi, body { transition: none; } }
+
+/* «Novità»: ogni versione in una scheda; italiano o inglese secondo la lingua della pagina */
+html[lang="en"] .l-it, html:not([lang="en"]) .l-en { display: none !important; }
+.rilascio { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 16px 20px; margin: 18px 0; }
+.rilascio h2 { margin: 0 0 8px; font-size: 22px; }
+.rilascio h4 { margin: 14px 0 4px; font-size: 15px; color: var(--soft); }
+.rilascio ul { padding-left: 20px; margin: 4px 0; } .rilascio li { margin: 5px 0; }
+.rilascio code { font-size: .9em; }
+.data { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 8px; }
+.ultima { font-size: 12px; font-weight: 700; color: var(--accent-2); border: 1px solid currentColor; border-radius: 99px; padding: 1px 8px; margin-left: 8px; vertical-align: middle; }
+.ultima-versione { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 20px; margin: 18px 0; }
+.ultima-versione h2 { margin: 0 0 6px; font-size: 20px; } .ultima-versione ul { padding-left: 20px; margin: 6px 0; }
