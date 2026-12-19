@@ -35,5 +35,5 @@ Runs entirely on the device; nothing is downloaded after installation.
 | File | What | Licence |
 |---|---|---|
 | `tf.min.js` | TensorFlow.js 4.22.0 (one `Function(...)` call that needs `unsafe-eval` was removed so it runs under our CSP) | Apache-2.0, Copyright 2018-2024 Google LLC |
-| `model.json`, `pesi.json` | NSFWJS MobileNetV2 model (nsfwjs 4.3.0, quantised weights; `pesi.json` is the binary weights file, named `.json` only so the static server serves it) | MIT, Copyright (c) 2019 Infinite Red, Inc. |
+| `model.json`, `pesi.json` | NSFWJS MobileNetV2 “mid” model (nsfwjs 4.3.0, quantised graph model, ~4.2 MB, ~93% accuracy per the NSFWJS README; `pesi.json` is the binary weights file, named `.json` only so the static server serves it) | MIT, Copyright (c) 2019 Infinite Red, Inc. |
 
