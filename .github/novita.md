@@ -1,15 +1,33 @@
-## What's new in 26.12.12
+## What's new in 26.12.18
 
-**Urgent fix**
-- **Urgent update: if you used version 26.12.11, update now.** In that version **Open player view** could overwrite the campaign saved on disk with a reduced copy (one scene, only some sheets and chat), so scenes could disappear. Until you update, do not open the player view. If scenes are missing, close LIBRE VTT and copy the campaign folder before doing anything else.
-- The player view is now only a view: it never saves anything, and it shows just the map and the Appearance settings (no menus, no exit, no new games).
-- **Emergency block:** if a version has a serious bug, the project can now switch on a block on GitHub (`.github/blocco-emergenza.json`) and the home asks you to update before you play. You can always continue anyway (until you reopen the app); it only applies from this version on, and it never blocks you when you are offline.
-- The player view window is titled "VISTA GIOCATORE - LIBRE VTT - scene name", so streaming programs (OBS, Discord) tell it apart from the GM window.
+**First signed release: updates can now install themselves**
+- Updates download **only the files that changed** and the app reopens by itself. On first opening you choose how you want updates: automatic (with the app closed, never during a game), ask me first, or no automatic check. This release is signed; install it with the normal installer, and later updates can be light ones.
+- **Campaign backups:** automatic copies (every hour, 10 kept, and one when you close the app) plus manual backups and restore, from the settings.
 
-## Novità della 26.12.12
+**Table**
+- **Content filter and child mode:** hides offensive words and unsuitable images on this device, asked once on first opening.
+- **Chat:** "Delete for me" hides a message only for you.
+- **Before you enter:** the controls guide and the screen reader question are now asked before joining, never during the game.
+- **Tokens:** screen readers get an alternative text for tokens and scenes. Tokens no longer jump back when moved with the arrow keys online.
+- **Open sheet:** Initiative, ability scores and the Combat column boxes are aligned.
+- **Discord:** the timer restarts at every opening, with a play-hours counter; invite link on the site, in the app home and in the README. Release notes are now posted on Discord automatically.
+- **Relay:** masters that never introduce themselves are closed, and limited per room.
 
-**Correzione urgente**
-- **Aggiornamento urgente: se hai usato la versione 26.12.11, aggiorna subito.** In quella versione **Apri vista giocatore** poteva sovrascrivere la campagna salvata sul disco con una copia ridotta (una scena, solo alcune schede e la chat), facendo sparire le scene. Finché non aggiorni, non aprire la vista giocatore. Se mancano delle scene, chiudi LIBRE VTT e copia la cartella della campagna prima di fare altro.
-- La vista giocatore ora è solo una vista: non salva mai niente e mostra solo la mappa e le impostazioni dell'aspetto (niente menu, uscita né partite nuove).
-- **Blocco di emergenza:** se una versione ha un difetto grave, il progetto può accendere un blocco su GitHub (`.github/blocco-emergenza.json`) e la home chiede di aggiornare prima di giocare. Si può sempre continuare lo stesso (fino alla prossima apertura); vale da questa versione in poi e non blocca mai chi è senza rete.
-- La finestra della vista giocatore si intitola «VISTA GIOCATORE - LIBRE VTT - nome scena», così i programmi di streaming (OBS, Discord) la distinguono da quella del master.
+**Website:** Privacy policy page (IT/EN), light/dark theme button, clearer texts in Download, Plugins and Play now, fixes on phones, new photos.
+
+## Novità della 26.12.18
+
+**Prima versione firmata: gli aggiornamenti possono installarsi da soli**
+- Gli aggiornamenti scaricano **solo i file cambiati** e il programma si riapre da solo. Alla prima apertura scegli come li vuoi: automatici (a programma chiuso, mai durante una partita), chiedimi prima, oppure nessun controllo automatico. Questa versione è firmata: installala con l'installatore normale, poi gli aggiornamenti potranno essere leggeri.
+- **Backup della campagna:** copie automatiche (ogni ora, ne restano 10, più una alla chiusura) e backup manuali con ripristino, dalle impostazioni.
+
+**Tavolo**
+- **Filtro dei contenuti e modalità bambino:** nasconde parole offensive e immagini inadatte su questo dispositivo, chiesto una volta alla prima apertura.
+- **Chat:** «Elimina per me» nasconde un messaggio solo a te.
+- **Prima di entrare:** la guida dei comandi e la domanda sul lettore dello schermo si chiedono prima di entrare, mai durante la partita.
+- **Segnalini:** testo alternativo per i lettori di schermo su segnalini e scene. In rete i segnalini non tornano più indietro muovendoli con le frecce.
+- **Scheda Open:** Iniziativa, caratteristiche e riquadri della colonna Combattimento allineati.
+- **Discord:** il timer riparte da zero a ogni apertura, con il contatore delle ore di gioco; link d'invito su sito, home dell'app e README. Le novità di ogni release vengono pubblicate su Discord in automatico.
+- **Relay:** i master che non si presentano vengono chiusi e limitati per stanza.
+
+**Sito:** pagina Privacy policy (IT/EN), pulsante tema chiaro/scuro, testi più chiari in Scarica, Plugin e Gioca ora, correzioni su telefono, foto nuove.

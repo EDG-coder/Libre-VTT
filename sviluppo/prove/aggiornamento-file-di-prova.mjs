@@ -15,9 +15,9 @@ const verVecchia = JSON.parse(fs.readFileSync(path.join(vecchia, 'package.json')
 const pj = JSON.parse(fs.readFileSync(path.join(nuova, 'package.json'))); pj.version = VER; fs.writeFileSync(path.join(nuova, 'package.json'), JSON.stringify(pj, null, 2));
 fs.appendFileSync(path.join(nuova, 'web', 'js', 'base', 'extras.js'), '\n// modificato dalla prova\n');
 fs.writeFileSync(path.join(nuova, 'web', 'js', 'base', 'file-nuovo-di-prova.js'), '// nuovo\n');
-execFileSync('python3', [path.join(nuova, 'sviluppo/strumenti/aggiornamenti/crea-elenco.py'), path.join(T, 'app-files.json'), VER]);
 const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
-fs.writeFileSync(path.join(vecchia, 'server', 'chiave-aggiornamenti.pub'), publicKey.export({ type: 'spki', format: 'pem' }));
+for (const d of [vecchia, nuova]) fs.writeFileSync(path.join(d, 'server', 'chiave-aggiornamenti.pub'), publicKey.export({ type: 'spki', format: 'pem' })); // stessa chiave: non conta come file cambiato
+execFileSync('python3', [path.join(nuova, 'sviluppo/strumenti/aggiornamenti/crea-elenco.py'), path.join(T, 'app-files.json'), VER]);
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const elencoNuovo = JSON.parse(fs.readFileSync(path.join(T, 'app-files.json'), 'utf8')), nomi = new Map(Object.keys(elencoNuovo.files).map(n => [n, n]));
 let manomesso = null, firmaGiusta = true; const richieste = [];
