@@ -336,7 +336,11 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
   /** Un solo file .glb (un modello di dadi) diventa un plugin: il plugin.json lo scriviamo noi. Ritorna l'id. */
   function installGlb(buf, nomeFile) {
     if (!buf || buf.length < 20 || buf.readUInt32LE(0) !== 0x46546C67) throw new Error('Non è un file .glb.');
-    const base = String(nomeFile || 'dadi').replace(/\.[^.]*$/, '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'dadi';
+    let base = String(nomeFile || 'dadi').slice(0, 120);
+    const punto = base.lastIndexOf('.'); if (punto > 0) base = base.slice(0, punto);
+    base = base.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9._-]+/g, '-').slice(0, 40);
+    let da = 0, a = base.length; while (da < a && base[da] === '-') da++; while (a > da && base[a - 1] === '-') a--;     // niente trattini ai bordi (senza regex lente)
+    base = base.slice(da, a) || 'dadi';
     const id = 'dadi-' + base;
     const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'libre-glb-'));
     try {
