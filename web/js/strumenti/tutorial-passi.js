@@ -870,7 +870,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "h.solo": "Per imparare non serve nessuno: apri una partita solo per te.",
     "h.solo.do": "Premi **Gioco da solo**.",
     "h.campagne.t": "Le campagne",
-    "h.campagne": "Una **campagna** è una cartella con tutto quello che serve a un gruppo: scene, segnalini, schede, note. Si salva da sola mentre giochi. Scegline una dall'elenco, oppure premi **＋ Nuova campagna** e dalle un nome (per esempio «Prova»).\nAppena la scegli il tavolo si apre da solo e la guida continua lì.",
+    "h.campagne": "Una **campagna** è una cartella con tutto quello che serve a un gruppo: scene, segnalini, schede, note. Si salva da sola mentre giochi. Scegline una dall'elenco, oppure premi **＋ Nuova campagna** e dalle un nome (per esempio «Prova»). Sul computer, da **Cartelle delle campagne** puoi tenerle anche in altre cartelle e scegliere dove vanno le nuove.\nAppena la scegli il tavolo si apre da solo e la guida continua lì.",
     "h.campagne.do": "Scegli o crea una campagna.",
     "h.attendi.t": "Si apre il tavolo",
     "h.attendi": "Un attimo: il tavolo si apre da solo e la guida riprende lì.",

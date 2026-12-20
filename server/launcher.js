@@ -695,9 +695,35 @@ const CAMP_HOME = amb('CAMPAGNE') ? path.resolve(amb('CAMPAGNE')) : path.join(ca
 const PREDEFINITE = path.join(USERDIR, 'predefinite.json');   // le impostazioni per le campagne nuove
 const CAMP_VECCHIE = MOBILE ? null : path.join(cartellaDocumenti(), 'MY VTT', 'Campagne');   // di quando si chiamava «MY VTT»
 
-let conf = { recenti: [] };
-try { conf = { recenti: [], ...JSON.parse(fs.readFileSync(CONF_FILE, 'utf8')) }; } catch {}
+let conf = { recenti: [], cartelle: [], nuove: null };
+try { conf = { recenti: [], cartelle: [], nuove: null, ...JSON.parse(fs.readFileSync(CONF_FILE, 'utf8')) }; } catch {}
 const salvaConf = () => { try { fs.writeFileSync(CONF_FILE, JSON.stringify(conf, null, 2)); } catch (e) { say('Non riesco a salvare le preferenze: ' + e.message, 'warn'); } };
+// Dove stanno le campagne: la cartella di sempre (CAMP_HOME) più quelle che l'utente aggiunge (conf.cartelle).
+// Le campagne nuove vanno in conf.nuove, se c'è ancora, altrimenti in CAMP_HOME.
+const cartelleCampagne = () => [CAMP_HOME, ...(Array.isArray(conf.cartelle) ? conf.cartelle : [])].map(d => path.resolve(String(d))).filter((d, i, a) => a.indexOf(d) === i);
+const cartellaNuove = () => (conf.nuove && fs.existsSync(conf.nuove) ? path.resolve(conf.nuove) : CAMP_HOME);
+const dentroCartelle = k => cartelleCampagne().some(c => k.startsWith(c + path.sep));
+function cambiaCartelle(m) {
+  if (m.aggiungi) {
+    const d = path.resolve(String(m.aggiungi));
+    let ok = false; try { ok = fs.statSync(d).isDirectory(); } catch {}
+    if (!ok) return 'Quella cartella non esiste.';
+    if (!cartelleCampagne().includes(d)) conf.cartelle = [...(conf.cartelle || []), d];
+  }
+  if (m.togli) {
+    const d = path.resolve(String(m.togli));
+    if (d === path.resolve(CAMP_HOME)) return 'La cartella di sempre non si può togliere.';
+    conf.cartelle = (conf.cartelle || []).filter(x => path.resolve(x) !== d);
+    if (conf.nuove && path.resolve(conf.nuove) === d) conf.nuove = null;
+  }
+  if (m.nuove) {
+    const d = path.resolve(String(m.nuove));
+    if (!cartelleCampagne().includes(d)) return 'Prima aggiungi quella cartella all\'elenco.';
+    conf.nuove = d === path.resolve(CAMP_HOME) ? null : d;
+  }
+  salvaConf();
+  return null;
+}
 function ricorda(dir) {
   conf.recenti = [path.resolve(dir), ...conf.recenti.filter(d => path.resolve(d) !== path.resolve(dir))].slice(0, 12);
   salvaConf();
@@ -901,9 +927,10 @@ function impostaSistema(dir, scelta, fileId) {
 
 function nuovaCampagna(nomeGrezzo) {
   const nome = pulisciNome(nomeGrezzo) || 'Nuova campagna';
-  fs.mkdirSync(CAMP_HOME, { recursive: true });
-  let dir = path.join(CAMP_HOME, nome), i = 2;
-  while (fs.existsSync(dir)) dir = path.join(CAMP_HOME, `${nome} ${i++}`);
+  const base = cartellaNuove();
+  fs.mkdirSync(base, { recursive: true });
+  let dir = path.join(base, nome), i = 2;
+  while (fs.existsSync(dir)) dir = path.join(base, `${nome} ${i++}`);
   preparaCartella(dir, nome);
   // le impostazioni predefinite per le campagne nuove (salvate dal tavolo): le usa la prima apertura
   try { if (fs.existsSync(PREDEFINITE)) fs.copyFileSync(PREDEFINITE, path.join(dir, 'data', 'predefinite.json')); } catch {}
@@ -914,7 +941,7 @@ function elencoCampagne() {
   const visti = new Set(), lista = [];
   // una cartella sparita dentro Campagne (cancellata dal computer, senza passare dal VTT) non ha più niente da mostrare:
   // la si toglie dall'elenco. Fuori da Campagne resta la scheda «Cartella non trovata» (può essere un disco scollegato).
-  const sparite = conf.recenti.filter(d => { const k = path.resolve(d); return k.startsWith(path.resolve(CAMP_HOME) + path.sep) && !fs.existsSync(k); });
+  const sparite = conf.recenti.filter(d => { const k = path.resolve(d); return dentroCartelle(k) && !fs.existsSync(k); });
   if (sparite.length) { conf.recenti = conf.recenti.filter(d => !sparite.includes(d)); salvaConf(); }
   for (const d of conf.recenti) { const k = path.resolve(d); if (visti.has(k)) continue; visti.add(k); lista.push(infoCampagna(d)); }
   // chi usava le prime versioni ha la sua campagna dentro la cartella del gioco: non deve sparire
@@ -927,13 +954,13 @@ function elencoCampagne() {
   // tutte quelle nella cartella delle campagne, anche se non sono ancora state aperte (per esempio
   // copiate lì a mano, o con l'app File dell'iPhone); e quelle di quando si chiamava «MY VTT»
   const sotto = d => { try { return fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => path.join(d, e.name)); } catch { return []; } };
-  for (const d of [...sotto(CAMP_HOME), ...(CAMP_VECCHIE ? sotto(CAMP_VECCHIE) : [])]) {
+  for (const d of [...cartelleCampagne().flatMap(sotto), ...(CAMP_VECCHIE ? sotto(CAMP_VECCHIE) : [])]) {
     if (visti.has(d)) continue;
     visti.add(d);
     const v = infoCampagna(d);
     if (v.campagna) lista.push(v);
   }
-  return { home: CAMP_HOME, ultima: conf.recenti[0] || null, lista, icloud: campagneSuICloud() };
+  return { home: cartellaNuove(), cartelle: cartelleCampagne(), base: CAMP_HOME, ultima: conf.recenti[0] || null, lista, icloud: campagneSuICloud() };
 }
 
 // ---------- campagne in un file .zip: da dare a un altro master (vedi modulo.js) ----------
@@ -2299,6 +2326,9 @@ const server = http.createServer(async (req, res) => {
       catch (e) { ok({ errore: e.message }); }
     });
     return;
+  }
+  if (u.pathname === '/api/campagna/cartelle' && req.method === 'POST') {
+    return corpo(m => { if (MOBILE) return ok({ ...elencoCampagne(), errore: 'Non disponibile sul telefono.' }); const e = cambiaCartelle(m); ok(e ? { ...elencoCampagne(), errore: e } : elencoCampagne()); });
   }
   if (u.pathname === '/api/campagna/scegli' && req.method === 'POST') {
     return corpo(async m => ok(await scegliCartella(m.titolo)));

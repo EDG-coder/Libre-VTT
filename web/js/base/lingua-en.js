@@ -3897,4 +3897,11 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Nessun controllo automatico": "No automatic checks",
 "Li cerca solo quando apri LIBRE VTT.": "It looks for them only when you open LIBRE VTT.",
 "Puoi cambiare idea quando vuoi dalla rotellina, sezione Aggiornamenti.": "You can change your mind any time from the gear, Updates section.",
+"Cartelle delle campagne": "Campaign folders",
+"LIBRE VTT cerca le campagne in queste cartelle: ogni cartella che ci sta dentro è una campagna. Le campagne nuove vanno in quella segnata «per le nuove».": "LIBRE VTT looks for campaigns in these folders: every folder inside them is a campaign. New campaigns go in the one marked «for new ones».",
+"per le nuove": "for new ones",
+"Per le nuove": "For new ones",
+"＋ Aggiungi una cartella…": "＋ Add a folder…",
+"La cartella di sempre non si può togliere.": "The default folder can't be removed.",
+"Prima aggiungi quella cartella all'elenco.": "Add that folder to the list first.",
 });
