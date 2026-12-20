@@ -577,6 +577,7 @@
       <button class="b" id="campIndietro">Indietro</button>
     </div>
     <p class="note" id="campNota"></p>
+    <div class="soloPc hide" id="campCartelle" style="margin-top:10px"></div>
   </div>
 
   <div class="box hide" id="boxSfoglia">
@@ -954,6 +955,7 @@ function disegnaCampagne(r) {
       : 'Non hai ancora nessuna campagna: creane una nuova, oppure apri la cartella di una campagna che ti hanno dato.'));
     return;
   }
+  disegnaCartelle(r);
   r.lista.forEach((c, i) => {
     const ultima = !!r.ultima && c.path === r.ultima && c.esiste;
     const row = el('div', 'crow' + (ultima ? ' prima' : ''));
@@ -985,7 +987,7 @@ function disegnaCampagne(r) {
     cc.onclick = () => esporta(c.path, cc, true);
     act.append(ex, cc);
     const nrm = x => String(x || '').replace(/\\/g, '/').replace(/\/+$/, '');
-    const inCampagne = !!r.home && nrm(c.path).startsWith(nrm(r.home) + '/');
+    const inCampagne = (r.cartelle || [r.home]).some(h => h && nrm(c.path).startsWith(nrm(h) + '/'));
     if (!c.vecchia && (!inCampagne || !c.esiste)) {                 // fuori dalla cartella Campagne: si può solo togliere dall'elenco
       const via = el('button', '', '✕'); via.type = 'button'; via.title = 'Togli dall\'elenco (la cartella resta dov\'è)';
       via.onclick = async () => disegnaCampagne(await post('/api/campagna/dimentica', { path: c.path }));
@@ -999,6 +1001,40 @@ function disegnaCampagne(r) {
     row.append(main, act);
     L.append(row);
   });
+}
+// Le cartelle dove si cercano le campagne (solo computer): si possono aggiungere altre, e scegliere dove vanno le nuove.
+function disegnaCartelle(r) {
+  const box = $('campCartelle'), tr = window.tr || (x => x);
+  box.replaceChildren();
+  if (NAT.disponibile || !r.cartelle) { box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  const det = el('details'), sm = el('summary', '', tr('Cartelle delle campagne'));
+  det.append(sm, el('p', 'note', tr('LIBRE VTT cerca le campagne in queste cartelle: ogni cartella che ci sta dentro è una campagna. Le campagne nuove vanno in quella segnata «per le nuove».')));
+  for (const d of r.cartelle) {
+    const riga = el('div', 'row'); riga.style.margin = '4px 0';
+    const t = el('bdi', '', d); t.dir = 'ltr'; t.style.flex = '1'; t.style.wordBreak = 'break-all';
+    riga.append(t);
+    if (nrm0(d) === nrm0(r.home)) riga.append(el('span', 'tag', tr('per le nuove')));
+    else { const n = el('button', 'b', tr('Per le nuove')); n.type = 'button'; n.onclick = async () => aggiornaCartelle({ nuove: d }); riga.append(n); }
+    if (nrm0(d) !== nrm0(r.base)) { const x = el('button', 'b', '✕'); x.type = 'button'; x.title = tr('Togli dall\'elenco (la cartella resta dov\'è)'); x.onclick = () => aggiornaCartelle({ togli: d }); riga.append(x); }
+    det.append(riga);
+  }
+  const add = el('button', 'b', tr('＋ Aggiungi una cartella…')); add.type = 'button';
+  add.onclick = async () => {
+    add.disabled = true;
+    try { const c = await post('/api/campagna/scegli', { titolo: 'Scegli una cartella che contiene campagne' }); if (c.path) await aggiornaCartelle({ aggiungi: c.path }); }
+    finally { add.disabled = false; }
+  };
+  det.append(add);
+  if (box.dataset.aperto) det.open = true;
+  det.ontoggle = () => { box.dataset.aperto = det.open ? '1' : ''; };
+  box.append(det);
+}
+const nrm0 = x => String(x || '').replace(/\\/g, '/').replace(/\/+$/, '');
+async function aggiornaCartelle(m) {
+  const r = await post('/api/campagna/cartelle', m);
+  if (r && r.errore) erroreCamp(r.errore); else erroreCamp('');
+  disegnaCampagne(r);
 }
 async function eliminaCampagna(c) {
   const tr = window.tr || (x => x);
