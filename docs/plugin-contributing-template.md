@@ -74,7 +74,8 @@ involving minors, real-money gambling, instructions for illegal or dangerous act
 | --- | --- |
 | Works only on the table, offline, with no chat and no data from outside | 3+ |
 | Writes in the chat or reads it, with fixed texts it ships (a command like `/pick`) | 7+ |
-| Carries **text written by players** (its own chat, notes, names) that does **not** pass through the content filter, or has a text field others read | 12+ |
+| Carries **text written by players** (its own chat, notes, names) that does **not** pass through the content filter | **16+** |
+| Has a text field others read, but the text goes through the content filter | 12+ |
 | Connects to a website or server (`fetch`, `WebSocket`… the check refuses an age below 12+ if it finds one) | 12+ |
 | Shows images, sounds or pages loaded from outside, or lets players share files | 12+ |
 | Has **full access** (the same powers as LIBRE VTT) | the age of its content, and the review looks at it twice |
@@ -82,6 +83,9 @@ involving minors, real-money gambling, instructions for illegal or dangerous act
 
 Say in `etaMotivi` which of these apply (e.g. `"connects to a dice site; players' chat text"`). A chat that goes
 through LIBRE VTT's normal chat is filtered by the content filter; a chat the plugin draws by itself may not be: say it.
+**Content filter on plugins:** everything that comes from a plugin (chat text, images) goes through the app's content
+filter, and images are also checked with the same image model (NSFWJS) as the rest of the app. Only a **16+** plugin
+can ask to skip that check (and child mode never skips it); a plugin below 16+ always goes through it.
 The in-app **child mode** reads this age (see the guide): it asks the parent's code to add a plugin, and warns, with
 your reasons, when the plugin is above the child's age.
 
