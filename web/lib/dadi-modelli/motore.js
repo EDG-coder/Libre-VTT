@@ -47,7 +47,19 @@ function candidati(scena) {
   let r = scena;
   while (r.children.length === 1 && !r.children[0].isMesh) r = r.children[0];           // involucri inutili
   const figli = r.children.filter(ha_mesh);
-  return figli.length ? figli : [r];
+  if (!figli.length) return [r];
+  // un .obj fa un nodo per ogni gruppo («d20_0» il corpo, «d20_1» i numeri incisi…): quelli con lo stesso nome base sono un dado solo
+  const gruppi = new Map();
+  for (const f of figli) { const base = String(f.name || '').replace(/_\d+$/, '') || f.name || ('#' + gruppi.size); if (!gruppi.has(base)) gruppi.set(base, []); gruppi.get(base).push(f); }
+  if (gruppi.size === figli.length) return figli;
+  const out = [];
+  for (const [base, l] of gruppi) {
+    if (l.length === 1) { out.push(l[0]); continue; }
+    const g = new THREE.Group(); g.name = base; r.add(g); r.updateWorldMatrix(true, true);
+    for (const f of l) g.attach(f);
+    out.push(g);
+  }
+  return out;
 }
 
 // ---------- un dado: geometria in mondo, facce, normalizzazione ----------
@@ -155,7 +167,10 @@ export async function prepara(buffer, nome) {
       const tris = meshes.reduce((n, m) => n + m.g.index.count / 3, 0);
       tot += tris;
       if (tris > LIMITI.poligoniMax) { avvisi.push(T('«{nome}»: troppi poligoni ({n}), uso il dado di serie', { nome: nodo.name || '?', n: Math.round(tris) })); continue; }
-      const { pos, idx } = unisci(meshes);
+      // il corpo del dado (la parte più grande) decide forma e facce; le altre parti (numeri incisi…) si disegnano e basta
+      const diag = m => { m.g.computeBoundingBox(); const b = m.g.boundingBox; return b.min.distanceTo(b.max); };
+      const corpo = meshes.length > 1 ? meshes.reduce((a, b) => diag(b) > diag(a) ? b : a) : meshes[0];
+      const { pos, idx } = unisci([corpo]);
       const an = analizzatore(pos, idx);
       let tipo = tipoDaNome(nodo.name), sc = null;
       if (tipo === 100) tipo = 10;
