@@ -184,7 +184,7 @@
     /** La correzione dei numeri per il set scelto (o per setId): { ov: faccia del modello -> numero, abbina }, o null. */
     corrScelta(tipo, setId) {
       const e = setId === undefined ? this.sceltoDi(tipo) : (this.dadi[tipo] || []).find(x => x.id === setId);
-      const ov = e && pref.corr && pref.corr[e.id + '|' + tipo];
+      let ov = e && pref.corr && pref.corr[e.id + '|' + tipo]; if (Array.isArray(ov)) ov = null;     // le correzioni della prima versione (una lista) non valgono più
       return ov && Object.keys(ov).length ? { ov, abbina: e.ab.abbina } : null;
     },
     sceltoDi(tipo) {
@@ -222,7 +222,7 @@
       const n = +txt, max = tipo || 20;
       if (!/^\d{1,3}$/.test(txt) || n < 1 || n > max) return false;
       const p = e.ab.abbina.indexOf(k); if (p < 0) return false;
-      const ov = Object.assign({}, pref.corr && pref.corr[id + '|' + tipo]); ov[k] = String(n);
+      const prec = pref.corr && pref.corr[id + '|' + tipo], ov = Object.assign({}, Array.isArray(prec) ? null : prec); ov[k] = String(n);
       const po = forma(tipo).op[p];
       if (opposta && tipo !== 4 && po >= 0) { const ko = e.ab.abbina[po]; if (ko != null) ov[ko] = String(tipo + 1 - n); }
       pref.corr = Object.assign({}, pref.corr, { [id + '|' + tipo]: ov }); scriviPref(pref); this._azzera();
