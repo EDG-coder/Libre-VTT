@@ -3220,6 +3220,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Scegli file…": "Choose file…",
 "Cambia file…": "Change file…",
 "Serve un file .glb.": "A .glb file is needed.",
+"Non è un file .glb.": "Not a .glb file.",
+"«{nome}»: troppi poligoni ({n}), uso il dado di serie": "«{nome}»: too many polygons ({n}), using the standard die",
 "Il file supera i 24 MB.": "The file is over 24 MB.",
 "Non è un file .glb valido.": "Not a valid .glb file.",
 "Leggo il modello…": "Reading the model…",

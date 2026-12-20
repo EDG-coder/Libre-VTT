@@ -22,7 +22,10 @@ export function webglOk() {
 let caricatore = null;
 function loader() {
   if (caricatore) return caricatore;
-  const l = new GLTFLoader();
+  // un modello può arrivare dal master: niente richieste fuori dal file (indirizzi esterni nel .glb), solo dati dentro al file
+  const gestore = new THREE.LoadingManager();
+  gestore.setURLModifier(u => (/^(blob:|data:)/.test(u) ? u : 'data:,'));
+  const l = new GLTFLoader(gestore);
   const d = new DRACOLoader(); d.setDecoderPath(new URL('./draco/', import.meta.url).href);
   l.setDRACOLoader(d); l.setMeshoptDecoder(MeshoptDecoder);
   return (caricatore = l);
@@ -74,17 +77,54 @@ function unisci(meshes) {
   return { pos, idx };
 }
 
-async function semplifica(g, quota) {
+/** Unisce i vertici identici (stessa posizione, sfumatura e disegno): i modelli esportati «a facce piatte» ne hanno tre per
+ *  triangolo, e così il semplificatore non vede nessuno spigolo in comune e non toglie niente. */
+function saldaVertici(g) {
+  const nomi = Object.keys(g.attributes).filter(k => g.attributes[k].itemSize <= 4 && !g.attributes[k].isInterleavedBufferAttribute);
+  const A = nomi.map(k => g.attributes[k]), n = g.attributes.position.count;
+  const mappa = new Map(), nuovo = new Int32Array(n), tieni = [];
+  for (let i = 0; i < n; i++) {
+    let k = '';
+    for (const a of A) { for (let c = 0; c < a.itemSize; c++) k += Math.round(a.getComponent(i, c) * 1e5) + ','; }
+    let v = mappa.get(k); if (v === undefined) { v = tieni.length; mappa.set(k, v); tieni.push(i); }
+    nuovo[i] = v;
+  }
+  const out = new THREE.BufferGeometry();
+  nomi.forEach((nome, j) => {
+    const a = A[j], arr = new Float32Array(tieni.length * a.itemSize);
+    tieni.forEach((src, d) => { for (let c = 0; c < a.itemSize; c++) arr[d * a.itemSize + c] = a.getComponent(src, c); });
+    out.setAttribute(nome, new THREE.BufferAttribute(arr, a.itemSize));
+  });
+  const idx = new Uint32Array(g.index.count);
+  for (let i = 0; i < idx.length; i++) idx[i] = nuovo[g.index.getX(i)];
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
+  return out;
+}
+/** Tiene solo i vertici usati dai triangoli (dopo la semplificazione). */
+function compatta(g) {
+  const n = g.attributes.position.count, idx = g.index.array, rem = new Int32Array(n).fill(-1), usati = [];
+  const nuovi = new Uint32Array(idx.length);
+  for (let i = 0; i < idx.length; i++) { const v = idx[i]; if (rem[v] < 0) { rem[v] = usati.length; usati.push(v); } nuovi[i] = rem[v]; }
+  const out = new THREE.BufferGeometry();
+  for (const nome of Object.keys(g.attributes)) {
+    const a = g.attributes[nome], arr = new Float32Array(usati.length * a.itemSize);
+    usati.forEach((src, d) => { for (let c = 0; c < a.itemSize; c++) arr[d * a.itemSize + c] = a.array[src * a.itemSize + c]; });
+    out.setAttribute(nome, new THREE.BufferAttribute(arr, a.itemSize));
+  }
+  out.setIndex(new THREE.BufferAttribute(nuovi, 1));
+  return out;
+}
+async function semplifica(g0, quota) {
   // quota: la parte di triangoli da tenere (0-1); le posizioni e le sfumature restano, i triangoli inutili spariscono
   await MeshoptSimplifier.ready;
-  const idx = g.index.array instanceof Uint32Array ? g.index.array : new Uint32Array(g.index.array);
+  const g = saldaVertici(g0);
+  const idx = g.index.array;
   const bersaglio = Math.max(3 * 12, Math.floor(idx.length * quota / 3) * 3);
   if (bersaglio >= idx.length) return g;
-  const p = g.attributes.position, pos = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { pos[i * 3] = p.getX(i); pos[i * 3 + 1] = p.getY(i); pos[i * 3 + 2] = p.getZ(i); }
-  const [nuovi] = MeshoptSimplifier.simplify(idx, pos, 3, bersaglio, 0.02, ['LockBorder']);
+  const p = g.attributes.position;
+  const [nuovi] = MeshoptSimplifier.simplify(idx, p.array, 3, bersaglio, 0.02, ['LockBorder']);
   g.setIndex(new THREE.BufferAttribute(nuovi, 1));
-  return g;
+  return compatta(g);
 }
 function riduciTexture(mat) {
   for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) {
@@ -111,6 +151,7 @@ export async function prepara(buffer, nome) {
       if (!meshes.length) continue;
       const tris = meshes.reduce((n, m) => n + m.g.index.count / 3, 0);
       tot += tris;
+      if (tris > LIMITI.poligoniMax) { avvisi.push(T('«{nome}»: troppi poligoni ({n}), uso il dado di serie', { nome: nodo.name || '?', n: Math.round(tris) })); continue; }
       const { pos, idx } = unisci(meshes);
       const an = trovaFacce(pos, idx);
       let tipo = tipoDaNome(nodo.name), sc = null;
@@ -129,7 +170,7 @@ export async function prepara(buffer, nome) {
       const quota = tris > LIMITI.poligoni ? LIMITI.poligoniTarget / tris : 1;
       for (const m of meshes) {
         m.g.translate(-c[0], -c[1], -c[2]); m.g.scale(1 / R, 1 / R, 1 / R);
-        if (quota < 1) await semplifica(m.g, quota);
+        if (quota < 1) m.g = await semplifica(m.g, quota);
         const mat = Array.isArray(m.mat) ? m.mat : [m.mat];
         mat.forEach(riduciTexture);
         gruppo.add(new THREE.Mesh(m.g, m.mat));
@@ -151,6 +192,7 @@ export function collega(dado, sagoma) {
 
 // ---------- il disegno ----------
 const numeri = new Map();
+const PIANO = new THREE.PlaneGeometry(1, 1);               // un solo piano per tutti i numeri (si scala con la matrice)
 function texNumero(txt) {
   let t = numeri.get(txt); if (t) return t;
   const c = document.createElement('canvas'); c.width = c.height = 256;
@@ -171,18 +213,18 @@ export class Vista {
     this.sc.add(new THREE.AmbientLight(0xffffff, 0.8));
     const l = new THREE.DirectionalLight(0xffffff, 1.9); l.position.set(-0.35, 0.55, 0.75); this.sc.add(l);
     this.cam = new THREE.OrthographicCamera(0, 1, 1, 0, -3000, 3000);
-    this.oggetti = new WeakMap(); this.vivi = new Set();
-    this.tempi = [];
+    this.oggetti = new WeakMap(); this.vivi = new Set(); this.istanze = [];
   }
   misura(w, h, dpr) { this.w = w; this.h = h; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.cam.right = w; this.cam.top = h; this.cam.updateProjectionMatrix(); }
   /** Il dado di un corpo: una copia del modello con i numeri sulle facce giuste (si fa una volta per corpo). */
   istanza(c, dado, sagoma, ab) {
     let o = this.oggetti.get(c);
     if (o) return o;
-    o = new THREE.Group();
+    o = new THREE.Group(); o.userData.mat = [];
     const corpo = dado.gruppo.clone(true);
     const copia = m => { const k = m.clone(); k.userData.t0 = m.transparent; return k; };
-    corpo.traverse(x => { if (x.isMesh) x.material = Array.isArray(x.material) ? x.material.map(copia) : copia(x.material); });
+    corpo.traverse(x => { if (x.isMesh) { x.material = Array.isArray(x.material) ? x.material.map(copia) : copia(x.material); o.userData.mat.push(...[].concat(x.material)); } });
+    this.istanze.push(o);
     o.add(corpo); o.userData.corpo = corpo;
     // il verso dei numeri: quello del dado di serie, portato sul modello
     const R = ab.R, ap = v => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
@@ -193,19 +235,19 @@ export class Vista {
       let u = new THREE.Vector3(...ap(fs.u)); u.addScaledVector(n, -u.dot(n)); if (u.lengthSq() < 1e-6) return; u.normalize();
       const r = new THREE.Vector3().crossVectors(u, n);
       const dim = fs.inr * (txt.length >= 3 ? 0.9 : txt.length === 2 ? 1.15 : 1.5) * 1.15;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(dim, dim), new THREE.MeshBasicMaterial({ map: texNumero(txt), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      const m = new THREE.Mesh(PIANO, new THREE.MeshBasicMaterial({ map: texNumero(txt), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       m.matrixAutoUpdate = false;
-      m.matrix.makeBasis(r, u, n); m.matrix.setPosition(new THREE.Vector3(...mf.c).addScaledVector(n, 0.003));
+      m.matrix.makeBasis(r.multiplyScalar(dim), u.multiplyScalar(dim), n); m.matrix.setPosition(new THREE.Vector3(...mf.c).addScaledVector(n, 0.003));
       m.material.userData.t0 = true;
+      o.userData.mat.push(m.material);
       o.add(m);
     });
     o.matrixAutoUpdate = false;
-    this.oggetti.set(c, o);
+    this.oggetti.set(c, o); o.userData.c = c;
     return o;
   }
   /** Un'immagine: lista di { c, dado, sagoma, ab, M, cx, cy, S, alfa } (M = rotazione 3x3 per righe, y verso l'alto come nel 2D). */
   disegna(lista) {
-    const t0 = performance.now();
     const ora = new Set();
     for (const it of lista) {
       const o = this.istanza(it.c, it.dado, it.sagoma, it.ab);
@@ -228,10 +270,13 @@ export class Vista {
     this.vivi = ora;
     this.sc.updateMatrixWorld(true);
     this.r.render(this.sc, this.cam);
-    this.tempi.push(performance.now() - t0); if (this.tempi.length > 40) this.tempi.shift();
   }
-  /** Tempo medio di un'immagine in ms (sopra 40 il dispositivo fa fatica). */
-  lento() { return this.tempi.length >= 30 && this.tempi.reduce((s, x) => s + x, 0) / this.tempi.length > 40; }
-  pulisci() { for (const o of this.vivi) this.sc.remove(o); this.vivi.clear(); this.r.clear(); }
+  /** Fine tiro: via i dadi e le loro copie (materiali e numeri), così la scheda grafica non si riempie. */
+  pulisci() {
+    for (const o of this.vivi) this.sc.remove(o);
+    this.vivi.clear(); this.r.clear();
+    for (const o of this.istanze) { for (const m of o.userData.mat) m.dispose(); this.oggetti.delete(o.userData.c); }
+    this.istanze.length = 0;
+  }
   chiudi() { this.pulisci(); try { this.r.dispose(); this.r.forceContextLoss(); } catch {} }
 }

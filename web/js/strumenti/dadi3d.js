@@ -287,8 +287,7 @@
       try {
         if (!this.vista) {
           this.glCanvas = document.createElement('canvas');
-          this.glCanvas.id = 'dadi3dCanvas'; this.glCanvas.setAttribute('aria-hidden', 'true');
-          this.glCanvas.style.zIndex = '2000000001';
+          this.glCanvas.id = 'dadi3dGL'; this.glCanvas.setAttribute('aria-hidden', 'true');
           this.vista = new this.motore.Vista(this.glCanvas);
         }
         if (!this.glCanvas.isConnected) document.body.appendChild(this.glCanvas);
@@ -297,7 +296,14 @@
         return true;
       } catch (e) { this.errore('Questo dispositivo non riesce a mostrare i dadi 3D personalizzati: uso quelli normali.'); return false; }
     },
-    nascondi() { if (this.glCanvas) { this.vista && this.vista.pulisci(); this.glCanvas.style.display = 'none'; } }
+    // il dispositivo non regge se le immagini arrivano troppo distanziate (media oltre 45 ms su 40 immagini)
+    dts: [], ultimo: 0,
+    scatta(ts) {
+      if (this.ultimo) { this.dts.push(ts - this.ultimo); if (this.dts.length > 40) this.dts.shift(); }
+      this.ultimo = ts;
+      return this.dts.length >= 40 && this.dts.reduce((s, x) => s + x, 0) / this.dts.length > 45;
+    },
+    nascondi() { this.dts.length = 0; this.ultimo = 0; if (this.glCanvas) { this.vista && this.vista.pulisci(); this.glCanvas.style.display = 'none'; } }
   };
   let listaGL = [], forzaStd = false;
   const avvisaUI = () => { try { dispatchEvent(new Event('libre-dadi-modelli')); } catch {} };
@@ -558,7 +564,7 @@
     for (const d of corrente.corpi) disegnaDado(d, t, alfa);
     if (Modelli.vista) {
       try { Modelli.vista.disegna(listaGL); } catch (e) { Modelli.errore('Questo dispositivo non riesce a mostrare i dadi 3D personalizzati: uso quelli normali.'); }
-      if (Modelli.vista && Modelli.vista.lento()) Modelli.errore('I dadi 3D personalizzati vanno a scatti su questo dispositivo: uso quelli normali.');
+      if (Modelli.vista && Modelli.scatta(ts)) Modelli.errore('I dadi 3D personalizzati vanno a scatti su questo dispositivo: uso quelli normali.');
     }
     if (t >= corrente.durata) { fineScena(); return; }
     raf = requestAnimationFrame(giro);

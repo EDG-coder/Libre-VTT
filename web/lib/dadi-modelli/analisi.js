@@ -8,7 +8,7 @@ const len = a => Math.hypot(a[0], a[1], a[2]);
 const norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 /** Limiti: oltre questi numeri il modello viene semplificato (poligoni) o rifiutato (dimensione). */
-export const LIMITI = { poligoni: 20000, poligoniTarget: 6000, byteFile: 24 * 1024 * 1024, texture: 2048 };
+export const LIMITI = { poligoni: 20000, poligoniTarget: 6000, poligoniMax: 1500000, byteFile: 24 * 1024 * 1024, texture: 2048 };
 
 /**
  * Le facce piatte di un solido.
@@ -75,7 +75,7 @@ export function sceltaFacce(r, nAtteso) {
   const f = r.facce.slice(0, nAtteso);
   const problemi = [];
   if (r.facce.length < nAtteso) problemi.push('poche');
-  else if (r.facce.length > nAtteso && r.facce[nAtteso].area > f[nAtteso - 1].area * 0.3) problemi.push('troppe');
+  else if (r.facce.length > nAtteso && r.facce[nAtteso].area > f[nAtteso - 1].area * 0.6) problemi.push('troppe');
   if (f.length) {
     const cen = [0, 0, 0]; for (const x of f) for (let a = 0; a < 3; a++) cen[a] += x.c[a] / f.length;
     // facce piane ma il centro è dove stanno i centri delle facce: da qui si ricavano raggio e distanze

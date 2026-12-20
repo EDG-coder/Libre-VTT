@@ -632,7 +632,8 @@ html.graficaLeggera :is(.glass, #dice, #zoomBox, #sceneBtn, #layerSwitch, #targe
 html.graficaLeggera .photo:not(.selected) img { filter: none; }
 
 /* dadi 3D: un canvas sopra al tavolo, che non prende i clic (web/js/strumenti/dadi3d.js) */
-#dadi3dCanvas { position: fixed; inset: 0; z-index: 2000000000; pointer-events: none; }
+#dadi3dCanvas, #dadi3dGL { position: fixed; inset: 0; z-index: 2000000000; pointer-events: none; }
+#dadi3dGL { z-index: 2000000001; }
 #dice .dOpz { flex-direction: column; align-items: flex-start; gap: 4px; }
 #dice3dBtn button { padding: 3px 10px; font-size: 12px; }
 #dice3dScelte { display: grid; grid-template-columns: 48px auto 1fr; gap: 4px 8px; align-items: center; font-size: 12px; }
