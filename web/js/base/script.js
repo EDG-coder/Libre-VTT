@@ -2816,13 +2816,16 @@ diceSyncModes();
       giro = requestAnimationFrame(passo);
     }
     // il dado grande: gira da solo davanti a te; si trascina per ruotarlo, un clic semplice (o Esc) lo chiude
+    let chiudiGrande = null;
     function grande(tipo, sel) {
+      if (chiudiGrande) chiudiGrande();         // un solo dado grande alla volta
       const vel = document.createElement('div'); vel.id = 'dadoGrande';
       const cv = document.createElement('canvas'); cv.width = cv.height = 360;
       const barra = document.createElement('div'); barra.className = 'dgBarra';
       vel.append(cv, barra);
       let yaw = 0, pitch = -0.55, giu = null, mosso = false, f = 0, prima = 0, corregge = false, scelta = null, visibili = [], nascosti = false;
-      const chiudi = () => { cancelAnimationFrame(f); vel.remove(); removeEventListener('keydown', tasto, true); };
+      const chiudi = () => { cancelAnimationFrame(f); vel.remove(); removeEventListener('keydown', tasto, true); if (chiudiGrande === chiudi) chiudiGrande = null; };
+      chiudiGrande = chiudi;
       const tasto = e => {
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chiudi(); }
         else if (e.key === ' ' && corregge && e.target !== num) { e.preventDefault(); e.stopPropagation(); nascosti = !nascosti; mostra(); }   // Spazio: nascondi/mostra i numeri del VTT
@@ -2842,7 +2845,7 @@ diceSyncModes();
       const mostra = () => {
         const modello = sel.value !== 'std';
         bCorr.hidden = !modello; bCorr.textContent = corregge ? tr('Fatto') : tr('Correggi numeri');
-        riga.hidden = !corregge || scelta == null; bRip.hidden = !corregge; bNasc.hidden = !corregge; lOpp.hidden = !corregge;
+        riga.hidden = !corregge || scelta == null; bRip.hidden = !corregge; bNasc.hidden = !corregge; lOpp.hidden = !corregge || tipo === 4;
         bNasc.textContent = nascosti ? tr('Mostra numeri (Spazio)') : tr('Nascondi numeri (Spazio)');
         const c = corregge ? M.controlloNumeri(tipo, sel.value) : null;
         avviso.hidden = !c || (!c.doppi.length && !c.mancano.length);
@@ -2879,16 +2882,19 @@ diceSyncModes();
         }
         f = requestAnimationFrame(passo);
       };
-      cv.addEventListener('pointerdown', e => { giu = { x: e.clientX, y: e.clientY }; mosso = false; cv.setPointerCapture(e.pointerId); e.stopPropagation(); });
+      // un clic vero: poco movimento in tutto (non solo fra due eventi) e breve; il resto è trascinamento o scorrimento
+      let inizio = null;
+      const eClic = e => inizio && Math.hypot(e.clientX - inizio.x, e.clientY - inizio.y) < 12 && Date.now() - inizio.t < 600;
+      cv.addEventListener('pointerdown', e => { giu = { x: e.clientX, y: e.clientY }; inizio = { x: e.clientX, y: e.clientY, t: Date.now() }; mosso = false; cv.setPointerCapture(e.pointerId); e.stopPropagation(); });
       cv.addEventListener('pointermove', e => {
         if (!giu) return;
         const dx = e.clientX - giu.x, dy = e.clientY - giu.y;
-        if (!mosso && Math.hypot(dx, dy) < 5) return;
+        if (!mosso && Math.hypot(e.clientX - inizio.x, e.clientY - inizio.y) < 12) return;
         mosso = true; yaw += dx * 0.012; pitch = Math.max(-1.5, Math.min(1.5, pitch + dy * 0.012)); giu = { x: e.clientX, y: e.clientY };
       });
       cv.addEventListener('pointerup', e => {
         const era = giu; giu = null; e.stopPropagation();
-        if (!era || mosso) return;
+        if (!era || mosso || !eClic(e)) return;
         if (!corregge) { chiudi(); return; }
         // in correzione un clic sceglie la faccia più vicina
         const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height;
@@ -2898,7 +2904,12 @@ diceSyncModes();
       });
       cv.addEventListener('pointercancel', () => { giu = null; });
       cv.addEventListener('click', e => e.stopPropagation());   // il clic dopo un trascinamento non chiude
-      vel.addEventListener('click', chiudi);
+      // fuori dal dado si chiude solo con un tocco vero, non con uno scorrimento
+      let fuori = null;
+      vel.addEventListener('pointerdown', e => { fuori = e.target === vel ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; });
+      vel.addEventListener('pointerup', e => { if (fuori && Math.hypot(e.clientX - fuori.x, e.clientY - fuori.y) < 12 && Date.now() - fuori.t < 600 && e.target === vel) chiudi(); fuori = null; });
+      vel.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+      vel.style.touchAction = 'none';
       addEventListener('keydown', tasto, true);
       mostra();
       document.body.append(vel);

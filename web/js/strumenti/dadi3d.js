@@ -208,6 +208,24 @@
       const Q = mul(M, [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]]);
       const ap = v => [Q[0] * v[0] + Q[1] * v[1] + Q[2] * v[2], Q[3] * v[0] + Q[4] * v[1] + Q[5] * v[2], Q[6] * v[0] + Q[7] * v[1] + Q[8] * v[2]];
       const out = [];
+      if (tipo === 4 && c.sagoma.fs.length === 4 && this.motore && this.motore.vertici4) {
+        // d4: si correggono le punte; una punta ha lo stesso numero su tutte le facce che la toccano
+        const pv = this.motore.vertici4(c.sagoma), per = new Map();
+        c.sagoma.fs.forEach((fs, p) => {
+          const mf = e.dado.facce[e.ab.abbina[p]]; if (!mf) return;
+          const nz = ap(mf.n)[2]; if (nz < 0.05) return;
+          fs.v.forEach((vs, q) => {
+            const j = pv[p][q];
+            const dm = [vs[0] - fs.c[0], vs[1] - fs.c[1], vs[2] - fs.c[2]];
+            const dmm = [R[0] * dm[0] + R[1] * dm[1] + R[2] * dm[2], R[3] * dm[0] + R[4] * dm[1] + R[5] * dm[2], R[6] * dm[0] + R[7] * dm[1] + R[8] * dm[2]];
+            const q3 = ap([mf.c[0] + dmm[0] * 0.58, mf.c[1] + dmm[1] * 0.58, mf.c[2] + dmm[2] * 0.58]);
+            const vecchio = per.get(j);
+            if (!vecchio || nz > vecchio.nz) per.set(j, { nz, k: e.ab.abbina[j], x: w / 2 + q3[0] * S, y: h / 2 - q3[1] * S, num: c.lab[j] });
+          });
+        });
+        for (const v of per.values()) out.push({ k: v.k, x: v.x, y: v.y, num: v.num });
+        return out;
+      }
       e.dado.facce.forEach((f, k) => {
         const n = ap(f.n); if (n[2] < 0.2) return;
         const q = ap(f.c), p = e.ab.abbina.indexOf(k);
@@ -430,7 +448,15 @@
       d.asseR = norm([Math.random() - .5, Math.random() - .5, Math.random() - .5 + 0.2]);
       d.giri = (2.2 + Math.random() * 1.6) * (Math.random() < .5 ? -1 : 1) * Math.PI * 2;
       d.rimbalzi = 2 + Math.floor(Math.random() * 2);
-      d.parti = d.cs.map(c => ({ c, fin: verso(c.sagoma.fs[c.bersaglio]) }));
+      d.parti = d.cs.map(c => {
+        const f = c.sagoma.fs[c.bersaglio];
+        // il d4 con modello: il numero è sulla punta, quindi davanti a chi guarda sta la punta opposta alla faccia scelta
+        if (c.modTipo === 4 && c.sagoma.fs.length === 4 && Modelli.sceltoDi(4)) {
+          const n = f.n.map(x => -x), u = f.u, r = [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]];
+          return { c, fin: [r[0], r[1], r[2], u[0], u[1], u[2], n[0], n[1], n[2]] };
+        }
+        return { c, fin: verso(f) };
+      });
     });
     let fine = corpi.reduce((m, d) => Math.max(m, d.ritardo), 0) + (moto ? TEMPO_VOLO : 0), fisica = false;
     if (moto && !leggera()) { const nf = simula(corpi, S, w, h); fisica = true; fine = nf * 1000 / 60; }

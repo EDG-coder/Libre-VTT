@@ -205,6 +205,14 @@ function texNumero(txt) {
   numeri.set(txt, t); return t;
 }
 
+/** Del d4: per ogni faccia e ogni suo vertice, l'indice della faccia opposta a quel vertice (= il numero della punta in c.lab). */
+export function vertici4(sagoma) {
+  const U = [], d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  sagoma.fs.forEach(f => f.v.forEach(v => { if (!U.some(u => d(u, v) < 1e-6)) U.push(v); }));
+  const opposta = U.map(u => sagoma.fs.findIndex(f => !f.v.some(v => d(u, v) < 1e-6)));
+  return sagoma.fs.map(f => f.v.map(v => opposta[U.findIndex(u => d(u, v) < 1e-6)]));
+}
+
 export class Vista {
   constructor(canvas) {
     this.r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
@@ -228,7 +236,24 @@ export class Vista {
     o.add(corpo); o.userData.corpo = corpo;
     // il verso dei numeri: quello del dado di serie, portato sul modello
     const R = ab.R, ap = v => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
-    if (!senza) sagoma.fs.forEach((fs, p) => {
+    // il d4: i numeri stanno sulle tre punte di ogni faccia, e ogni punta ha lo stesso numero su tutte le facce che la toccano
+    if (!senza && sagoma.fs.length === 4) {
+      const pv = vertici4(sagoma);
+      sagoma.fs.forEach((fs, p) => {
+        const mf = dado.facce[ab.abbina[p]]; if (!mf) return;
+        const n = new THREE.Vector3(...mf.n);
+        fs.v.forEach((vs, q) => {
+          const txt = c.lab[pv[p][q]]; if (txt === '' || txt == null) return;
+          const d = new THREE.Vector3(...ap([vs[0] - fs.c[0], vs[1] - fs.c[1], vs[2] - fs.c[2]]));      // dal centro della faccia verso la punta
+          d.addScaledVector(n, -d.dot(n)); const lun = d.length(); if (lun < 1e-6) return;
+          const u = d.clone().normalize(), r = new THREE.Vector3().crossVectors(u, n), dim = fs.inr * 0.8 * (txt.length >= 2 ? 1.2 : 1);
+          const m = new THREE.Mesh(PIANO, new THREE.MeshBasicMaterial({ map: texNumero(txt), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+          m.matrixAutoUpdate = false;
+          m.matrix.makeBasis(r.multiplyScalar(dim), u.clone().multiplyScalar(dim), n); m.matrix.setPosition(new THREE.Vector3(...mf.c).addScaledVector(u, lun * 0.58).addScaledVector(n, 0.003));
+          m.material.userData.t0 = true; o.userData.mat.push(m.material); o.add(m);
+        });
+      });
+    } else if (!senza) sagoma.fs.forEach((fs, p) => {
       const txt = c.lab[p]; if (txt === '' || txt == null) return;
       const mf = dado.facce[ab.abbina[p]]; if (!mf) return;
       const n = new THREE.Vector3(...mf.n);
