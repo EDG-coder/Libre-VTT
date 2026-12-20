@@ -447,6 +447,7 @@ const NOME_ATTIVITA = 'LIBRE VTT aggiornamenti';
 const SCRIPT = __filename;
 const virgolette = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 function registraSistema() {
+  if (amb('FINESTRA') === 'app') return;   // prototipo Electron: l'attività di sistema è dell'app installata, non la tocca
   fs.mkdirSync(USERDIR, { recursive: true });
   if (WIN) {
     // un piccolo .vbs lancia Node senza far comparire la finestra nera
@@ -521,6 +522,7 @@ WantedBy=timers.target
   if (c.status !== 0) throw new Error('crontab: ' + (c.stderr || c.error || 'non disponibile'));
 }
 function togliSistema() {
+  if (amb('FINESTRA') === 'app') return;   // prototipo Electron: l'attività di sistema è dell'app installata, non la tocca
   if (WIN) {
     spawnSync('schtasks', ['/Delete', '/TN', NOME_ATTIVITA, '/F'], { windowsHide: true });
     spawnSync('reg', ['delete', 'HKCU\\Software\\Classes\\libre-vtt-aggiorna', '/f'], { windowsHide: true });
