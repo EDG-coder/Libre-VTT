@@ -136,10 +136,14 @@
     }
     if (bersaglio < 0) bersaglio = 0;
     const modTipo = tipo === 100 ? 10 : tipo || 20;                  // il modello personalizzato da usare (il d100 sono due d10)
-    // numeri corretti a mano su un modello: la faccia di serie p mostra l'etichetta della faccia q = perm[p]
-    const perm = Modelli.permScelta(modTipo, setId);
+    // numeri corretti a mano su un modello: solo le facce toccate cambiano, le altre restano come le ha dedotte il VTT
+    const corr = Modelli.corrScelta(modTipo, setId);
     const mk = (s, l, b, ofs) => {
-      if (perm && perm.length === l.length) { const t = l[b]; l = perm.map(q => l[q]); const i = l.indexOf(t); if (i >= 0) b = i; }
+      if (corr) {
+        const t = l[b];
+        l = l.map((x, p) => { const o = corr.ov[corr.abbina[p]]; if (o == null) return x; return tipo === 100 ? (ofs ? (o === '10' ? '00' : o + '0') : (o === '10' ? '0' : o)) : o; });
+        const i = l.indexOf(t); if (i >= 0) b = i;
+      }
       return { sagoma: s, lab: l, bersaglio: b, colore, ofs, modTipo };
     };
     const corpi = [mk(sagoma, lab, bersaglio, 0)];
@@ -177,10 +181,11 @@
       return Object.keys(this.dadi).map(Number).sort((a, b) => a - b).map(t => ({ tipo: t, set: this.dadi[t].map(x => ({ id: x.id, nome: x.nome })), scelto: this.dadi[t].length ? (pref.scelte && pref.scelte[t]) || '' : '' }));
     },
     /** Un set con i numeri già scritti o incisi sul modello: si può togliere il numero digitale che il VTT ci disegna sopra. */
-    /** La correzione dei numeri per il set scelto (o per setId, se dato): una permutazione delle facce di serie, o null. */
-    permScelta(tipo, setId) {
-      if (setId === undefined) { const e = this.sceltoDi(tipo); setId = e && e.id; }
-      return setId && pref.corr && pref.corr[setId + '|' + tipo] || null;
+    /** La correzione dei numeri per il set scelto (o per setId): { ov: faccia del modello -> numero, abbina }, o null. */
+    corrScelta(tipo, setId) {
+      const e = setId === undefined ? this.sceltoDi(tipo) : (this.dadi[tipo] || []).find(x => x.id === setId);
+      const ov = e && pref.corr && pref.corr[e.id + '|' + tipo];
+      return ov && Object.keys(ov).length ? { ov, abbina: e.ab.abbina } : null;
     },
     sceltoDi(tipo) {
       if (!this.attivo()) return null;
@@ -189,8 +194,8 @@
       if (c === 'std') return null;
       return l.find(x => x.id === c) || l[l.length - 1];
     },
-    _apDado(tipo, id) {
-      const chiave = tipo + '|' + id + '|' + (this.senzaNumeri(id) ? 1 : 0) + '|' + (this.permScelta(tipo, id) ? 1 : 0);
+    _apDado(tipo, id, senza) {
+      const chiave = tipo + '|' + id + '|' + (this.senzaNumeri(id) || senza ? 1 : 0) + '|' + JSON.stringify((pref.corr && pref.corr[id + '|' + tipo]) || 0);
       let c = this._ap.get(chiave);
       if (!c) { c = Object.assign({}, nuovoDado(tipo, 1, id)[0]); this._ap.set(chiave, c); }
       return c;
@@ -210,19 +215,25 @@
       });
       return out;
     },
-    /** «Questa faccia del modello è il numero txt»: scambia le etichette e fa lo stesso per la faccia opposta (somma costante). */
-    assegna(tipo, id, k, txt) {
+    /** «Questa faccia del modello è il numero txt». Tocca solo quella faccia (e, se chiesto, la sua opposta). */
+    assegna(tipo, id, k, txt, opposta) {
       const e = (this.dadi[tipo] || []).find(x => x.id === id); if (!e) return false;
       txt = String(txt).trim(); if (tipo === 10 && txt === '0') txt = '10';
-      const base = nuovoDado(tipo, 1, '\0')[0].lab, q = base.indexOf(txt), p = e.ab.abbina.indexOf(k);
-      if (q < 0 || p < 0) return false;
-      const perm = (this.permScelta(tipo, id) || base.map((_, i) => i)).slice();
-      const metti = (pos, quale) => { const p2 = perm.indexOf(quale), vecchio = perm[pos]; perm[pos] = quale; if (p2 >= 0 && p2 !== pos) perm[p2] = vecchio; };
-      metti(p, q);
-      const po = forma(tipo).op[p], n = +txt;
-      if (tipo !== 4 && po >= 0 && n >= 1 && n <= tipo) { const q2 = base.indexOf(String(tipo + 1 - n)); if (q2 >= 0 && q2 !== q) metti(po, q2); }
-      pref.corr = Object.assign({}, pref.corr, { [id + '|' + tipo]: perm }); scriviPref(pref); this._azzera();
+      const n = +txt, max = tipo || 20;
+      if (!/^\d{1,3}$/.test(txt) || n < 1 || n > max) return false;
+      const p = e.ab.abbina.indexOf(k); if (p < 0) return false;
+      const ov = Object.assign({}, pref.corr && pref.corr[id + '|' + tipo]); ov[k] = String(n);
+      const po = forma(tipo).op[p];
+      if (opposta && tipo !== 4 && po >= 0) { const ko = e.ab.abbina[po]; if (ko != null) ov[ko] = String(tipo + 1 - n); }
+      pref.corr = Object.assign({}, pref.corr, { [id + '|' + tipo]: ov }); scriviPref(pref); this._azzera();
       return true;
+    },
+    /** Numeri che si ripetono o che mancano, con le correzioni fatte (per avvisare chi corregge). */
+    controlloNumeri(tipo, id) {
+      const c = this._apDado(tipo, id), conta = {}, doppi = [], mancano = [];
+      for (const x of c.lab) conta[x] = (conta[x] || 0) + 1;
+      for (let n = 1; n <= (tipo || 20); n++) { const t = String(n); if (!conta[t]) mancano.push(t); else if (conta[t] > 1) doppi.push(t); }
+      return { doppi, mancano };
     },
     ripristinaNumeri(tipo, id) { const n = Object.assign({}, pref.corr); delete n[id + '|' + tipo]; pref.corr = n; scriviPref(pref); this._azzera(); },
     senzaNumeri(id) { return !!(pref.senzaNumeri && pref.senzaNumeri[id]); },
@@ -325,7 +336,7 @@
     anteprima(cv, tipo, id, t, rot) {
       const w = cv.width, h = cv.height, g = cv.getContext('2d');
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
-      const c = this._apDado(tipo, id);
+      const c = this._apDado(tipo, id, rot && rot.senza);
       const M = rot ? mul(asse([1, 0, 0], rot.pitch), asse([0, 1, 0], rot.yaw)) : mul(asse([1, 0, 0], -0.55), asse([0, 1, 0], (t || 0) * 0.0009)), S = Math.min(w, h) * 0.4;
       const e = id !== 'std' && this.motore && (this.dadi[tipo] || []).find(x => x.id === id);
       if (e) {
@@ -333,7 +344,7 @@
           if (!this._apVista) this._apVista = new this.motore.Vista(document.createElement('canvas'));
           const v = this._apVista;
           if (v.w !== w || v.h !== h) v.misura(w, h, 1);
-          v.disegna([{ c, dado: e.dado, ab: e.ab, sagoma: c.sagoma, M, cx: w / 2, cy: h / 2, S, alfa: 1, senza: this.senzaNumeri(id) }]);
+          v.disegna([{ c, dado: e.dado, ab: e.ab, sagoma: c.sagoma, M, cx: w / 2, cy: h / 2, S, alfa: 1, senza: this.senzaNumeri(id) || !!(rot && rot.senza) }]);
           g.drawImage(v.r.domElement, 0, 0, w, h);
           return;
         } catch (err) { /* ripiego: il dado di serie */ }

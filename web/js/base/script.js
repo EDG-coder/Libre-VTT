@@ -2821,29 +2821,40 @@ diceSyncModes();
       const cv = document.createElement('canvas'); cv.width = cv.height = 360;
       const barra = document.createElement('div'); barra.className = 'dgBarra';
       vel.append(cv, barra);
-      let yaw = 0, pitch = -0.55, giu = null, mosso = false, f = 0, prima = 0, corregge = false, scelta = null, visibili = [];
+      let yaw = 0, pitch = -0.55, giu = null, mosso = false, f = 0, prima = 0, corregge = false, scelta = null, visibili = [], nascosti = false;
       const chiudi = () => { cancelAnimationFrame(f); vel.remove(); removeEventListener('keydown', tasto, true); };
-      const tasto = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chiudi(); } };
+      const tasto = e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chiudi(); }
+        else if (e.key === ' ' && corregge && e.target !== num) { e.preventDefault(); e.stopPropagation(); nascosti = !nascosti; mostra(); }   // Spazio: nascondi/mostra i numeri del VTT
+      };
       // barra sotto il dado: «Correggi numeri» (solo per i modelli) e, in correzione, il numero della faccia scelta
       const bCorr = document.createElement('button'); bCorr.type = 'button'; bCorr.className = 'b';
       const info = document.createElement('span'); info.className = 'dgInfo';
+      const avviso = document.createElement('div'); avviso.className = 'dgAvviso';
       const num = document.createElement('input'); num.type = 'text'; num.inputMode = 'numeric'; num.size = 3; num.maxLength = 3;
       num.setAttribute('aria-label', tr('Numero di questa faccia'));
       const bOk = document.createElement('button'); bOk.type = 'button'; bOk.className = 'b'; bOk.textContent = tr('Ok');
+      const bNasc = document.createElement('button'); bNasc.type = 'button'; bNasc.className = 'b';
+      const lOpp = document.createElement('label'); lOpp.className = 'dgOpp'; const cOpp = document.createElement('input'); cOpp.type = 'checkbox'; lOpp.append(cOpp, ' ' + tr('Imposta anche la faccia opposta'));
       const bRip = document.createElement('button'); bRip.type = 'button'; bRip.className = 'b'; bRip.textContent = tr('Ripristina');
       const riga = document.createElement('div'); riga.className = 'dgRiga'; riga.append(info, num, bOk);
-      barra.append(bCorr, riga, bRip);
+      barra.append(bCorr, bNasc, riga, lOpp, bRip, avviso);
       const mostra = () => {
         const modello = sel.value !== 'std';
         bCorr.hidden = !modello; bCorr.textContent = corregge ? tr('Fatto') : tr('Correggi numeri');
-        riga.hidden = !corregge || scelta == null; bRip.hidden = !corregge;
+        riga.hidden = !corregge || scelta == null; bRip.hidden = !corregge; bNasc.hidden = !corregge; lOpp.hidden = !corregge;
+        bNasc.textContent = nascosti ? tr('Mostra numeri (Spazio)') : tr('Nascondi numeri (Spazio)');
+        const c = corregge ? M.controlloNumeri(tipo, sel.value) : null;
+        avviso.hidden = !c || (!c.doppi.length && !c.mancano.length);
+        if (c) avviso.textContent = [c.doppi.length ? tr('Ripetuti: {l}.', { l: c.doppi.join(', ') }) : '', c.mancano.length ? tr('Mancano: {l}.', { l: c.mancano.join(', ') }) : ''].filter(Boolean).join(' ');
         info.textContent = tr('Questa faccia è il numero:');
       };
-      bCorr.addEventListener('click', () => { corregge = !corregge; scelta = null; mostra(); });
+      bCorr.addEventListener('click', () => { corregge = !corregge; scelta = null; nascosti = false; mostra(); });
+      bNasc.addEventListener('click', () => { nascosti = !nascosti; mostra(); });
       bRip.addEventListener('click', () => { M.ripristinaNumeri(tipo, sel.value); scelta = null; mostra(); });
       const applica = () => {
         if (scelta == null) return;
-        if (M.assegna(tipo, sel.value, scelta, num.value)) { scelta = null; num.value = ''; mostra(); }
+        if (M.assegna(tipo, sel.value, scelta, num.value, cOpp.checked)) { scelta = null; num.value = ''; mostra(); }
         else { num.select(); info.textContent = tr('Numero non valido per questo dado.'); }
       };
       bOk.addEventListener('click', applica);
@@ -2853,14 +2864,17 @@ diceSyncModes();
       const passo = ts => {
         if (prima && !giu && !fermo && !corregge) yaw += (ts - prima) * 0.0007;
         prima = ts;
-        M.anteprima(cv, tipo, sel.value, 0, { yaw, pitch });
+        M.anteprima(cv, tipo, sel.value, 0, { yaw, pitch, senza: corregge && nascosti });
         if (corregge) {
           visibili = M.facceVisibili(tipo, sel.value, cv.width, cv.height, { yaw, pitch });
           const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 15px system-ui, sans-serif';
           for (const v of visibili) {
-            g.beginPath(); g.arc(v.x, v.y, 15, 0, 7); g.fillStyle = v.k === scelta ? '#ffd24a' : 'rgba(20,20,30,.78)'; g.fill();
-            g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
-            g.fillStyle = v.k === scelta ? '#111' : '#fff'; g.fillText(v.num, v.x, v.y + 1);
+            const sc = v.k === scelta;
+            if (nascosti && !sc) continue;                   // numeri nascosti: resta solo l'anello della faccia scelta
+            g.beginPath(); g.arc(v.x, v.y, nascosti ? 20 : 15, 0, 7);
+            if (!nascosti) { g.fillStyle = sc ? '#ffd24a' : 'rgba(20,20,30,.78)'; g.fill(); }
+            g.lineWidth = 3; g.strokeStyle = sc ? '#ffd24a' : '#fff'; g.stroke();
+            if (!nascosti) { g.fillStyle = sc ? '#111' : '#fff'; g.fillText(v.num, v.x, v.y + 1); }
           }
         }
         f = requestAnimationFrame(passo);
