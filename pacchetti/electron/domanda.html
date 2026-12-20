@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<style>
+  body { font: 14px -apple-system, sans-serif; margin: 20px; color-scheme: light dark; }
+  p { white-space: pre-wrap; max-height: 100px; overflow: auto; }
+  input { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; }
+  div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+</style>
+<form id="f"><p id="t"></p><input id="v"><div><button type="button" id="no">Annulla</button><button>OK</button></div></form>
+<script>
+  const q = new URLSearchParams(location.search);
+  t.textContent = q.get('testo'); v.value = q.get('valore'); v.focus(); v.select();
+  f.onsubmit = e => { e.preventDefault(); rispondi(v.value); };
+  no.onclick = () => rispondi(null);
+  onkeydown = e => { if (e.key === 'Escape') rispondi(null); };
+</script>

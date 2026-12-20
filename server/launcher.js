@@ -1874,6 +1874,7 @@ function apriFuori(url) {
 function apriFinestra(url) {
   // LIBRE_FINESTRA=browser: niente finestra col profilo suo, ma una scheda nel browser di tutti i giorni
   // (su Mac, se è lo stesso browser della finestra, Dock e icona si confondono e quello normale non si apre più)
+  if (amb('FINESTRA') === 'app') return null;     // la finestra la apre il guscio Electron (pacchetti/electron)
   const inScheda = amb('FINESTRA') === 'browser';
   const b = inScheda ? null : trovaBrowser();
   if (!b) {                                   // niente Chrome (o scelta della scheda): si apre il browser normale
@@ -1923,7 +1924,7 @@ function apriFinestra(url) {
 // Senza Chrome (o sul telefono) lo apre la pagina, come prima.
 let ultimoPannello = 0;
 function apriPannello(url) {
-  if (MOBILE) return { ok: false };
+  if (MOBILE || amb('FINESTRA') === 'app') return { ok: false };   // lo apre la pagina, in una finestra del guscio
   const b = trovaBrowser();
   if (!b) return { ok: false };
   if (Date.now() - ultimoPannello < 1500) return { ok: true };   // doppio clic: una finestra sola
