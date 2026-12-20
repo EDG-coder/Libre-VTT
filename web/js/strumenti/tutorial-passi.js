@@ -108,6 +108,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'v.dadi.altro', el: '#diceCount' },
       { id: 'v.dadi.vant', el: '#diceAdv' },
       { id: 'v.dadi.vis', el: '#diceVis' },
+      { id: 'v.dadi.modello', el: '#dice3dModRiga' },
       { id: 'v.dadi.tipi', el: '#diceTypes' },
       { id: 'v.dadi.pers', el: '#customRoll' },
       { id: 'v.dadi.ultimo', el: '#diceLast' }
@@ -500,6 +501,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.dadi.vant": "Per il d20: **Vantaggio** tira due d20 e tiene il più alto, **Svantaggio** il più basso. Scorciatoia: Maiusc+clic sul d20 per il vantaggio, Alt+clic per lo svantaggio.",
     "v.dadi.vis.t": "Chi vede il risultato",
     "v.dadi.vis": "**Tutti**: tiro normale. **⟦shushingFace⟧ Sussurro**: lo vedete solo tu e il master, gli altri vedono un rettangolo nero. **⟦locked⟧ Segreto**: lo vede solo il master, anche tu lo vedi coperto.",
+    "v.dadi.modello.t": "Dadi 3D con un tuo modello",
+    "v.dadi.modello": "I dadi 3D si possono vedere con un **modello 3D tuo** (un file **.glb**, anche con tutti i dadi insieme: d4, d6, d8, d10, d12, d20; vanno bene anche **.obj** con il suo **.mtl** e le immagini scelti insieme, o **.dae**). Accendi la casella e premi **Scegli file…**: il file resta salvato in questo browser. Per ogni dado puoi poi scegliere quale set usare, con l'anteprima: un clic la apre grande e girevole (trascini per ruotarla, un altro clic la chiude). Se il modello ha già i numeri scritti o incisi, togli «Numero digitale sul dado». Se i numeri del modello non coincidono con quelli tirati, nel dado grande premi **Correggi numeri**: tocca una faccia e scrivi che numero è: le altre facce non cambiano. **Spazio** nasconde o mostra i numeri del VTT per confrontare con quelli incisi. Sul d4 i numeri stanno sulle tre punte e una punta ha lo stesso numero su tutte le facce. Se hai già sistemato un altro set dello stesso modello, usa «Copia i numeri da…». I numeri li mette il VTT, sulle facce giuste, e il risultato resta quello già tirato. Se un dispositivo non regge il 3D tornano i dadi normali, con un avviso in chat solo per chi ha il problema. Il master può anche mandare il modello a tutti come un plugin (**⚙ › Plugin**).",
     "v.dadi.tipi.t": "I dadi",
     "v.dadi.tipi": "Un clic su un dado lo tira subito, con le scelte fatte qui sopra.",
     "v.dadi.pers.t": "Dado personalizzato",

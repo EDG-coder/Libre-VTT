@@ -632,8 +632,28 @@ html.graficaLeggera :is(.glass, #dice, #zoomBox, #sceneBtn, #layerSwitch, #targe
 html.graficaLeggera .photo:not(.selected) img { filter: none; }
 
 /* dadi 3D: un canvas sopra al tavolo, che non prende i clic (web/js/strumenti/dadi3d.js) */
-#dadi3dCanvas { position: fixed; inset: 0; z-index: 2000000000; pointer-events: none; }
+#dadi3dCanvas, #dadi3dGL { position: fixed; inset: 0; z-index: 2000000000; pointer-events: none; }
+#dadi3dGL { z-index: 2000000001; }
 #dice .dOpz { flex-direction: column; align-items: flex-start; gap: 4px; }
+#dice3dBtn button { padding: 3px 10px; font-size: 12px; }
+#dice3dScelte { display: grid; grid-template-columns: 48px auto 1fr; gap: 4px 8px; align-items: center; font-size: 12px; }
+#dice3dScelte .dadoAnteprima { width: 48px; height: 48px; }
+#dice3dScelte .dadoAnteprima { grid-row: span 2; }
+#dice3dScelte .dadoAnteprima.clic { cursor: zoom-in; }
+#dice3dScelte .dadoNumeri { grid-column: 2 / -1; display: flex; gap: 4px; align-items: center; }
+#dice3dScelte .dadoNumeri[hidden] { display: none; }
+#dadoGrande { position: fixed; inset: 0; z-index: 2000000002; display: grid; place-items: center; background: rgba(0, 0, 0, .65); }
+#dadoGrande { grid-auto-flow: row; align-content: center; justify-items: center; gap: 8px; }
+#dadoGrande .dgBarra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; color: #fff; font-size: 13px; }
+#dadoGrande .dgRiga { display: flex; gap: 6px; align-items: center; }
+#dadoGrande .dgBarra [hidden] { display: none; }
+#dadoGrande button { padding: 4px 12px; font-size: 13px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: rgba(40,44,58,.9); color: #fff; cursor: pointer; }
+#dadoGrande .dgOpp { display: flex; gap: 4px; align-items: center; }
+#dadoGrande .dgAvviso { flex-basis: 100%; text-align: center; color: #ffd24a; }
+#dadoGrande input { width: 3.2em; text-align: center; }
+#dadoGrande canvas { width: min(360px, 80vw); height: min(360px, 80vw); touch-action: none; cursor: grab; }
+#dice3dScelte select { min-width: 0; font-size: 12px; padding: 2px 4px; }
+#dice3dStato { margin: 0; font-size: 12px; opacity: .8; overflow-wrap: anywhere; }
 
 /* Controller (controller.js): mentre lo si usa, il pulsante scelto con la croce ha un riquadro spesso, che si vede
    anche a tre metri dalla TV. Il mouse lo spegne. Il riquadro sta DENTRO il pulsante: fuori lo tagliavano le barre

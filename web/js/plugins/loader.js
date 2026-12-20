@@ -322,6 +322,16 @@
       L.css.dataset.plugin = info.id;
       L.css.textContent = await get(info.style);
     }
+    // modelli 3D dei dadi (.glb): file binari, restano in memoria e li prende dadi3d.js se la casella è accesa
+    if (Array.isArray(info.dadi) && info.dadi.length) {
+      L.dadi = [];
+      for (const f of info.dadi.slice(0, 3)) {
+        let buf;
+        if (rec) { const b = rec.files.get(f); if (!b) throw new Error(f + ': 404'); buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }
+        else { const r = await fetch(base + f + '?v=' + info.hash.slice(0, 12), { cache: 'no-store' }); if (!r.ok) throw new Error(f + ': ' + r.status); buf = await r.arrayBuffer(); }
+        L.dadi.push({ nome: f, buf });
+      }
+    }
     if (info.client && info.access === 'sandbox') L.code = await get(info.client);
     if (info.client && info.access === 'full') {
       if (rec && !fullFromMaster) throw new Error(tr('qui i plugin con accesso completo del master non si possono usare'));
@@ -343,6 +353,7 @@
     a.strings = () => L.strings[lang()] || L.strings.en || L.strings.it || Object.values(L.strings)[0] || {};
     applied.set(info.id, a);
     if (L.css) applyCss();
+    if (L.dadi && window.Dadi3D) for (const d of L.dadi) window.Dadi3D.modelli.aggiungi('plugin:' + info.id + ':' + d.nome, d.buf, d.nome, { daMaster: !!info.fromMaster, obbligatorio: !!info.required, etichetta: nameOf(info) + (info.dadi.length > 1 ? ' · ' + d.nome.replace(/^dadi\//, '').replace(/\.glb$/i, '') : '') });
     if (info.access === 'sandbox' && L.code) {
       a.code = L.code;
       const f = document.createElement('iframe');
@@ -371,6 +382,7 @@
       try { a.frame.contentWindow.postMessage({ type: 'deactivate' }, '*'); } catch {}
       const f = a.frame; setTimeout(() => f.remove(), 400);
     }
+    if (L && L.dadi && window.Dadi3D) for (const d of L.dadi) window.Dadi3D.modelli.rimuovi('plugin:' + id + ':' + d.nome);
     if (L && L.module && typeof L.module.deactivate === 'function') { try { await L.module.deactivate(); } catch (e) { console.error(e); } }
     for (const fn of a.cleanups) { try { fn(); } catch {} }
     for (const off of a.unhooks) { try { off(); } catch {} }

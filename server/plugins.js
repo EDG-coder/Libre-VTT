@@ -15,6 +15,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const KNOWN_PERMISSIONS = ['chat.read', 'chat.write', 'chat.commands', 'ui.buttons', 'ui.notify', 'game.read', 'game.write', 'plugin.net'];
 const MAX_FILES = 2000, MAX_BYTES = 60 * 1024 * 1024;
+const MAX_SHARE_DADI = 24 * 1024 * 1024;   // un plugin di soli dadi 3D (un modello .glb) può pesare di più
 const MAX_SHARE = 8 * 1024 * 1024;          // a plugin sent to the players (through the relay too) stays small
 const API_VERSION = 1;
 
@@ -145,8 +146,11 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
     p.locales = files.filter(f => /^locales\/[a-z]{2}\.json$/.test(f)).map(f => f.slice(8, 10));
     p.compendium = files.some(f => /^data\/compendium\/[^/]+\/pacchetto\.json$/.test(f));
     p.settings = Array.isArray(m.settings) ? m.settings.slice(0, 30) : [];
-    p.kinds = [p.style && 'theme', p.compendium && 'data', p.client && 'code'].filter(Boolean);
-    if (!p.kinds.length) p.warnings.push('non contiene niente da applicare (style.css, client.js o data/compendium)');
+    // dadi 3D: uno o più modelli .glb (nella cartella del plugin o in dadi/), o quelli elencati in «dadi3d» del plugin.json
+    const glb = f => /^(dadi\/)?[^/]+\.glb$/i.test(f);
+    p.dadi = (Array.isArray(m.dadi3d) ? m.dadi3d.filter(f => typeof f === 'string' && glb(f)) : typeof m.dadi3d === 'string' && glb(m.dadi3d) ? [m.dadi3d] : files.filter(glb)).filter(has).slice(0, 3);
+    p.kinds = [p.style && 'theme', p.compendium && 'data', p.client && 'code', p.dadi.length && 'dadi'].filter(Boolean);
+    if (!p.kinds.length) p.warnings.push('non contiene niente da applicare (style.css, client.js, data/compendium o un modello .glb)');
     if (p.api > API_VERSION) p.errors.push(`usa l'API dei plugin ${p.api}: questa versione di LIBRE VTT conosce la ${API_VERSION}`);
     if (appVersion && !satisfies(appVersion, p.libreVtt)) p.errors.push(`serve LIBRE VTT ${p.libreVtt}`);
     p.hash = hashOf(root, files);
@@ -236,7 +240,7 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
   function active() {
     return list().filter(p => p.running).sort((a, b) => a.loadIndex - b.loadIndex).map(p => ({
       id: p.id, name: p.name, version: p.version, hash: p.hash, access: p.access, permissions: p.permissions,
-      style: p.style, client: p.client, locales: p.locales, compendium: p.compendium, scope: p.scope, settings: p.settings
+      style: p.style, client: p.client, locales: p.locales, compendium: p.compendium, scope: p.scope, settings: p.settings, dadi: p.dadi
     }));
   }
   function folderOf(id) {
@@ -293,19 +297,20 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
     else delete s.shared[id];
     return writeState(s);
   }
+  const maxShare = p => (p.kinds && p.kinds.length && p.kinds.every(k => k === 'dadi' || k === 'data')) ? MAX_SHARE_DADI : MAX_SHARE;
   /** What the players are offered: the shared plugins that are running here, in the table's order. */
   function sharedList() {
     return list().filter(p => p.running && p.shared).sort((a, b) => a.loadIndex - b.loadIndex).map(p => ({
       id: p.id, name: p.name, description: p.description, version: p.version, author: p.author, license: p.license,
-      hash: p.hash, access: p.access, permissions: p.permissions, style: p.style, client: p.client, locales: p.locales,
-      kinds: p.kinds.filter(k => k !== 'data'), bytes: p.bytes, required: p.sharedRequired, tooBig: p.bytes > MAX_SHARE
+      hash: p.hash, access: p.access, permissions: p.permissions, style: p.style, client: p.client, locales: p.locales, dadi: p.dadi,
+      kinds: p.kinds.filter(k => k !== 'data'), bytes: p.bytes, required: p.sharedRequired, tooBig: p.bytes > maxShare(p)
     }));
   }
   /** Every file of a shared plugin, read now, with the fingerprint of exactly these bytes (the player checks
    *  it, and its consent is tied to it). null if it is not shared, not running, changed, or too big. */
   function sharedPack(id, hash) {
     const p = list().find(x => x.id === id && x.running && x.shared);
-    if (!p || p.hash !== hash || p.bytes > MAX_SHARE) return null;
+    if (!p || p.hash !== hash || p.bytes > maxShare(p)) return null;
     const root = path.join(dir, p.folder);
     let files; try { files = filesOf(root); } catch { return null; }
     const h = crypto.createHash('sha256'), out = [];
@@ -329,6 +334,22 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
     const mf = path.join(dir, id, 'plugin.json');
     try { const m = JSON.parse(fs.readFileSync(mf, 'utf8')); m.id = id; fs.writeFileSync(mf, JSON.stringify(m, null, 2) + '\n'); } catch {}
     return id;
+  }
+  /** Un solo file .glb (un modello di dadi) diventa un plugin: il plugin.json lo scriviamo noi. Ritorna l'id. */
+  function installGlb(buf, nomeFile) {
+    if (!buf || buf.length < 20 || buf.readUInt32LE(0) !== 0x46546C67) throw new Error('Non è un file .glb.');
+    let base = String(nomeFile || 'dadi').slice(0, 120);
+    const punto = base.lastIndexOf('.'); if (punto > 0) base = base.slice(0, punto);
+    base = base.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9._-]+/g, '-').slice(0, 40);
+    let da = 0, a = base.length; while (da < a && base[da] === '-') da++; while (a > da && base[a - 1] === '-') a--;     // niente trattini ai bordi (senza regex lente)
+    base = base.slice(da, a) || 'dadi';
+    const id = 'dadi-' + base;
+    const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'libre-glb-'));
+    try {
+      fs.writeFileSync(path.join(tmp, 'dadi.glb'), buf);
+      fs.writeFileSync(path.join(tmp, 'plugin.json'), JSON.stringify({ id, name: { it: 'Dadi: ' + base, en: 'Dice: ' + base }, description: { it: 'Modello 3D dei dadi (' + (nomeFile || 'dadi.glb') + ').', en: '3D dice model (' + (nomeFile || 'dadi.glb') + ').' }, version: '1.0.0', libreVtt: '*', dadi3d: ['dadi.glb'] }, null, 2) + '\n');
+      return installFolder(tmp);
+    } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {} }
   }
   /** Copies a folder already extracted (from a .zip) into the plugins folder: plugin.json can be at its top or one level down. */
   function installFolder(extracted) {
@@ -378,7 +399,7 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
     return p.id;
   }
 
-  return { dir, list, active, folderOf, runningFile, readState, setApplied, setOrder, giveConsent, revokeConsent, setShared, sharedList, sharedPack, createFrom, installFolder, remove };
+  return { dir, list, active, folderOf, runningFile, readState, setApplied, setOrder, giveConsent, revokeConsent, setShared, sharedList, sharedPack, createFrom, installFolder, installGlb, remove };
 }
 
 /** The fingerprint of a plugin from its files ([[path, Buffer]], sorted by path): the same as the folder's. */
@@ -388,4 +409,4 @@ function hashFiles(files) {
   return h.digest('hex');
 }
 
-module.exports = { createPlugins, cleanCss, satisfies, hashFiles, KNOWN_PERMISSIONS, API_VERSION, ID_RE, MAX_SHARE };
+module.exports = { createPlugins, cleanCss, satisfies, hashFiles, KNOWN_PERMISSIONS, API_VERSION, ID_RE, MAX_SHARE: MAX_SHARE_DADI };

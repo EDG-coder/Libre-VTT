@@ -2070,6 +2070,10 @@ const server = http.createServer(async (req, res) => {
     return fs.readFile(path.join(WEB, 'js', 'base', u.pathname.slice(1)), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
   }
+  if (/^\/lib\/dadi-modelli\/[A-Za-z0-9_.\/-]+\.js$/.test(u.pathname) && !u.pathname.includes('..')) {   // il convertitore .obj/.dae → .glb (lo stesso del tavolo)
+    return fs.readFile(path.join(WEB, u.pathname.slice(1)), (e, d) =>
+      e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
+  }
   if (u.pathname === '/condiviso/attesa.js') {                // l'anello di attesa (lo stesso del tavolo)
     return fs.readFile(path.join(ROOT, 'condiviso', 'attesa.js'), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
@@ -2175,7 +2179,7 @@ const server = http.createServer(async (req, res) => {
     if (o && o !== `http://127.0.0.1:${UI_PORT}` && o !== `http://localhost:${UI_PORT}`) return invia(res, 403, 'no');
     // JSON e basta (un altro sito non può mandarlo senza chiedere il permesso al browser); lo zip di un sistema solo dove serve
     const ct = req.headers['content-type'] || '';
-    if (!/^application\/json/.test(ct) && !((u.pathname === '/api/sistema/carica' || u.pathname === '/api/plugins/installa' || u.pathname === '/api/campagna/importa-file') && /^application\/zip/.test(ct))) return invia(res, 415, 'no');
+    if (!/^application\/json/.test(ct) && !((u.pathname === '/api/sistema/carica' || u.pathname === '/api/plugins/installa' || u.pathname === '/api/campagna/importa-file') && /^application\/zip/.test(ct) || (u.pathname === '/api/plugins/installa' && /^model\/gltf-binary/.test(ct)))) return invia(res, 415, 'no');
   }
   const corpo = fn => {
     let body = '';
@@ -2300,7 +2304,11 @@ const server = http.createServer(async (req, res) => {
     req.on('end', () => {
       if (troppo) return;
       const b = Buffer.concat(parti);
-      if (b.length < 4 || b.readUInt32LE(0) !== 0x04034b50) return ok({ errore: 'Non è un file .zip.' });
+      if (b.length > 4 && b.readUInt32LE(0) === 0x46546C67) {                       // un solo modello .glb: diventa un plugin di dadi
+        try { return ok({ installato: PLUGINS.installGlb(b, decodeURIComponent(req.headers['x-nome-file'] || 'dadi.glb')), ...pluginsInfo() }); }
+        catch (e) { return ok({ errore: e.message, ...pluginsInfo() }); }
+      }
+      if (b.length < 4 || b.readUInt32LE(0) !== 0x04034b50) return ok({ errore: 'Serve un plugin in .zip o un modello di dadi in .glb: questo file non è né l\'uno né l\'altro.' });
       const tmp = path.join(os.tmpdir(), 'libre-plugin-' + Date.now().toString(36));
       try {
         fs.writeFileSync(tmp + '.zip', b);

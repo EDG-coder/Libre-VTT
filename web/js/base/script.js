@@ -2797,6 +2797,178 @@ diceSyncModes();
     c3.addEventListener('change', () => { diceMode.d3 = c3.checked; Dadi3D.imposta('miei', c3.checked); });
     ca.addEventListener('change', () => Dadi3D.imposta('altri', ca.checked));
   }
+  // modello 3D personalizzato: casella, file salvato in questo browser e riepilogo di cosa è stato letto
+  const cm = $('dice3dModello'), bf = $('dice3dFile'), fi = $('dice3dFileIn'), st = $('dice3dStato');
+  if (cm && bf && fi && st && window.Dadi3D) {
+    const M = Dadi3D.modelli;
+    cm.checked = !!Dadi3D.pref.modelli;
+    const anteprime = []; let giro = 0;
+    const fermo = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
+    // il dado di ogni riga ruota piano finché il vassoio è aperto e si vede
+    function giraAnteprime() {
+      if (giro) return;
+      const passo = ts => {
+        giro = 0;
+        if (!anteprime.length || $('dice3dScelte').hidden) return;
+        if (dice.classList.contains('open') && !document.hidden) for (const a of anteprime) M.anteprima(a.cv, a.tipo, a.s.value, fermo ? 900 : ts);
+        giro = requestAnimationFrame(passo);
+      };
+      giro = requestAnimationFrame(passo);
+    }
+    // il dado grande: gira da solo davanti a te; si trascina per ruotarlo, un clic semplice (o Esc) lo chiude
+    let chiudiGrande = null;
+    function grande(tipo, sel) {
+      if (chiudiGrande) chiudiGrande();         // un solo dado grande alla volta
+      const vel = document.createElement('div'); vel.id = 'dadoGrande';
+      const cv = document.createElement('canvas'); cv.width = cv.height = 360;
+      const barra = document.createElement('div'); barra.className = 'dgBarra';
+      vel.append(cv, barra);
+      let yaw = 0, pitch = -0.55, giu = null, mosso = false, f = 0, prima = 0, corregge = false, scelta = null, visibili = [], nascosti = false;
+      const chiudi = () => { cancelAnimationFrame(f); vel.remove(); removeEventListener('keydown', tasto, true); if (chiudiGrande === chiudi) chiudiGrande = null; };
+      chiudiGrande = chiudi;
+      const tasto = e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chiudi(); }
+        else if (e.key === ' ' && corregge && e.target !== num) { e.preventDefault(); e.stopPropagation(); nascosti = !nascosti; mostra(); }   // Spazio: nascondi/mostra i numeri del VTT
+      };
+      // barra sotto il dado: «Correggi numeri» (solo per i modelli) e, in correzione, il numero della faccia scelta
+      const bCorr = document.createElement('button'); bCorr.type = 'button'; bCorr.className = 'b';
+      const info = document.createElement('span'); info.className = 'dgInfo';
+      const avviso = document.createElement('div'); avviso.className = 'dgAvviso';
+      const num = document.createElement('input'); num.type = 'text'; num.inputMode = 'numeric'; num.size = 3; num.maxLength = 3;
+      num.setAttribute('aria-label', tr('Numero di questa faccia'));
+      const bOk = document.createElement('button'); bOk.type = 'button'; bOk.className = 'b'; bOk.textContent = tr('Ok');
+      const bNasc = document.createElement('button'); bNasc.type = 'button'; bNasc.className = 'b';
+      const lOpp = document.createElement('label'); lOpp.className = 'dgOpp'; const cOpp = document.createElement('input'); cOpp.type = 'checkbox'; lOpp.append(cOpp, ' ' + tr('Imposta anche la faccia opposta'));
+      const selCopia = document.createElement('select'); selCopia.setAttribute('aria-label', tr('Copia i numeri da un altro set'));
+      const bRip = document.createElement('button'); bRip.type = 'button'; bRip.className = 'b'; bRip.textContent = tr('Ripristina');
+      const riga = document.createElement('div'); riga.className = 'dgRiga'; riga.append(info, num, bOk);
+      barra.append(bCorr, bNasc, riga, lOpp, selCopia, bRip, avviso);
+      const mostra = () => {
+        const modello = sel.value !== 'std';
+        bCorr.hidden = !modello; bCorr.textContent = corregge ? tr('Fatto') : tr('Correggi numeri');
+        riga.hidden = !corregge || scelta == null; bRip.hidden = !corregge; bNasc.hidden = !corregge; lOpp.hidden = !corregge || tipo === 4;
+        selCopia.textContent = '';
+        selCopia.add(new Option(tr('Copia i numeri da…'), ''));
+        for (const x of (M.scelte().find(r => r.tipo === tipo) || { set: [] }).set) if (x.id !== sel.value) selCopia.add(new Option(x.nome, x.id));
+        selCopia.hidden = !corregge || selCopia.options.length < 2 || sel.value === 'std';
+        bNasc.textContent = nascosti ? tr('Mostra numeri (Spazio)') : tr('Nascondi numeri (Spazio)');
+        const c = corregge ? M.controlloNumeri(tipo, sel.value) : null;
+        avviso.hidden = !c || (!c.doppi.length && !c.mancano.length);
+        if (c) avviso.textContent = [c.doppi.length ? tr('Ripetuti: {l}.', { l: c.doppi.join(', ') }) : '', c.mancano.length ? tr('Mancano: {l}.', { l: c.mancano.join(', ') }) : ''].filter(Boolean).join(' ');
+        info.textContent = tr('Questa faccia è il numero:');
+      };
+      bCorr.addEventListener('click', () => { corregge = !corregge; scelta = null; nascosti = false; mostra(); });
+      selCopia.addEventListener('change', () => {
+        const n = selCopia.value ? M.copiaNumeri(tipo, selCopia.value, sel.value) : 0;
+        mostra();
+        if (selCopia.value) { avviso.hidden = false; avviso.textContent = n ? tr('Copiati {n} numeri.', { n }) : tr('Non ho trovato facce uguali da cui copiare.'); }
+      });
+      bNasc.addEventListener('click', () => { nascosti = !nascosti; mostra(); });
+      bRip.addEventListener('click', () => { M.ripristinaNumeri(tipo, sel.value); scelta = null; mostra(); });
+      const applica = () => {
+        if (scelta == null) return;
+        if (M.assegna(tipo, sel.value, scelta, num.value, cOpp.checked)) { scelta = null; num.value = ''; mostra(); }
+        else { num.select(); info.textContent = tr('Numero non valido per questo dado.'); }
+      };
+      bOk.addEventListener('click', applica);
+      num.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applica(); } e.stopPropagation(); });
+      barra.addEventListener('click', e => e.stopPropagation());
+      barra.addEventListener('pointerdown', e => e.stopPropagation());
+      const passo = ts => {
+        if (prima && !giu && !fermo && !corregge) yaw += (ts - prima) * 0.0007;
+        prima = ts;
+        M.anteprima(cv, tipo, sel.value, 0, { yaw, pitch, senza: corregge && nascosti });
+        if (corregge) {
+          visibili = M.facceVisibili(tipo, sel.value, cv.width, cv.height, { yaw, pitch });
+          const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 15px system-ui, sans-serif';
+          for (const v of visibili) {
+            const sc = v.k === scelta;
+            if (nascosti && !sc) continue;                   // numeri nascosti: resta solo l'anello della faccia scelta
+            g.beginPath(); g.arc(v.x, v.y, nascosti ? 20 : 15, 0, 7);
+            if (!nascosti) { g.fillStyle = sc ? '#ffd24a' : 'rgba(20,20,30,.78)'; g.fill(); }
+            g.lineWidth = 3; g.strokeStyle = sc ? '#ffd24a' : '#fff'; g.stroke();
+            if (!nascosti) { g.fillStyle = sc ? '#111' : '#fff'; g.fillText(v.num, v.x, v.y + 1); }
+          }
+        }
+        f = requestAnimationFrame(passo);
+      };
+      // un clic vero: poco movimento in tutto (non solo fra due eventi) e breve; il resto è trascinamento o scorrimento
+      let inizio = null;
+      const eClic = e => inizio && Math.hypot(e.clientX - inizio.x, e.clientY - inizio.y) < 12 && Date.now() - inizio.t < 600;
+      cv.addEventListener('pointerdown', e => { giu = { x: e.clientX, y: e.clientY }; inizio = { x: e.clientX, y: e.clientY, t: Date.now() }; mosso = false; cv.setPointerCapture(e.pointerId); e.stopPropagation(); });
+      cv.addEventListener('pointermove', e => {
+        if (!giu) return;
+        const dx = e.clientX - giu.x, dy = e.clientY - giu.y;
+        if (!mosso && Math.hypot(e.clientX - inizio.x, e.clientY - inizio.y) < 12) return;
+        mosso = true; yaw += dx * 0.012; pitch = Math.max(-1.5, Math.min(1.5, pitch + dy * 0.012)); giu = { x: e.clientX, y: e.clientY };
+      });
+      cv.addEventListener('pointerup', e => {
+        const era = giu; giu = null; e.stopPropagation();
+        if (!era || mosso || !eClic(e)) return;
+        if (!corregge) { chiudi(); return; }
+        // in correzione un clic sceglie la faccia più vicina
+        const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height;
+        let best = null, bd = 28;
+        for (const v of visibili) { const d = Math.hypot(v.x - x, v.y - y); if (d < bd) { bd = d; best = v; } }
+        if (best) { scelta = best.k; num.value = ''; mostra(); info.textContent = tr('Questa faccia è il numero:'); num.focus(); }
+      });
+      cv.addEventListener('pointercancel', () => { giu = null; });
+      cv.addEventListener('click', e => e.stopPropagation());   // il clic dopo un trascinamento non chiude
+      // fuori dal dado si chiude solo con un tocco vero, non con uno scorrimento
+      let fuori = null;
+      vel.addEventListener('pointerdown', e => { fuori = e.target === vel ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; });
+      vel.addEventListener('pointerup', e => { if (fuori && Math.hypot(e.clientX - fuori.x, e.clientY - fuori.y) < 12 && Date.now() - fuori.t < 600 && e.target === vel) chiudi(); fuori = null; });
+      vel.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+      vel.style.touchAction = 'none';
+      addEventListener('keydown', tasto, true);
+      mostra();
+      document.body.append(vel);
+      f = requestAnimationFrame(passo);
+    }
+    const aggiorna = () => {
+      const r = M.riassunto();
+      st.hidden = !r.testo; st.textContent = r.testo;
+      bf.textContent = M.locale ? tr('Cambia file…') : tr('Scegli file…');
+      $('dice3dTogli').hidden = !M.locale;
+      // per ogni dado: «Standard» oppure uno dei set caricati
+      const box = $('dice3dScelte'), sc = M.scelte();
+      box.textContent = ''; anteprime.length = 0;
+      box.hidden = !sc.length || !M.attivo();
+      for (const r of sc) {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 96; cv.className = 'dadoAnteprima'; cv.setAttribute('aria-hidden', 'true');
+        const l = document.createElement('label'); l.textContent = 'd' + r.tipo + (r.tipo === 10 ? ' · d100' : ''); l.htmlFor = 'dice3dSc' + r.tipo;
+        const s = document.createElement('select'); s.id = 'dice3dSc' + r.tipo;
+        const o0 = new Option(tr('Standard'), 'std'); s.add(o0);
+        for (const x of r.set) s.add(new Option(x.nome, x.id));
+        s.value = r.scelto && (r.scelto === 'std' || r.set.some(x => x.id === r.scelto)) ? r.scelto : r.set[r.set.length - 1].id;
+        s.addEventListener('change', () => { M.scegliDado(r.tipo, s.value); numeri(); });
+        // numeri già scritti o incisi sul modello: si toglie quello digitale che il VTT disegna sopra
+        const ln = document.createElement('label'); ln.className = 'dadoNumeri';
+        const cn = document.createElement('input'); cn.type = 'checkbox';
+        ln.append(cn, ' ' + tr('Numero digitale sul dado'));
+        const numeri = () => { ln.hidden = s.value === 'std'; cn.checked = !M.senzaNumeri(s.value); };
+        cn.addEventListener('change', () => M.impostaSenzaNumeri(s.value, !cn.checked));
+        numeri();
+        cv.classList.add('clic'); cv.tabIndex = 0; cv.setAttribute('role', 'button'); cv.removeAttribute('aria-hidden'); cv.title = tr('Clic per vederlo grande'); cv.setAttribute('aria-label', cv.title);
+        const apri = () => grande(r.tipo, s);
+        cv.addEventListener('click', apri);
+        cv.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri(); } });
+        box.append(cv, l, s, ln); anteprime.push({ cv, tipo: r.tipo, s });
+      }
+      if (anteprime.length) giraAnteprime();
+    };
+    $('dice3dTogli').addEventListener('click', () => { M.togliLocale(); });
+    cm.addEventListener('change', () => { Dadi3D.imposta('modelli', cm.checked); aggiorna(); });
+    bf.addEventListener('click', () => fi.click());
+    fi.addEventListener('change', async () => {
+      const f = [...fi.files]; fi.value = ''; if (!f.length) return;
+      const e = await M.scegli(f);
+      if (e) { st.hidden = false; st.textContent = tr(e); return; }
+      cm.checked = true; Dadi3D.imposta('modelli', true); aggiorna();
+    });
+    addEventListener('libre-dadi-modelli', aggiorna);
+    aggiorna();
+  }
 }
 $('customRoll').addEventListener('click', () => {
   const n = Math.floor(+$('customSides').value);

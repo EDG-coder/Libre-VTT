@@ -249,6 +249,30 @@ If a plugin you made necessary cannot run where a player is (a full-access one, 
 why and cannot join from there. Players with a LIBRE VTT from before this feature cannot receive plugins: if one is
 necessary they are told to update. A dedicated server (`--server`) does not share plugins yet.
 
+## 3D dice with your own model (.glb)
+
+A plugin can replace the look of the 3D dice with a 3D model. No code: just a **.glb** file.
+
+- **The quickest way**: ⚙ › Plugin › *Install from .zip, .glb, .obj or .dae…* (for .obj also pick the .mtl and images together) and pick the `.glb`. LIBRE VTT makes the plugin by itself
+  (`dadi-<name>`). Or, in the dice tray at the table, tick *3D dice model* and press *Choose file…*: the file stays saved in that
+  browser (it works on the website too, nothing is installed).
+- **In a plugin folder**: put one or more `.glb` files in the folder or in `dadi/` (up to 3), or list them in `plugin.json`:
+  `"dadi3d": ["dadi.glb"]`. The plugin is shared with the players like any other (optional or required to enter).
+- **Other formats**: at the table (*Choose file…*) you can also pick an **.obj** (select it together with its **.mtl** and the texture images) or a **.dae**: LIBRE VTT converts it to a .glb and keeps that. An archive (.zip/.rar) must be unpacked first. .blend, .c4d, .max and .skp are closed formats: export them as .glb or .obj from their program.
+- **Other formats**: at the table (*Choose file…*) you can also pick an **.obj** (select it together with its **.mtl** and the texture images) or a **.dae**: LIBRE VTT converts it to a .glb and keeps that. An archive (.zip/.rar) must be unpacked first. .blend, .c4d, .max and .skp are closed formats: export them as .glb or .obj from their program.
+- **The file**: one model with the dice as separate objects named `d4`, `d6`, `d8`, `d10`, `d12`, `d20` (`d100` uses the `d10`), or just one
+  die. An object without a recognisable name is identified by its shape (4, 6, 8, 10, 12 or 20 flat faces). A die that is not in
+  the file keeps the normal look.
+- **What LIBRE VTT does by itself**: finds the flat faces (also with rounded edges or engraved numbers), centres and scales the model,
+  puts the numbers on the right faces (opposite faces add up like on a real die) and keeps the result already rolled. Above
+  20,000 triangles the model is simplified, textures over 2048 px are shrunk, files over 24 MB are refused (a plugin shared
+  with the players: 8 MB). Draco and meshopt compression are supported.
+- **From Blender**: File › Export › glTF 2.0 (.glb), tick *Apply modifiers*, one object per die. Numbers drawn in the texture are
+  covered by the ones LIBRE VTT adds; model the dice without numbers, or with numbers engraved in the mesh.
+- **If the device can't cope** (no WebGL, or too slow) the normal dice come back and a notice appears in that player's chat only.
+
+The engine (three.js, `web/lib/dadi-modelli/`) is loaded only when a model is in use.
+
 ## Security
 
 - Sandboxed plugins cannot see the page or the data saved in the browser (where your game identity is), and cannot
