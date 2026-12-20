@@ -21,7 +21,7 @@ catalogo-plugins/
      `description` with an English text;
    - for `"access": "full"`, also `fullAccessReason`: a sentence on why the sandbox is not enough.
 3. Put a `README.md`, a `CONTRIBUTING.md` (how to report bugs and contribute: copy [plugin-contributing-template.md](plugin-contributing-template.md)) and the text of the licence in a `LICENSE` file inside the folder.
-   Required: `"pegi": 3`, `7`, `12`, `16` or `18`: the age you recommend, with the criteria in [plugin-contributing-template.md](plugin-contributing-template.md) (your own declaration, not an official rating; it is shown on the plugin's card).
+   Required: `"eta": 3`, `7`, `12` or `16` (age 3+, 7+, 12+, 16+; 18+ is not accepted) and, from 7+ up, `"etaMotivi"` (why, in `it` and `en`); criteria for content and for interaction in [plugin-contributing-template.md](plugin-contributing-template.md). It is your own declaration, not an official rating, and it is shown on the plugin's card.
    Optional: `"archived": true` (set by the admin for abandoned plugins: they are no longer offered for install) and `"beta": true` while the plugin is still being tested (the site shows a *Beta* label and an extra warning, with the advice on how to report bugs, before the download or apply), and `"forum"`: the address of the plugin's post in the Discord forum of the plugins channel (updates and feedback; recommended for every plugin and expected for beta ones: the admin creates the post and adds the address before merging; the same `CONTRIBUTING.md` is the first message of that post).
 4. Run the checks on your computer (Node.js 22, no `npm install`):
 

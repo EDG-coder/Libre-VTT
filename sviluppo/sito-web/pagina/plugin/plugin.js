@@ -43,7 +43,7 @@
       const et = el('div', 'etichette');
       if (p.archived) et.append(el('span', 'etichetta grigia', t('Archiviato')));
       else if (p.beta) et.append(el('span', 'etichetta gialla', 'Beta'));
-      if (p.pegi) { const pg = el('span', 'etichetta pegi', 'PEGI ' + p.pegi); pg.title = t('Età consigliata, dichiarata dall\'autore'); et.append(pg); }
+      if (p.eta) { const pg = el('span', 'etichetta eta', p.eta + '+'); pg.title = t('Età consigliata, dichiarata dall\'autore') + (p.etaMotivi && testo(p.etaMotivi) ? ': ' + testo(p.etaMotivi) : ''); et.append(pg); }
       et.append(el('span', 'etichetta ' + (pieno ? 'rossa' : 'verde'), pieno ? t('Accesso completo') : p.access === 'none' ? t('Tema o dati') : t('Sandbox')));
       testa.append(el('h3', '', testo(p.name) || p.id), et);
       scheda.append(testa, el('p', 'descr', testo(p.description)));

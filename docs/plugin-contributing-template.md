@@ -34,9 +34,9 @@ Thanks for helping! <plugin name> is maintained by @<github-username>. This file
 ## Translations
 Texts live in `locales/<language>.json`. To add a language copy `en.json`, translate the values and send the pull request.
 
-## Age rating
-Recommended age: **PEGI <3|7|12|16|18>** (set by the author in `plugin.json`, criteria in the catalogue guide). If you
-think it is wrong, say so in the forum post.
+## Age
+Recommended age: **<3+|7+|12+|16+>** (declared by the author in `plugin.json`, with the reasons). If you think it is
+wrong, say so in the forum post.
 
 ## Beta
 <Delete this section if the plugin is not in beta.> This plugin is in beta: it can have bugs and change without
@@ -47,23 +47,43 @@ notice. Your feedback in the forum is the most useful contribution.
 installed from the site any more. If you want to take it over, open a forum post or an issue.
 ````
 
-## Choosing the PEGI age (criteria for plugin authors)
+## Choosing the age (criteria for plugin authors)
 
-Every plugin declares `"pegi": 3 | 7 | 12 | 16 | 18` in `plugin.json`, shown on its card in the catalogue. It is the
-author's **own declaration, not an official PEGI rating**, and the admin can change it at review. Rate **what the plugin
-itself contains or produces** (texts, images, sounds, tables, effects, example content), not what players might write
-or upload. Take the **highest** age whose description fits anything in the plugin; when in doubt, choose the higher one.
+Every plugin declares `"eta": 3 | 7 | 12 | 16` in `plugin.json` (shown on the card as **3+, 7+, 12+, 16+**) and, from 7+
+up, `"etaMotivi": {"it": "…", "en": "…"}`: a few words on **why** (e.g. `"mild fantasy violence, scary monsters"`).
+The reasons are shown to the player and, in child mode, in the warning. It is the author's **own declaration, not an
+official rating**; the admin can change it at review. **Content for adults (18+) is not accepted** in the catalogue.
 
-| PEGI | Choose it when the plugin… |
+Rate two things and take the **highest** result; when in doubt, choose the higher one.
+
+**1. Content the plugin contains or produces** (texts, images, sounds, tables, effects, examples)
+
+| Age | Choose it when the plugin… |
 | --- | --- |
-| **3** | Is a tool or theme with no story content (timers, dice, layouts), or only cartoon-like content that is not scary. No bad language, no violence, no sex, drugs, gambling or discrimination. |
-| **7** | Has mild cartoon or fantasy violence (no blood, no realistic harm) or mildly scary elements (spooky monsters, jump scares in a cartoon style). |
-| **12** | Has violence against fantasy characters that looks more realistic, scary scenes, mild bad language, mild suggestive themes, or simulated gambling without real money. |
-| **16** | Has realistic or bloody violence, strong bad language, drug or tobacco use, nudity or sexual references that are not explicit, or crude humour about serious subjects. |
-| **18** | Has graphic violence or gore, explicit sexual content, extreme or discriminatory content, or anything meant only for adults. |
+| **3+** | Is a tool or theme with no story content (timers, dice, layouts), or has only cartoon-like content that is not scary. No bad language, violence, sex, drugs, gambling or discrimination. |
+| **7+** | Has mild cartoon or fantasy violence (no blood, no realistic harm) or mildly scary elements. |
+| **12+** | Has fantasy violence that looks more realistic, scary scenes, mild bad language, mild suggestive themes, or simulated gambling without real money. |
+| **16+** | Has realistic violence with blood, strong bad language, drug or tobacco use, or sexual references and nudity that are **not explicit** (suggested, never shown in detail). |
 
-Anything illegal, hateful or sexual involving minors is never accepted, whatever the age. The in-app **content
-filter and child mode** are separate: they filter text and images received in the game, and do not read this value yet.
+Never accepted, at any age: explicit sexual content, gore for its own sake, hate or discrimination, anything sexual
+involving minors, real-money gambling, instructions for illegal or dangerous acts.
+
+**2. How the plugin interacts** (these set a **minimum** age, whatever the content)
+
+| If the plugin… | Minimum age |
+| --- | --- |
+| Works only on the table, offline, with no chat and no data from outside | 3+ |
+| Writes in the chat or reads it, with fixed texts it ships (a command like `/pick`) | 7+ |
+| Carries **text written by players** (its own chat, notes, names) that does **not** pass through the content filter, or has a text field others read | 12+ |
+| Connects to a website or server (`fetch`, `WebSocket`… the check refuses an age below 12+ if it finds one) | 12+ |
+| Shows images, sounds or pages loaded from outside, or lets players share files | 12+ |
+| Has **full access** (the same powers as LIBRE VTT) | the age of its content, and the review looks at it twice |
+| Runs code that comes from outside | refused at any age |
+
+Say in `etaMotivi` which of these apply (e.g. `"connects to a dice site; players' chat text"`). A chat that goes
+through LIBRE VTT's normal chat is filtered by the content filter; a chat the plugin draws by itself may not be: say it.
+The in-app **child mode** reads this age (see the guide): it asks the parent's code to add a plugin, and warns, with
+your reasons, when the plugin is above the child's age.
 
 ## Archived plugins
 

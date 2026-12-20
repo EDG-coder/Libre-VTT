@@ -4,7 +4,7 @@
     {
       "id": "scegli-a-caso",
       "version": "1.0.2",
-      "hash": "691f1236fb10b76cbcf69b4bae5b95c7c9019ee5fc75420ae2b50e22285386fd",
+      "hash": "d3c7ea5e7f7064b198d5eb9721fcbd8928ab1bf5b996f37a5b2b92db76ca5357",
       "access": "sandbox",
       "permissions": [
         "chat.commands",
@@ -16,12 +16,12 @@
       "license": "AGPL-3.0-or-later",
       "author": "EDG-coder",
       "files": 7,
-      "bytes": 38194
+      "bytes": 38352
     },
     {
       "id": "turn-timer",
       "version": "1.0.1",
-      "hash": "b453351436976ec7a6019ed4dbd69ad43c252b62e1bb86c6e5648bd8ed8b3071",
+      "hash": "69ab01220bab734ee6cfbf5c4ba0d4addcee21e02526651f86aa76cfc12990fa",
       "access": "full",
       "permissions": [],
       "kinds": [
@@ -30,7 +30,7 @@
       "license": "MIT",
       "author": "EDG-coder",
       "files": 7,
-      "bytes": 26051
+      "bytes": 26243
     }
   ]
 }

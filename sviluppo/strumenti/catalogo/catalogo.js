@@ -111,7 +111,9 @@ function checkPlugin(p, root) {
   if (!(typeof m.source === 'string' && /^https:\/\//.test(m.source))) errors.push('«source» must be the https address of the repository where the plugin lives');
   if (typeof m.libreVtt !== 'string' || !m.libreVtt.trim() || m.libreVtt.trim() === '*') errors.push('«libreVtt» is missing: say which versions it works with, e.g. ">=3.8"');
   else if (!satisfies(appVersion(), m.libreVtt)) errors.push(`«libreVtt» (${m.libreVtt}) does not include the current version ${appVersion()}`);
-  if (![3, 7, 12, 16, 18].includes(m.pegi)) errors.push('«pegi» is missing: the age you recommend, 3, 7, 12, 16 or 18 (criteria: docs/plugin-contributing-template.md)');
+  if (m.eta === 18 || (typeof m.eta === 'number' && m.eta > 16)) errors.push('«eta»: content for adults (18+) is not accepted in the catalogue; the highest age is 16');
+  else if (![3, 7, 12, 16].includes(m.eta)) errors.push('«eta» is missing: the age you recommend, 3, 7, 12 or 16 (criteria: docs/plugin-contributing-template.md)');
+  else if (m.eta >= 7 && !(m.etaMotivi && typeof m.etaMotivi === 'object' && typeof m.etaMotivi.en === 'string' && m.etaMotivi.en.trim().length >= 10)) errors.push('«etaMotivi» is missing: from 7+ up say why in a few words, e.g. {"it": "…", "en": "mild fantasy violence"}');
   if (m.archived !== undefined && typeof m.archived !== 'boolean') errors.push('«archived» is true or false');
   // beta phase and Discord forum (both optional): «beta» shows an extra warning before the download; «forum» is the plugin's post in the Discord forum
   if (m.beta !== undefined && typeof m.beta !== 'boolean') errors.push('«beta» is true or false');
@@ -150,6 +152,7 @@ function checkPlugin(p, root) {
   // code
   const jsFiles = files.filter(w => w.rel.endsWith('.js'));
   const code = jsFiles.map(w => fs.readFileSync(path.join(folder, w.rel), 'utf8')).join('\n');
+  if (typeof m.eta === 'number' && m.eta < 12 && /\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bsendBeacon\b/.test(code)) errors.push('the code connects to the internet: «eta» must be at least 12');
   for (const [re, why] of REMOTE_CODE) if (re.test(code)) errors.push(`the code ${why}: the plugin must carry all its code, or the fingerprint (hash) means nothing`);
   if (p.access === 'sandbox') {
     const used = USES.filter(([re]) => re.test(code)).map(u => u[1]);

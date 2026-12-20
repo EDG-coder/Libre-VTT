@@ -5,7 +5,7 @@
 - What it does (2 lines):
 - Access: [ ] sandbox   [ ] full access (say why the sandbox is not enough)
 - Permissions it needs:
-- Recommended age (`pegi` in `plugin.json`, criteria in `docs/plugin-contributing-template.md`): 3 / 7 / 12 / 16 / 18
+- Recommended age (`eta`: 3 / 7 / 12 / 16, with `etaMotivi` from 7 up; criteria in `docs/plugin-contributing-template.md`) and why:
 - Beta? [ ] yes (add `"beta": true` to `plugin.json`)   [ ] no
 
 ## Before you send it
