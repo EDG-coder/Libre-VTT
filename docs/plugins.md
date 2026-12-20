@@ -258,6 +258,8 @@ A plugin can replace the look of the 3D dice with a 3D model. No code: just a **
   browser (it works on the website too, nothing is installed).
 - **In a plugin folder**: put one or more `.glb` files in the folder or in `dadi/` (up to 3), or list them in `plugin.json`:
   `"dadi3d": ["dadi.glb"]`. The plugin is shared with the players like any other (optional or required to enter).
+- **Other formats**: at the table (*Choose file…*) you can also pick an **.obj** (select it together with its **.mtl** and the texture images) or a **.dae**: LIBRE VTT converts it to a .glb and keeps that. An archive (.zip/.rar) must be unpacked first. .blend, .c4d, .max and .skp are closed formats: export them as .glb or .obj from their program.
+- **Other formats**: at the table (*Choose file…*) you can also pick an **.obj** (select it together with its **.mtl** and the texture images) or a **.dae**: LIBRE VTT converts it to a .glb and keeps that. An archive (.zip/.rar) must be unpacked first. .blend, .c4d, .max and .skp are closed formats: export them as .glb or .obj from their program.
 - **The file**: one model with the dice as separate objects named `d4`, `d6`, `d8`, `d10`, `d12`, `d20` (`d100` uses the `d10`), or just one
   die. An object without a recognisable name is identified by its shape (4, 6, 8, 10, 12 or 20 flat faces). A die that is not in
   the file keeps the normal look.

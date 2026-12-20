@@ -227,10 +227,20 @@
       avvisaUI();
     },
     /** Sceglie un file .glb dal computer. Ritorna un testo d'errore (in italiano) o null. */
-    async scegli(file) {
-      if (!file || !/\.glb$/i.test(file.name)) return 'Serve un file .glb.';
+    async scegli(scelti) {
+      const files = scelti ? [...(scelti.length != null && !scelti.name ? scelti : [scelti])] : [];
+      let file = files.find(f => /\.glb$/i.test(f.name)), buf;
+      if (!file) {
+        // .obj (+ .mtl e immagini) o .dae: si convertono in .glb, e quello resta salvato
+        if (!files.some(f => /\.(obj|dae)$/i.test(f.name))) return 'Serve un file .glb, .obj o .dae.';
+        try {
+          const conv = await import('../../lib/dadi-modelli/convertitori.js');
+          const r = await conv.converti(files);
+          buf = r.buf; file = { name: r.nome, size: buf.byteLength };
+        } catch (e) { return (e && e.message) || 'Non riesco a leggere il file.'; }
+      }
       if (file.size > 24 * 1024 * 1024) return 'Il file supera i 24 MB.';
-      const buf = await file.arrayBuffer();
+      if (!buf) buf = await file.arrayBuffer();
       if (new DataView(buf).getUint32(0, true) !== 0x46546C67) return 'Non è un file .glb valido.';
       try {
         const db = await this._db();

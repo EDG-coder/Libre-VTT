@@ -502,7 +502,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.dadi.vis.t": "Chi vede il risultato",
     "v.dadi.vis": "**Tutti**: tiro normale. **⟦shushingFace⟧ Sussurro**: lo vedete solo tu e il master, gli altri vedono un rettangolo nero. **⟦locked⟧ Segreto**: lo vede solo il master, anche tu lo vedi coperto.",
     "v.dadi.modello.t": "Dadi 3D con un tuo modello",
-    "v.dadi.modello": "I dadi 3D si possono vedere con un **modello 3D tuo** (un file **.glb**, anche con tutti i dadi insieme: d4, d6, d8, d10, d12, d20). Accendi la casella e premi **Scegli file…**: il file resta salvato in questo browser. I numeri li mette il VTT, sulle facce giuste, e il risultato resta quello già tirato. Se un dispositivo non regge il 3D tornano i dadi normali, con un avviso in chat solo per chi ha il problema. Il master può anche mandare il modello a tutti come un plugin (**⚙ › Plugin**).",
+    "v.dadi.modello": "I dadi 3D si possono vedere con un **modello 3D tuo** (un file **.glb**, anche con tutti i dadi insieme: d4, d6, d8, d10, d12, d20; vanno bene anche **.obj** con il suo **.mtl** e le immagini scelti insieme, o **.dae**). Accendi la casella e premi **Scegli file…**: il file resta salvato in questo browser. Per ogni dado puoi poi scegliere quale set usare, con l'anteprima. I numeri li mette il VTT, sulle facce giuste, e il risultato resta quello già tirato. Se un dispositivo non regge il 3D tornano i dadi normali, con un avviso in chat solo per chi ha il problema. Il master può anche mandare il modello a tutti come un plugin (**⚙ › Plugin**).",
     "v.dadi.tipi.t": "I dadi",
     "v.dadi.tipi": "Un clic su un dado lo tira subito, con le scelte fatte qui sopra.",
     "v.dadi.pers.t": "Dado personalizzato",

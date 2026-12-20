@@ -2840,7 +2840,7 @@ diceSyncModes();
     cm.addEventListener('change', () => { Dadi3D.imposta('modelli', cm.checked); aggiorna(); });
     bf.addEventListener('click', () => fi.click());
     fi.addEventListener('change', async () => {
-      const f = fi.files[0]; fi.value = ''; if (!f) return;
+      const f = [...fi.files]; fi.value = ''; if (!f.length) return;
       const e = await M.scegli(f);
       if (e) { st.hidden = false; st.textContent = tr(e); return; }
       cm.checked = true; Dadi3D.imposta('modelli', true); aggiorna();
