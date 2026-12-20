@@ -111,6 +111,10 @@ function checkPlugin(p, root) {
   if (!(typeof m.source === 'string' && /^https:\/\//.test(m.source))) errors.push('«source» must be the https address of the repository where the plugin lives');
   if (typeof m.libreVtt !== 'string' || !m.libreVtt.trim() || m.libreVtt.trim() === '*') errors.push('«libreVtt» is missing: say which versions it works with, e.g. ">=3.8"');
   else if (!satisfies(appVersion(), m.libreVtt)) errors.push(`«libreVtt» (${m.libreVtt}) does not include the current version ${appVersion()}`);
+  // beta phase and Discord forum (both optional): «beta» shows an extra warning before the download; «forum» is the plugin's post in the Discord forum
+  if (m.beta !== undefined && typeof m.beta !== 'boolean') errors.push('«beta» is true or false');
+  if (m.forum !== undefined && !(typeof m.forum === 'string' && /^https:\/\/(discord\.com\/channels\/\d+\/\d+(\/\d+)?|discord\.gg\/[\w-]+)$/.test(m.forum))) errors.push('«forum» must be the address of the plugin\'s post in the Discord forum (https://discord.com/channels/…)');
+  if (m.beta === true && !m.forum) notes.push('BETA without «forum»: create the plugin\'s post in the Discord forum and put its address in «forum» before merging');
   if (m.access !== undefined && !['sandbox', 'full'].includes(m.access)) errors.push('«access» is «sandbox» or «full»');
   for (const x of p.warnings) notes.push(x);
 
@@ -118,6 +122,7 @@ function checkPlugin(p, root) {
   const walk = rawWalk(folder);
   const files = walk.filter(w => w.file);
   if (!walk.some(w => w.rel === 'README.md')) errors.push('README.md is missing: say what the plugin does and how to use it');
+  if (!walk.some(w => w.rel === 'CONTRIBUTING.md')) errors.push('CONTRIBUTING.md is missing: how to report bugs and contribute (template: docs/plugin-contributing-template.md)');
   if (!walk.some(w => /^(LICENSE|LICENCE|COPYING)(\.md|\.txt)?$/.test(w.rel))) errors.push('LICENSE is missing: put the text of the licence in the plugin folder');
   if (files.length > MAX_FILES) errors.push(`${files.length} files: the maximum is ${MAX_FILES}`);
   let total = 0;

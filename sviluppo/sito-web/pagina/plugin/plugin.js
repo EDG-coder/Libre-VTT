@@ -37,13 +37,17 @@
     const mostrati = catalogo.filter(p => !bloccato(p) && trova(p, ricerca));
     for (const p of mostrati) {
       const pieno = p.access === 'full';
-      const scheda = el('article', 'plugin-scheda' + (pieno ? ' pieno' : ''));
+      const scheda = el('article', 'plugin-scheda' + (pieno ? ' pieno' : '') + (p.beta ? ' beta' : ''));
       const testa = el('div', 'plugin-testa');
-      testa.append(el('h3', '', testo(p.name) || p.id), el('span', 'etichetta ' + (pieno ? 'rossa' : 'verde'), pieno ? t('Accesso completo') : p.access === 'none' ? t('Tema o dati') : t('Sandbox')));
+      const et = el('div', 'etichette');
+      if (p.beta) et.append(el('span', 'etichetta gialla', 'Beta'));
+      et.append(el('span', 'etichetta ' + (pieno ? 'rossa' : 'verde'), pieno ? t('Accesso completo') : p.access === 'none' ? t('Tema o dati') : t('Sandbox')));
+      testa.append(el('h3', '', testo(p.name) || p.id), et);
       scheda.append(testa, el('p', 'descr', testo(p.description)));
       const dati = el('p', 'dati', ''); const chi = el('a', '', '@' + p.author); chi.href = 'https://github.com/' + encodeURIComponent(p.author); chi.rel = 'noopener'; chi.title = t('Chi risponde del plugin');
       dati.append(chi, document.createTextNode(' · ' + ['v' + p.version, p.license, dimensione(p.bytes)].filter(Boolean).join(' · ')));
       scheda.append(dati);
+      if (p.beta) scheda.append(el('p', 'giallo piccolo', '🧪 ' + t('Fase beta: può avere errori. Aiutaci con i tuoi pareri.')));
       if (pieno) scheda.append(el('p', 'rosso piccolo', '⚠ ' + t('Ha gli stessi poteri di LIBRE VTT.') + (p.fullAccessReason ? ' ' + p.fullAccessReason : '')));
       else if (p.permissions && p.permissions.length) scheda.append(el('p', 'piccolo', t('Permessi:') + ' ' + p.permissions.map(x => t(PERMESSI[x] || x)).join(', ')));
       const a = applicati[p.id];
@@ -51,11 +55,14 @@
       const azioni = el('div', 'bottoni');
       const sc = el('a', 'btn', '⬇ ' + t('Installa'));
       sc.href = BASE + p.zip; sc.setAttribute('download', '');
+      if (p.beta) sc.addEventListener('click', e => { if (sc.dataset.ok) { delete sc.dataset.ok; return; } e.preventDefault(); chiediBeta(p, () => { sc.dataset.ok = '1'; sc.click(); }); });
       const ap = el('button', 'btn' + (a && !vecchio ? '' : ' primo'), a && !vecchio ? '✓ ' + t('Applicato: toglilo') : vecchio ? t('Aggiornato: applica di nuovo') : t('Applica'));
       ap.type = 'button';
       ap.addEventListener('click', () => a && !vecchio ? togli(p) : chiedi(p));
       const cod = el('a', 'btn', '👁 ' + t('Guarda')); cod.href = 'analizza/?id=' + encodeURIComponent(p.id);
-      azioni.append(sc, ap, cod); sc.title = t('Scarica il .zip e installalo nell\'app'); cod.title = t('Leggi tutto il codice del plugin prima di usarlo');
+      azioni.append(sc, ap, cod);
+      if (p.forum) { const fo = el('a', 'btn', '💬 ' + t('Feedback')); fo.href = p.forum; fo.target = '_blank'; fo.rel = 'noopener'; fo.title = t('Aggiornamenti e pareri nel forum Discord del plugin'); azioni.append(fo); }
+      const co = el('a', 'btn discreto', t('Contribuire')); co.href = REPO + '/' + encodeURIComponent(p.id) + '/CONTRIBUTING.md'; co.target = '_blank'; co.rel = 'noopener'; co.title = t('Come segnalare errori e contribuire'); azioni.append(co); sc.title = t('Scarica il .zip e installalo nell\'app'); cod.title = t('Leggi tutto il codice del plugin prima di usarlo');
       scheda.append(azioni);
       box.append(scheda);
     }
@@ -154,7 +161,23 @@
 
   const dlg = $('avviso');
   let inAttesa = null;
+  const REPO = 'https://github.com/EDG-coder/Libre-VTT/blob/main/catalogo-plugins/plugins';
+  // avviso in più per i plugin in beta (prima di scaricarli o applicarli): consiglio su come segnalare gli errori
+  const dlgB = $('avvisoBeta');
+  let dopoBeta = null;
+  function chiediBeta(p, vai) {
+    dopoBeta = vai;
+    $('betaTitolo').textContent = (testo(p.name) || p.id) + ' · Beta';
+    const f = $('betaForum'); f.textContent = '';
+    if (p.forum) { const a = el('a', '', t('Forum Discord del plugin')); a.href = p.forum; a.target = '_blank'; a.rel = 'noopener'; f.append(a); } else f.textContent = t('Il forum di questo plugin non c\'è ancora: scrivi nel canale dei plugin del server Discord o apri una segnalazione su GitHub.');
+    if (typeof dlgB.showModal === 'function') dlgB.showModal(); else dlgB.setAttribute('open', '');
+  }
+  dlgB.addEventListener('close', () => { const f = dopoBeta; dopoBeta = null; const si = dlgB.returnValue === 'si'; dlgB.returnValue = ''; if (si && f) f(); });
   function chiedi(p) {
+    if (p.beta) return chiediBeta(p, () => chiedi2(p));
+    chiedi2(p);
+  }
+  function chiedi2(p) {
     if (p.access !== 'full') return metti(p);
     inAttesa = p;
     $('avvisoTitolo').textContent = testo(p.name) || p.id;

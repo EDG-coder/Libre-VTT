@@ -159,6 +159,12 @@ a.altro { color: var(--accent-2); }
 .plugin-testa h3 { margin: 0; overflow-wrap: anywhere; }
 .etichetta { flex: none; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; border: 1px solid; }
 .etichetta.verde { color: #2e9e5b; border-color: #2e9e5b; }
+.etichetta.gialla { color: #d99a1b; border-color: #d99a1b; }
+.etichette { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.plugin-scheda.beta { border-color: #d99a1b; }
+.dialogo.beta { border-color: #d99a1b; }
+.giallo { color: #d99a1b; font-weight: 600; }
+.plugin-scheda .btn.discreto { font-weight: 500; }
 .etichetta.rossa { color: #e5534b; border-color: #e5534b; }
 .plugin-scheda .descr { margin: 0; color: var(--soft); }
 .plugin-scheda .dati, .plugin-scheda .piccolo { margin: 0; color: var(--muted); font-size: 13px; }
@@ -293,3 +299,4 @@ html[lang="en"] .l-it, html:not([lang="en"]) .l-en { display: none !important; }
 .ultima { font-size: 12px; font-weight: 700; color: var(--accent-2); border: 1px solid currentColor; border-radius: 99px; padding: 1px 8px; margin-left: 8px; vertical-align: middle; }
 .ultima-versione { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 20px; margin: 18px 0; }
 .ultima-versione h2 { margin: 0 0 6px; font-size: 20px; } .ultima-versione ul { padding-left: 20px; margin: 6px 0; }
+#betaForum { margin: 0 0 14px; }

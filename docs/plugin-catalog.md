@@ -20,7 +20,8 @@ catalogo-plugins/
      `license` (an SPDX name, see below), `libreVtt` (the versions it works with, e.g. `">=3.8"`),
      `description` with an English text;
    - for `"access": "full"`, also `fullAccessReason`: a sentence on why the sandbox is not enough.
-3. Put a `README.md` and the text of the licence in a `LICENSE` file inside the folder.
+3. Put a `README.md`, a `CONTRIBUTING.md` (how to report bugs and contribute: copy [plugin-contributing-template.md](plugin-contributing-template.md)) and the text of the licence in a `LICENSE` file inside the folder.
+   Optional: `"beta": true` while the plugin is still being tested (the site shows a *Beta* label and an extra warning, with the advice on how to report bugs, before the download or apply), and `"forum"`: the address of the plugin's post in the Discord forum of the plugins channel (updates and feedback; recommended for every plugin and expected for beta ones: the admin creates the post and adds the address before merging; the same `CONTRIBUTING.md` is the first message of that post).
 4. Run the checks on your computer (Node.js 22, no `npm install`):
 
        node sviluppo/strumenti/catalogo/catalogo.js indice     # writes the fingerprint in indice.json
