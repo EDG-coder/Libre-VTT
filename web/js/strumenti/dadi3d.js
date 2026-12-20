@@ -258,6 +258,29 @@
       const base = this.stato === 'pronto' ? tr('Dadi del modello: {lista}. Gli altri restano di serie.', { lista: tipi.join(', ') }) : this.voluto() ? tr('Nel modello non ho trovato dadi che riconosco: uso quelli di serie.') : '';
       return { testo: [base].concat(this.avvisi).filter(Boolean).join(' '), avvisi: this.avvisi };
     },
+    /** Anteprima di un solo dado in un canvas 2D (per i menu): id = 'std' o un set. t = millisecondi, il dado ruota piano. */
+    _ap: new Map(), _apVista: null,
+    anteprima(cv, tipo, id, t) {
+      const w = cv.width, h = cv.height, g = cv.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+      const chiave = tipo + '|' + id;
+      let c = this._ap.get(chiave);
+      if (!c) { c = Object.assign({}, nuovoDado(tipo, 1)[0]); this._ap.set(chiave, c); }
+      const M = mul(asse([1, 0, 0], -0.55), asse([0, 1, 0], (t || 0) * 0.0009)), S = Math.min(w, h) * 0.4;
+      const e = id !== 'std' && this.motore && (this.dadi[tipo] || []).find(x => x.id === id);
+      if (e) {
+        try {
+          if (!this._apVista) this._apVista = new this.motore.Vista(document.createElement('canvas'));
+          const v = this._apVista;
+          if (v.w !== w || v.h !== h) v.misura(w, h, 1);
+          v.disegna([{ c, dado: e.dado, ab: e.ab, sagoma: c.sagoma, M, cx: w / 2, cy: h / 2, S, alfa: 1 }]);
+          g.drawImage(v.r.domElement, 0, 0, w, h);
+          return;
+        } catch (err) { /* ripiego: il dado di serie */ }
+      }
+      const vecchio = ctx; ctx = g; forzaStd = true;
+      try { disegnaCorpo(c, M, w / 2, h / 2, S, 1); } finally { ctx = vecchio; forzaStd = false; }
+    },
     /** Il canvas WebGL sopra a quello 2D (si crea una volta, si nasconde a fine tiro). */
     preparaVista() {
       if (!this.attivo() || this.stato !== 'pronto' || !this.motore) return false;
@@ -276,7 +299,7 @@
     },
     nascondi() { if (this.glCanvas) { this.vista && this.vista.pulisci(); this.glCanvas.style.display = 'none'; } }
   };
-  let listaGL = [];
+  let listaGL = [], forzaStd = false;
   const avvisaUI = () => { try { dispatchEvent(new Event('libre-dadi-modelli')); } catch {} };
 
   // ---------- la scena ----------
@@ -485,7 +508,7 @@
     });
   }
   function disegnaCorpo(c, M, cx, cy, S, alfa) {
-    const mo = Modelli.vista && Modelli.per(c.modTipo);
+    const mo = !forzaStd && Modelli.vista && Modelli.per(c.modTipo);
     if (mo) { listaGL.push({ c, dado: mo.dado, ab: mo.ab, sagoma: c.sagoma, M, cx, cy, S, alfa }); return; }
     const L = norm([-0.35, 0.55, 0.75]), [r0, g0, b0] = c.colore;
     ctx.save();

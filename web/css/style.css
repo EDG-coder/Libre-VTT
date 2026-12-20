@@ -635,7 +635,8 @@ html.graficaLeggera .photo:not(.selected) img { filter: none; }
 #dadi3dCanvas { position: fixed; inset: 0; z-index: 2000000000; pointer-events: none; }
 #dice .dOpz { flex-direction: column; align-items: flex-start; gap: 4px; }
 #dice3dBtn button { padding: 3px 10px; font-size: 12px; }
-#dice3dScelte { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; font-size: 12px; }
+#dice3dScelte { display: grid; grid-template-columns: 48px auto 1fr; gap: 4px 8px; align-items: center; font-size: 12px; }
+#dice3dScelte .dadoAnteprima { width: 48px; height: 48px; }
 #dice3dScelte select { min-width: 0; font-size: 12px; padding: 2px 4px; }
 #dice3dStato { margin: 0; font-size: 12px; opacity: .8; overflow-wrap: anywhere; }
 

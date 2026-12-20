@@ -2802,6 +2802,19 @@ diceSyncModes();
   if (cm && bf && fi && st && window.Dadi3D) {
     const M = Dadi3D.modelli;
     cm.checked = !!Dadi3D.pref.modelli;
+    const anteprime = []; let giro = 0;
+    const fermo = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
+    // il dado di ogni riga ruota piano finché il vassoio è aperto e si vede
+    function giraAnteprime() {
+      if (giro) return;
+      const passo = ts => {
+        giro = 0;
+        if (!anteprime.length || $('dice3dScelte').hidden) return;
+        if (dice.classList.contains('open') && !document.hidden) for (const a of anteprime) M.anteprima(a.cv, a.tipo, a.s.value, fermo ? 900 : ts);
+        giro = requestAnimationFrame(passo);
+      };
+      giro = requestAnimationFrame(passo);
+    }
     const aggiorna = () => {
       const r = M.riassunto();
       st.hidden = !r.testo; st.textContent = r.testo;
@@ -2809,17 +2822,19 @@ diceSyncModes();
       $('dice3dTogli').hidden = !M.locale;
       // per ogni dado: «Standard» oppure uno dei set caricati
       const box = $('dice3dScelte'), sc = M.scelte();
-      box.textContent = '';
+      box.textContent = ''; anteprime.length = 0;
       box.hidden = !sc.length || !M.attivo();
       for (const r of sc) {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 96; cv.className = 'dadoAnteprima'; cv.setAttribute('aria-hidden', 'true');
         const l = document.createElement('label'); l.textContent = 'd' + r.tipo + (r.tipo === 10 ? ' · d100' : ''); l.htmlFor = 'dice3dSc' + r.tipo;
         const s = document.createElement('select'); s.id = 'dice3dSc' + r.tipo;
         const o0 = new Option(tr('Standard'), 'std'); s.add(o0);
         for (const x of r.set) s.add(new Option(x.nome, x.id));
         s.value = r.scelto && (r.scelto === 'std' || r.set.some(x => x.id === r.scelto)) ? r.scelto : r.set[r.set.length - 1].id;
         s.addEventListener('change', () => M.scegliDado(r.tipo, s.value));
-        box.append(l, s);
+        box.append(cv, l, s); anteprime.push({ cv, tipo: r.tipo, s });
       }
+      if (anteprime.length) giraAnteprime();
     };
     $('dice3dTogli').addEventListener('click', () => { M.togliLocale(); });
     cm.addEventListener('change', () => { Dadi3D.imposta('modelli', cm.checked); aggiorna(); });
