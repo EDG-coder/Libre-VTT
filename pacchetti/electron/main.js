@@ -56,19 +56,21 @@ app.on('web-contents-created', (_e, contenuto) => {
   contenuto.on('will-navigate', (e, url) => { if (!locale(url)) { e.preventDefault(); fuori(url); } });
 });
 
-// window.prompt() in Electron non esiste, e il tavolo lo usa: una finestrella che blocca la pagina finché si risponde.
-ipcMain.on('chiedi', (e, testo, valore) => {
+// prompt (che in Electron non esiste), confirm e alert: una finestrella nostra che blocca la pagina finché si risponde.
+ipcMain.on('chiedi', (e, dati) => {
   const genitore = BrowserWindow.fromWebContents(e.sender);
   const w = new BrowserWindow({
-    parent: genitore, modal: true, width: 440, height: 240, resizable: false, show: false,
+    parent: genitore, modal: true, width: 440, height: 170, useContentSize: true, resizable: false, show: false,
+    backgroundColor: (dati.colori && dati.colori.panel) || '#12151c',
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload-domanda.js') }
   });
-  let risposta = null;
-  const onRisposta = (ev, v) => { if (ev.sender === w.webContents) { risposta = v; w.close(); } };
-  ipcMain.on('risposta', onRisposta);
-  w.on('closed', () => { ipcMain.removeListener('risposta', onRisposta); e.returnValue = risposta; });
-  w.once('ready-to-show', () => w.show());
-  w.loadFile(path.join(__dirname, 'domanda.html'), { query: { testo, valore } });
+  const c = w.webContents;
+  let risposta = dati.tipo === 'prompt' ? null : false;
+  c.ipc.on('dati', ev => { ev.returnValue = dati; });
+  c.ipc.on('misura', (_ev, alta) => { w.setContentSize(440, Math.min(600, Math.max(100, Math.ceil(alta)))); w.show(); });
+  c.ipc.on('risposta', (_ev, v) => { risposta = v; w.close(); });
+  w.on('closed', () => { e.returnValue = risposta; });
+  w.loadFile(path.join(__dirname, 'domanda.html'));
 });
 
 if (!app.requestSingleInstanceLock()) app.quit();

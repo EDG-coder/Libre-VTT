@@ -2,16 +2,34 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
 <style>
-  body { font: 14px -apple-system, sans-serif; margin: 20px; color-scheme: light dark; }
-  p { white-space: pre-wrap; max-height: 100px; overflow: auto; }
-  input { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; }
-  div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  :root { --panel: #12151c; --panel-2: #0c0e13; --line: #2a3040; --text: #e8ecf3; --accent: #7c5cff; --btn: #6a4cf0; --btn-hover: #5a3fd6; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { overflow: hidden; }
+  body { margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; background: var(--panel); color: var(--text); }
+  form { padding: 22px; }
+  p { margin: 0; font-size: 1.1rem; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow: auto; }
+  input { width: 100%; margin-top: 12px; font: inherit; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); color: var(--text); outline: none; }
+  input:focus { border-color: var(--accent); }
+  div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 9px; border: 1px solid var(--btn); background: var(--btn); color: #fff; cursor: pointer; }
+  button:hover { background: var(--btn-hover); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #no { background: transparent; border-color: var(--line); color: var(--text); }
+  #no:hover { background: var(--panel-2); }
+  [hidden] { display: none; }
 </style>
-<form id="f"><p id="t"></p><input id="v"><div><button type="button" id="no">Annulla</button><button>OK</button></div></form>
+<form id="f"><p id="t"></p><input id="v"><div><button type="button" id="no"></button><button id="si">OK</button></div></form>
 <script>
-  const q = new URLSearchParams(location.search);
-  t.textContent = q.get('testo'); v.value = q.get('valore'); v.focus(); v.select();
-  f.onsubmit = e => { e.preventDefault(); rispondi(v.value); };
-  no.onclick = () => rispondi(null);
-  onkeydown = e => { if (e.key === 'Escape') rispondi(null); };
+  const d = finestrella.dati();
+  for (const [k, c] of Object.entries(d.colori)) if (c) k === 'schema' ? document.documentElement.style.colorScheme = c : document.documentElement.style.setProperty('--' + k, c);
+  t.textContent = d.testo;
+  no.textContent = d.lingua === 'en' ? 'Cancel' : 'Annulla';
+  no.hidden = d.tipo === 'alert';
+  v.hidden = d.tipo !== 'prompt'; v.value = d.valore;
+  const annulla = () => finestrella.rispondi(d.tipo === 'prompt' ? null : false);
+  f.onsubmit = e => { e.preventDefault(); finestrella.rispondi(d.tipo === 'prompt' ? v.value : true); };
+  no.onclick = annulla;
+  onkeydown = e => { if (e.key === 'Escape') annulla(); };
+  finestrella.misura(f.offsetHeight);
+  if (d.tipo === 'prompt') { v.focus(); v.select(); } else si.focus();
 </script>
