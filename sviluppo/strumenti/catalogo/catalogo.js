@@ -114,6 +114,11 @@ function checkPlugin(p, root) {
   if (m.eta === 18 || (typeof m.eta === 'number' && m.eta > 16)) errors.push('«eta»: content for adults (18+) is not accepted in the catalogue; the highest age is 16');
   else if (![3, 7, 12, 16].includes(m.eta)) errors.push('«eta» is missing: the age you recommend, 3, 7, 12 or 16 (criteria: docs/plugin-contributing-template.md)');
   else if (m.eta >= 7 && !(m.etaMotivi && typeof m.etaMotivi === 'object' && typeof m.etaMotivi.en === 'string' && m.etaMotivi.en.trim().length >= 10)) errors.push('«etaMotivi» is missing: from 7+ up say why in a few words, e.g. {"it": "…", "en": "mild fantasy violence"}');
+  if (m.filtro !== undefined) {
+    if (!(m.filtro && typeof m.filtro === 'object' && typeof m.filtro.salta === 'boolean')) errors.push('«filtro» is {"salta": true, "motivo": {…}} or missing');
+    else if (m.filtro.salta && m.eta !== 16) errors.push('«filtro.salta» (asking the player not to filter the plugin\'s texts) is only allowed for 16+ plugins');
+    else if (m.filtro.salta && !(m.filtro.motivo && typeof m.filtro.motivo === 'object' && typeof m.filtro.motivo.en === 'string' && m.filtro.motivo.en.trim().length >= 20)) errors.push('«filtro.motivo» is missing: say why the plugin needs its texts not to be filtered (it, en)');
+  }
   if (m.archived !== undefined && typeof m.archived !== 'boolean') errors.push('«archived» is true or false');
   // beta phase and Discord forum (both optional): «beta» shows an extra warning before the download; «forum» is the plugin's post in the Discord forum
   if (m.beta !== undefined && typeof m.beta !== 'boolean') errors.push('«beta» is true or false');

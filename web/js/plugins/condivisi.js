@@ -270,6 +270,11 @@
         if (ok[p.hash]) { delete ok[p.hash]; saveOk(); }                 // changed their mind: it goes away
         const pl = P(); if (pl && pl.received().some(r => r.id === p.id)) pl.removeReceived(p.id);
       }
+      // child mode (home): code and age warning before accepting a plugin of the master (nothing has been downloaded yet)
+      if (window.BAMBINO && window.BAMBINO.plugin) for (const p of chosen) if (!consented(p)) {
+        const via = await new Promise(r => window.BAMBINO.plugin({ id: p.id, hash: p.hash, nome: nameOf(p), eta: p.eta || 0, motivi: txt(p.etaMotivi), saltaFiltro: !!p.saltaFiltro, saltaFiltroMotivo: txt(p.saltaFiltroMotivo) }, () => r(true), () => r(false)));
+        if (!via) return;
+      }
       // full access: the two warnings, one plugin at a time (nothing has been downloaded yet)
       for (const p of chosen) if (p.access === 'full' && !consented(p)) {
         if (!await warnings(card, p)) return;

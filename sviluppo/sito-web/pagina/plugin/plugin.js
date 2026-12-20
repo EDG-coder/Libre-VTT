@@ -16,6 +16,7 @@
   const PERMESSI = { 'chat.read': 'Leggere la chat', 'chat.write': 'Scrivere in chat', 'chat.commands': 'Comandi con /', 'ui.buttons': 'Pulsanti sul tavolo', 'ui.notify': 'Avvisi', 'game.read': 'Leggere schede, segnalini e turni', 'game.write': 'Cambiare le schede', 'plugin.net': 'Parlare con i plugin degli altri giocatori' };
   const dimensione = b => b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
 
+  window.tr = (s, v) => t(s, v);               // le finestre della modalità bambino (gioca/js/base/modalita-bambino.js) usano la lingua di questa pagina
   const titoli = { it: document.title, en: 'LIBRE VTT plugins: catalog, install and apply' };
   function applica() {
     document.documentElement.lang = lingua;
@@ -177,9 +178,11 @@
     if (typeof dlgB.showModal === 'function') dlgB.showModal(); else dlgB.setAttribute('open', '');
   }
   dlgB.addEventListener('close', () => { const f = dopoBeta; dopoBeta = null; const si = dlgB.returnValue === 'si'; dlgB.returnValue = ''; if (si && f) f(); });
+  // modalità bambino (impostata dal tavolo, stesso browser): codice se c'è l'età, avviso se il plugin è per un'età maggiore
   function chiedi(p) {
-    if (p.beta) return chiediBeta(p, () => chiedi2(p));
-    chiedi2(p);
+    const via = () => p.beta ? chiediBeta(p, () => chiedi2(p)) : chiedi2(p);
+    if (window.BAMBINO && window.BAMBINO.plugin) window.BAMBINO.plugin({ id: p.id, hash: p.hash, nome: testo(p.name) || p.id, eta: p.eta || 0, motivi: testo(p.etaMotivi), saltaFiltro: !!p.saltaFiltro, saltaFiltroMotivo: testo(p.saltaFiltroMotivo) }, via, () => {});
+    else via();
   }
   function chiedi2(p) {
     if (p.access !== 'full') return metti(p);

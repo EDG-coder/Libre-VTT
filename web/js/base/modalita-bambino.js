@@ -11,6 +11,8 @@
   // Dove stanno le scelte: nella home (rotellina) si salvano nel programma, in un file dell'utente; il tavolo del
   // programma le legge da lì. Dove non c'è la home (il sito, «npm start») restano in questo browser.
   const SCR = document.currentScript, HOME = !!(SCR && SCR.dataset.pagina === 'home');
+  // pagina «plugin» del sito: serve solo il controllo prima di applicare un plugin (niente filtro, niente domande)
+  const SOLO_PLUGIN = !!(SCR && SCR.dataset.pagina === 'plugin');
   let GESTITO = false;
   const PREDEFINITE = [
     // italiano
@@ -23,7 +25,7 @@
     'cunt', 'whore', 'slut', 'bastard', 'faggot', 'fag', 'nigger', 'nigga', 'retard', 'blowjob', 'handjob', 'cum', 'jerk off', 'wank', 'wanker',
     'porn', 'porno', 'tits', 'boobs', 'dildo', 'rape', 'rapist'
   ];
-  const VUOTO = { chiesto: false, attiva: false, bambino: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60 };
+  const VUOTO = { chiesto: false, attiva: false, bambino: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60, eta: 0, salta: {} };
   const daLocale = () => {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(CH) || '{}') || {}; } catch { /* nuova */ }
@@ -99,17 +101,33 @@
     w.q('#bOk').onclick = ok;
     w.box.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
   }
-  function chiediCodice(dopo) {
-    const w = finestra(`<h3>${trh('Codice di sicurezza')}</h3>
+  // il codice si controlla qui; nel tavolo del programma l'impronta resta nel programma e lo chiede al suo server
+  async function codiceOk(c) {
+    if (GESTITO) {
+      try {
+        const r = await fetch('/api/bambino/codice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codice: c }) });
+        const j = await r.json().catch(() => ({}));
+        return r.status === 429 ? { attesa: j.attesa || 30 } : { ok: !!j.ok };
+      } catch { return { ok: false }; }
+    }
+    const t = Date.now();
+    if (t < bloccoFino) return { attesa: Math.ceil((bloccoFino - t) / 1000) };
+    if (codiceGiusto(c)) { sbagli = 0; return { ok: true }; }
+    if (++sbagli >= 3) { bloccoFino = t + 30000; sbagli = 0; }
+    return { ok: false };
+  }
+  function chiediCodice(dopo, annulla, titolo, testo) {
+    const w = finestra(`<h3>${trh(titolo || 'Codice di sicurezza')}</h3>${testo ? `<p>${trh(testo)}</p>` : ''}
       <input type="password" id="bC" autocomplete="current-password" placeholder="${trh('Codice')}" aria-label="${trh('Codice')}">
       <div class="bambErr" id="bErr" role="alert"></div>
       <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('Annulla')}</button><button class="bambBtn bambGo" id="bOk" type="button">${trh('Entra')}</button></div>`);
-    w.q('#bNo').onclick = w.chiudi;
-    const ok = () => {
-      const t = Date.now();
-      if (t < bloccoFino) { w.q('#bErr').textContent = tr('Troppi tentativi: riprova tra {s} secondi.', { s: Math.ceil((bloccoFino - t) / 1000) }); return; }
-      if (codiceGiusto(w.q('#bC').value)) { sbagli = 0; w.chiudi(); dopo(); return; }
-      if (++sbagli >= 3) { bloccoFino = t + 30000; sbagli = 0; }
+    w.q('#bNo').onclick = () => { w.chiudi(); if (annulla) annulla(); };
+    let attesa = false;
+    const ok = async () => {
+      if (attesa) return; attesa = true;
+      const r = await codiceOk(w.q('#bC').value); attesa = false;
+      if (r.attesa) { w.q('#bErr').textContent = tr('Troppi tentativi: riprova tra {s} secondi.', { s: r.attesa }); return; }
+      if (r.ok) { w.chiudi(); dopo(); return; }
       w.q('#bErr').textContent = tr('Codice sbagliato.'); w.q('#bC').value = '';
     };
     w.q('#bOk').onclick = ok;
@@ -132,7 +150,17 @@
     w.q('#bSi').onclick = () => { w.chiudi(); proteggi(); };
   }
   function proteggi(dopo) {
-    chiediCodiceNuovo('Attiva la modalità bambino', () => { S.bambino = true; salva(); aggiornaPulsante(); if (dopo) dopo(); }, dopo);
+    chiediCodiceNuovo('Attiva la modalità bambino', () => { S.bambino = true; salva(); aggiornaPulsante(); domandaEtaBambino(dopo); }, dopo);
+  }
+  // l'età del bambino è FACOLTATIVA: se c'è, aggiungere un plugin chiede il codice e un plugin per un'età maggiore avvisa
+  function domandaEtaBambino(dopo) {
+    const w = finestra(`<h3>${trh('Quanti anni ha il bambino? (facoltativo)')}</h3>
+      <p>${trh('Puoi saltare questa domanda. Se scrivi l\'età, per aggiungere un plugin serve il codice di sicurezza e, se il plugin è consigliato per un\'età maggiore, compare un avviso con i motivi. Se non la scrivi, i plugin non chiedono mai il codice. Il dato resta su questo dispositivo e non viene mandato a nessuno.')}</p>
+      <input type="number" id="bEta" min="3" max="17" inputmode="numeric" placeholder="${trh('Età (da 3 a 17 anni)')}" aria-label="${trh('Età del bambino')}" value="${S.eta || ''}">
+      <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('Non la dico')}</button><button class="bambBtn bambGo" id="bOk" type="button">${trh('Salva l\'età')}</button></div>`);
+    const fine = e => { S.eta = e; salva(); w.chiudi(); aggiornaPulsante(); if (dopo) dopo(); };
+    w.q('#bNo').onclick = () => fine(0);
+    w.q('#bOk').onclick = () => { const e = Math.round(+w.q('#bEta').value); fine(e >= 3 && e <= 17 ? e : 0); };
   }
 
   function paginaFiltro() {
@@ -164,13 +192,16 @@
       const az = w.q('#bAzBamb'); az.textContent = '';
       const btn = (testo, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'bambBtn ' + cls; b.textContent = tr(testo); b.onclick = fn; az.append(b); };
       if (S.bambino) {
-        w.q('#bBamb').textContent = tr('Accesa: per cambiare queste scelte serve il codice di sicurezza.');
+        w.q('#bBamb').textContent = tr('Accesa: per cambiare queste scelte serve il codice di sicurezza.') + ' ' + (S.eta ? tr('Età del bambino: {n} anni. Aggiungere un plugin chiede il codice.', { n: S.eta }) : tr('Età del bambino: non indicata (i plugin non chiedono il codice).'));
+        btn('Età del bambino…', '', () => { salvaScelte(); w.chiudi(); domandaEtaBambino(paginaFiltro); });
         btn('Cambia codice', '', () => { salvaScelte(); w.chiudi(); chiediCodiceNuovo('Cambia il codice di sicurezza', paginaFiltro, paginaFiltro); });
         btn('Spegni la modalità bambino', 'bambPericolo', () => { S.bambino = false; S.sale = ''; S.hash = ''; salva(); aggiornaPulsante(); disegnaBamb(); });
       } else {
         w.q('#bBamb').textContent = tr('Spenta: chiunque può cambiare queste scelte. Accendila per chiuderle dietro a un codice di sicurezza.');
         btn('Accendi la modalità bambino…', 'bambGo', () => { salvaScelte(); w.chiudi(); proteggi(paginaFiltro); });
       }
+      const nSalta = Object.keys(S.salta || {}).length;
+      if (nSalta) btn(tr('Rimetti il filtro ai plugin ({n})', { n: nSalta }), '', () => { S.salta = {}; salva(); disegnaBamb(); });
       for (const e of az.querySelectorAll('button')) e.dataset.noi18n = '';
     };
     disegnaBamb();
@@ -204,7 +235,7 @@
     return da ? out + t.slice(da) : t;
   }
   function censuraNodo(radice) {
-    if (!reParole) return;
+    if (!reParole || (radice.closest && radice.closest('[data-bamb-ok]'))) return;       // un messaggio di un plugin 16+ a cui l'utente ha tolto il filtro dei testi
     const it = document.createTreeWalker(radice, NodeFilter.SHOW_TEXT);
     let n; const lista = [];
     while ((n = it.nextNode())) lista.push(n);
@@ -282,9 +313,9 @@
     oss = new MutationObserver(lista => {
       for (const r of lista) {
         if (r.type === 'attributes') { if (r.target.tagName === 'IMG') controllaImg(r.target); continue; }
-        if (r.type === 'characterData') { const e = r.target.parentElement && r.target.parentElement.closest('.msg, .chatMsg'); if (e) { const v = censuraTesto(r.target.nodeValue); if (v !== r.target.nodeValue) r.target.nodeValue = v; } continue; }
+        if (r.type === 'characterData') { const e = r.target.parentElement && r.target.parentElement.closest('.msg, .chatMsg'); if (e && !e.closest('[data-bamb-ok]')) { const v = censuraTesto(r.target.nodeValue); if (v !== r.target.nodeValue) r.target.nodeValue = v; } continue; }
         r.addedNodes.forEach(n => {
-          if (n.nodeType === 3) { const e = n.parentElement && n.parentElement.closest('.msg, .chatMsg'); if (e) { const v = censuraTesto(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } return; }
+          if (n.nodeType === 3) { const e = n.parentElement && n.parentElement.closest('.msg, .chatMsg'); if (e && !e.closest('[data-bamb-ok]')) { const v = censuraTesto(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } return; }
           if (n.nodeType !== 1) return;
           if (n.tagName === 'IMG') controllaImg(n); else n.querySelectorAll && n.querySelectorAll('img').forEach(controllaImg);
           if (n.closest && n.closest('.msg, .chatMsg')) censuraNodo(n);
@@ -303,6 +334,7 @@
   }
   async function avvia() {
     await leggi();
+    if (SOLO_PLUGIN) return;
     const b = document.getElementById('bambinoBtn');
     if (b) { b.addEventListener('click', apriImpostazioni); if (GESTITO) b.hidden = true; }
     const nota = document.getElementById('bambinoNota');
@@ -315,14 +347,64 @@
       setTimeout(prova, 600);
     }
   }
+
+  // ---- i plugin: controllo prima di applicarli, e filtro sui loro testi ----
+  // info: { id, hash, nome, eta (0 = non dichiarata), motivi (testo), saltaFiltro, saltaFiltroMotivo }
+  let SALTA_ORA = 0;
+  const salta = (id, hash) => !!(id && S.salta && S.salta[id] === hash);
+  function gatePlugin(info, procedi, annulla) {
+    annulla = annulla || (() => {});
+    PRONTO.then(() => {
+      let adulto = false;
+      const nome = info.nome || info.id;
+      // 2. un plugin 16+ può chiedere di non filtrare i suoi testi: lo si dice a chi gioca (con il codice, se c'è la modalità bambino)
+      const passo2 = () => {
+        if (!(info.saltaFiltro && info.eta >= 16) || salta(info.id, info.hash)) return procedi();
+        const w = finestra(`<h3>${esc(tr('«{nome}» chiede di non controllare i suoi testi con il filtro', { nome }))}</h3>
+          <p>${trh('Il filtro dei contenuti nasconde le parole offensive. Questo plugin dice che, per funzionare, ha bisogno che i testi che scrive non vengano censurati.')}</p>
+          <p><b>${trh('Il motivo scritto dall\'autore:')}</b> ${esc(info.saltaFiltroMotivo || tr('non indicato'))}</p>
+          <p><small>${trh('Le immagini restano sempre controllate. Puoi tornare indietro dalle impostazioni del filtro.')}</small></p>
+          <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('No, usa il filtro')}</button><button class="bambBtn bambGo" id="bSi" type="button">${trh('Sì, non controllare i suoi testi')}</button></div>`);
+        w.q('#bNo').onclick = () => { w.chiudi(); procedi(); };
+        w.q('#bSi').onclick = () => {
+          w.chiudi();
+          const fatto = () => { S.salta = Object.assign({}, S.salta, { [info.id]: info.hash }); salva(); procedi(); };
+          if (S.bambino && !adulto) chiediCodice(fatto, procedi, 'Serve il codice di sicurezza', 'Togliere il filtro ai testi di un plugin la può fare solo un adulto.');
+          else fatto();
+        };
+      };
+      // 1. modalità bambino con l'età indicata: aggiungere un plugin chiede il codice; se è per un'età maggiore, prima l'avviso
+      if (!(S.bambino && S.eta)) return passo2();
+      const dopoCodice = () => { adulto = true; passo2(); };
+      if (!info.eta || info.eta > S.eta) {
+        const w = finestra(`<h3>${esc(tr('«{nome}» non è consigliato per questa età', { nome }))}</h3>
+          <p>${esc(info.eta ? tr('L\'autore lo consiglia da {n} anni in su; il bambino ne ha {e}.', { n: info.eta, e: S.eta }) : tr('L\'autore non ha indicato un\'età consigliata.'))}</p>
+          <p><b>${trh('Perché:')}</b> ${esc(info.motivi || tr('motivi non indicati'))}</p>
+          <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('Non applicare')}</button><button class="bambBtn bambPericolo" id="bSi" type="button">${trh('Applica comunque (serve il codice)')}</button></div>`);
+        w.q('#bNo').onclick = () => { w.chiudi(); annulla(); };
+        w.q('#bSi').onclick = () => { w.chiudi(); chiediCodice(dopoCodice, annulla, 'Codice di sicurezza', 'Per applicare questo plugin serve il codice scelto da un adulto.'); };
+      } else chiediCodice(dopoCodice, annulla, 'Serve un adulto', 'Per aggiungere un plugin serve il codice di sicurezza.');
+    });
+  }
+  /** Un testo che arriva da un plugin (avvisi, pulsanti): passa dal filtro delle parole, salvo i plugin 16+ a cui l'utente l'ha tolto. */
+  function testoPlugin(id, hash, t) {
+    if (!S.attiva || HOME || salta(id, hash)) return t;
+    if (!reParole) costruisciRegex();
+    return censuraTesto(String(t));
+  }
+  /** Esegue `fn` (che scrive in chat per conto del plugin): se all'utente ha tolto il filtro a quel plugin, il messaggio resta com'è. */
+  function saltaChat(id, hash, fn) {
+    if (!salta(id, hash)) return fn();
+    SALTA_ORA++; try { return fn(); } finally { SALTA_ORA--; }
+  }
   // Il messaggio si censura PRIMA di entrare nella chat (non dopo): così anche il lettore dello schermo e gli aiuti del sistema
   // (che leggono appena il messaggio compare) trovano già il testo pulito.
-  if (typeof window.msgEl === 'function' && !window.msgEl.__bambino) {
+  if (!SOLO_PLUGIN && typeof window.msgEl === 'function' && !window.msgEl.__bambino) {
     const prima = window.msgEl;
-    window.msgEl = function (m) { const d = prima.apply(this, arguments); if (S.attiva && !HOME) { if (!reParole) costruisciRegex(); censuraNodo(d); } return d; };
+    window.msgEl = function (m) { const d = prima.apply(this, arguments); if (SALTA_ORA) { if (d && d.setAttribute) d.setAttribute('data-bamb-ok', '1'); } else if (S.attiva && !HOME) { if (!reParole) costruisciRegex(); censuraNodo(d); } return d; };
     window.msgEl.__bambino = true;
   }
-  window.BAMBINO = { gestito: () => GESTITO, parlato: t => S.attiva && !HOME ? (reParole || costruisciRegex(), censuraTesto(t, ' ' + tr('(censurato)') + ' ').replace(/•{2,}/g, ' ' + tr('(censurato)') + ' ')) : t, attiva: () => S.attiva, censuraTesto, punteggio, impostazioni: apriImpostazioni };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia); else avvia();
+  window.BAMBINO = { plugin: gatePlugin, testoPlugin, saltaChat, gestito: () => GESTITO, parlato: t => S.attiva && !HOME ? (reParole || costruisciRegex(), censuraTesto(t, ' ' + tr('(censurato)') + ' ').replace(/•{2,}/g, ' ' + tr('(censurato)') + ' ')) : t, attiva: () => S.attiva, censuraTesto, punteggio, impostazioni: apriImpostazioni };
+  const PRONTO = new Promise(ok => { const via = () => avvia().then(ok, ok); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', via); else via(); });
   addEventListener('lingua', aggiornaPulsante);
 })();

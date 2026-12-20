@@ -50,11 +50,13 @@
     document.body.appendChild(dock);
     return dock;
   }
-  function notify(owner, text) {
+  // i testi dei plugin passano dal filtro dei contenuti (salvo i plugin 16+ a cui chi gioca l'ha tolto): vedi modalita-bambino.js
+  const filtra = (info, t) => (window.BAMBINO && info ? window.BAMBINO.testoPlugin(info.id, info.hash, t) : t);
+  function notify(owner, text, info) {
     const n = document.createElement('div');
     n.className = 'plgNote';
     n.dataset.noi18n = '';
-    n.textContent = (owner ? owner + ': ' : '') + String(text).slice(0, 300);
+    n.textContent = filtra(info, (owner ? owner + ': ' : '') + String(text).slice(0, 300));
     dockEl().querySelector('.plgNotes').appendChild(n);
     setTimeout(() => n.remove(), 5000);
   }
@@ -197,7 +199,7 @@
   function addButton(a, { label, title }, onClick) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'plgBtn'; b.dataset.noi18n = '';
-    b.textContent = String(label || '★').slice(0, 24);
+    b.textContent = filtra(a.info, String(label || '★').slice(0, 24));
     b.title = (title ? String(title).slice(0, 120) + ' · ' : '') + tr('plugin «{nome}»', { nome: nameOf(a.info) });
     const bid = a.info.id + ':' + (a.buttons.length + 1);
     b.onclick = () => onClick(bid);
@@ -205,7 +207,11 @@
     a.buttons.push(b);
     return bid;
   }
-  function chatWrite(text) { if (typeof addChat === 'function') addChat({ kind: 'text', text: String(text).slice(0, 4000) }); }
+  function chatWrite(text, info) {
+    if (typeof addChat !== 'function') return;
+    const scrivi = () => addChat({ kind: 'text', text: String(text).slice(0, 4000) });
+    if (window.BAMBINO && info) window.BAMBINO.saltaChat(info.id, info.hash, scrivi); else scrivi();
+  }
 
   // ---------- the free channel between the plugins of the GM and of the players ----------
   // Only for a plugin the GM shares (and has applied) and a player accepted: the game server checks it too and
@@ -250,8 +256,8 @@
         catch (e) { notify(nameOf(a.info), tr('«{nome}» non esiste più in questa versione di LIBRE VTT: il plugin lavora senza', { nome: name })); console.warn('[plugin ' + id + '] hook ' + name, e); return () => {}; }
       },
       registry: REG,
-      chat: Object.freeze({ write: chatWrite }),
-      ui: Object.freeze({ notify: text => notify(nameOf(a.info), text), button: ({ label, title, onClick } = {}) => addButton(a, { label, title }, () => { try { onClick && onClick(); } catch (e) { reportError(id, e, 'button'); } }) }),
+      chat: Object.freeze({ write: t => chatWrite(t, a.info) }),
+      ui: Object.freeze({ notify: text => notify(nameOf(a.info), text, a.info), button: ({ label, title, onClick } = {}) => addButton(a, { label, title }, () => { try { onClick && onClick(); } catch (e) { reportError(id, e, 'button'); } }) }),
       commands: Object.freeze({ add: (name, fn, info) => { const k = String(name).replace(/^\//, '').toLowerCase(); a.commands.set(k, fn); descCmd(a, k, info); } }),
       storage: Object.freeze({ get: k => store[k], set: (k, v) => { store[k] = v; saveStorage(id, store); } }),
       onCleanup: fn => a.cleanups.push(fn)
@@ -283,8 +289,8 @@
         if (need && !a.info.permissions.includes(need)) return reply(false, null, `permission «${need}» not declared in plugin.json`);
         const [x, y] = m.args || [];
         try {
-          if (m.method === 'chat.write') chatWrite(x);
-          else if (m.method === 'ui.notify') notify(nameOf(a.info), x);
+          if (m.method === 'chat.write') chatWrite(x, a.info);
+          else if (m.method === 'ui.notify') notify(nameOf(a.info), x, a.info);
           else if (m.method === 'ui.button') return reply(true, addButton(a, x || {}, bid => a.frame.contentWindow.postMessage({ type: 'event', name: 'ui.click', data: bid }, '*')));
           else if (m.method === 'commands.add') { const k = String(x).replace(/^\//, '').toLowerCase(); a.commands.set(k, true); descCmd(a, k, y); }
           else if (m.method === 'storage.set') { const s = storageOf(id); s[x] = y; saveStorage(id, s); }
