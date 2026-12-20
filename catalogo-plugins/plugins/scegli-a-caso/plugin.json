@@ -2,6 +2,7 @@
   "id": "scegli-a-caso",
   "name": { "it": "Scegli a caso", "en": "Pick at random" },
   "description": { "it": "Scrivi /scegli Marco, Giulia, Luca e il tavolo ne sceglie uno a caso in chat.", "en": "Type /pick Mark, Julia, Luke and the table picks one at random in chat." },
+  "pegi": 3,
   "version": "1.0.2",
   "author": "EDG-coder",
   "license": "AGPL-3.0-or-later",

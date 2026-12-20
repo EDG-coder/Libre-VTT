@@ -41,6 +41,7 @@ export function costruisciCatalogo(RADICE, versione, PL) {
         source: typeof m.source === 'string' ? m.source : '', access: p.access, permissions: p.access === 'sandbox' ? p.permissions : [],
         fullAccessReason: p.access === 'full' && typeof m.fullAccessReason === 'string' ? m.fullAccessReason.slice(0, 400) : '',
         beta: m.beta === true, forum: typeof m.forum === 'string' && /^https:\/\/discord\.(com|gg)\//.test(m.forum) ? m.forum : '',
+        pegi: [3, 7, 12, 16, 18].includes(m.pegi) ? m.pegi : 0, archived: m.archived === true,
         kinds: p.kinds, hash: p.hash, files: p.files, bytes: p.bytes, zip,
         // per il tavolo del sito (js/plugins/loader.js): i file, in ordine, per ricalcolare l'hash prima di usarli
         style: p.style, client: p.client, locales: p.locales, fileList: file });

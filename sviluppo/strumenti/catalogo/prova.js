@@ -22,7 +22,7 @@ function add(root, id, from, patch = {}, extra = {}) {
   const dst = path.join(root, 'catalogo-plugins', 'plugins', id);
   fs.cpSync(path.join(REPO, 'examples', 'plugins', from), dst, { recursive: true });
   const f = path.join(dst, 'plugin.json');
-  const m = { ...JSON.parse(fs.readFileSync(f, 'utf8')), id, author: 'Someone', source: 'https://github.com/someone/' + id, ...patch };
+  const m = { ...JSON.parse(fs.readFileSync(f, 'utf8')), id, author: 'Someone', source: 'https://github.com/someone/' + id, pegi: 3, ...patch };
   for (const k of Object.keys(m)) if (m[k] === null) delete m[k];
   fs.writeFileSync(f, JSON.stringify(m, null, 2));
   fs.writeFileSync(path.join(dst, 'README.md'), '# ' + id + '\nWhat it does.\n');

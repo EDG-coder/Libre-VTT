@@ -10,7 +10,7 @@
   const t = (s, v) => { let r = lingua === 'en' ? (EN[s] || s) : s; if (v) for (const k in v) r = r.split('{' + k + '}').join(v[k]); return r; };
   const ls = { get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
   const testo = v => typeof v === 'string' ? v : (v && (v[lingua] || v.en || v.it || Object.values(v)[0])) || '';
-  let catalogo = [], lista = [], applicati = {}, ricerca = '';
+  let catalogo = [], lista = [], applicati = {}, ricerca = '', conArchiviati = false;
   const leggi = () => { try { applicati = JSON.parse(ls.get(K_APPLICATI) || '{}') || {}; } catch { applicati = {}; } };
   const scrivi = () => ls.set(K_APPLICATI, JSON.stringify(applicati));
   const PERMESSI = { 'chat.read': 'Leggere la chat', 'chat.write': 'Scrivere in chat', 'chat.commands': 'Comandi con /', 'ui.buttons': 'Pulsanti sul tavolo', 'ui.notify': 'Avvisi', 'game.read': 'Leggere schede, segnalini e turni', 'game.write': 'Cambiare le schede', 'plugin.net': 'Parlare con i plugin degli altri giocatori' };
@@ -26,6 +26,7 @@
     window.LIBRE_LINGUA_BOTTONE(b, lingua);
     disegna();
   }
+  $('mostraArch').addEventListener('change', e => { conArchiviati = e.target.checked; disegna(); });
   $('lingua').addEventListener('click', () => { lingua = lingua === 'en' ? 'it' : 'en'; ls.set(K_LINGUA, lingua); applica(); });
 
   const bloccato = p => lista.some(b => b && b.id === p.id && (!b.hash || b.hash === p.hash));
@@ -34,20 +35,23 @@
   function disegna() {
     const box = $('elenco');
     box.textContent = '';
-    const mostrati = catalogo.filter(p => !bloccato(p) && trova(p, ricerca));
+    const mostrati = catalogo.filter(p => !bloccato(p) && (conArchiviati || !p.archived) && trova(p, ricerca));
     for (const p of mostrati) {
       const pieno = p.access === 'full';
-      const scheda = el('article', 'plugin-scheda' + (pieno ? ' pieno' : '') + (p.beta ? ' beta' : ''));
+      const scheda = el('article', 'plugin-scheda' + (pieno ? ' pieno' : '') + (p.beta ? ' beta' : '') + (p.archived ? ' archiviato' : ''));
       const testa = el('div', 'plugin-testa');
       const et = el('div', 'etichette');
-      if (p.beta) et.append(el('span', 'etichetta gialla', 'Beta'));
+      if (p.archived) et.append(el('span', 'etichetta grigia', t('Archiviato')));
+      else if (p.beta) et.append(el('span', 'etichetta gialla', 'Beta'));
+      if (p.pegi) { const pg = el('span', 'etichetta pegi', 'PEGI ' + p.pegi); pg.title = t('Età consigliata, dichiarata dall\'autore'); et.append(pg); }
       et.append(el('span', 'etichetta ' + (pieno ? 'rossa' : 'verde'), pieno ? t('Accesso completo') : p.access === 'none' ? t('Tema o dati') : t('Sandbox')));
       testa.append(el('h3', '', testo(p.name) || p.id), et);
       scheda.append(testa, el('p', 'descr', testo(p.description)));
       const dati = el('p', 'dati', ''); const chi = el('a', '', '@' + p.author); chi.href = 'https://github.com/' + encodeURIComponent(p.author); chi.rel = 'noopener'; chi.title = t('Chi risponde del plugin');
       dati.append(chi, document.createTextNode(' · ' + ['v' + p.version, p.license, dimensione(p.bytes)].filter(Boolean).join(' · ')));
       scheda.append(dati);
-      if (p.beta) scheda.append(el('p', 'giallo piccolo', '🧪 ' + t('Fase beta: può avere errori. Aiutaci con i tuoi pareri.')));
+      if (p.archived) scheda.append(el('p', 'piccolo', '🗄 ' + t('Archiviato: non è più mantenuto e potrebbe non funzionare. Non si può più installare né applicare.')));
+      else if (p.beta) scheda.append(el('p', 'giallo piccolo', '🧪 ' + t('Fase beta: può avere errori. Aiutaci con i tuoi pareri.')));
       if (pieno) scheda.append(el('p', 'rosso piccolo', '⚠ ' + t('Ha gli stessi poteri di LIBRE VTT.') + (p.fullAccessReason ? ' ' + p.fullAccessReason : '')));
       else if (p.permissions && p.permissions.length) scheda.append(el('p', 'piccolo', t('Permessi:') + ' ' + p.permissions.map(x => t(PERMESSI[x] || x)).join(', ')));
       const a = applicati[p.id];
@@ -60,13 +64,13 @@
       ap.type = 'button';
       ap.addEventListener('click', () => a && !vecchio ? togli(p) : chiedi(p));
       const cod = el('a', 'btn', '👁 ' + t('Guarda')); cod.href = 'analizza/?id=' + encodeURIComponent(p.id);
-      azioni.append(sc, ap, cod);
+      if (p.archived) azioni.append(cod); else azioni.append(sc, ap, cod);
       if (p.forum) { const fo = el('a', 'btn', '💬 ' + t('Feedback')); fo.href = p.forum; fo.target = '_blank'; fo.rel = 'noopener'; fo.title = t('Aggiornamenti e pareri nel forum Discord del plugin'); azioni.append(fo); }
       const co = el('a', 'btn discreto', t('Contribuire')); co.href = REPO + '/' + encodeURIComponent(p.id) + '/CONTRIBUTING.md'; co.target = '_blank'; co.rel = 'noopener'; co.title = t('Come segnalare errori e contribuire'); azioni.append(co); sc.title = t('Scarica il .zip e installalo nell\'app'); cod.title = t('Leggi tutto il codice del plugin prima di usarlo');
       scheda.append(azioni);
       box.append(scheda);
     }
-    const visibili = catalogo.filter(p => !bloccato(p)).length;
+    const visibili = catalogo.filter(p => !bloccato(p) && (conArchiviati || !p.archived)).length;
     $('vuoto').hidden = !!visibili || !!$('errore').dataset.si;
     $('nessuno').hidden = !(visibili && !mostrati.length);
     $('nessuno').textContent = t('Nessun plugin per «{q}». Prova con un\'altra parola.', { q: ricerca });

@@ -34,7 +34,39 @@ Thanks for helping! <plugin name> is maintained by @<github-username>. This file
 ## Translations
 Texts live in `locales/<language>.json`. To add a language copy `en.json`, translate the values and send the pull request.
 
+## Age rating
+Recommended age: **PEGI <3|7|12|16|18>** (set by the author in `plugin.json`, criteria in the catalogue guide). If you
+think it is wrong, say so in the forum post.
+
 ## Beta
 <Delete this section if the plugin is not in beta.> This plugin is in beta: it can have bugs and change without
 notice. Your feedback in the forum is the most useful contribution.
+
+## Archived
+<Delete this section if the plugin is maintained.> An archived plugin is no longer maintained: it cannot be
+installed from the site any more. If you want to take it over, open a forum post or an issue.
 ````
+
+## Choosing the PEGI age (criteria for plugin authors)
+
+Every plugin declares `"pegi": 3 | 7 | 12 | 16 | 18` in `plugin.json`, shown on its card in the catalogue. It is the
+author's **own declaration, not an official PEGI rating**, and the admin can change it at review. Rate **what the plugin
+itself contains or produces** (texts, images, sounds, tables, effects, example content), not what players might write
+or upload. Take the **highest** age whose description fits anything in the plugin; when in doubt, choose the higher one.
+
+| PEGI | Choose it when the plugin… |
+| --- | --- |
+| **3** | Is a tool or theme with no story content (timers, dice, layouts), or only cartoon-like content that is not scary. No bad language, no violence, no sex, drugs, gambling or discrimination. |
+| **7** | Has mild cartoon or fantasy violence (no blood, no realistic harm) or mildly scary elements (spooky monsters, jump scares in a cartoon style). |
+| **12** | Has violence against fantasy characters that looks more realistic, scary scenes, mild bad language, mild suggestive themes, or simulated gambling without real money. |
+| **16** | Has realistic or bloody violence, strong bad language, drug or tobacco use, nudity or sexual references that are not explicit, or crude humour about serious subjects. |
+| **18** | Has graphic violence or gore, explicit sexual content, extreme or discriminatory content, or anything meant only for adults. |
+
+Anything illegal, hateful or sexual involving minors is never accepted, whatever the age. The in-app **content
+filter and child mode** are separate: they filter text and images received in the game, and do not read this value yet.
+
+## Archived plugins
+
+A plugin that is abandoned, or broken for a long time without an answer in its forum post, is set to `"archived": true`
+by the admin: it stays visible (hidden by default, with a checkbox to show it), marked *Archived*, and can no longer be
+installed or applied. The forum post gets the *Archived* tag. A maintainer can ask to bring it back with a new version.

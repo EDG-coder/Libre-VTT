@@ -111,6 +111,8 @@ function checkPlugin(p, root) {
   if (!(typeof m.source === 'string' && /^https:\/\//.test(m.source))) errors.push('«source» must be the https address of the repository where the plugin lives');
   if (typeof m.libreVtt !== 'string' || !m.libreVtt.trim() || m.libreVtt.trim() === '*') errors.push('«libreVtt» is missing: say which versions it works with, e.g. ">=3.8"');
   else if (!satisfies(appVersion(), m.libreVtt)) errors.push(`«libreVtt» (${m.libreVtt}) does not include the current version ${appVersion()}`);
+  if (![3, 7, 12, 16, 18].includes(m.pegi)) errors.push('«pegi» is missing: the age you recommend, 3, 7, 12, 16 or 18 (criteria: docs/plugin-contributing-template.md)');
+  if (m.archived !== undefined && typeof m.archived !== 'boolean') errors.push('«archived» is true or false');
   // beta phase and Discord forum (both optional): «beta» shows an extra warning before the download; «forum» is the plugin's post in the Discord forum
   if (m.beta !== undefined && typeof m.beta !== 'boolean') errors.push('«beta» is true or false');
   if (m.forum !== undefined && !(typeof m.forum === 'string' && /^https:\/\/(discord\.com\/channels\/\d+\/\d+(\/\d+)?|discord\.gg\/[\w-]+)$/.test(m.forum))) errors.push('«forum» must be the address of the plugin\'s post in the Discord forum (https://discord.com/channels/…)');
