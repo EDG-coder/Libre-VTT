@@ -1,7 +1,7 @@
 // Prova dell'analisi dei modelli di dado: facce trovate, abbinamento con il dado di serie, anche con il modello girato,
 // spigoli smussati e numeri incisi. Uso: node sviluppo/prove/dadi-modelli-di-prova.mjs
 import assert from 'node:assert/strict';
-import { trovaFacce, sceltaFacce, abbina } from '../../web/lib/dadi-modelli/analisi.js';
+import { trovaFacce, sceltaFacce, abbina, analizzatore } from '../../web/lib/dadi-modelli/analisi.js';
 
 const PHI = (1 + Math.sqrt(5)) / 2;
 const ico = [];
@@ -44,3 +44,26 @@ for (const [nome, vs, N] of [['d20', ico, 20], ['d6', cubo, 6]]) {
 }
 // un solido sbagliato: un cubo dichiarato d20
 { const { pos, idx } = mesh(cubo, scafo(cubo)); const r = sceltaFacce(trovaFacce(pos, idx), 20); assert.ok(r.problemi.includes('poche')); console.log('ok cubo come d20 -> poche'); }
+
+// un d20 con gli spigoli arrotondati (tanti triangolini con meno di 3° di differenza): vanno trovate lo stesso 20 facce
+{
+  const norm = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
+  const baseTri = scafo(ico), tris = [];
+  const SUB = 6, N = 1 << SUB;
+  for (const [i, j, k] of baseTri) {
+    const A = ico[i], B = ico[j], C = ico[k];
+    const P = (a, b) => { const u = a / N, v = b / N, w = 1 - u - v; const p = [0, 1, 2].map(x => A[x] * w + B[x] * u + C[x] * v); const e = Math.min(u, v, w); const t = 1 - Math.min(1, Math.max(0, e / 0.12)); const s = norm(p).map(x => x * 1.9); return p.map((x, q) => x + (s[q] - x) * t * 0.6); };
+    for (let a = 0; a < N; a++) for (let b = 0; b < N - a; b++) {
+      tris.push([P(a, b), P(a + 1, b), P(a, b + 1)]);
+      if (a + b < N - 1) tris.push([P(a + 1, b), P(a + 1, b + 1), P(a, b + 1)]);
+    }
+  }
+  const pos = new Float32Array(tris.flat(2));
+  const r = analizzatore(pos, null).per(20);
+  assert.deepEqual(r.problemi, [], 'd20 smussato: ' + r.problemi);
+  assert.equal(r.facce.length, 20);
+  const base = trovaFacce(...Object.values(mesh(ico, scafo(ico)))).facce.map(f => f.n);
+  const ab = abbina(r.facce.map(f => f.n), base);
+  assert.ok(ab && ab.errore < 6, 'd20 smussato errore ' + (ab && ab.errore));
+  console.log('ok d20 con spigoli arrotondati', tris.length, 'triangoli, errore', ab.errore.toFixed(2));
+}

@@ -7,7 +7,7 @@ import { GLTFLoader } from './GLTFLoader.js';
 import { DRACOLoader } from './DRACOLoader.js';
 import { MeshoptDecoder } from './meshopt_decoder.module.js';
 import { MeshoptSimplifier } from './meshopt_simplifier.js';
-import { LIMITI, trovaFacce, sceltaFacce, abbina } from './analisi.js';
+import { LIMITI, analizzatore, abbina } from './analisi.js';
 
 export { LIMITI };
 export const FACCE = { 4: 4, 6: 6, 8: 8, 10: 10, 12: 12, 20: 20 };
@@ -153,13 +153,13 @@ export async function prepara(buffer, nome) {
       tot += tris;
       if (tris > LIMITI.poligoniMax) { avvisi.push(T('«{nome}»: troppi poligoni ({n}), uso il dado di serie', { nome: nodo.name || '?', n: Math.round(tris) })); continue; }
       const { pos, idx } = unisci(meshes);
-      const an = trovaFacce(pos, idx);
+      const an = analizzatore(pos, idx);
       let tipo = tipoDaNome(nodo.name), sc = null;
       if (tipo === 100) tipo = 10;
       if (!tipo) {
-        for (const t of TIPI) { const r = sceltaFacce(an, t); if (!r.problemi.length) { tipo = t; sc = r; break; } }
+        for (const t of TIPI) { const r = an.per(t); if (!r.problemi.length) { tipo = t; sc = r; break; } }
         if (!tipo) { avvisi.push(T('«{nome}»: non riconosco che dado è (dagli un nome tipo «d20» o una forma regolare)', { nome: nodo.name || '?' })); continue; }
-      } else sc = sceltaFacce(an, tipo);
+      } else sc = an.per(tipo);
       if (dadi[tipo]) continue;
       if (sc.problemi.length) { avvisi.push(T('«{nome}»: facce non regolari ({problemi}), uso il dado di serie', { nome: nodo.name || 'd' + tipo, problemi: sc.problemi.join(', ') })); continue; }
       // centro e scala: il vertice più lontano a distanza 1, come il dado di serie

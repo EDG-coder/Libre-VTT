@@ -15,7 +15,7 @@ export const LIMITI = { poligoni: 20000, poligoniTarget: 6000, poligoniMax: 1500
  * @param pos Float32Array dei vertici (x,y,z a tre a tre), @param idx indici dei triangoli (o null)
  * @returns { facce: [{ n, c, area, rad }], centro, raggio }  (facce dalla più grande, normali verso fuori)
  */
-export function trovaFacce(pos, idx, { tolleranza = 3 } = {}) {
+export function trovaFacce(pos, idx, { tolleranza = 1.5 } = {}) {
   const nV = pos.length / 3;
   const T = idx ? idx.length / 3 : Math.floor(nV / 3);
   const tri = k => idx ? [idx[k * 3], idx[k * 3 + 1], idx[k * 3 + 2]] : [k * 3, k * 3 + 1, k * 3 + 2];
@@ -35,29 +35,34 @@ export function trovaFacce(pos, idx, { tolleranza = 3 } = {}) {
     const cr = cross(sub(b, a), sub(c, a));
     A[k] = len(cr) / 2; N[k] = norm(cr); C[k] = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
   }
-  // triangoli vicini (stesso spigolo) con quasi la stessa normale = un pezzo di faccia piatta
-  const padre = new Int32Array(T).map((_, i) => i);
-  const trova = x => { while (padre[x] !== x) { padre[x] = padre[padre[x]]; x = padre[x]; } return x; };
-  const spigoli = new Map(), cosT = Math.cos(tolleranza * Math.PI / 180);
+  // triangoli vicini (stesso spigolo). Una faccia si allarga dal suo triangolo più grande finché i vicini hanno quasi la
+  // stessa normale DEL SEME (non quella del vicino): uno spigolo smussato, fatto di tanti triangolini che cambiano di
+  // pochi gradi alla volta, non trascina più una faccia dentro l'altra.
+  const spigoli = new Map(), vicini = Array.from({ length: T }, () => []);
   for (let k = 0; k < T; k++) {
     const t = tri(k).map(i => id[i]);
     for (let e = 0; e < 3; e++) {
       const a = t[e], b = t[(e + 1) % 3], kk = a < b ? a + '_' + b : b + '_' + a;
       const altro = spigoli.get(kk);
-      if (altro === undefined) spigoli.set(kk, k);
-      else if (dot(N[k], N[altro]) > cosT) padre[trova(k)] = trova(altro);
+      if (altro === undefined) spigoli.set(kk, k); else { vicini[k].push(altro); vicini[altro].push(k); }
     }
   }
-  const gruppi = new Map();
-  for (let k = 0; k < T; k++) {
-    if (A[k] < 1e-12) continue;
-    const r = trova(k);
-    let g = gruppi.get(r); if (!g) gruppi.set(r, g = { area: 0, n: [0, 0, 0], c: [0, 0, 0] });
-    g.area += A[k];
-    for (let a = 0; a < 3; a++) { g.n[a] += N[k][a] * A[k]; g.c[a] += C[k][a] * A[k]; }
+  const cosT = Math.cos(tolleranza * Math.PI / 180);
+  const ordine = [...Array(T).keys()].filter(k => A[k] > 1e-12).sort((x, y) => A[y] - A[x]);
+  const gruppoDi = new Int32Array(T).fill(-1), gruppi = [];
+  for (const seme of ordine) {
+    if (gruppoDi[seme] >= 0) continue;
+    const g = { area: 0, n: [0, 0, 0], c: [0, 0, 0] }, gi = gruppi.length, nS = N[seme], pila = [seme];
+    gruppoDi[seme] = gi; gruppi.push(g);
+    while (pila.length) {
+      const k = pila.pop();
+      g.area += A[k];
+      for (let a = 0; a < 3; a++) { g.n[a] += N[k][a] * A[k]; g.c[a] += C[k][a] * A[k]; }
+      for (const v of vicini[k]) if (gruppoDi[v] < 0 && A[v] > 1e-12 && dot(N[v], nS) > cosT) { gruppoDi[v] = gi; pila.push(v); }
+    }
   }
   // i pezzi piatti con la stessa direzione sono la stessa faccia (i numeri incisi creano fondi paralleli)
-  const pezzi = [...gruppi.values()].sort((a, b) => b.area - a.area);
+  const pezzi = gruppi.slice().sort((a, b) => b.area - a.area);
   const facce = [], cosD = Math.cos(8 * Math.PI / 180);
   for (const g of pezzi) {
     const n = norm(g.n), c = g.c.map(x => x / g.area);
@@ -131,4 +136,25 @@ export function abbina(modelloN, base) {
     abb[c.p] = c.m; usate.add(c.m); peggio = Math.max(peggio, Math.acos(Math.max(-1, Math.min(1, c.d))) * 180 / Math.PI);
   }
   return { R: mig.R, abbina: abb, errore: peggio };
+}
+
+/**
+ * Analisi di un modello: le facce si cercano prima molto piatte (1,5°), poi via via più larghe (3°, 6°) se il solido
+ * non torna: così un dado con gli spigoli smussati non fonde due facce, e uno un po' storto si legge lo stesso.
+ * @returns { per(N) -> { facce, centro, problemi } } (il risultato migliore fra le tolleranze)
+ */
+export function analizzatore(pos, idx) {
+  const cache = new Map();
+  const trova = t => { if (!cache.has(t)) cache.set(t, trovaFacce(pos, idx, { tolleranza: t })); return cache.get(t); };
+  return {
+    per(N) {
+      let migliore = null;
+      for (const t of [1.5, 3, 6]) {
+        const r = sceltaFacce(trova(t), N);
+        if (!r.problemi.length) return r;
+        if (!migliore || r.problemi.length < migliore.problemi.length) migliore = r;
+      }
+      return migliore;
+    }
+  };
 }
