@@ -84,10 +84,13 @@
   const CASA = !!$('sceltaLingua');          // la home dell'app (launcher.html)
   const TAVOLO = !!$('chatLog');             // il tavolo (index.html)
 
+  // L'indirizzo con cui la pagina è stata aperta: net.js, caricato prima, lo ripulisce (via anche «pref»).
+  const cercaIniziale = (() => { try { return new URL(performance.getEntriesByType('navigation')[0].name).search; } catch { return location.search; } })();
+
   // Al tavolo la scelta fatta nella home arriva nell'indirizzo (pref): vale se è più nuova di quella di qui.
   if (TAVOLO) {
     try {
-      const p = JSON.parse(new URLSearchParams(location.search).get('pref'));
+      const p = JSON.parse(new URLSearchParams(cercaIniziale).get('pref'));
       if (p && MODI.includes(p.voce) && +p.voceT > (imp.t || 0)) { imp.modo = p.voce; imp.t = +p.voceT; scrivi(); }
     } catch {}
   }
@@ -504,7 +507,7 @@
   }
   // Nell'app la domanda si fa una volta sola, nella home: il tavolo aperto dalla home (che manda sempre «pref»)
   // non la rifà. La fa il tavolo solo sul sito o se è aperto direttamente (per esempio da un giocatore in rete locale).
-  const dallaHome = TAVOLO && !window.LIBRE_WEB && (() => { try { return new URLSearchParams(location.search).has('pref'); } catch { return false; } })();
+  const dallaHome = TAVOLO && !window.LIBRE_WEB && (() => { try { return new URLSearchParams(cercaIniziale).has('pref'); } catch { return false; } })();
   // La domanda non parte più da sola a partita già cominciata: si fa PRIMA di entrare.
   //   nella home: quando si preme «Entra» (vedi launcher.html, LIBRE_PRIMA.assicura)
   //   sul sito: quando il giocatore preme «Entra» (gioca-web.js); il master dal sito e `npm start` la fanno qui, all'apertura
