@@ -253,7 +253,7 @@ necessary they are told to update. A dedicated server (`--server`) does not shar
 
 A plugin can replace the look of the 3D dice with a 3D model. No code: just a **.glb** file.
 
-- **The quickest way**: ⚙ › Plugin › *Install from .zip or .glb…* and pick the `.glb`. LIBRE VTT makes the plugin by itself
+- **The quickest way**: ⚙ › Plugin › *Install from .zip, .glb, .obj or .dae…* (for .obj also pick the .mtl and images together) and pick the `.glb`. LIBRE VTT makes the plugin by itself
   (`dadi-<name>`). Or, in the dice tray at the table, tick *3D dice model* and press *Choose file…*: the file stays saved in that
   browser (it works on the website too, nothing is installed).
 - **In a plugin folder**: put one or more `.glb` files in the folder or in `dadi/` (up to 3), or list them in `plugin.json`:

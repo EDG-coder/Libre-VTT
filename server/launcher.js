@@ -2070,6 +2070,10 @@ const server = http.createServer(async (req, res) => {
     return fs.readFile(path.join(WEB, 'js', 'base', u.pathname.slice(1)), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
   }
+  if (/^\/lib\/dadi-modelli\/[A-Za-z0-9_.\/-]+\.js$/.test(u.pathname) && !u.pathname.includes('..')) {   // il convertitore .obj/.dae → .glb (lo stesso del tavolo)
+    return fs.readFile(path.join(WEB, u.pathname.slice(1)), (e, d) =>
+      e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
+  }
   if (u.pathname === '/condiviso/attesa.js') {                // l'anello di attesa (lo stesso del tavolo)
     return fs.readFile(path.join(ROOT, 'condiviso', 'attesa.js'), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));

@@ -441,9 +441,9 @@
   <div class="plgPiede">
     <div class="gruppo">
       <button class="b" type="button" id="plgApri"><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 19l2.5-8h15.5l-2.5 8z"/></svg> Apri la cartella</button>
-      <button class="b" type="button" id="plgZip">Installa da .zip o .glb…</button>
+      <button class="b" type="button" id="plgZip">Installa da .zip, .glb, .obj o .dae…</button>
       <button class="b" type="button" id="plgNessuno">Togli tutti</button>
-      <input type="file" id="plgZipFile" accept=".zip,.glb,application/zip,model/gltf-binary" hidden>
+      <input type="file" id="plgZipFile" accept=".zip,.glb,.obj,.mtl,.dae,.png,.jpg,.jpeg,.webp,.tga,.bmp,application/zip,model/gltf-binary" multiple hidden>
     </div>
     <button class="b go" type="button" id="plgChiudi">Fatto</button>
   </div>
@@ -1592,8 +1592,18 @@ $('plgCrea').onclick = async () => { const j = await plgChiama('crea', { modello
 $('plgNessuno').onclick = async () => { for (const p of PLG.plugins.filter(x => x.applied)) await plgChiama('applica', { id: p.id, on: false }); };
 $('plgZip').onclick = () => $('plgZipFile').click();
 $('plgZipFile').onchange = async () => {
-  const f = $('plgZipFile').files[0]; $('plgZipFile').value = '';
-  if (!f) return;
+  const scelti = [...$('plgZipFile').files]; $('plgZipFile').value = '';
+  if (!scelti.length) return;
+  let f = scelti[0];
+  if (scelti.some(x => /\.(obj|dae)$/i.test(x.name))) {   // modello 3D in un altro formato: lo converto in .glb (per i dadi)
+    try {
+      const { converti } = await import('/lib/dadi-modelli/convertitori.js');
+      const c = await converti(scelti);
+      f = new File([c.buf], c.nome);
+    } catch (e) { alert(plgTr((e && e.message) || 'Non sono riuscito a leggere il modello.')); return; }
+  } else if (scelti.length > 1 || /\.(mtl|png|jpe?g|webp|tga|bmp)$/i.test(f.name)) {
+    alert(plgTr('Per un modello .obj o .dae scegli anche il file .obj (o .dae) insieme agli altri.')); return;
+  }
   const glb = /\.glb$/i.test(f.name);       // un solo modello 3D di dadi: il VTT ne fa un plugin da solo
   const r = await fetch('/api/plugins/installa', { method: 'POST', headers: glb ? { 'Content-Type': 'model/gltf-binary', 'X-Nome-File': encodeURIComponent(f.name) } : { 'Content-Type': 'application/zip' }, body: f }).then(x => x.json()).catch(() => ({ errore: 'Installazione non riuscita' }));
   if (r.plugins) PLG = r;
