@@ -2797,6 +2797,42 @@ diceSyncModes();
     c3.addEventListener('change', () => { diceMode.d3 = c3.checked; Dadi3D.imposta('miei', c3.checked); });
     ca.addEventListener('change', () => Dadi3D.imposta('altri', ca.checked));
   }
+  // modello 3D personalizzato: casella, file salvato in questo browser e riepilogo di cosa è stato letto
+  const cm = $('dice3dModello'), bf = $('dice3dFile'), fi = $('dice3dFileIn'), st = $('dice3dStato');
+  if (cm && bf && fi && st && window.Dadi3D) {
+    const M = Dadi3D.modelli;
+    cm.checked = !!Dadi3D.pref.modelli;
+    const aggiorna = () => {
+      const r = M.riassunto();
+      st.hidden = !r.testo; st.textContent = r.testo;
+      bf.textContent = M.locale ? tr('Cambia file…') : tr('Scegli file…');
+      $('dice3dTogli').hidden = !M.locale;
+      // per ogni dado: «Standard» oppure uno dei set caricati
+      const box = $('dice3dScelte'), sc = M.scelte();
+      box.textContent = '';
+      box.hidden = !sc.length || !M.attivo();
+      for (const r of sc) {
+        const l = document.createElement('label'); l.textContent = 'd' + r.tipo + (r.tipo === 10 ? ' · d100' : ''); l.htmlFor = 'dice3dSc' + r.tipo;
+        const s = document.createElement('select'); s.id = 'dice3dSc' + r.tipo;
+        const o0 = new Option(tr('Standard'), 'std'); s.add(o0);
+        for (const x of r.set) s.add(new Option(x.nome, x.id));
+        s.value = r.scelto && (r.scelto === 'std' || r.set.some(x => x.id === r.scelto)) ? r.scelto : r.set[r.set.length - 1].id;
+        s.addEventListener('change', () => M.scegliDado(r.tipo, s.value));
+        box.append(l, s);
+      }
+    };
+    $('dice3dTogli').addEventListener('click', () => { M.togliLocale(); });
+    cm.addEventListener('change', () => { Dadi3D.imposta('modelli', cm.checked); aggiorna(); });
+    bf.addEventListener('click', () => fi.click());
+    fi.addEventListener('change', async () => {
+      const f = fi.files[0]; fi.value = ''; if (!f) return;
+      const e = await M.scegli(f);
+      if (e) { st.hidden = false; st.textContent = tr(e); return; }
+      cm.checked = true; Dadi3D.imposta('modelli', true); aggiorna();
+    });
+    addEventListener('libre-dadi-modelli', aggiorna);
+    aggiorna();
+  }
 }
 $('customRoll').addEventListener('click', () => {
   const n = Math.floor(+$('customSides').value);

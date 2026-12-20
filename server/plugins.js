@@ -145,8 +145,11 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
     p.locales = files.filter(f => /^locales\/[a-z]{2}\.json$/.test(f)).map(f => f.slice(8, 10));
     p.compendium = files.some(f => /^data\/compendium\/[^/]+\/pacchetto\.json$/.test(f));
     p.settings = Array.isArray(m.settings) ? m.settings.slice(0, 30) : [];
-    p.kinds = [p.style && 'theme', p.compendium && 'data', p.client && 'code'].filter(Boolean);
-    if (!p.kinds.length) p.warnings.push('non contiene niente da applicare (style.css, client.js o data/compendium)');
+    // dadi 3D: uno o più modelli .glb (nella cartella del plugin o in dadi/), o quelli elencati in «dadi3d» del plugin.json
+    const glb = f => /^(dadi\/)?[^/]+\.glb$/i.test(f);
+    p.dadi = (Array.isArray(m.dadi3d) ? m.dadi3d.filter(f => typeof f === 'string' && glb(f)) : typeof m.dadi3d === 'string' && glb(m.dadi3d) ? [m.dadi3d] : files.filter(glb)).filter(has).slice(0, 3);
+    p.kinds = [p.style && 'theme', p.compendium && 'data', p.client && 'code', p.dadi.length && 'dadi'].filter(Boolean);
+    if (!p.kinds.length) p.warnings.push('non contiene niente da applicare (style.css, client.js, data/compendium o un modello .glb)');
     if (p.api > API_VERSION) p.errors.push(`usa l'API dei plugin ${p.api}: questa versione di LIBRE VTT conosce la ${API_VERSION}`);
     if (appVersion && !satisfies(appVersion, p.libreVtt)) p.errors.push(`serve LIBRE VTT ${p.libreVtt}`);
     p.hash = hashOf(root, files);
@@ -236,7 +239,7 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
   function active() {
     return list().filter(p => p.running).sort((a, b) => a.loadIndex - b.loadIndex).map(p => ({
       id: p.id, name: p.name, version: p.version, hash: p.hash, access: p.access, permissions: p.permissions,
-      style: p.style, client: p.client, locales: p.locales, compendium: p.compendium, scope: p.scope, settings: p.settings
+      style: p.style, client: p.client, locales: p.locales, compendium: p.compendium, scope: p.scope, settings: p.settings, dadi: p.dadi
     }));
   }
   function folderOf(id) {
@@ -297,7 +300,7 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
   function sharedList() {
     return list().filter(p => p.running && p.shared).sort((a, b) => a.loadIndex - b.loadIndex).map(p => ({
       id: p.id, name: p.name, description: p.description, version: p.version, author: p.author, license: p.license,
-      hash: p.hash, access: p.access, permissions: p.permissions, style: p.style, client: p.client, locales: p.locales,
+      hash: p.hash, access: p.access, permissions: p.permissions, style: p.style, client: p.client, locales: p.locales, dadi: p.dadi,
       kinds: p.kinds.filter(k => k !== 'data'), bytes: p.bytes, required: p.sharedRequired, tooBig: p.bytes > MAX_SHARE
     }));
   }
@@ -329,6 +332,18 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
     const mf = path.join(dir, id, 'plugin.json');
     try { const m = JSON.parse(fs.readFileSync(mf, 'utf8')); m.id = id; fs.writeFileSync(mf, JSON.stringify(m, null, 2) + '\n'); } catch {}
     return id;
+  }
+  /** Un solo file .glb (un modello di dadi) diventa un plugin: il plugin.json lo scriviamo noi. Ritorna l'id. */
+  function installGlb(buf, nomeFile) {
+    if (!buf || buf.length < 20 || buf.readUInt32LE(0) !== 0x46546C67) throw new Error('Non è un file .glb.');
+    const base = String(nomeFile || 'dadi').replace(/\.[^.]*$/, '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'dadi';
+    const id = 'dadi-' + base;
+    const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'libre-glb-'));
+    try {
+      fs.writeFileSync(path.join(tmp, 'dadi.glb'), buf);
+      fs.writeFileSync(path.join(tmp, 'plugin.json'), JSON.stringify({ id, name: { it: 'Dadi: ' + base, en: 'Dice: ' + base }, description: { it: 'Modello 3D dei dadi (' + (nomeFile || 'dadi.glb') + ').', en: '3D dice model (' + (nomeFile || 'dadi.glb') + ').' }, version: '1.0.0', libreVtt: '*', dadi3d: ['dadi.glb'] }, null, 2) + '\n');
+      return installFolder(tmp);
+    } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {} }
   }
   /** Copies a folder already extracted (from a .zip) into the plugins folder: plugin.json can be at its top or one level down. */
   function installFolder(extracted) {
@@ -378,7 +393,7 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
     return p.id;
   }
 
-  return { dir, list, active, folderOf, runningFile, readState, setApplied, setOrder, giveConsent, revokeConsent, setShared, sharedList, sharedPack, createFrom, installFolder, remove };
+  return { dir, list, active, folderOf, runningFile, readState, setApplied, setOrder, giveConsent, revokeConsent, setShared, sharedList, sharedPack, createFrom, installFolder, installGlb, remove };
 }
 
 /** The fingerprint of a plugin from its files ([[path, Buffer]], sorted by path): the same as the folder's. */

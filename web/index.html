@@ -87,6 +87,14 @@ try {
       <label class="check" title="I dadi rotolano sullo schermo e si fermano sul risultato già tirato. Un solo tiro in chat: «/r 1d20+3 3d»"><input type="checkbox" id="dice3d"> Tira con i dadi 3D</label>
       <label class="check" title="Mostra anche i dadi 3D tirati dagli altri"><input type="checkbox" id="dice3dAltri"> Vedi quelli degli altri</label>
     </div>
+    <div class="dRow dOpz" id="dice3dModRiga">
+      <label class="check" title="Al posto dei dadi di serie usa un modello 3D (.glb). Serve solo per questo; se il dispositivo non lo regge tornano i dadi di serie"><input type="checkbox" id="dice3dModello"> Modello 3D dei dadi</label>
+    </div>
+    <div class="dRow" id="dice3dBtn">
+      <button type="button" id="dice3dFile" title="Un file .glb con i dadi (d4, d6, d8, d10, d12, d20 come oggetti separati, o uno solo). Resta salvato in questo browser">Scegli file…</button><button type="button" id="dice3dTogli" hidden title="Toglie il file salvato in questo browser">Togli</button><input type="file" id="dice3dFileIn" accept=".glb,model/gltf-binary" hidden>
+    </div>
+    <div id="dice3dScelte" hidden></div>
+    <p id="dice3dStato" class="dNota" hidden></p>
     <div class="dLabel">Dado (un clic tira)</div>
     <div class="dRow" id="diceTypes"></div>
     <div class="dRow">Personalizzato&nbsp;d<input id="customSides" type="number" min="2" max="1000" value="7"><button id="customRoll" type="button">Tira</button></div>

@@ -11,7 +11,7 @@
   const PREF = 'libre-dadi3d';
   const leggiPref = () => { try { return JSON.parse(localStorage.getItem(PREF)) || {}; } catch { return {}; } };
   const scriviPref = p => { try { localStorage.setItem(PREF, JSON.stringify(p)); } catch {} };
-  const pref = Object.assign({ miei: false, altri: true }, leggiPref());
+  const pref = Object.assign({ miei: false, altri: true, modelli: false, scelte: {} }, leggiPref());
 
   // ---------- geometria ----------
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -135,7 +135,8 @@
       colore = COLORI[0];
     }
     if (bersaglio < 0) bersaglio = 0;
-    const mk = (s, l, b, ofs) => ({ sagoma: s, lab: l, bersaglio: b, colore, ofs });
+    const modTipo = tipo === 100 ? 10 : tipo || 20;                  // il modello personalizzato da usare (il d100 sono due d10)
+    const mk = (s, l, b, ofs) => ({ sagoma: s, lab: l, bersaglio: b, colore, ofs, modTipo });
     const corpi = [mk(sagoma, lab, bersaglio, 0)];
     if (extra) corpi.push(mk(extra.sagoma, extra.lab, extra.bersaglio, 1));
     return corpi;
@@ -150,6 +151,133 @@
   }
   /** Rotazione che porta la faccia verso chi guarda, con il numero dritto. */
   const verso = f => [f.r[0], f.r[1], f.r[2], f.u[0], f.u[1], f.u[2], f.n[0], f.n[1], f.n[2]];
+
+  // ---------- dadi con un modello 3D personalizzato (.glb) ----------
+  // Il motore (three.js, lib/dadi-modelli/) si carica solo quando c'è un modello e la casella è accesa; se il
+  // dispositivo non lo regge si torna ai dadi di sempre e chi ha il problema lo legge in chat (solo lui).
+  const Modelli = {
+    fonti: new Map(),          // id -> { buf, nome }: i modelli disponibili (plugin, file salvato nel browser, master)
+    dadi: {},                  // tipo -> { dado, ab, id }
+    avvisi: [],
+    motore: null, vista: null, glCanvas: null, stato: 'spento', avvisato: false, ver: 0,
+    // acceso dalla casella, oppure da un modello che il master ha mandato e questo giocatore ha accettato
+    voluto() { return !!pref.modelli || [...this.fonti.values()].some(f => f.daMaster); },
+    attivo() { return this.voluto() && this.fonti.size > 0 && this.stato !== 'errore'; },
+    /** Il dado da usare per un tipo: quello scelto nel vassoio («standard» = di serie), o il più recente che c'è. */
+    per(tipo) {
+      if (!this.attivo() || !this.vista) return null;
+      const l = this.dadi[tipo]; if (!l || !l.length) return null;
+      const c = pref.scelte && pref.scelte[tipo];
+      if (c === 'std') return null;
+      return l.find(x => x.id === c) || l[l.length - 1];
+    },
+    /** Per il vassoio: i tipi con almeno un modello, e i set fra cui scegliere. */
+    scelte() {
+      return Object.keys(this.dadi).map(Number).sort((a, b) => a - b).map(t => ({ tipo: t, set: this.dadi[t].map(x => ({ id: x.id, nome: x.nome })), scelto: this.dadi[t].length ? (pref.scelte && pref.scelte[t]) || '' : '' }));
+    },
+    scegliDado(tipo, id) { pref.scelte = Object.assign({}, pref.scelte, { [tipo]: id }); scriviPref(pref); },
+    avvisa(testo) {
+      if (this.avvisato) return; this.avvisato = true;
+      try { if (typeof addChat === 'function') addChat({ kind: 'text', text: (window.tr ? window.tr(testo) : testo) }); } catch {}
+    },
+    errore(testo) { this.stato = 'errore'; this.avvisa(testo); this.spegniVista(); avvisaUI(); },
+    spegniVista() {
+      if (this.vista) { try { this.vista.chiudi(); } catch {} this.vista = null; }
+      if (this.glCanvas) { this.glCanvas.remove(); this.glCanvas = null; }
+    },
+    aggiungi(id, buf, nome, opz) { this.fonti.set(id, Object.assign({ buf, nome, etichetta: nome }, opz)); return this.ricarica(); },
+    rimuovi(id) { if (this.fonti.delete(id)) return this.ricarica(); },
+    async ricarica() {
+      const v = ++this.ver;
+      this.dadi = {}; this.avvisi = [];
+      if (this.voluto() && this.fonti.size && this.stato !== 'errore') { this.stato = 'caricamento'; avvisaUI(); }
+      if (!this.voluto() || !this.fonti.size) { this.stato = this.stato === 'errore' ? 'errore' : 'spento'; return; }
+      if (this.stato === 'errore') return;
+      try {
+        if (!this.motore) {
+          this.motore = await import('../../lib/dadi-modelli/motore.js');
+          if (!this.motore.webglOk()) { this.errore('Questo dispositivo non riesce a mostrare i dadi 3D personalizzati: uso quelli normali.'); return; }
+        }
+        const nuovi = {}, avvisi = [];
+        for (const [id, f] of this.fonti) {
+          const r = await this.motore.prepara(f.buf, f.nome);
+          if (v !== this.ver) return;
+          avvisi.push(...r.avvisi);
+          for (const [t, dado] of Object.entries(r.dadi)) {
+            const ab = this.motore.collega(dado, forma(+t));
+            if (ab) (nuovi[t] = nuovi[t] || []).push({ dado, ab, id, nome: f.etichetta || f.nome }); else avvisi.push(window.tr ? window.tr('d{tipo}: le facce non combaciano, uso il dado di serie', { tipo: t }) : 'd' + t + ': le facce non combaciano');
+          }
+        }
+        if (v !== this.ver) return;
+        this.dadi = nuovi; this.avvisi = avvisi; this.stato = Object.keys(nuovi).length ? 'pronto' : 'vuoto'; avvisaUI();
+      } catch (e) {
+        this.errore('Questo dispositivo non riesce a mostrare i dadi 3D personalizzati: uso quelli normali.');
+      }
+    },
+    // ---- il file scelto da chi gioca: resta in questo browser (IndexedDB), vale anche dal sito ----
+    locale: null,
+    _db() { return new Promise((ok, no) => { try { const r = indexedDB.open('libre-dadi3d-modelli', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }); },
+    async _leggiLocale() {
+      try {
+        const db = await this._db();
+        const v = await new Promise((ok, no) => { const q = db.transaction('f').objectStore('f').get('locale'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+        db.close();
+        if (v && v.buf) { this.locale = { nome: v.nome }; await this.aggiungi('locale', v.buf, v.nome); }
+      } catch {}
+      avvisaUI();
+    },
+    /** Sceglie un file .glb dal computer. Ritorna un testo d'errore (in italiano) o null. */
+    async scegli(file) {
+      if (!file || !/\.glb$/i.test(file.name)) return 'Serve un file .glb.';
+      if (file.size > 24 * 1024 * 1024) return 'Il file supera i 24 MB.';
+      const buf = await file.arrayBuffer();
+      if (new DataView(buf).getUint32(0, true) !== 0x46546C67) return 'Non è un file .glb valido.';
+      try {
+        const db = await this._db();
+        await new Promise((ok, no) => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put({ buf, nome: file.name }, 'locale'); t.oncomplete = ok; t.onerror = () => no(t.error); });
+        db.close();
+      } catch { /* senza spazio nel browser vale solo per questa visita */ }
+      this.locale = { nome: file.name };
+      this.avvisato = false; if (this.stato === 'errore') this.stato = 'spento';
+      pref.modelli = true; scriviPref(pref);
+      await this.aggiungi('locale', buf, file.name);
+      avvisaUI();
+      return null;
+    },
+    async togliLocale() {
+      try { const db = await this._db(); db.transaction('f', 'readwrite').objectStore('f').delete('locale'); db.close(); } catch {}
+      this.locale = null; await this.rimuovi('locale'); avvisaUI();
+    },
+    /** Che cosa dire a chi guarda le impostazioni. */
+    riassunto() {
+      if (!this.fonti.size) return { testo: '', avvisi: [] };
+      const tr = window.tr || (x => x);
+      if (this.stato === 'errore') return { testo: tr('Questo dispositivo non regge i dadi 3D personalizzati: uso quelli normali.'), avvisi: this.avvisi };
+      if (this.stato === 'caricamento' || (this.voluto() && this.stato === 'spento')) return { testo: tr('Leggo il modello…'), avvisi: [] };
+      const tipi = Object.keys(this.dadi).sort((a, b) => a - b).map(t => 'd' + t);
+      const base = this.stato === 'pronto' ? tr('Dadi del modello: {lista}. Gli altri restano di serie.', { lista: tipi.join(', ') }) : this.voluto() ? tr('Nel modello non ho trovato dadi che riconosco: uso quelli di serie.') : '';
+      return { testo: [base].concat(this.avvisi).filter(Boolean).join(' '), avvisi: this.avvisi };
+    },
+    /** Il canvas WebGL sopra a quello 2D (si crea una volta, si nasconde a fine tiro). */
+    preparaVista() {
+      if (!this.attivo() || this.stato !== 'pronto' || !this.motore) return false;
+      try {
+        if (!this.vista) {
+          this.glCanvas = document.createElement('canvas');
+          this.glCanvas.id = 'dadi3dCanvas'; this.glCanvas.setAttribute('aria-hidden', 'true');
+          this.glCanvas.style.zIndex = '2000000001';
+          this.vista = new this.motore.Vista(this.glCanvas);
+        }
+        if (!this.glCanvas.isConnected) document.body.appendChild(this.glCanvas);
+        this.glCanvas.style.display = '';
+        const { w, h, dpr } = dimensioni(); this.vista.misura(w, h, dpr);
+        return true;
+      } catch (e) { this.errore('Questo dispositivo non riesce a mostrare i dadi 3D personalizzati: uso quelli normali.'); return false; }
+    },
+    nascondi() { if (this.glCanvas) { this.vista && this.vista.pulisci(); this.glCanvas.style.display = 'none'; } }
+  };
+  let listaGL = [];
+  const avvisaUI = () => { try { dispatchEvent(new Event('libre-dadi-modelli')); } catch {} };
 
   // ---------- la scena ----------
   const prefersMoto = () => { try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return true; } };
@@ -173,6 +301,7 @@
     const { w, h, dpr } = dimensioni();
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    if (Modelli.vista) Modelli.vista.misura(w, h, dpr);
   }
   addEventListener('resize', adatta);
 
@@ -356,6 +485,8 @@
     });
   }
   function disegnaCorpo(c, M, cx, cy, S, alfa) {
+    const mo = Modelli.vista && Modelli.per(c.modTipo);
+    if (mo) { listaGL.push({ c, dado: mo.dado, ab: mo.ab, sagoma: c.sagoma, M, cx, cy, S, alfa }); return; }
     const L = norm([-0.35, 0.55, 0.75]), [r0, g0, b0] = c.colore;
     ctx.save();
     ctx.globalAlpha = alfa;
@@ -400,18 +531,25 @@
     ctx.clearRect(0, 0, w, h);
     const resto = corrente.durata - t;
     const alfa = resto < DISSOLVENZA ? Math.max(0, resto / DISSOLVENZA) : 1;
+    listaGL = [];
     for (const d of corrente.corpi) disegnaDado(d, t, alfa);
+    if (Modelli.vista) {
+      try { Modelli.vista.disegna(listaGL); } catch (e) { Modelli.errore('Questo dispositivo non riesce a mostrare i dadi 3D personalizzati: uso quelli normali.'); }
+      if (Modelli.vista && Modelli.vista.lento()) Modelli.errore('I dadi 3D personalizzati vanno a scatti su questo dispositivo: uso quelli normali.');
+    }
     if (t >= corrente.durata) { fineScena(); return; }
     raf = requestAnimationFrame(giro);
   }
   function fineScena() {
     corrente = null;
+    Modelli.nascondi();
     if (ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); }
     if (coda.length) { avvia(coda.shift()); return; }
     if (canvas) { canvas.remove(); canvas = null; ctx = null; }
   }
   function avvia(msg) {
     preparaCanvas();
+    Modelli.preparaVista();
     corrente = scena(msg);
     if (coda.length) corrente.durata = Math.min(corrente.durata, corrente.fine + 700 + DISSOLVENZA);   // c'è altro in coda: tenuta più corta
     if (!raf) raf = requestAnimationFrame(giro);
@@ -436,9 +574,11 @@
       if (!leggera()) return 1900;                       // con la fisica i dadi si fermano dopo un paio di secondi
       return Math.min(TEMPO_VOLO + 70 * Math.min(11, (msg.rolls || []).length) , 2000);
     },
-    imposta(chiave, valore) { pref[chiave] = !!valore; scriviPref(pref); },
+    imposta(chiave, valore) { pref[chiave] = !!valore; scriviPref(pref); if (chiave === 'modelli') { Modelli.avvisato = false; if (Modelli.stato === 'errore') Modelli.stato = 'spento'; Modelli.ricarica(); } },
+    modelli: Modelli,
     // per le prove: geometria e disegno di un solo dado, senza animazione
     _prova: { forma, nuovoDado, scena },
   };
   window.Dadi3D = Dadi3D;
+  Modelli._leggiLocale();
 })();

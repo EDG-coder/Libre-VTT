@@ -441,9 +441,9 @@
   <div class="plgPiede">
     <div class="gruppo">
       <button class="b" type="button" id="plgApri"><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 19l2.5-8h15.5l-2.5 8z"/></svg> Apri la cartella</button>
-      <button class="b" type="button" id="plgZip">Installa da .zip…</button>
+      <button class="b" type="button" id="plgZip">Installa da .zip o .glb…</button>
       <button class="b" type="button" id="plgNessuno">Togli tutti</button>
-      <input type="file" id="plgZipFile" accept=".zip,application/zip" hidden>
+      <input type="file" id="plgZipFile" accept=".zip,.glb,application/zip,model/gltf-binary" hidden>
     </div>
     <button class="b go" type="button" id="plgChiudi">Fatto</button>
   </div>
@@ -1484,6 +1484,7 @@ function disegnaPlugin() {
     const chip = (testo, cls) => { const c = document.createElement('span'); c.className = 'chip' + (cls ? ' ' + cls : ''); IC.rich(c, plgTr(testo)); return c; };
     const k = p.kinds || [];
     if (k.includes('theme')) mezzo.append(chip('Tema'));
+    if (k.includes('dadi')) mezzo.append(chip('Dadi 3D'));
     if (k.includes('data')) mezzo.append(chip('Compendio'));
     if (p.access === 'sandbox') mezzo.append(chip('Codice in sandbox'));
     if (p.access === 'full') mezzo.append(chip('⟦warning⟧ Accesso completo', 'rosso'));
@@ -1593,7 +1594,8 @@ $('plgZip').onclick = () => $('plgZipFile').click();
 $('plgZipFile').onchange = async () => {
   const f = $('plgZipFile').files[0]; $('plgZipFile').value = '';
   if (!f) return;
-  const r = await fetch('/api/plugins/installa', { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: f }).then(x => x.json()).catch(() => ({ errore: 'Installazione non riuscita' }));
+  const glb = /\.glb$/i.test(f.name);       // un solo modello 3D di dadi: il VTT ne fa un plugin da solo
+  const r = await fetch('/api/plugins/installa', { method: 'POST', headers: glb ? { 'Content-Type': 'model/gltf-binary', 'X-Nome-File': encodeURIComponent(f.name) } : { 'Content-Type': 'application/zip' }, body: f }).then(x => x.json()).catch(() => ({ errore: 'Installazione non riuscita' }));
   if (r.plugins) PLG = r;
   if (r.errore) alert(plgTr(r.errore));
   disegnaPlugin();

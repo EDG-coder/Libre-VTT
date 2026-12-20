@@ -37,3 +37,14 @@ Runs entirely on the device; nothing is downloaded after installation.
 | `tf.min.js` | TensorFlow.js 4.22.0 (one `Function(...)` call that needs `unsafe-eval` was removed so it runs under our CSP) | Apache-2.0, Copyright 2018-2024 Google LLC |
 | `model.json`, `pesi.json` | NSFWJS MobileNetV2 “mid” model (nsfwjs 4.3.0, quantised graph model, ~4.2 MB, ~93% accuracy per the NSFWJS README; `pesi.json` is the binary weights file, named `.json` only so the static server serves it) | MIT, Copyright (c) 2019 Infinite Red, Inc. |
 
+
+## 3D dice with your own model — `web/lib/dadi-modelli/` (MIT)
+
+Loaded only when a custom 3D dice model is in use.
+
+| Package | Version | Copyright |
+|---|---|---|
+| three.js (`three.core.js`, `three.module.js`, `GLTFLoader.js`, `DRACOLoader.js`, `BufferGeometryUtils.js`, `SkeletonUtils.js`, `meshopt_decoder.module.js`, `draco/`) | 0.187.0 | Copyright © 2010-2026 three.js authors (the Draco decoder: Google, Apache-2.0) |
+| meshoptimizer (`meshopt_simplifier.js`) | 1.3.0 | Copyright (c) 2016-2026 Arseny Kapoulkine |
+
+The licence texts are in `LICENSE-three` and `LICENSE-meshoptimizer` in the same folder. `analisi.js` and `motore.js` are LIBRE VTT's own.
