@@ -2839,13 +2839,18 @@ diceSyncModes();
       const bOk = document.createElement('button'); bOk.type = 'button'; bOk.className = 'b'; bOk.textContent = tr('Ok');
       const bNasc = document.createElement('button'); bNasc.type = 'button'; bNasc.className = 'b';
       const lOpp = document.createElement('label'); lOpp.className = 'dgOpp'; const cOpp = document.createElement('input'); cOpp.type = 'checkbox'; lOpp.append(cOpp, ' ' + tr('Imposta anche la faccia opposta'));
+      const selCopia = document.createElement('select'); selCopia.setAttribute('aria-label', tr('Copia i numeri da un altro set'));
       const bRip = document.createElement('button'); bRip.type = 'button'; bRip.className = 'b'; bRip.textContent = tr('Ripristina');
       const riga = document.createElement('div'); riga.className = 'dgRiga'; riga.append(info, num, bOk);
-      barra.append(bCorr, bNasc, riga, lOpp, bRip, avviso);
+      barra.append(bCorr, bNasc, riga, lOpp, selCopia, bRip, avviso);
       const mostra = () => {
         const modello = sel.value !== 'std';
         bCorr.hidden = !modello; bCorr.textContent = corregge ? tr('Fatto') : tr('Correggi numeri');
         riga.hidden = !corregge || scelta == null; bRip.hidden = !corregge; bNasc.hidden = !corregge; lOpp.hidden = !corregge || tipo === 4;
+        selCopia.textContent = '';
+        selCopia.add(new Option(tr('Copia i numeri da…'), ''));
+        for (const x of (M.scelte().find(r => r.tipo === tipo) || { set: [] }).set) if (x.id !== sel.value) selCopia.add(new Option(x.nome, x.id));
+        selCopia.hidden = !corregge || selCopia.options.length < 2 || sel.value === 'std';
         bNasc.textContent = nascosti ? tr('Mostra numeri (Spazio)') : tr('Nascondi numeri (Spazio)');
         const c = corregge ? M.controlloNumeri(tipo, sel.value) : null;
         avviso.hidden = !c || (!c.doppi.length && !c.mancano.length);
@@ -2853,6 +2858,11 @@ diceSyncModes();
         info.textContent = tr('Questa faccia è il numero:');
       };
       bCorr.addEventListener('click', () => { corregge = !corregge; scelta = null; nascosti = false; mostra(); });
+      selCopia.addEventListener('change', () => {
+        const n = selCopia.value ? M.copiaNumeri(tipo, selCopia.value, sel.value) : 0;
+        mostra();
+        if (selCopia.value) { avviso.hidden = false; avviso.textContent = n ? tr('Copiati {n} numeri.', { n }) : tr('Non ho trovato facce uguali da cui copiare.'); }
+      });
       bNasc.addEventListener('click', () => { nascosti = !nascosti; mostra(); });
       bRip.addEventListener('click', () => { M.ripristinaNumeri(tipo, sel.value); scelta = null; mostra(); });
       const applica = () => {

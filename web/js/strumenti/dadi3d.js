@@ -253,6 +253,21 @@
       for (let n = 1; n <= (tipo || 20); n++) { const t = String(n); if (!conta[t]) mancano.push(t); else if (conta[t] > 1) doppi.push(t); }
       return { doppi, mancano };
     },
+    /** Porta su un set i numeri già sistemati su un altro (stesso modello, magari rifatto o alleggerito): faccia per faccia, per direzione. */
+    copiaNumeri(tipo, daId, aId) {
+      const l = this.dadi[tipo] || [], da = l.find(x => x.id === daId), a = l.find(x => x.id === aId);
+      if (!da || !a || da === a) return 0;
+      const c = this._apDado(tipo, daId), num = da.dado.facce.map((f, k) => { const p = da.ab.abbina.indexOf(k); return p >= 0 ? c.lab[p] : null; });
+      const ov = {}; let n = 0;
+      a.dado.facce.forEach((f, k) => {
+        let best = -1, bd = 0.8;
+        da.dado.facce.forEach((g, j) => { const d = f.n[0] * g.n[0] + f.n[1] * g.n[1] + f.n[2] * g.n[2]; if (d > bd && num[j] != null) { bd = d; best = j; } });
+        if (best >= 0) { ov[k] = String(num[best]); n++; }
+      });
+      if (!n) return 0;
+      pref.corr = Object.assign({}, pref.corr, { [aId + '|' + tipo]: ov }); scriviPref(pref); this._azzera();
+      return n;
+    },
     ripristinaNumeri(tipo, id) { const n = Object.assign({}, pref.corr); delete n[id + '|' + tipo]; pref.corr = n; scriviPref(pref); this._azzera(); },
     senzaNumeri(id) { return !!(pref.senzaNumeri && pref.senzaNumeri[id]); },
     impostaSenzaNumeri(id, on) { const n = Object.assign({}, pref.senzaNumeri); if (on) n[id] = true; else delete n[id]; pref.senzaNumeri = n; scriviPref(pref); this._ap.clear(); if (this._apVista) this._apVista.pulisci(); },
