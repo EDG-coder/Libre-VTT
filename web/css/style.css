@@ -638,6 +638,12 @@ html.graficaLeggera .photo:not(.selected) img { filter: none; }
 #dice3dBtn button { padding: 3px 10px; font-size: 12px; }
 #dice3dScelte { display: grid; grid-template-columns: 48px auto 1fr; gap: 4px 8px; align-items: center; font-size: 12px; }
 #dice3dScelte .dadoAnteprima { width: 48px; height: 48px; }
+#dice3dScelte .dadoAnteprima { grid-row: span 2; }
+#dice3dScelte .dadoAnteprima.clic { cursor: zoom-in; }
+#dice3dScelte .dadoNumeri { grid-column: 2 / -1; display: flex; gap: 4px; align-items: center; }
+#dice3dScelte .dadoNumeri[hidden] { display: none; }
+#dadoGrande { position: fixed; inset: 0; z-index: 2000000002; display: grid; place-items: center; background: rgba(0, 0, 0, .65); }
+#dadoGrande canvas { width: min(360px, 80vw); height: min(360px, 80vw); touch-action: none; cursor: grab; }
 #dice3dScelte select { min-width: 0; font-size: 12px; padding: 2px 4px; }
 #dice3dStato { margin: 0; font-size: 12px; opacity: .8; overflow-wrap: anywhere; }
 

@@ -2815,6 +2815,34 @@ diceSyncModes();
       };
       giro = requestAnimationFrame(passo);
     }
+    // il dado grande: gira da solo davanti a te; si trascina per ruotarlo, un clic semplice (o Esc) lo chiude
+    function grande(tipo, sel) {
+      const vel = document.createElement('div'); vel.id = 'dadoGrande';
+      const cv = document.createElement('canvas'); cv.width = cv.height = 360; vel.append(cv);
+      let yaw = 0, pitch = -0.55, giu = null, mosso = false, f = 0, prima = 0;
+      const chiudi = () => { cancelAnimationFrame(f); vel.remove(); removeEventListener('keydown', tasto, true); };
+      const tasto = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chiudi(); } };
+      const passo = ts => {
+        if (prima && !giu && !fermo) yaw += (ts - prima) * 0.0007;
+        prima = ts;
+        M.anteprima(cv, tipo, sel.value, 0, { yaw, pitch });
+        f = requestAnimationFrame(passo);
+      };
+      cv.addEventListener('pointerdown', e => { giu = { x: e.clientX, y: e.clientY }; mosso = false; cv.setPointerCapture(e.pointerId); e.stopPropagation(); });
+      cv.addEventListener('pointermove', e => {
+        if (!giu) return;
+        const dx = e.clientX - giu.x, dy = e.clientY - giu.y;
+        if (!mosso && Math.hypot(dx, dy) < 5) return;
+        mosso = true; yaw += dx * 0.012; pitch = Math.max(-1.5, Math.min(1.5, pitch + dy * 0.012)); giu = { x: e.clientX, y: e.clientY };
+      });
+      cv.addEventListener('pointerup', e => { const era = giu; giu = null; if (era && !mosso) chiudi(); e.stopPropagation(); });
+      cv.addEventListener('pointercancel', () => { giu = null; });
+      cv.addEventListener('click', e => e.stopPropagation());   // il clic dopo un trascinamento non chiude
+      vel.addEventListener('click', chiudi);
+      addEventListener('keydown', tasto, true);
+      document.body.append(vel);
+      f = requestAnimationFrame(passo);
+    }
     const aggiorna = () => {
       const r = M.riassunto();
       st.hidden = !r.testo; st.textContent = r.testo;
@@ -2831,8 +2859,19 @@ diceSyncModes();
         const o0 = new Option(tr('Standard'), 'std'); s.add(o0);
         for (const x of r.set) s.add(new Option(x.nome, x.id));
         s.value = r.scelto && (r.scelto === 'std' || r.set.some(x => x.id === r.scelto)) ? r.scelto : r.set[r.set.length - 1].id;
-        s.addEventListener('change', () => M.scegliDado(r.tipo, s.value));
-        box.append(cv, l, s); anteprime.push({ cv, tipo: r.tipo, s });
+        s.addEventListener('change', () => { M.scegliDado(r.tipo, s.value); numeri(); });
+        // numeri già scritti o incisi sul modello: si toglie quello digitale che il VTT disegna sopra
+        const ln = document.createElement('label'); ln.className = 'dadoNumeri';
+        const cn = document.createElement('input'); cn.type = 'checkbox';
+        ln.append(cn, ' ' + tr('Numero digitale sul dado'));
+        const numeri = () => { ln.hidden = s.value === 'std'; cn.checked = !M.senzaNumeri(s.value); };
+        cn.addEventListener('change', () => M.impostaSenzaNumeri(s.value, !cn.checked));
+        numeri();
+        cv.classList.add('clic'); cv.tabIndex = 0; cv.setAttribute('role', 'button'); cv.removeAttribute('aria-hidden'); cv.title = tr('Clic per vederlo grande'); cv.setAttribute('aria-label', cv.title);
+        const apri = () => grande(r.tipo, s);
+        cv.addEventListener('click', apri);
+        cv.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri(); } });
+        box.append(cv, l, s, ln); anteprime.push({ cv, tipo: r.tipo, s });
       }
       if (anteprime.length) giraAnteprime();
     };

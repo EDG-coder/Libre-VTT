@@ -2693,6 +2693,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "＋ Crea": "＋ Create",
 "Apri la cartella": "Open the folder",
 "Installa da .zip…": "Install from .zip…",
+"Numero digitale sul dado": "Digital number on the die",
+"Clic per vederlo grande": "Click to see it big",
 "Installa da .zip, .glb, .obj o .dae…": "Install from .zip, .glb, .obj or .dae…",
 "Per un modello .obj o .dae scegli anche il file .obj (o .dae) insieme agli altri.": "For an .obj or .dae model, also pick the .obj (or .dae) file together with the others.",
 "Non sono riuscito a leggere il modello.": "I couldn't read the model.",

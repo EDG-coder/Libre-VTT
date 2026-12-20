@@ -11,7 +11,7 @@
   const PREF = 'libre-dadi3d';
   const leggiPref = () => { try { return JSON.parse(localStorage.getItem(PREF)) || {}; } catch { return {}; } };
   const scriviPref = p => { try { localStorage.setItem(PREF, JSON.stringify(p)); } catch {} };
-  const pref = Object.assign({ miei: false, altri: true, modelli: false, scelte: {} }, leggiPref());
+  const pref = Object.assign({ miei: false, altri: true, modelli: false, scelte: {}, senzaNumeri: {} }, leggiPref());
 
   // ---------- geometria ----------
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -175,6 +175,9 @@
     scelte() {
       return Object.keys(this.dadi).map(Number).sort((a, b) => a - b).map(t => ({ tipo: t, set: this.dadi[t].map(x => ({ id: x.id, nome: x.nome })), scelto: this.dadi[t].length ? (pref.scelte && pref.scelte[t]) || '' : '' }));
     },
+    /** Un set con i numeri già scritti o incisi sul modello: si può togliere il numero digitale che il VTT ci disegna sopra. */
+    senzaNumeri(id) { return !!(pref.senzaNumeri && pref.senzaNumeri[id]); },
+    impostaSenzaNumeri(id, on) { const n = Object.assign({}, pref.senzaNumeri); if (on) n[id] = true; else delete n[id]; pref.senzaNumeri = n; scriviPref(pref); this._ap.clear(); if (this._apVista) this._apVista.pulisci(); },
     scegliDado(tipo, id) { pref.scelte = Object.assign({}, pref.scelte, { [tipo]: id }); scriviPref(pref); },
     avvisa(testo) {
       if (this.avvisato) return; this.avvisato = true;
@@ -270,20 +273,20 @@
     },
     /** Anteprima di un solo dado in un canvas 2D (per i menu): id = 'std' o un set. t = millisecondi, il dado ruota piano. */
     _ap: new Map(), _apVista: null,
-    anteprima(cv, tipo, id, t) {
+    anteprima(cv, tipo, id, t, rot) {
       const w = cv.width, h = cv.height, g = cv.getContext('2d');
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
-      const chiave = tipo + '|' + id;
+      const chiave = tipo + '|' + id + '|' + (this.senzaNumeri(id) ? 1 : 0);
       let c = this._ap.get(chiave);
       if (!c) { c = Object.assign({}, nuovoDado(tipo, 1)[0]); this._ap.set(chiave, c); }
-      const M = mul(asse([1, 0, 0], -0.55), asse([0, 1, 0], (t || 0) * 0.0009)), S = Math.min(w, h) * 0.4;
+      const M = rot ? mul(asse([1, 0, 0], rot.pitch), asse([0, 1, 0], rot.yaw)) : mul(asse([1, 0, 0], -0.55), asse([0, 1, 0], (t || 0) * 0.0009)), S = Math.min(w, h) * 0.4;
       const e = id !== 'std' && this.motore && (this.dadi[tipo] || []).find(x => x.id === id);
       if (e) {
         try {
           if (!this._apVista) this._apVista = new this.motore.Vista(document.createElement('canvas'));
           const v = this._apVista;
           if (v.w !== w || v.h !== h) v.misura(w, h, 1);
-          v.disegna([{ c, dado: e.dado, ab: e.ab, sagoma: c.sagoma, M, cx: w / 2, cy: h / 2, S, alfa: 1 }]);
+          v.disegna([{ c, dado: e.dado, ab: e.ab, sagoma: c.sagoma, M, cx: w / 2, cy: h / 2, S, alfa: 1, senza: this.senzaNumeri(id) }]);
           g.drawImage(v.r.domElement, 0, 0, w, h);
           return;
         } catch (err) { /* ripiego: il dado di serie */ }
@@ -525,7 +528,7 @@
   }
   function disegnaCorpo(c, M, cx, cy, S, alfa) {
     const mo = !forzaStd && Modelli.vista && Modelli.per(c.modTipo);
-    if (mo) { listaGL.push({ c, dado: mo.dado, ab: mo.ab, sagoma: c.sagoma, M, cx, cy, S, alfa }); return; }
+    if (mo) { listaGL.push({ c, dado: mo.dado, ab: mo.ab, sagoma: c.sagoma, M, cx, cy, S, alfa, senza: Modelli.senzaNumeri(mo.id) }); return; }
     const L = norm([-0.35, 0.55, 0.75]), [r0, g0, b0] = c.colore;
     ctx.save();
     ctx.globalAlpha = alfa;

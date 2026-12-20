@@ -217,7 +217,7 @@ export class Vista {
   }
   misura(w, h, dpr) { this.w = w; this.h = h; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.cam.right = w; this.cam.top = h; this.cam.updateProjectionMatrix(); }
   /** Il dado di un corpo: una copia del modello con i numeri sulle facce giuste (si fa una volta per corpo). */
-  istanza(c, dado, sagoma, ab) {
+  istanza(c, dado, sagoma, ab, senza) {
     let o = this.oggetti.get(c);
     if (o) return o;
     o = new THREE.Group(); o.userData.mat = [];
@@ -228,7 +228,7 @@ export class Vista {
     o.add(corpo); o.userData.corpo = corpo;
     // il verso dei numeri: quello del dado di serie, portato sul modello
     const R = ab.R, ap = v => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
-    sagoma.fs.forEach((fs, p) => {
+    if (!senza) sagoma.fs.forEach((fs, p) => {
       const txt = c.lab[p]; if (txt === '' || txt == null) return;
       const mf = dado.facce[ab.abbina[p]]; if (!mf) return;
       const n = new THREE.Vector3(...mf.n);
@@ -250,7 +250,7 @@ export class Vista {
   disegna(lista) {
     const ora = new Set();
     for (const it of lista) {
-      const o = this.istanza(it.c, it.dado, it.sagoma, it.ab);
+      const o = this.istanza(it.c, it.dado, it.sagoma, it.ab, it.senza);
       const R = it.ab.R, M = it.M, S = it.S;
       // modello -> serie (R trasposta) -> mondo (M)
       const RT = [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]];
