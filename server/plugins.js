@@ -15,6 +15,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const KNOWN_PERMISSIONS = ['chat.read', 'chat.write', 'chat.commands', 'ui.buttons', 'ui.notify', 'game.read', 'game.write', 'plugin.net'];
 const MAX_FILES = 2000, MAX_BYTES = 60 * 1024 * 1024;
+const MAX_SHARE_DADI = 24 * 1024 * 1024;   // un plugin di soli dadi 3D (un modello .glb) può pesare di più
 const MAX_SHARE = 8 * 1024 * 1024;          // a plugin sent to the players (through the relay too) stays small
 const API_VERSION = 1;
 
@@ -296,19 +297,20 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
     else delete s.shared[id];
     return writeState(s);
   }
+  const maxShare = p => (p.kinds && p.kinds.length && p.kinds.every(k => k === 'dadi' || k === 'data')) ? MAX_SHARE_DADI : MAX_SHARE;
   /** What the players are offered: the shared plugins that are running here, in the table's order. */
   function sharedList() {
     return list().filter(p => p.running && p.shared).sort((a, b) => a.loadIndex - b.loadIndex).map(p => ({
       id: p.id, name: p.name, description: p.description, version: p.version, author: p.author, license: p.license,
       hash: p.hash, access: p.access, permissions: p.permissions, style: p.style, client: p.client, locales: p.locales, dadi: p.dadi,
-      kinds: p.kinds.filter(k => k !== 'data'), bytes: p.bytes, required: p.sharedRequired, tooBig: p.bytes > MAX_SHARE
+      kinds: p.kinds.filter(k => k !== 'data'), bytes: p.bytes, required: p.sharedRequired, tooBig: p.bytes > maxShare(p)
     }));
   }
   /** Every file of a shared plugin, read now, with the fingerprint of exactly these bytes (the player checks
    *  it, and its consent is tied to it). null if it is not shared, not running, changed, or too big. */
   function sharedPack(id, hash) {
     const p = list().find(x => x.id === id && x.running && x.shared);
-    if (!p || p.hash !== hash || p.bytes > MAX_SHARE) return null;
+    if (!p || p.hash !== hash || p.bytes > maxShare(p)) return null;
     const root = path.join(dir, p.folder);
     let files; try { files = filesOf(root); } catch { return null; }
     const h = crypto.createHash('sha256'), out = [];
@@ -407,4 +409,4 @@ function hashFiles(files) {
   return h.digest('hex');
 }
 
-module.exports = { createPlugins, cleanCss, satisfies, hashFiles, KNOWN_PERMISSIONS, API_VERSION, ID_RE, MAX_SHARE };
+module.exports = { createPlugins, cleanCss, satisfies, hashFiles, KNOWN_PERMISSIONS, API_VERSION, ID_RE, MAX_SHARE: MAX_SHARE_DADI };

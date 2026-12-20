@@ -4,6 +4,7 @@ import * as THREE from './three.module.js';
 import { OBJLoader } from './OBJLoader.js';
 import { MTLLoader } from './MTLLoader.js';
 import { ColladaLoader } from './ColladaLoader.js';
+import { alleggerisci, LIMITI } from './motore.js';
 import { TGALoader } from './TGALoader.js';
 import { GLTFExporter } from './GLTFExporter.js';
 
@@ -53,6 +54,15 @@ export async function converti(files) {
       const conv = m => (m && m.isMeshStandardMaterial) ? m : new THREE.MeshStandardMaterial({ color: m && m.color ? m.color.clone() : 0xcccccc, map: m && m.map || null, roughness: 0.5, metalness: 0.1, transparent: !!(m && m.transparent), opacity: m && m.opacity != null ? m.opacity : 1, side: THREE.DoubleSide });
       o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
     });
+    // modelli pesanti (centinaia di migliaia di triangoli): si alleggeriscono già qui, così il file resta piccolo
+    // (e si può mandare ai giocatori); le facce piatte, che servono ai numeri, restano
+    const mesh = []; radice.traverse(o => { if (o.isMesh && o.geometry) mesh.push(o); });
+    for (const o of mesh) {
+      const g0 = o.geometry, tri = (g0.index ? g0.index.count : g0.attributes.position.count) / 3;
+      if (tri > LIMITI.poligoni) o.geometry = await alleggerisci(g0, LIMITI.poligoniTarget / tri);
+      const conImmagine = [].concat(o.material).some(m => m && m.map);
+      if (!conImmagine && o.geometry.attributes.uv) o.geometry.deleteAttribute('uv');
+    }
     // asse su: i .dae e alcuni .obj usano z verso l'alto
     const buf = await new GLTFExporter().parseAsync(radice, { binary: true, onlyVisible: false });
     return { buf, nome: src.name.replace(/\.[^.]+$/, '') + '.glb' };

@@ -95,8 +95,9 @@ function saldaVertici(g) {
     tieni.forEach((src, d) => { for (let c = 0; c < a.itemSize; c++) arr[d * a.itemSize + c] = a.getComponent(src, c); });
     out.setAttribute(nome, new THREE.BufferAttribute(arr, a.itemSize));
   });
-  const idx = new Uint32Array(g.index.count);
-  for (let i = 0; i < idx.length; i++) idx[i] = nuovo[g.index.getX(i)];
+  const ix = g.index || { count: n, getX: i => i };                  // senza indice (come negli .obj) i triangoli sono a tre a tre
+  const idx = new Uint32Array(ix.count);
+  for (let i = 0; i < idx.length; i++) idx[i] = nuovo[ix.getX(i)];
   out.setIndex(new THREE.BufferAttribute(idx, 1));
   return out;
 }
@@ -126,6 +127,8 @@ async function semplifica(g0, quota) {
   g.setIndex(new THREE.BufferAttribute(nuovi, 1));
   return compatta(g);
 }
+/** Per chi converte un modello: salda i vertici e toglie i triangoli inutili, tenendo circa `quota` (0-1) dei triangoli. */
+export async function alleggerisci(g, quota) { return semplifica(g, quota); }
 function riduciTexture(mat) {
   for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) {
     const t = mat[k]; if (!t || !t.image) continue;
