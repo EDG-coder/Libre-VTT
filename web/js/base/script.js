@@ -2818,14 +2818,51 @@ diceSyncModes();
     // il dado grande: gira da solo davanti a te; si trascina per ruotarlo, un clic semplice (o Esc) lo chiude
     function grande(tipo, sel) {
       const vel = document.createElement('div'); vel.id = 'dadoGrande';
-      const cv = document.createElement('canvas'); cv.width = cv.height = 360; vel.append(cv);
-      let yaw = 0, pitch = -0.55, giu = null, mosso = false, f = 0, prima = 0;
+      const cv = document.createElement('canvas'); cv.width = cv.height = 360;
+      const barra = document.createElement('div'); barra.className = 'dgBarra';
+      vel.append(cv, barra);
+      let yaw = 0, pitch = -0.55, giu = null, mosso = false, f = 0, prima = 0, corregge = false, scelta = null, visibili = [];
       const chiudi = () => { cancelAnimationFrame(f); vel.remove(); removeEventListener('keydown', tasto, true); };
       const tasto = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chiudi(); } };
+      // barra sotto il dado: «Correggi numeri» (solo per i modelli) e, in correzione, il numero della faccia scelta
+      const bCorr = document.createElement('button'); bCorr.type = 'button'; bCorr.className = 'b';
+      const info = document.createElement('span'); info.className = 'dgInfo';
+      const num = document.createElement('input'); num.type = 'text'; num.inputMode = 'numeric'; num.size = 3; num.maxLength = 3;
+      num.setAttribute('aria-label', tr('Numero di questa faccia'));
+      const bOk = document.createElement('button'); bOk.type = 'button'; bOk.className = 'b'; bOk.textContent = tr('Ok');
+      const bRip = document.createElement('button'); bRip.type = 'button'; bRip.className = 'b'; bRip.textContent = tr('Ripristina');
+      const riga = document.createElement('div'); riga.className = 'dgRiga'; riga.append(info, num, bOk);
+      barra.append(bCorr, riga, bRip);
+      const mostra = () => {
+        const modello = sel.value !== 'std';
+        bCorr.hidden = !modello; bCorr.textContent = corregge ? tr('Fatto') : tr('Correggi numeri');
+        riga.hidden = !corregge || scelta == null; bRip.hidden = !corregge;
+        info.textContent = tr('Questa faccia è il numero:');
+      };
+      bCorr.addEventListener('click', () => { corregge = !corregge; scelta = null; mostra(); });
+      bRip.addEventListener('click', () => { M.ripristinaNumeri(tipo, sel.value); scelta = null; mostra(); });
+      const applica = () => {
+        if (scelta == null) return;
+        if (M.assegna(tipo, sel.value, scelta, num.value)) { scelta = null; num.value = ''; mostra(); }
+        else { num.select(); info.textContent = tr('Numero non valido per questo dado.'); }
+      };
+      bOk.addEventListener('click', applica);
+      num.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applica(); } e.stopPropagation(); });
+      barra.addEventListener('click', e => e.stopPropagation());
+      barra.addEventListener('pointerdown', e => e.stopPropagation());
       const passo = ts => {
-        if (prima && !giu && !fermo) yaw += (ts - prima) * 0.0007;
+        if (prima && !giu && !fermo && !corregge) yaw += (ts - prima) * 0.0007;
         prima = ts;
         M.anteprima(cv, tipo, sel.value, 0, { yaw, pitch });
+        if (corregge) {
+          visibili = M.facceVisibili(tipo, sel.value, cv.width, cv.height, { yaw, pitch });
+          const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 15px system-ui, sans-serif';
+          for (const v of visibili) {
+            g.beginPath(); g.arc(v.x, v.y, 15, 0, 7); g.fillStyle = v.k === scelta ? '#ffd24a' : 'rgba(20,20,30,.78)'; g.fill();
+            g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+            g.fillStyle = v.k === scelta ? '#111' : '#fff'; g.fillText(v.num, v.x, v.y + 1);
+          }
+        }
         f = requestAnimationFrame(passo);
       };
       cv.addEventListener('pointerdown', e => { giu = { x: e.clientX, y: e.clientY }; mosso = false; cv.setPointerCapture(e.pointerId); e.stopPropagation(); });
@@ -2835,11 +2872,21 @@ diceSyncModes();
         if (!mosso && Math.hypot(dx, dy) < 5) return;
         mosso = true; yaw += dx * 0.012; pitch = Math.max(-1.5, Math.min(1.5, pitch + dy * 0.012)); giu = { x: e.clientX, y: e.clientY };
       });
-      cv.addEventListener('pointerup', e => { const era = giu; giu = null; if (era && !mosso) chiudi(); e.stopPropagation(); });
+      cv.addEventListener('pointerup', e => {
+        const era = giu; giu = null; e.stopPropagation();
+        if (!era || mosso) return;
+        if (!corregge) { chiudi(); return; }
+        // in correzione un clic sceglie la faccia più vicina
+        const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height;
+        let best = null, bd = 28;
+        for (const v of visibili) { const d = Math.hypot(v.x - x, v.y - y); if (d < bd) { bd = d; best = v; } }
+        if (best) { scelta = best.k; num.value = ''; mostra(); info.textContent = tr('Questa faccia è il numero:'); num.focus(); }
+      });
       cv.addEventListener('pointercancel', () => { giu = null; });
       cv.addEventListener('click', e => e.stopPropagation());   // il clic dopo un trascinamento non chiude
       vel.addEventListener('click', chiudi);
       addEventListener('keydown', tasto, true);
+      mostra();
       document.body.append(vel);
       f = requestAnimationFrame(passo);
     }

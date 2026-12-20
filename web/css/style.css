@@ -643,6 +643,12 @@ html.graficaLeggera .photo:not(.selected) img { filter: none; }
 #dice3dScelte .dadoNumeri { grid-column: 2 / -1; display: flex; gap: 4px; align-items: center; }
 #dice3dScelte .dadoNumeri[hidden] { display: none; }
 #dadoGrande { position: fixed; inset: 0; z-index: 2000000002; display: grid; place-items: center; background: rgba(0, 0, 0, .65); }
+#dadoGrande { grid-auto-flow: row; align-content: center; justify-items: center; gap: 8px; }
+#dadoGrande .dgBarra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; color: #fff; font-size: 13px; }
+#dadoGrande .dgRiga { display: flex; gap: 6px; align-items: center; }
+#dadoGrande .dgBarra [hidden] { display: none; }
+#dadoGrande button { padding: 4px 12px; font-size: 13px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: rgba(40,44,58,.9); color: #fff; cursor: pointer; }
+#dadoGrande input { width: 3.2em; text-align: center; }
 #dadoGrande canvas { width: min(360px, 80vw); height: min(360px, 80vw); touch-action: none; cursor: grab; }
 #dice3dScelte select { min-width: 0; font-size: 12px; padding: 2px 4px; }
 #dice3dStato { margin: 0; font-size: 12px; opacity: .8; overflow-wrap: anywhere; }

@@ -11,7 +11,7 @@
   const PREF = 'libre-dadi3d';
   const leggiPref = () => { try { return JSON.parse(localStorage.getItem(PREF)) || {}; } catch { return {}; } };
   const scriviPref = p => { try { localStorage.setItem(PREF, JSON.stringify(p)); } catch {} };
-  const pref = Object.assign({ miei: false, altri: true, modelli: false, scelte: {}, senzaNumeri: {} }, leggiPref());
+  const pref = Object.assign({ miei: false, altri: true, modelli: false, scelte: {}, senzaNumeri: {}, corr: {} }, leggiPref());
 
   // ---------- geometria ----------
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -110,7 +110,7 @@
 
   // ---------- un dado: forma, etichette, faccia da portare davanti ----------
   const COLORI = { 4: [96, 189, 99], 6: [212, 78, 78], 8: [82, 142, 230], 10: [150, 104, 220], 12: [225, 160, 56], 20: [92, 70, 150], 100: [150, 104, 220], 0: [70, 70, 90] };
-  function nuovoDado(facceN, valore) {
+  function nuovoDado(facceN, valore, setId) {
     let tipo = [4, 6, 8, 10, 12, 20].includes(facceN) ? facceN : (facceN === 100 ? 100 : 0);
     let sagoma, lab, bersaglio, extra = null, colore;
     const rnd = n => 1 + Math.floor(Math.random() * n);
@@ -136,7 +136,12 @@
     }
     if (bersaglio < 0) bersaglio = 0;
     const modTipo = tipo === 100 ? 10 : tipo || 20;                  // il modello personalizzato da usare (il d100 sono due d10)
-    const mk = (s, l, b, ofs) => ({ sagoma: s, lab: l, bersaglio: b, colore, ofs, modTipo });
+    // numeri corretti a mano su un modello: la faccia di serie p mostra l'etichetta della faccia q = perm[p]
+    const perm = Modelli.permScelta(modTipo, setId);
+    const mk = (s, l, b, ofs) => {
+      if (perm && perm.length === l.length) { const t = l[b]; l = perm.map(q => l[q]); const i = l.indexOf(t); if (i >= 0) b = i; }
+      return { sagoma: s, lab: l, bersaglio: b, colore, ofs, modTipo };
+    };
     const corpi = [mk(sagoma, lab, bersaglio, 0)];
     if (extra) corpi.push(mk(extra.sagoma, extra.lab, extra.bersaglio, 1));
     return corpi;
@@ -165,17 +170,61 @@
     attivo() { return this.voluto() && this.fonti.size > 0 && this.stato !== 'errore'; },
     /** Il dado da usare per un tipo: quello scelto nel vassoio («standard» = di serie), o il più recente che c'è. */
     per(tipo) {
-      if (!this.attivo() || !this.vista) return null;
-      const l = this.dadi[tipo]; if (!l || !l.length) return null;
-      const c = pref.scelte && pref.scelte[tipo];
-      if (c === 'std') return null;
-      return l.find(x => x.id === c) || l[l.length - 1];
+      return this.vista ? this.sceltoDi(tipo) : null;
     },
     /** Per il vassoio: i tipi con almeno un modello, e i set fra cui scegliere. */
     scelte() {
       return Object.keys(this.dadi).map(Number).sort((a, b) => a - b).map(t => ({ tipo: t, set: this.dadi[t].map(x => ({ id: x.id, nome: x.nome })), scelto: this.dadi[t].length ? (pref.scelte && pref.scelte[t]) || '' : '' }));
     },
     /** Un set con i numeri già scritti o incisi sul modello: si può togliere il numero digitale che il VTT ci disegna sopra. */
+    /** La correzione dei numeri per il set scelto (o per setId, se dato): una permutazione delle facce di serie, o null. */
+    permScelta(tipo, setId) {
+      if (setId === undefined) { const e = this.sceltoDi(tipo); setId = e && e.id; }
+      return setId && pref.corr && pref.corr[setId + '|' + tipo] || null;
+    },
+    sceltoDi(tipo) {
+      if (!this.attivo()) return null;
+      const l = this.dadi[tipo]; if (!l || !l.length) return null;
+      const c = pref.scelte && pref.scelte[tipo];
+      if (c === 'std') return null;
+      return l.find(x => x.id === c) || l[l.length - 1];
+    },
+    _apDado(tipo, id) {
+      const chiave = tipo + '|' + id + '|' + (this.senzaNumeri(id) ? 1 : 0) + '|' + (this.permScelta(tipo, id) ? 1 : 0);
+      let c = this._ap.get(chiave);
+      if (!c) { c = Object.assign({}, nuovoDado(tipo, 1, id)[0]); this._ap.set(chiave, c); }
+      return c;
+    },
+    _azzera() { this._ap.clear(); if (this._apVista) this._apVista.pulisci(); },
+    /** Facce del modello che si vedono nell'anteprima grande: posizione sul canvas e numero che il VTT crede sia. */
+    facceVisibili(tipo, id, w, h, rot) {
+      const e = (this.dadi[tipo] || []).find(x => x.id === id); if (!e) return [];
+      const c = this._apDado(tipo, id), M = mul(asse([1, 0, 0], rot.pitch), asse([0, 1, 0], rot.yaw)), S = Math.min(w, h) * 0.4, R = e.ab.R;
+      const Q = mul(M, [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]]);
+      const ap = v => [Q[0] * v[0] + Q[1] * v[1] + Q[2] * v[2], Q[3] * v[0] + Q[4] * v[1] + Q[5] * v[2], Q[6] * v[0] + Q[7] * v[1] + Q[8] * v[2]];
+      const out = [];
+      e.dado.facce.forEach((f, k) => {
+        const n = ap(f.n); if (n[2] < 0.2) return;
+        const q = ap(f.c), p = e.ab.abbina.indexOf(k);
+        out.push({ k, x: w / 2 + q[0] * S, y: h / 2 - q[1] * S, num: p >= 0 ? c.lab[p] : '' });
+      });
+      return out;
+    },
+    /** «Questa faccia del modello è il numero txt»: scambia le etichette e fa lo stesso per la faccia opposta (somma costante). */
+    assegna(tipo, id, k, txt) {
+      const e = (this.dadi[tipo] || []).find(x => x.id === id); if (!e) return false;
+      txt = String(txt).trim(); if (tipo === 10 && txt === '0') txt = '10';
+      const base = nuovoDado(tipo, 1, '\0')[0].lab, q = base.indexOf(txt), p = e.ab.abbina.indexOf(k);
+      if (q < 0 || p < 0) return false;
+      const perm = (this.permScelta(tipo, id) || base.map((_, i) => i)).slice();
+      const metti = (pos, quale) => { const p2 = perm.indexOf(quale), vecchio = perm[pos]; perm[pos] = quale; if (p2 >= 0 && p2 !== pos) perm[p2] = vecchio; };
+      metti(p, q);
+      const po = forma(tipo).op[p], n = +txt;
+      if (tipo !== 4 && po >= 0 && n >= 1 && n <= tipo) { const q2 = base.indexOf(String(tipo + 1 - n)); if (q2 >= 0 && q2 !== q) metti(po, q2); }
+      pref.corr = Object.assign({}, pref.corr, { [id + '|' + tipo]: perm }); scriviPref(pref); this._azzera();
+      return true;
+    },
+    ripristinaNumeri(tipo, id) { const n = Object.assign({}, pref.corr); delete n[id + '|' + tipo]; pref.corr = n; scriviPref(pref); this._azzera(); },
     senzaNumeri(id) { return !!(pref.senzaNumeri && pref.senzaNumeri[id]); },
     impostaSenzaNumeri(id, on) { const n = Object.assign({}, pref.senzaNumeri); if (on) n[id] = true; else delete n[id]; pref.senzaNumeri = n; scriviPref(pref); this._ap.clear(); if (this._apVista) this._apVista.pulisci(); },
     scegliDado(tipo, id) { pref.scelte = Object.assign({}, pref.scelte, { [tipo]: id }); scriviPref(pref); },
@@ -276,9 +325,7 @@
     anteprima(cv, tipo, id, t, rot) {
       const w = cv.width, h = cv.height, g = cv.getContext('2d');
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
-      const chiave = tipo + '|' + id + '|' + (this.senzaNumeri(id) ? 1 : 0);
-      let c = this._ap.get(chiave);
-      if (!c) { c = Object.assign({}, nuovoDado(tipo, 1)[0]); this._ap.set(chiave, c); }
+      const c = this._apDado(tipo, id);
       const M = rot ? mul(asse([1, 0, 0], rot.pitch), asse([0, 1, 0], rot.yaw)) : mul(asse([1, 0, 0], -0.55), asse([0, 1, 0], (t || 0) * 0.0009)), S = Math.min(w, h) * 0.4;
       const e = id !== 'std' && this.motore && (this.dadi[tipo] || []).find(x => x.id === id);
       if (e) {
