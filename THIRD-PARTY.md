@@ -47,4 +47,4 @@ Loaded only when a custom 3D dice model is in use.
 | three.js (`three.core.js`, `three.module.js`, `GLTFLoader.js`, `DRACOLoader.js`, `BufferGeometryUtils.js`, `SkeletonUtils.js`, `meshopt_decoder.module.js`, `draco/`, and for .obj/.dae files `OBJLoader.js`, `MTLLoader.js`, `ColladaLoader.js`, `collada/`, `TGALoader.js`, `GLTFExporter.js`) | 0.187.0 | Copyright © 2010-2026 three.js authors (the Draco decoder: Google, Apache-2.0) |
 | meshoptimizer (`meshopt_simplifier.js`) | 1.3.0 | Copyright (c) 2016-2026 Arseny Kapoulkine |
 
-One local change: in `three.core.js`, `generateUUID()` uses `crypto.getRandomValues` instead of `Math.random`. The licence texts are in `LICENSE-three` and `LICENSE-meshoptimizer` in the same folder. `analisi.js` and `motore.js` are LIBRE VTT's own.
+One local change: in `three.core.js`, `generateUUID()` uses `crypto.getRandomValues` instead of `Math.random`; in `collada/ColladaParser.js`, the parse-error message is always read with `parserErrorToText` (no `textContent` of the error element). The licence texts are in `LICENSE-three` and `LICENSE-meshoptimizer` in the same folder. `analisi.js` and `motore.js` are LIBRE VTT's own.

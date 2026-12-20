@@ -96,20 +96,7 @@ class ColladaParser {
 		const parserError = xml.getElementsByTagName( 'parsererror' )[ 0 ];
 		if ( parserError !== undefined ) {
 
-			// Chrome will return parser error with a div in it
-
-			const errorElement = getElementsByTagName( parserError, 'div' )[ 0 ];
-			let errorText;
-
-			if ( errorElement ) {
-
-				errorText = errorElement.textContent;
-
-			} else {
-
-				errorText = this.parserErrorToText( parserError );
-
-			}
+			const errorText = this.parserErrorToText( parserError );
 
 			console.error( 'THREE.ColladaLoader: Failed to parse collada file.\n', errorText );
 
