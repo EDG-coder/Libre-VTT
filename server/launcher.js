@@ -912,6 +912,10 @@ function nuovaCampagna(nomeGrezzo) {
 }
 function elencoCampagne() {
   const visti = new Set(), lista = [];
+  // una cartella sparita dentro Campagne (cancellata dal computer, senza passare dal VTT) non ha più niente da mostrare:
+  // la si toglie dall'elenco. Fuori da Campagne resta la scheda «Cartella non trovata» (può essere un disco scollegato).
+  const sparite = conf.recenti.filter(d => { const k = path.resolve(d); return k.startsWith(path.resolve(CAMP_HOME) + path.sep) && !fs.existsSync(k); });
+  if (sparite.length) { conf.recenti = conf.recenti.filter(d => !sparite.includes(d)); salvaConf(); }
   for (const d of conf.recenti) { const k = path.resolve(d); if (visti.has(k)) continue; visti.add(k); lista.push(infoCampagna(d)); }
   // chi usava le prime versioni ha la sua campagna dentro la cartella del gioco: non deve sparire
   for (const d of [IN_APP ? null : path.resolve(ROOT), VECCHIA]) {

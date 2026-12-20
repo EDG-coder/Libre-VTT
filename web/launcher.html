@@ -986,7 +986,7 @@ function disegnaCampagne(r) {
     act.append(ex, cc);
     const nrm = x => String(x || '').replace(/\\/g, '/').replace(/\/+$/, '');
     const inCampagne = !!r.home && nrm(c.path).startsWith(nrm(r.home) + '/');
-    if (!c.vecchia && !inCampagne) {                 // fuori dalla cartella Campagne: si può solo togliere dall'elenco
+    if (!c.vecchia && (!inCampagne || !c.esiste)) {                 // fuori dalla cartella Campagne: si può solo togliere dall'elenco
       const via = el('button', '', '✕'); via.type = 'button'; via.title = 'Togli dall\'elenco (la cartella resta dov\'è)';
       via.onclick = async () => disegnaCampagne(await post('/api/campagna/dimentica', { path: c.path }));
       act.append(via);
