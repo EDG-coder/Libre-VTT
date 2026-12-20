@@ -2772,6 +2772,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "«id» del plugin non valido": "invalid plugin “id”",
 "Modello non trovato": "Template not found",
 "Non è un file .zip.": "Not a .zip file.",
+"Serve un plugin in .zip o un modello di dadi in .glb: questo file non è né l'uno né l'altro.": "A plugin as a .zip or a dice model as a .glb is needed: this file is neither.",
 "Installazione non riuscita": "Installation failed",
 "Non riesco a parlare con LIBRE VTT": "I can't talk to LIBRE VTT",
 

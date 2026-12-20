@@ -2304,7 +2304,7 @@ const server = http.createServer(async (req, res) => {
         try { return ok({ installato: PLUGINS.installGlb(b, decodeURIComponent(req.headers['x-nome-file'] || 'dadi.glb')), ...pluginsInfo() }); }
         catch (e) { return ok({ errore: e.message, ...pluginsInfo() }); }
       }
-      if (b.length < 4 || b.readUInt32LE(0) !== 0x04034b50) return ok({ errore: 'Non è un file .zip.' });
+      if (b.length < 4 || b.readUInt32LE(0) !== 0x04034b50) return ok({ errore: 'Serve un plugin in .zip o un modello di dadi in .glb: questo file non è né l\'uno né l\'altro.' });
       const tmp = path.join(os.tmpdir(), 'libre-plugin-' + Date.now().toString(36));
       try {
         fs.writeFileSync(tmp + '.zip', b);
