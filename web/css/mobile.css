@@ -188,7 +188,8 @@ body:has(#sceneMenu:not([hidden])) #dockZone { visibility: hidden; }
 .ui-tel #sceneName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-tel #layerSwitch button, .ui-tel #targetSwitch button { padding: 0 8px; font-size: 12.5px; }
 @media (max-width: 400px) { .ui-tel #sceneIcon { display: none; } .ui-tel #layerSwitch button, .ui-tel #targetSwitch button { padding: 0 6px; font-size: 12px; } }
-.ui-tel #sceneMenu { position: fixed; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(60px + env(safe-area-inset-bottom)); min-width: 0; max-height: 60vh; max-height: 60dvh; overflow-y: auto; }
+.ui-tel #sceneMenu { position: fixed; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(var(--dock-h, 48px) + 12px + env(safe-area-inset-bottom)); min-width: 0; max-height: 60vh; max-height: 60dvh; overflow-y: auto; }
+/* sopra tutta la barra, anche quando va a capo: se no i livelli coprivano «Torna alla home», l'unica uscita del master */
 
 /* le schede dei personaggi e le finestre della chat: a tutto schermo */
 .ui-tel .sheetWin:not(.icon):not(.min) {
