@@ -55,9 +55,8 @@ const DEFAULT_GRID = { show: false, snap: false, fitToken: true, size: 50, color
 const DEFAULT_BORDER = { color: '#000000', transparent: false, width: 3 };
 // size in cm, speed in cm/s, fade in ms; modo 'griglia' = diametro in caselle (caselle); legacy = il cerchio pieno di prima
 const DEFAULT_PING = { color: '#ff4d4d', size: 2, speed: 8, fade: 2500, modo: 'cm', caselle: 2, legacy: false };
-const SECTIONS = { look: true, res: false, grid: true, gridDefault: false, map: false, border: false, ping: false, sheets: false, tools: false, ordineStrumenti: false, hidden: false, chat: false };   // sezioni aperte di default
 const RESOLUTIONS = [[480, '480p'], [720, '720p'], [1080, '1080p'], [1440, '1440p'], [0, 'Originale']];
-const settings = { theme: 'dark', autoBg: true, fogColor: 'auto', fogVeil: 0.55, caratLibere: false, spareggioDes: true, follia: false, prefT: 0, boxLabels: ['', '', ''], resToken: 720, resBg: 1080, gridDefault: { ...DEFAULT_GRID }, border: { ...DEFAULT_BORDER }, ping: { ...DEFAULT_PING }, sections: {},
+const settings = { theme: 'dark', autoBg: true, fogColor: 'auto', fogVeil: 0.55, caratLibere: false, spareggioDes: true, follia: false, prefT: 0, boxLabels: ['', '', ''], resToken: 720, resBg: 1080, gridDefault: { ...DEFAULT_GRID }, border: { ...DEFAULT_BORDER }, ping: { ...DEFAULT_PING },
   tools: {}, drawerOpen: true, publicScene: null, unit: 'ft', sheetClose: 'x', rulerCenter: false, diag5: false, misuraTrascina: true, dockOpen: true, hiddenLayer: { show: true, opacity: 45 }, chatTabs: { rolls: false, rules: false },
   sheetStyle: { preset: 'parchment', accent: '', scale: 100, font: 'serif' }, pen: { color: '#ff4d4d', width: 4, tool: 'pen', fill: false } };
 // Le impostazioni scelte nella home (rotellina): arrivano nell'indirizzo e valgono se sono più nuove
@@ -1602,8 +1601,11 @@ function syncPingForm() {
   riga('fade').hidden = !p.legacy;
 }
 
-// sezioni comprimibili: titolo + freccia, il contenuto scorre via
+// sezioni comprimibili: titolo + freccia, il contenuto scorre via. Partono tutte chiuse; quali hai aperto
+// (sezioni, sottogruppi e scheda scelta) lo ricorda questo dispositivo, non la campagna.
 const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const IMP_APERTE = new Set((() => { try { return JSON.parse(localStorage.getItem('libre-imp-aperte')) || []; } catch { return []; } })());
+const ricordaImp = () => { try { localStorage.setItem('libre-imp-aperte', JSON.stringify([...IMP_APERTE])); } catch {} };
 const sects = [...document.querySelectorAll('#tab-settings .sect')].map(sec => {
   const h = sec.querySelector(':scope > h4');
   const head = document.createElement('button'), title = document.createElement('span');
@@ -1614,52 +1616,152 @@ const sects = [...document.querySelectorAll('#tab-settings .sect')].map(sec => {
   body.className = 'sectBody'; inner.className = 'sectInner'; content.className = 'sectContent';
   content.append(...sec.childNodes); inner.append(content); body.append(inner);
   sec.append(head, body);
-  const apply = () => {
-    const open = settings.sections[sec.dataset.sect] ?? SECTIONS[sec.dataset.sect] ?? true;
-    sec.classList.toggle('open', open); head.setAttribute('aria-expanded', open); inner.inert = !open;
+  // `si` mancante = come ricordata (la ricerca apre le sezioni senza cambiare quello che si ricorda)
+  sec.apri = (si = IMP_APERTE.has(sec.dataset.sect)) => {
+    if (si) spiegazioniDietroI(content);
+    sec.classList.toggle('open', si); head.setAttribute('aria-expanded', si); inner.inert = !si;
   };
   head.addEventListener('click', () => {
-    settings.sections[sec.dataset.sect] = !sec.classList.contains('open');
-    apply(); scheduleBoardSave();
+    const si = !sec.classList.contains('open');
+    IMP_APERTE[si ? 'add' : 'delete'](sec.dataset.sect); ricordaImp(); sec.apri(si);
   });
-  apply();
-  return apply;
+  return sec;
 });
-// ---------- in cima alle impostazioni: cerca e indice delle sezioni ----------
-// Le sezioni sono tante: un campo per cercare (mostra solo quelle che contengono la parola, già aperte)
-// e un indice di pulsanti che apre la sezione scelta e ci porta lì. Restano in vista mentre si scorre.
+// Le spiegazioni lunghe stanno dietro una ⓘ, accanto al comando di cui parlano.
+function spiegazioniDietroI(content) {
+  for (const p of content.querySelectorAll('p.note')) {
+    if (p.dataset.info || p.id || p.hidden || p.className !== 'note' || p.textContent.trim().length < 60 || p.querySelector('input, button, select')) continue;
+    p.dataset.info = '1';
+    let prima = p.previousElementSibling;
+    while (prima && prima.matches('p.note, .impInfo')) prima = prima.previousElementSibling;
+    const riga = prima && prima.matches('label.check, div.row, label.row') ? prima : null;
+    let b = riga && riga.querySelector(':scope > .impInfo');          // una ⓘ sola per comando
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button'; b.className = 'impInfo'; b.textContent = 'ⓘ'; b.title = 'Spiegazione'; b.setAttribute('aria-label', 'Spiegazione'); b.setAttribute('aria-expanded', false);
+      b.note = [];
+      b.addEventListener('click', e => { e.preventDefault(); const si = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', si); b.note.forEach(n => n.classList.toggle('aperta', si)); });
+      if (riga) riga.append(b); else p.before(b);
+    }
+    b.note.push(p);
+    p.classList.add('impNota');
+  }
+}
+// ---------- in cima alle impostazioni: cerca, indice, schede e sottogruppi ----------
+// Sotto la sessione ci sono tre schede (Per me, Campagna, Scena) e dentro, i sottogruppi comprimibili.
+// I giocatori vedono solo «Per me».
 {
   const pane = $('tab-settings');
   const testa = document.createElement('div'); testa.id = 'impTesta';
   testa.innerHTML = '<input id="impCerca" type="search" placeholder="Cerca nelle impostazioni…" aria-label="Cerca nelle impostazioni" autocomplete="off"><div class="impRiga"><select id="impIndice" aria-label="Vai a una sezione"></select><button id="impChiudi" type="button" class="btn ghost" title="Chiudi tutte le sezioni">Chiudi tutte</button></div><p class="note" id="impVuoto" hidden>Nessuna impostazione con questa parola.</p>';
   pane.prepend(testa);
+  const SCHEDE = [['tuo', 'Per me'], ['campagna', 'Campagna'], ['scena', 'Scena']];
+  // l'ordine dentro ogni scheda; senza nome = sezione da sola, fuori dai sottogruppi
+  const GRUPPI = {
+    tuo: [['', ['look']], ['Audio e voce', ['voce', 'soundVol']], ['Chat e schede', ['chat', 'sheets', 'compendio', 'bambino']],
+      ['Strumenti', ['tools', 'ordineStrumenti', 'ping']], ['Altro', ['controller', 'tastiera', 'mapmaker', 'discord', 'ore']]],
+    campagna: [['Regole e segnalini', ['sistema', 'regole', 'caselle']], ['Mappa e nebbia', ['fog', 'hidden', 'res', 'gridDefault']], ['Salvataggi', ['livelli', 'backup']]],
+    scena: [['', ['grid', 'map', 'border', 'sceneMov', 'sceneMusic']]]
+  };
+  const sotto = [];
+  const barra = document.createElement('div'); barra.id = 'impSchede'; barra.setAttribute('role', 'tablist');
+  pane.querySelector(':scope > .impGruppo[data-gruppo="tuo"]').before(barra);
+  for (const [scheda, nome] of SCHEDE) {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.scheda = scheda; b.setAttribute('role', 'tab'); b.textContent = nome;
+    b.addEventListener('click', () => { $('impCerca').value = ''; scegli(scheda); filtra(); });
+    barra.append(b);
+    const titolo = pane.querySelector(`:scope > .impGruppo[data-gruppo="${scheda}"]`);
+    titolo.dataset.scheda = scheda;
+    let dopo = titolo;
+    const metti = el => { dopo.after(el); dopo = el; };
+    for (const [gruppo, chiavi] of GRUPPI[scheda]) {
+      let h = null;
+      if (gruppo) {
+        h = document.createElement('button'); h.type = 'button'; h.className = 'impSotto'; h.dataset.scheda = scheda; h.dataset.sotto = gruppo;
+        const t = document.createElement('span'); t.textContent = gruppo; h.append(t); h.insertAdjacentHTML('beforeend', CHEVRON);
+        h.addEventListener('click', () => { const k = 'g:' + gruppo; IMP_APERTE[IMP_APERTE.has(k) ? 'delete' : 'add'](k); ricordaImp(); mostraTutto(); });
+        sotto.push(h); metti(h);
+      }
+      for (const chiave of chiavi) {
+        const sec = sects.find(x => x.dataset.sect === chiave);
+        if (!sec) continue;
+        sec.dataset.scheda = scheda;
+        if (h) sec.dataset.sotto = gruppo;
+        metti(sec);
+      }
+    }
+  }
+  let scheda = 'tuo';
+  try { const v = localStorage.getItem('libre-imp-scheda'); if (GRUPPI[v]) scheda = v; } catch {}
+  const giocatore = () => document.body.classList.contains('net-player');
+  function scegli(v) { scheda = v; try { localStorage.setItem('libre-imp-scheda', v); } catch {} mostraTutto(); }
   const tutte = () => [...pane.querySelectorAll(':scope > .sect')];
-  const visibile = sec => getComputedStyle(sec).display !== 'none' || sec.classList.contains('impNascosta');
+  // c'è per questo ruolo? (si guarda senza le nostre classi: scheda, sottogruppo, ricerca)
+  const esiste = sec => {
+    const c = ['impNascosta', 'impFuori'].filter(x => sec.classList.contains(x));
+    sec.classList.remove(...c);
+    const si = !sec.hidden && getComputedStyle(sec).display !== 'none';
+    sec.classList.add(...c);
+    return si;
+  };
   const titolo = sec => (sec.querySelector('.sectTitle') || sec).textContent.trim();
-  const apri = (sec, si) => { if (sec.classList.contains('open') !== si) sec.querySelector('.sectHead').click(); };
-  // un'intestazione di gruppo si vede solo se almeno una sua sezione si vede (i giocatori non hanno quelle del master)
-  function gruppi() {
-    for (const h of pane.querySelectorAll(':scope > .impGruppo')) {
-      let n = h.nextElementSibling, vede = false;
-      while (n && !n.classList.contains('impGruppo')) { if (n.classList.contains('sect') && visibile(n) && !n.classList.contains('impNascosta')) vede = true; n = n.nextElementSibling; }
-      h.hidden = !vede;
+  function mostraTutto() {
+    const cerco = !!$('impCerca').value.trim(), attiva = giocatore() ? 'tuo' : scheda;
+    barra.hidden = giocatore() || cerco;
+    barra.querySelectorAll('button').forEach(b => { const si = b.dataset.scheda === attiva; b.classList.toggle('active', si); b.setAttribute('aria-selected', si); });
+    for (const h of pane.querySelectorAll(':scope > .impGruppo[data-scheda]')) {
+      const vede = tutte().some(x => x.dataset.scheda === h.dataset.scheda && esiste(x) && !x.classList.contains('impNascosta'));
+      h.classList.toggle('impFuori', cerco ? !vede : h.dataset.scheda !== attiva);
+      h.classList.toggle('impCercando', cerco);                     // durante la ricerca il nome della scheda serve
+    }
+    for (const sec of tutte()) {
+      if (!sec.dataset.scheda) continue;
+      const chiuso = sec.dataset.sotto && !IMP_APERTE.has('g:' + sec.dataset.sotto);
+      sec.classList.toggle('impFuori', !cerco && (sec.dataset.scheda !== attiva || !!chiuso));
+      sec.classList.toggle('impDentro', !!sec.dataset.sotto);
+    }
+    for (const h of sotto) {
+      const si = cerco || IMP_APERTE.has('g:' + h.dataset.sotto);
+      const vede = tutte().some(x => x.dataset.sotto === h.dataset.sotto && esiste(x) && !x.classList.contains('impNascosta'));
+      h.classList.toggle('impFuori', !vede || (!cerco && h.dataset.scheda !== attiva));
+      h.classList.toggle('open', si); h.setAttribute('aria-expanded', si);
     }
   }
   function indice() {
-    const sel = $('impIndice'), vis = tutte().filter(visibile);
+    const sel = $('impIndice');
     const prima = document.createElement('option'); prima.value = ''; prima.textContent = 'Vai a una sezione…';
-    gruppi();
-    sel.replaceChildren(prima, ...vis.map(sec => { const o = document.createElement('option'); o.value = sec.dataset.sect; o.textContent = titolo(sec); return o; }));
+    sel.replaceChildren(prima);
+    for (const [k, nome] of [['', 'Partita'], ...SCHEDE]) {
+      if (giocatore() && k && k !== 'tuo') continue;
+      const vis = tutte().filter(x => (x.dataset.scheda || '') === k && esiste(x));
+      if (!vis.length) continue;
+      const g = document.createElement('optgroup'); g.label = nome;
+      g.append(...vis.map(sec => { const o = document.createElement('option'); o.value = sec.dataset.sect; o.textContent = titolo(sec); return o; }));
+      sel.append(g);
+    }
+    mostraTutto();
   }
+  // porta in vista un pezzo delle impostazioni (scheda e sottogruppo giusti): lo usano l'indice e il tutorial
+  function mostra(el) {
+    let n = el;
+    while (n && n.parentElement !== pane) n = n.parentElement;
+    if (!n || !n.dataset.scheda) return;
+    if (n.dataset.sotto && !IMP_APERTE.has('g:' + n.dataset.sotto)) { IMP_APERTE.add('g:' + n.dataset.sotto); ricordaImp(); }
+    scegli(n.dataset.scheda);
+  }
+  window.mostraImpostazione = mostra;
+  const chiudiTutte = () => { IMP_APERTE.clear(); ricordaImp(); tutte().forEach(sec => sec.apri(false)); };
   $('impIndice').addEventListener('change', e => {
     const sec = tutte().find(x => x.dataset.sect === e.target.value); e.target.value = '';
     if (!sec) return;
     $('impCerca').value = ''; filtra();
-    tutte().forEach(x => { if (x !== sec) apri(x, false); });      // solo quella aperta: si trova subito
-    apri(sec, true);
+    chiudiTutte();                                                   // solo quella aperta: si trova subito
+    IMP_APERTE.add(sec.dataset.sect); sec.apri(true);
+    if (sec.dataset.scheda) mostra(sec); else mostraTutto();
+    ricordaImp();
     requestAnimationFrame(() => pane.scrollTo({ top: sec.offsetTop - testa.offsetHeight - 4, behavior: 'auto' }));
   });
-  $('impChiudi').addEventListener('click', () => tutte().forEach(sec => apri(sec, false)));
+  $('impChiudi').addEventListener('click', () => { chiudiTutte(); mostraTutto(); });
   const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   function filtra() {
     const q = norm($('impCerca').value.trim());
@@ -1667,10 +1769,10 @@ const sects = [...document.querySelectorAll('#tab-settings .sect')].map(sec => {
     for (const sec of tutte()) {
       const ok = !q || norm(sec.textContent).includes(q) || norm(sec.dataset.parole || '').includes(q) || [...sec.querySelectorAll('option')].some(o => norm(o.textContent).includes(q));
       sec.classList.toggle('impNascosta', !ok);
-      if (ok && q) apri(sec, true);
-      if (ok && visibile(sec)) n++;
+      if (q) { if (ok) sec.apri(true); } else sec.apri();
+      if (ok && esiste(sec)) n++;
     }
-    gruppi();
+    mostraTutto();
     $('impVuoto').hidden = !q || n > 0;
   }
   // dalla rotellina ⚙ di uno strumento: apre il pannello laterale, la scheda Impostazioni e la sezione giusta
@@ -1689,6 +1791,8 @@ const sects = [...document.querySelectorAll('#tab-settings .sect')].map(sec => {
   $('impCerca').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { $('impCerca').value = ''; filtra(); } });
   // l'indice si rifà quando si apre la scheda (le sezioni del master non si vedono ai giocatori)
   document.querySelector('.tab[data-tab="settings"]').addEventListener('click', () => setTimeout(indice, 0));
+  new MutationObserver(indice).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  sects.forEach(sec => sec.apri());
   indice();
 }
 
@@ -1827,7 +1931,7 @@ $('bgRemove').addEventListener('click', () => {
 });
 
 function syncSettings() {
-  syncTheme(); syncSceneGrid(); syncDefaultGrid(); syncBorder(); syncPingForm(); sects.forEach(f => f());
+  syncTheme(); syncSceneGrid(); syncDefaultGrid(); syncBorder(); syncPingForm(); sects.forEach(sec => sec.apri());
   $('autoBg').checked = settings.autoBg;
   $('caratLibere').checked = !!settings.caratLibere;
   $('spareggioDes').checked = settings.spareggioDes !== false;
@@ -2618,7 +2722,6 @@ function applicaImpostazioni(s) {
   if (+s.prefT > 0) settings.prefT = +s.prefT;
   for (const k of ['tools', 'sheetStyle', 'pen', 'hiddenLayer', 'chatTabs', 'park', 'music', 'soundboard']) if (s[k] && typeof s[k] === 'object') settings[k] = { ...settings[k], ...s[k] };
   if (Array.isArray(s.modelliScheda)) settings.modelliScheda = s.modelliScheda.slice(0, 100);
-  settings.sections = s.sections && typeof s.sections === 'object' ? { ...s.sections } : {};
   settings.toolOrder = Array.isArray(s.toolOrder) ? s.toolOrder.filter(x => typeof x === 'string').slice(0, 60) : null;
   settings.cartelle = Array.isArray(s.cartelle) ? s.cartelle.filter(c => c && typeof c.id === 'string').slice(0, 200)
     .map(c => ({ id: c.id, nome: String(c.nome || 'Cartella').slice(0, 40), padre: typeof c.padre === 'string' ? c.padre : null, chiusa: !!c.chiusa })) : [];

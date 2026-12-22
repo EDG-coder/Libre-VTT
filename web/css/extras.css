@@ -1098,6 +1098,23 @@ html.ui-tel #turniBarra .tbTesta span { max-width: 100%; }
 .impGruppo span { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
 .impGruppo small { font-size: 12px; font-weight: 400; color: var(--muted); }
 .impGruppo[hidden] { display: none; }
+/* le tre schede (Per me, Campagna, Scena): il titolo del gruppo resta solo come riga di spiegazione */
+#impSchede { display: flex; gap: 6px; margin: 12px 0 0; flex: none; }
+#impSchede[hidden] { display: none; }
+#impSchede button { flex: 1; min-width: 0; min-height: 38px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+#impSchede button.active { background: var(--btn, var(--accent)); border-color: transparent; color: #fff; }
+.impGruppo[data-scheda] { margin-top: 2px; border: 0; }
+.impGruppo[data-scheda]:not(.impCercando) span { display: none; }
+.impSotto { flex: none; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); color: inherit; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.impSotto .chev { color: var(--muted); transition: transform .25s; }
+.impSotto.open .chev { transform: rotate(90deg); }
+.sect.impDentro { margin-left: 14px; }
+#tab-settings .impFuori { display: none; }
+.impInfo { flex: none; align-self: flex-start; margin-left: auto; min-width: 28px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
+.impInfo[aria-expanded="true"] { color: var(--accent); }
+p.note.impNota:not(.aperta) { display: none; }
+.row:has(> .impInfo) { flex-wrap: wrap; }
+.row > .impInfo ~ *, .row:has(> .impInfo) > .seg { flex-shrink: 0; min-width: max-content; max-width: 100%; }
 
 /* dentro le sezioni: stesse misure e colori per tutto */
 .sectContent { font-size: 14px; color: var(--text); line-height: 1.35; gap: 10px; }
@@ -1514,3 +1531,4 @@ html:not(.ui-tel) body.menu-open #sceneName { min-width: 0; }
 .bkRiga .btn { padding: 3px 8px; font-size: 12px; }
 .bkAvviso { border: 1px solid #c0392b; border-radius: 8px; padding: 6px 8px; }
 .bkAvviso .btn { margin-top: 4px; }
+#tastiStrSeg button { padding-inline: 4px; }
