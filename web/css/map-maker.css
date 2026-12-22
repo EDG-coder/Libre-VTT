@@ -99,6 +99,8 @@
 .mmSez > h4:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .mmSez.chiusa > :not(h4) { display: none !important; }
 .mmScelto .mmFiltri { margin-bottom: 6px; }
+#mmRoot .mmDuplica { width: 100%; margin-bottom: 8px; }
+#mmRoot .mmFilaOpz { margin-bottom: 8px; }
 .mmMuri .mmFiltri { flex-wrap: wrap; }
 #mmRoot .mmMuri label { margin-bottom: 8px; }
 .mmDisl .mmNota { margin-top: 8px; }
