@@ -3527,6 +3527,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Paravento": "Folding screen",
 "Scala interna": "Indoor stairs",
 "Collina": "Hill",
+"Porta di legno aperta": "Open wooden door",
+"Porta di ferro aperta": "Open iron door",
 "Spazio del browser pieno: la mappa non si salva. Salva il progetto su file.": "Browser storage is full: the map is not being saved. Save the project to a file.",
 "Questa scena ha già un'immagine sua: «Applica» ne crea una nuova.": "This scene already has its own picture: «Apply» creates a new one.",
 "Bozza non ancora in una scena": "Draft not in a scene yet",
