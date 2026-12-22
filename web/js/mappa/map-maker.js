@@ -110,7 +110,47 @@
   function avanti() { if (!rifai.length) return; annulla.push(JSON.stringify(P)); const w = P.w, h = P.h, sc = P.scena; P = JSON.parse(rifai.pop()); if (sc) P.scena = sc; sel = null; salvaAuto(); aggiornaUI(); if (P.w !== w || P.h !== h) adatta(); else ridisegna(); }
   let tAuto = 0;
   let salvato = null;                                     // l'ultimo progetto scritto da questa finestra
-  function scrivi() { clearTimeout(tAuto); try { salvato = JSON.stringify(P); localStorage.setItem(CHIAVE, salvato); emetti('mapmaker.changed', { project: P }); } catch { } }
+  function scrivi() {
+    clearTimeout(tAuto);
+    try { salvato = JSON.stringify(P); localStorage.setItem(CHIAVE, salvato); if (P.di) localStorage.setItem(chiaveScena(P.di), salvato); emetti('mapmaker.changed', { project: P }); }
+    catch { if (radice) avviso(T('Spazio del browser pieno: la mappa non si salva. Salva il progetto su file.')); }
+  }
+  // ---- un documento per scena: P.di dice di quale scena è (una bozza aperta da file non ne ha) ----
+  let chiaveScena = id => CHIAVE + ':' + id;
+  let leggiScena = id => { try { const p = JSON.parse(localStorage.getItem(chiaveScena(id)) || 'null'); return valido(p) ? p : null; } catch { return null; } };
+  let scene = () => { const t = tavolo(); return t && t.scene ? t.scene() : null; };
+  let vuota = p => !['ogg', 'muri', 'porte', 'luci', 'pavimenti', 'tracciati', 'scogliere', 'zone'].some(k => (p[k] || []).length) && !p.ter.some(Boolean);
+  function documentoDi(sc) {
+    const salvata = leggiScena(sc.id);
+    if (salvata) { salvata.di = sc.id; return salvata; }
+    if (P.scena === sc.id || !P.scena && !P.di && !vuota(P)) { P.di = sc.id; return P; }     // il lavoro di prima, senza scena: va a questa
+    const p = nuovo(30, 22); p.nome = String(sc.nome || T('Mappa')).slice(0, 40); p.di = p.scena = sc.id;
+    return p;
+  }
+  function passa(id) {
+    const t = scene(), sc = t && t.lista.find(s => s.id === id);
+    if (!sc || P.di === id) return;
+    if (inSospeso) { clearTimeout(tVivo); applica(true); }               // in tempo reale: l'ultima modifica parte prima di cambiare
+    if (!P.di && P.scena) P.di = P.scena;                                // lavori salvati prima che ci fosse un documento per scena
+    if (!vuota(P)) copia(P.di ? 'auto' : 'sicurezza');
+    if (P.di) scrivi();
+    const p = documentoDi(sc);
+    if (api.gen && radice) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); }
+    if (p !== P) { P = p; annulla = []; rifai = []; }
+    sel = null; PV = null; scrivi();
+    if (radice) { chiudiMenuArea(); aggiornaUI(); adatta(); }
+    if (sc.sua) avviso(T('Questa scena ha già un\'immagine sua: «Applica» ne crea una nuova.'));
+  }
+  function riempiScene() {
+    const s = radice.querySelector('.mmScena'); if (!s) return;
+    const t = scene(); s.parentNode.hidden = !t;
+    if (!t) return;
+    const voci = t.lista.map(x => [x.id, x.nome]), qui = voci.some(v => v[0] === P.di) ? P.di : '';
+    if (!qui) voci.unshift(['', T('Bozza non ancora in una scena')]);
+    const firma = JSON.stringify(voci);
+    if (s.dataset.firma !== firma) { s.dataset.firma = firma; s.replaceChildren(...voci.map(([v, n]) => el('option', { value: v, text: n }))); }
+    s.value = qui;
+  }
   function salvaAuto() { clearTimeout(tAuto); tAuto = setTimeout(scrivi, 400); programmaVivo(); }
   function valido(p) {
     if (!p || typeof p !== 'object') return false;
@@ -1490,21 +1530,27 @@
   const FINESTRA = document.documentElement.classList.contains('mm-finestra');     // siamo in mapmaker.html, staccati dal tavolo
   const CHIAVE_VIVO = 'libre-map-maker-vivo';
   let vivo = (() => { try { return localStorage.getItem(CHIAVE_VIVO) === '1'; } catch { return false; } })();
-  let tVivo = 0, invio = null, ancora = false, finestra = null;
+  let tVivo = 0, inSospeso = false, invio = null, ancora = false, finestra = null;
   let tavolo = () => { if (!FINESTRA) return window.LibreMapMaker; try { return window.opener && !window.opener.closed ? window.opener.LibreMapMaker : null; } catch { return null; } };
-  function programmaVivo() { if (!vivo) return; clearTimeout(tVivo); tVivo = setTimeout(() => { if (trascina) programmaVivo(); else applica(true); }, 1200); }
+  function programmaVivo() { if (!vivo) return; clearTimeout(tVivo); inSospeso = true; tVivo = setTimeout(() => { if (trascina) programmaVivo(); else applica(true); }, 1200); }
   async function applica(daSolo) {
+    inSospeso = false;
     if (invio) { ancora = true; return; }
+    const doc = P;                                       // mentre si aspetta si può passare a un'altra scena
     const t = tavolo(); if (!t) { avviso(T('La finestra del tavolo è chiusa: riapri il map maker dal tavolo.')); return; }
     try {
       invio = t.applica(JSON.stringify(uvtt(true)), { nome: P.nome || T('Mappa'), scena: P.scena, mostra: !daSolo || FINESTRA });
       const id = await invio;
-      if (id && P.scena !== id) { P.scena = id; scrivi(); }
+      if (id && (doc.scena !== id || doc.di !== id)) {
+        if (doc.di && doc.di !== id) localStorage.removeItem(chiaveScena(doc.di));   // è nata una scena nuova: il documento va con lei
+        doc.scena = doc.di = id;
+        if (doc === P) { scrivi(); aggiornaUI(); } else localStorage.setItem(chiaveScena(id), JSON.stringify(doc));
+      }
       emetti('mapmaker.applied', { scene: id });
       if (!daSolo && !FINESTRA) chiudi(); else avviso(T('Scena aggiornata'));
     } catch (err) { avviso(err.message); }
     invio = null;
-    if (ancora) { ancora = false; programmaVivo(); }
+    if (ancora) { ancora = false; if (doc === P) programmaVivo(); }
   }
   // lato tavolo: riceve la mappa (testo .dd2vtt) e restituisce l'id della scena. Segnalini, nebbia e disegni della scena restano
   let coda = Promise.resolve();
@@ -1517,6 +1563,7 @@
       let sc = scenes.find(s => s.id === opz.scena);
       // sc.mm: cosa ha messo il map maker (immagine, muri e luci), per cambiare solo quello la volta dopo
       const fatti = () => ({ img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id) });
+      if (sc && sc.bg && !sc.mm) sc = null;                // ha un'immagine sua, non del map maker: non si tocca
       if (!sc) { sc = nuova; sc.mm = fatti(); delete sc.mmImg; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
       await salvaCampagna(sc.id);
@@ -1570,7 +1617,7 @@
   }
   function ripristina(testo) {
     const p = JSON.parse(testo); if (!valido(p)) throw new Error(T('Il progetto non è valido.'));
-    punto(); if (P.scena) p.scena = P.scena; P = p; sel = null; salvaAuto(); aggiornaUI(); ridisegna();
+    punto(); if (P.scena) p.scena = P.scena; if (P.di) p.di = P.di; else delete p.di; P = p; sel = null; salvaAuto(); aggiornaUI(); ridisegna();
   }
   // il tavolo, prima di cambiare una scena che c'è già, mette via com'è la campagna (un backup automatico)
   let salvateScene = new Set();
@@ -1594,7 +1641,7 @@
   async function leggiProgetto(file) {
     try {
       const p = JSON.parse(await file.text()); if (!valido(p)) throw 0;
-      const asset = p.asset && typeof p.asset === 'object' ? p.asset : {}; delete p.asset; delete p.scena;   // un file aperto fa una scena sua
+      const asset = p.asset && typeof p.asset === 'object' ? p.asset : {}; delete p.asset; delete p.scena; delete p.di;   // un file aperto fa una scena sua
       for (const [id, a] of Object.entries(asset)) if (/^mio:[\w-]{1,40}$/.test(id) && a && typeof a.src === 'string' && /^data:image\/(png|webp|jpeg);base64,/.test(a.src) && a.src.length < 4e6 && !catalogo.some(k => k.id === id)) await salvaMio({ id, nome: String(a.nome || '').slice(0, 30) || T('Immagine'), w: Math.max(0.2, Math.min(30, +a.w || 1)), src: a.src });
       await copia('sicurezza'); punto(); P = p; sel = null; salvaAuto(); riempiOggetti(); aggiornaUI(); ridisegna();
     }
@@ -1792,6 +1839,7 @@
     radice.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('attivo', b.dataset.filtro === filtroTerr));
     radice.querySelectorAll('[data-ogg]').forEach(b => b.classList.toggle('attivo', b.dataset.ogg === oggId));
     const q = id => radice.querySelector(id);
+    riempiScene();
     q('#mmNome').value = P.nome; q('#mmW').value = P.w; q('#mmH').value = P.h; q('#mmGriglia').checked = P.griglia; q('#mmMorbido').checked = P.morbido !== false;
     q('.mmTerr').hidden = !['pennello', 'rettangolo', 'sagoma', 'stanza'].includes(strum); q('.mmPenn').hidden = strum !== 'pennello' && strum !== 'gomma';
     q('.mmOgg').hidden = strum !== 'oggetto';
@@ -1933,6 +1981,7 @@
     cv = el('canvas', { class: 'mmTela' });
     const scorc = el('div', { class: 'mmScorc', hidden: '' }, el('p', { text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con Seleziona, trascina da un punto vuoto per scegliere un\'area. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }), el('p', { text: T('Fiumi, scogliere, zone d\'ombra e stanze: con Seleziona, clicca sul bordo o sulla linea e trascina i punti per cambiarne la forma.') }), el('p', { text: T('Un elemento messo resta scelto: trascinalo per spostarlo, usa le maniglie per girarlo e ridimensionarlo. Con Cmd (Mac) o Ctrl ne metti più di uno. Con un\'area selezionata, pennello e gomma agiscono su tutte le sue caselle.') }), el('p', { text: T('Clic destro su un oggetto: livello, ordine e ombra. PagSu/PagGiù: livello; ] e [: primo piano o in fondo; O: ombra portata.') }), el('p', { class: 'mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
     const area = el('div', { class: 'mmArea' }, cv, el('div', { class: 'mmHint' }, el('span', { class: 'mmAiuto' }), el('button', { type: 'button', class: 'mmIcona mmPiccola', title: T('Scorciatoie'), 'aria-label': T('Scorciatoie'), onclick: () => { scorc.hidden = !scorc.hidden; } }, ico('aiuto'))), scorc);
+    area.append(el('label', { class: 'mmScelta' }, el('span', { text: T('Scena') }), el('select', { class: 'mmScena', title: T('Scena: ognuna ha la sua mappa'), 'aria-label': T('Scena: ognuna ha la sua mappa'), onpointerdown: () => riempiScene(), onchange: e => passa(e.target.value) })));
     area.append(el('button', { type: 'button', class: 'mmLing', onclick: () => mostraPannello(radice.classList.contains('mmSenzaPannello')) }));
     radice.append(barra, el('div', { class: 'mmCorpo' }, sinistra, area, maniglionePannello(), destra), el('div', { class: 'mmAvviso', hidden: '' }));
     radice.addEventListener('click', e => { if (!e.target.closest('.mmMenuBox')) chiudiMenuFile(); });
@@ -2096,13 +2145,13 @@
   // fin dove si può rimpicciolire: le mappe grandi devono stare intere nella finestra, con un po' di margine
   let zoomMinimo = () => { const r = cv.getBoundingClientRect(); return Math.max(1, Math.min(8, 0.8 * Math.min((r.width - 40) / P.w, (r.height - 40) / P.h))); };
   function adatta() {                                      // porta tutta la mappa dentro la finestra
-    const r = cv.getBoundingClientRect(); vista.z = Math.max(zoomMinimo(), Math.min(60, Math.min((r.width - 40) / P.w, (r.height - 40) / P.h))); vista.x = (r.width - P.w * vista.z) / 2; vista.y = (r.height - P.h * vista.z) / 2;
+    const r = cv.getBoundingClientRect(); vista.z = Math.max(zoomMinimo(), Math.min(60, Math.min((r.width - 40) / P.w, (r.height - 100) / P.h))); vista.x = (r.width - P.w * vista.z) / 2; vista.y = (r.height - P.h * vista.z) / 2 + 20;   // in alto c'è la scelta della scena
     inquadrata = JSON.stringify(vista); ridisegna();
   }
   let avviato = false;
   function apriEditor() {
     const m = document.getElementById('sceneMenu'); if (m) m.hidden = true;
-    if (finestra && !finestra.closed) { finestra.focus(); return; }       // un editor solo per volta, se no si sovrascrivono
+    if (finestra && !finestra.closed) { finestra.focus(); try { finestra.LibreMapMaker.vai(cur.id); } catch { } return; }       // un editor solo per volta, se no si sovrascrivono
     if (avviato) {                                        // il progetto può essere cambiato nell'altra finestra
       try { const t = localStorage.getItem(CHIAVE); if (t && salvato !== null && t !== salvato) { const s = JSON.parse(t); if (valido(s)) { P = s; salvato = t; annulla = []; rifai = []; sel = null; } } } catch { }
     }
@@ -2120,21 +2169,24 @@
       caricaCatalogo().then(() => caricaMiei());
     }
     if (!radice) costruisci();
-    radice.hidden = false; aggiornaUI();
+    radice.hidden = false;
+    const t = scene(); if (t && t.attuale) passa(t.attuale);
+    aggiornaUI();
     adatta(); avviaCopie(); emetti('mapmaker.opened', { window: FINESTRA });
   }
   function chiudi() { if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
   const api = {
     T, el, OGG, EDIF, TERRENI, dipinto: t => dipinto(t), idTer: (p, v) => idTer(v, p), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
     esponi(f, opzioni) { for (const [k, v] of Object.entries(f)) funzioni['gen.' + k] = v; interni.generatori = opzioni; if (interni.pronti) interni.pronti(); },
-    imposta(np) { punto(); P = np; sel = null; PV = null; aggiornaUI(); ridisegna(); }, anteprima(pv) { PV = pv; ridisegna(); }, hook(h) { hook = h; }, sopra(f) { sopra = f; }, gen: null
+    imposta(np) { punto(); if (P.scena) np.scena = P.scena; if (P.di) np.di = P.di; P = np; sel = null; PV = null; aggiornaUI(); ridisegna(); }, anteprima(pv) { PV = pv; ridisegna(); }, hook(h) { hook = h; }, sopra(f) { sopra = f; }, gen: null
   };
   // ---------- per i plugin: tutto il map maker si può leggere e cambiare ----------
   // funzioni: coppie [leggi, sostituisci]; il registro dei plugin le aggancia come «mapmaker.<nome>» (plugins/registry.js).
   // Aggiungendo una funzione qui sopra va aggiunta anche qui: lo controlla sviluppo/prove/map-maker-plugin-di-prova.mjs
   let funzioni = {
     idTer: [() => idTer, v => { idTer = v; }], nuovo: [() => nuovo, v => { nuovo = v; }], punto: [() => punto, v => { punto = v; }], indietro: [() => indietro, v => { indietro = v; }],
-    avanti: [() => avanti, v => { avanti = v; }], scrivi: [() => scrivi, v => { scrivi = v; }], salvaAuto: [() => salvaAuto, v => { salvaAuto = v; }], valido: [() => valido, v => { valido = v; }],
+    avanti: [() => avanti, v => { avanti = v; }], scrivi: [() => scrivi, v => { scrivi = v; }], chiaveScena: [() => chiaveScena, v => { chiaveScena = v; }], leggiScena: [() => leggiScena, v => { leggiScena = v; }], scene: [() => scene, v => { scene = v; }],
+    documentoDi: [() => documentoDi, v => { documentoDi = v; }], passa: [() => passa, v => { passa = v; }], riempiScene: [() => riempiScene, v => { riempiScene = v; }], vuota: [() => vuota, v => { vuota = v; }], salvaAuto: [() => salvaAuto, v => { salvaAuto = v; }], valido: [() => valido, v => { valido = v; }],
     sfumatura: [() => sfumatura, v => { sfumatura = v; }], disegnaTerreno: [() => disegnaTerreno, v => { disegnaTerreno = v; }], terrenoACaselle: [() => terrenoACaselle, v => { terrenoACaselle = v; }], edificio: [() => edificio, v => { edificio = v; }],
     ombraPortata: [() => ombraPortata, v => { ombraPortata = v; }], disegnaOggetti: [() => disegnaOggetti, v => { disegnaOggetti = v; }], disegnaMuri: [() => disegnaMuri, v => { disegnaMuri = v; }], effettoLuci: [() => effettoLuci, v => { effettoLuci = v; }],
     disegnaMappa: [() => disegnaMappa, v => { disegnaMappa = v; }], ridisegna: [() => ridisegna, v => { ridisegna = v; }], evidenzia: [() => evidenzia, v => { evidenzia = v; }], anteprima: [() => anteprima, v => { anteprima = v; }],
@@ -2194,7 +2246,8 @@
     /** rifà l'interfaccia (dopo aver aggiunto strumenti, terreni o oggetti) */
     ricostruisci() { if (!radice) return; const aperto = !radice.hidden; if (api.gen) api.gen.chiudi(); radice.remove(); radice = null; cv = null; api.gen = null; PV = null; hook = null; sopra = null; if (aperto) apriEditor(); }
   };
-  window.LibreMapMaker = { apri: () => apriEditor(), chiudi: () => chiudi(), applica: (testo, opz) => ricevi(testo, opz), interni };
+  window.LibreMapMaker = { apri: () => apriEditor(), vai: id => passa(id),
+    scene: () => ({ attuale: cur ? cur.id : null, lista: scenes.map(s => ({ id: s.id, nome: s.name, sua: !!(s.bg && !s.mm) })) }), chiudi: () => chiudi(), applica: (testo, opz) => ricevi(testo, opz), interni };
   // nella finestra a parte i plugin stanno nel tavolo: gli si presentano questi interni
   if (FINESTRA) { try { const stacca = window.opener.LIBRE.registry.addTarget(interni); addEventListener('pagehide', () => stacca()); } catch { } }
   if (FINESTRA) addEventListener('pagehide', () => { if (radice && !radice.hidden) { scrivi(); copia('chiusura'); } });
