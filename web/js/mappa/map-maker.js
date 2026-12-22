@@ -603,6 +603,38 @@
       c.restore();
     }
     unisciStrade(c, z, ox, oy, dipinte);
+    ponti(c, z, ox, oy, tutti);
+  }
+  // ponti di legno: dove una strada passa sull'acqua (terreno o fiume). Si ricalcolano a ogni disegno, quindi anche l'acqua messa dopo ha il suo ponte
+  function ponti(c, z, ox, oy, tutti) {
+    const linea = q => curva(q.chiusa ? q : { ...q, pts: oltre(q.pts) }), fiumi = tutti.filter(q => q.tipo !== 'strada').map(q => ({ l: linea(q), r: q.largo / 2 }));
+    const bagnato = p => (p.x >= 0 && p.y >= 0 && p.x < D.w && p.y < D.h && eLiquido(D.ter[Math.floor(p.y) * D.w + Math.floor(p.x)])) || fiumi.some(f => f.l.some(a => (a.x - p.x) ** 2 + (a.y - p.y) ** 2 < f.r * f.r));
+    for (const q of tutti.filter(q => q.tipo === 'strada')) {
+      const l = linea(q), meta = q.largo / 2 + 0.2, tratti = [];
+      for (let i = 0; i < l.length; i++) {
+        if (!bagnato(l[i])) continue;
+        let a = i, b = i; while (b + 1 < l.length && bagnato(l[b + 1])) b++; i = b;
+        const da = l[a].u - 0.6, fino = l[b].u + 0.6;                       // un pezzetto di ponte appoggia sulle due rive
+        while (a > 0 && l[a - 1].u >= da) a--; while (b < l.length - 1 && l[b + 1].u <= fino) b++;
+        const u = tratti[tratti.length - 1]; if (u && a <= u[1]) u[1] = b; else tratti.push([a, b]);
+      }
+      for (const [a, b] of tratti) {
+        const pz = l.slice(a, b + 1), lato = d => pz.map(p => [ox + (p.x - p.ty * d) * z, oy + (p.y + p.tx * d) * z]);
+        const traccia = pts => { c.beginPath(); pts.forEach((t, i) => c[i ? 'lineTo' : 'moveTo'](...t)); };
+        const tavolato = (dx, dy, stile) => { traccia([...lato(meta), ...lato(-meta).reverse()].map(([x, y]) => [x + dx, y + dy])); c.closePath(); c.fillStyle = stile; c.fill(); };
+        c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+        tavolato(z * 0.14, z * 0.22, 'rgba(15,20,30,.38)'); tavolato(0, 0, '#9a7040');
+        c.lineWidth = Math.max(0.6, z * 0.035); c.strokeStyle = 'rgba(55,33,14,.7)';
+        let prossima = pz[0].u + 0.3;
+        for (const p of pz) if (p.u >= prossima) { prossima += 0.3; traccia([meta, -meta].map(d => [ox + (p.x - p.ty * d) * z, oy + (p.y + p.tx * d) * z])); c.stroke(); }
+        for (const d of [meta, -meta]) {                                     // i parapetti coi pali
+          traccia(lato(d)); c.lineWidth = Math.max(1.5, z * 0.16); c.strokeStyle = '#5c3d20'; c.stroke();
+          const pali = lato(d); c.fillStyle = '#3d2813';
+          for (let i = 0, u = pz[0].u; i < pz.length; i++) if (pz[i].u >= u || i === pz.length - 1) { u = pz[i].u + 1; c.beginPath(); c.arc(...pali[i], Math.max(1.2, z * 0.13), 0, 7); c.fill(); }
+        }
+        c.restore();
+      }
+    }
   }
   // strade dipinte e terreno «Ocra dipinta» formano una sagoma sola: il bordo d'erba resta solo all'esterno
   function unisciStrade(c, z, ox, oy, strade) {
@@ -2040,7 +2072,7 @@
     eVano: [() => eVano, v => { eVano = v; }], forma: [() => forma, v => { forma = v; }], mosso: [() => mosso, v => { mosso = v; }], disegnaDungeon: [() => disegnaDungeon, v => { disegnaDungeon = v; }], muriDalContorno: [() => muriDalContorno, v => { muriDalContorno = v; }], nuovoPavimento: [() => nuovoPavimento, v => { nuovoPavimento = v; }],
     sole: [() => sole, v => { sole = v; }], disegnaZone: [() => disegnaZone, v => { disegnaZone = v; }], zonaScelta: [() => zonaScelta, v => { zonaScelta = v; }], cambiaSole: [() => cambiaSole, v => { cambiaSole = v; }],
     parete: [() => parete, v => { parete = v; }], solco: [() => solco, v => { solco = v; }], trama: [() => trama, v => { trama = v; }],
-    ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
+    ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ponti: [() => ponti, v => { ponti = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
     spostato: [() => spostato, v => { spostato = v; }], duplica: [() => duplica, v => { duplica = v; }], dallArea: [() => dallArea, v => { dallArea = v; }], copiaAppunti: [() => copiaAppunti, v => { copiaAppunti = v; }], incollaArea: [() => incollaArea, v => { incollaArea = v; }], incolla: [() => incolla, v => { incolla = v; }], duplicaArea: [() => duplicaArea, v => { duplicaArea = v; }], riempiSagoma: [() => riempiSagoma, v => { riempiSagoma = v; }], nuovoOggetto: [() => nuovoOggetto, v => { nuovoOggetto = v; }], semina: [() => semina, v => { semina = v; }], lista: [() => lista, v => { lista = v; }], chiaveSel: [() => chiaveSel, v => { chiaveSel = v; }],
     curva: [() => curva, v => { curva = v; }], disegnaScogliere: [() => disegnaScogliere, v => { disegnaScogliere = v; }], disegnaMuriSpessi: [() => disegnaMuriSpessi, v => { disegnaMuriSpessi = v; }], spessoreSotto: [() => spessoreSotto, v => { spessoreSotto = v; }], muroNuovo: [() => muroNuovo, v => { muroNuovo = v; }], scogliera: [() => scogliera, v => { scogliera = v; }], muroScelto: [() => muroScelto, v => { muroScelto = v; }], cambiaDislivello: [() => cambiaDislivello, v => { cambiaDislivello = v; }], vestiMuro: [() => vestiMuro, v => { vestiMuro = v; }], cambiaMuro: [() => cambiaMuro, v => { cambiaMuro = v; }], tuttiIMuri: [() => tuttiIMuri, v => { tuttiIMuri = v; }], riempiMuriDislivelli: [() => riempiMuriDislivelli, v => { riempiMuriDislivelli = v; }],
   };
