@@ -1101,7 +1101,7 @@ html.ui-tel #turniBarra .tbTesta span { max-width: 100%; }
 /* le tre schede (Per me, Campagna, Scena): il titolo del gruppo resta solo come riga di spiegazione */
 #impSchede { display: flex; gap: 6px; margin: 12px 0 0; flex: none; }
 #impSchede[hidden] { display: none; }
-#impSchede button { flex: 1; min-width: 0; min-height: 38px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+#impSchede button { flex: 1; min-width: 0; min-height: 38px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 700; padding-inline: 2px; cursor: pointer; }
 #impSchede button.active { background: var(--btn, var(--accent)); border-color: transparent; color: #fff; }
 .impGruppo[data-scheda] { margin-top: 2px; border: 0; }
 .impGruppo[data-scheda]:not(.impCercando) span { display: none; }
