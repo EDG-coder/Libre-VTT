@@ -660,9 +660,21 @@
      "w": 2
     },
     {
+     "id": "struttura:porta-legno-aperta",
+     "nome": "Porta di legno aperta",
+     "file": "strutture/porta-legno-aperta.webp",
+     "w": 2
+    },
+    {
      "id": "struttura:porta-ferro",
      "nome": "Porta di ferro",
      "file": "strutture/porta-ferro.webp",
+     "w": 2
+    },
+    {
+     "id": "struttura:porta-ferro-aperta",
+     "nome": "Porta di ferro aperta",
+     "file": "strutture/porta-ferro-aperta.webp",
      "w": 2
     },
     {

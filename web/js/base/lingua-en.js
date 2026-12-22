@@ -3527,6 +3527,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Paravento": "Folding screen",
 "Scala interna": "Indoor stairs",
 "Collina": "Hill",
+"Porta di legno aperta": "Open wooden door",
+"Porta di ferro aperta": "Open iron door",
 "Dentro le stanze": "Inside the rooms",
 "Arredi pronti": "Ready-made furniture",
 "Trappola": "Trap",
