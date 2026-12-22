@@ -20,7 +20,7 @@
   const lang = () => (window.LIBRE_I18N && window.LIBRE_I18N.lingua) || 'it';
   const PERM = { 'chat.write': 'chat.write', 'commands.add': 'chat.commands', 'ui.button': 'ui.buttons', 'ui.notify': 'ui.notify', 'storage.set': null };
   const PLUGIN_API = 1;         // the version of the API a plugin gets (manifest field «api»)
-  const GAME_EVENTS = ['spell.cast', 'attack.rolled', 'damage.rolled', 'sheet.changed', 'hp.changed', 'slot.changed', 'turn.changed', 'token.moved'];
+  const GAME_EVENTS = ['spell.cast', 'attack.rolled', 'damage.rolled', 'sheet.changed', 'hp.changed', 'slot.changed', 'turn.changed', 'token.moved', 'mapmaker.opened', 'mapmaker.closed', 'mapmaker.changed', 'mapmaker.applied'];
   const EVENT_PERM = { 'chat.message': 'chat.read', 'scene.changed': null };
   for (const n of GAME_EVENTS) EVENT_PERM[n] = 'game.read';
   EVENT_PERM['net.message'] = 'plugin.net';
@@ -250,6 +250,7 @@
         catch (e) { notify(nameOf(a.info), tr('«{nome}» non esiste più in questa versione di LIBRE VTT: il plugin lavora senza', { nome: name })); console.warn('[plugin ' + id + '] hook ' + name, e); return () => {}; }
       },
       registry: REG,
+      mapmaker: Object.freeze({ ready(fn) { if (typeof fn === 'function' && REG) a.unhooks.push(REG.onMapMaker(id, mm => { try { fn(mm); } catch (e) { reportError(id, e, 'mapmaker.ready'); } })); } }),
       chat: Object.freeze({ write: chatWrite }),
       ui: Object.freeze({ notify: text => notify(nameOf(a.info), text), button: ({ label, title, onClick } = {}) => addButton(a, { label, title }, () => { try { onClick && onClick(); } catch (e) { reportError(id, e, 'button'); } }) }),
       commands: Object.freeze({ add: (name, fn, info) => { const k = String(name).replace(/^\//, '').toLowerCase(); a.commands.set(k, fn); descCmd(a, k, info); } }),

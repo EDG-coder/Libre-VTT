@@ -14,10 +14,10 @@
     { id: 7, nome: 'Neve', col: '#e6edf2' }, { id: 8, nome: 'Palude', col: '#59693f' },
     { id: 9, nome: 'Lava', col: '#c8431f' }, { id: 10, nome: 'Pergamena', col: '#e1cfa0' }, { id: 11, nome: 'Campo', col: '#b8a24f' }
   ];
-  const colTerreno = id => (TERRENI.find(t => t.id === id) || {}).col;
+  let colTerreno = id => (TERRENI.find(t => t.id === id) || {}).col;
   // texture di terreno dal catalogo (risorse/mappe/catalogo.json, «terreni»): nel progetto un numero da 100 in su, e P.tex dice quale texture
   const terreniCat = [];
-  const texDi = id => { const k = D.tex && D.tex[id]; return k ? terreniCat.find(t => t.id === k) : null; };
+  let texDi = id => { const k = D.tex && D.tex[id]; return k ? terreniCat.find(t => t.id === k) : null; };
   function idTer(v, p = P) {                              // il valore del pennello (numero, o «t:<id>» per una texture) → il numero nel progetto
     if (typeof v === 'number') return v;
     const k = v.slice(2); p.tex = p.tex || {};
@@ -35,8 +35,8 @@
   ];
   const GRUPPI_STRUM = { pennello: 'Terreno', stanza: 'Muri', luce: 'Metti', seleziona: 'Scegli' };   // il titolo sopra il primo strumento di ogni gruppo
   // ---- oggetti disegnati dal codice: ogni disegno sta in un quadrato di 1×1 caselle centrato su (0,0) ----
-  const cerchio = (c, x, y, r, f, s) => { c.beginPath(); c.arc(x, y, r, 0, 7); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = 0.04; c.stroke(); } };
-  const rett = (c, x, y, w, h, f, s) => { c.fillStyle = f; c.fillRect(x, y, w, h); if (s) { c.strokeStyle = s; c.lineWidth = 0.04; c.strokeRect(x, y, w, h); } };
+  let cerchio = (c, x, y, r, f, s) => { c.beginPath(); c.arc(x, y, r, 0, 7); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = 0.04; c.stroke(); } };
+  let rett = (c, x, y, w, h, f, s) => { c.fillStyle = f; c.fillRect(x, y, w, h); if (s) { c.strokeStyle = s; c.lineWidth = 0.04; c.strokeRect(x, y, w, h); } };
   const OGG = {
     albero: { nome: 'Albero', w: 2.2, d(c) { cerchio(c, 0, 0.05, 0.5, '#2f5a2a', '#1e3a1b'); for (const [x, y, r] of [[-0.2, -0.15, 0.3], [0.2, -0.1, 0.28], [0, 0.2, 0.3], [-0.05, -0.02, 0.25]]) cerchio(c, x, y, r, '#4a8a3c', '#2b5a22'); },
     },
@@ -90,19 +90,19 @@
   Object.assign(OGG, RILIEVI);
   const catalogo = [];                                    // oggetti da immagine (risorse/mappe/catalogo.json)
   const immagini = new Map();
-  const immagine = f => { let i = immagini.get(f); if (!i) { i = new Image(); i.onload = () => ridisegna(); i.src = f; immagini.set(f, i); } return i; };
+  let immagine = f => { let i = immagini.get(f); if (!i) { i = new Image(); i.onload = () => ridisegna(); i.src = f; immagini.set(f, i); } return i; };
 
   // ---- progetto ----
   let P = nuovo(30, 22);
   function nuovo(w, h) { return { v: 1, nome: T('Mappa'), w, h, cella: 70, ter: new Array(w * h).fill(0), sfondo: 0, muri: [], porte: [], luci: [], ogg: [], nascosti: [], morbido: true, griglia: true, fx: { on: false, buio: 0.55, tinta: '#0a0c1e', dinamiche: true } }; }
-  const clona = p => JSON.parse(JSON.stringify(p));
+  let clona = p => JSON.parse(JSON.stringify(p));
   let annulla = [], rifai = [];
   function punto() { annulla.push(JSON.stringify(P)); if (annulla.length > 60) annulla.shift(); rifai = []; salvaAuto(); }
   function indietro() { if (!annulla.length) return; rifai.push(JSON.stringify(P)); const w = P.w, h = P.h, sc = P.scena; P = JSON.parse(annulla.pop()); if (sc) P.scena = sc; sel = null; salvaAuto(); aggiornaUI(); if (P.w !== w || P.h !== h) adatta(); else ridisegna(); }
   function avanti() { if (!rifai.length) return; annulla.push(JSON.stringify(P)); const w = P.w, h = P.h, sc = P.scena; P = JSON.parse(rifai.pop()); if (sc) P.scena = sc; sel = null; salvaAuto(); aggiornaUI(); if (P.w !== w || P.h !== h) adatta(); else ridisegna(); }
   let tAuto = 0;
   let salvato = null;                                     // l'ultimo progetto scritto da questa finestra
-  function scrivi() { clearTimeout(tAuto); try { salvato = JSON.stringify(P); localStorage.setItem(CHIAVE, salvato); } catch { } }
+  function scrivi() { clearTimeout(tAuto); try { salvato = JSON.stringify(P); localStorage.setItem(CHIAVE, salvato); emetti('mapmaker.changed', { project: P }); } catch { } }
   function salvaAuto() { clearTimeout(tAuto); tAuto = setTimeout(scrivi, 400); programmaVivo(); }
   function valido(p) {
     if (!p || typeof p !== 'object') return false;
@@ -125,15 +125,15 @@
   let sel = null, trascina = null, spazio = false, dimTerr = null, areaSel = null, quantita = 1;
 
   // ---- disegno ----
-  const hash = (x, y) => { let h = Math.imul(x * 374761393 + y * 668265263, 1274126177); h ^= h >>> 13; return ((Math.imul(h, 1103515245) >>> 8) & 255) / 255; };
+  let hash = (x, y) => { let h = Math.imul(x * 374761393 + y * 668265263, 1274126177); h ^= h >>> 13; return ((Math.imul(h, 1103515245) >>> 8) & 255) / 255; };
   function sfumatura(col, k) { const n = parseInt(col.slice(1), 16), f = 1 + k; const m = v => Math.max(0, Math.min(255, Math.round(v * f))); return `rgb(${m(n >> 16)},${m((n >> 8) & 255)},${m(n & 255)})`; }
   // bordi morbidi: il terreno più diffuso fa da fondo, gli altri ci si posano sopra con contorni arrotondati, irregolari e sfumati.
   // I sentieri (terra, sabbia, ghiaia…) hanno anche un leggero bordo scuro. I pavimenti degli interni restano a caselle nette (stanze)
   const SENTIERI = ['terra', 'terra-chiara', 'sabbia', 'fango', 'ghiaia', 'ciottoli'];
-  const eSentiero = id => id === 2 || id === 5 || (id >= 100 && SENTIERI.includes((texDi(id) || {}).id));
-  const aCaselle = id => id === 0 || (!D.libera && (id === 3 || id === 4 || (id >= 100 && (texDi(id) || {}).tipo === 'interni')));   // senza caselle: tutto morbido
+  let eSentiero = id => id === 2 || id === 5 || (id >= 100 && SENTIERI.includes((texDi(id) || {}).id));
+  let aCaselle = id => id === 0 || (!D.libera && (id === 3 || id === 4 || (id >= 100 && (texDi(id) || {}).tipo === 'interni')));   // senza caselle: tutto morbido
   // l'acqua non finisce di netto: riva bagnata fuori, bassofondo più chiaro dentro, contorno più tondo e sfumato
-  const eLiquido = id => id === 6 || id === 8 || (id >= 100 && ['mare', 'acqua-bassa', 'lago', 'palude'].includes((texDi(id) || {}).id));
+  let eLiquido = id => id === 6 || id === 8 || (id >= 100 && ['mare', 'acqua-bassa', 'lago', 'palude'].includes((texDi(id) || {}).id));
   function disegnaTerreno(c, z, ox, oy) {
     if (!D.libera && (D.morbido === false || (trascina && D === P && ['pennello', 'rett'].includes(trascina.tipo)))) return terrenoACaselle(c, z, ox, oy);   // mentre si dipinge: veloce
     const w = D.w, h = D.h, T0 = c.getTransform(), k = Math.hypot(T0.a, T0.b) || 1, CW = c.canvas.width, CH = c.canvas.height;
@@ -197,12 +197,12 @@
   }
   const TETTI = ['#9a4a3a', '#7a5a3a', '#6a6f7a', '#8a6a2f', '#5a7a5a'];
   // edifici e recinti: disegnati dal codice, di misura libera (cw × ch caselle, ruotabili). d(c, w, h, o): w e h in pixel, centro in (0,0)
-  const tetto = (c, w, h, col, z) => {
+  let tetto = (c, w, h, col, z) => {
     c.fillStyle = col; c.fillRect(-w / 2, -h / 2, w, h);
     c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(-w / 2, -h / 2, w, h / 2); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-w / 2, 0, w, h / 2);
     c.strokeStyle = 'rgba(30,20,15,.8)'; c.lineWidth = Math.max(1.5, z * 0.07); c.strokeRect(-w / 2, -h / 2, w, h); c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(w / 2, 0); c.stroke();
   };
-  const tondo = (c, r, f, z) => { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = f; c.fill(); c.strokeStyle = 'rgba(30,20,15,.8)'; c.lineWidth = Math.max(1.5, z * 0.07); c.stroke(); };
+  let tondo = (c, r, f, z) => { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = f; c.fill(); c.strokeStyle = 'rgba(30,20,15,.8)'; c.lineWidth = Math.max(1.5, z * 0.07); c.stroke(); };
   const EDIF = {
     casa: { nome: 'Abitazione', cw: 4, ch: 3, d: (c, w, h, o, z) => tetto(c, w, h, o.col || TETTI[0], z) },
     taverna: { nome: 'Taverna', cw: 7, ch: 5, d(c, w, h, o, z) { tetto(c, w, h, o.col || '#7a3f2a', z); c.fillStyle = '#3a2a22'; c.fillRect(w * 0.28, -h * 0.38, w * 0.1, h * 0.16); c.fillStyle = '#d6b04c'; c.fillRect(-w * 0.08, h * 0.5 - z * 0.05, w * 0.16, z * 0.3); } },
@@ -224,9 +224,9 @@
   }
   // livelli di altezza: 0 Suolo, 1 Basso (quello di partenza), 2 Medio, 3 Alto. Terreno e Basso stanno sotto i muri, Medio e Alto sopra
   const LIVELLI = ['Suolo', 'Basso', 'Medio', 'Alto'];
-  const liv = o => o.liv === undefined ? 1 : o.liv;
-  const nascosto = (p, o) => (p.nascosti || []).includes(liv(o));
-  const inOrdine = p => p.ogg.map((o, i) => i).sort((a, b) => liv(p.ogg[a]) - liv(p.ogg[b]) || a - b);   // ordine di disegno
+  let liv = o => o.liv === undefined ? 1 : o.liv;
+  let nascosto = (p, o) => (p.nascosti || []).includes(liv(o));
+  let inOrdine = p => p.ogg.map((o, i) => i).sort((a, b) => liv(p.ogg[a]) - liv(p.ogg[b]) || a - b);   // ordine di disegno
   function ombraPortata(c, z, o, k) {                    // ombra morbida verso il basso a destra (luce da alto-sinistra), più lunga quanto più è alto
     const l = Math.max(1, liv(o)), d = z * (0.06 + 0.1 * l) * k;
     c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = z * (0.12 + 0.08 * l) * k; c.shadowOffsetX = d; c.shadowOffsetY = d;
@@ -311,7 +311,7 @@
     else { ctx.beginPath(); ctx.moveTo(ox + t.a.x * z, oy + t.a.y * z); ctx.lineTo(ox + t.b.x * z, oy + t.b.y * z); ctx.stroke(); }
     ctx.restore();
   }
-  const larghezza = o => EDIF[o.t] ? Math.max(o.cw || EDIF[o.t].cw, o.ch || EDIF[o.t].ch) * (o.s || 1) : ((OGG[o.t] ? OGG[o.t].w : (catalogo.find(k => k.id === o.t) || {}).w || 1) * (o.s || 1));
+  let larghezza = o => EDIF[o.t] ? Math.max(o.cw || EDIF[o.t].cw, o.ch || EDIF[o.t].ch) * (o.s || 1) : ((OGG[o.t] ? OGG[o.t].w : (catalogo.find(k => k.id === o.t) || {}).w || 1) * (o.s || 1));
 
   // ---- cambiare la dimensione trascinando i bordi (una casella alla volta) ----
   function contenuto() {                                  // il rettangolo che contiene oggetti, luci, muri e porte (il terreno si può tagliare)
@@ -357,7 +357,7 @@
     const L = { l: inY && Math.abs(px - X0) <= tol, r: inY && Math.abs(px - X1) <= tol, t: inX && Math.abs(py - Y0) <= tol, b: inX && Math.abs(py - Y1) <= tol };
     return L.l || L.r || L.t || L.b ? L : null;
   }
-  const cursoreLato = L => (L.l && L.t) || (L.r && L.b) ? 'nwse-resize' : (L.r && L.t) || (L.l && L.b) ? 'nesw-resize' : L.l || L.r ? 'ew-resize' : 'ns-resize';
+  let cursoreLato = L => (L.l && L.t) || (L.r && L.b) ? 'nwse-resize' : (L.r && L.t) || (L.l && L.b) ? 'nesw-resize' : L.l || L.r ? 'ew-resize' : 'ns-resize';
   function disegnaBordi() {
     const { x: ox, y: oy, z } = vista, t = trascina && trascina.tipo === 'bordo' ? trascina : null;
     ctx.save(); ctx.strokeStyle = '#7c5cff'; ctx.lineWidth = 2; ctx.strokeRect(ox + 0.5, oy + 0.5, P.w * z, P.h * z);
@@ -412,7 +412,7 @@
 
   // ---- livelli, ordine e ombra dell'oggetto scelto ----
   function cambiaOgg(fn) { if (!sel || sel.k !== 'ogg' || !P.ogg[sel.i]) return; punto(); fn(P.ogg[sel.i]); salvaAuto(); aggiornaUI(); ridisegna(); }
-  const metLivello = n => cambiaOgg(o => { P.nascosti = P.nascosti || []; if (n === 1) delete o.liv; else o.liv = n; if (P.nascosti.includes(n)) P.nascosti = P.nascosti.filter(x => x !== n); });
+  let metLivello = n => cambiaOgg(o => { P.nascosti = P.nascosti || []; if (n === 1) delete o.liv; else o.liv = n; if (P.nascosti.includes(n)) P.nascosti = P.nascosti.filter(x => x !== n); });
   function sposta(davanti) {                              // in primo piano o in fondo, dentro il suo livello
     cambiaOgg(o => { P.ogg.splice(sel.i, 1); if (davanti) { P.ogg.push(o); sel.i = P.ogg.length - 1; } else { P.ogg.unshift(o); sel.i = 0; } });
   }
@@ -434,14 +434,14 @@
   }
 
   // ---- coordinate e strumenti ----
-  const inCaselle = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - vista.x) / vista.z, y: (e.clientY - r.top - vista.y) / vista.z }; };
-  const passo = (v, n) => P.libera ? +v.toFixed(2) : Math.round(v * n) / n;       // senza caselle non ci si aggancia alla griglia
-  const vertice = p => ({ x: Math.max(0, Math.min(P.w, passo(p.x, 1))), y: Math.max(0, Math.min(P.h, passo(p.y, 1))) });
+  let inCaselle = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - vista.x) / vista.z, y: (e.clientY - r.top - vista.y) / vista.z }; };
+  let passo = (v, n) => P.libera ? +v.toFixed(2) : Math.round(v * n) / n;       // senza caselle non ci si aggancia alla griglia
+  let vertice = p => ({ x: Math.max(0, Math.min(P.w, passo(p.x, 1))), y: Math.max(0, Math.min(P.h, passo(p.y, 1))) });
   function dipingi(p, id) {
     const x0 = Math.floor(p.x), y0 = Math.floor(p.y), n = pennelloDim, a = Math.floor((n - 1) / 2);
     for (let y = y0 - a; y < y0 - a + n; y++) for (let x = x0 - a; x < x0 - a + n; x++) if (x >= 0 && y >= 0 && x < P.w && y < P.h) P.ter[y * P.w + x] = id;
   }
-  const distSeg = (p, m) => { const dx = m.x2 - m.x1, dy = m.y2 - m.y1, l2 = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((p.x - m.x1) * dx + (p.y - m.y1) * dy) / l2)); return Math.hypot(p.x - (m.x1 + t * dx), p.y - (m.y1 + t * dy)); };
+  let distSeg = (p, m) => { const dx = m.x2 - m.x1, dy = m.y2 - m.y1, l2 = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((p.x - m.x1) * dx + (p.y - m.y1) * dy) / l2)); return Math.hypot(p.x - (m.x1 + t * dx), p.y - (m.y1 + t * dy)); };
   function trova(p) {
     const tol = 8 / vista.z;
     for (let i = P.luci.length - 1; i >= 0; i--) if (Math.hypot(P.luci[i].x - p.x, P.luci[i].y - p.y) < Math.max(tol, 0.3)) return { k: 'luce', i };
@@ -658,9 +658,9 @@
     D = { ...P, muri: muriTagliati(), porte: senzaPorte ? [] : P.porte }; disegnaMappa(c.getContext('2d'), cella, 0, 0, c.width, c.height); D = P;
     return { c, cella };
   }
-  const scarica = (blob, nome) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
-  const nomeFile = () => (P.nome || 'mappa').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'mappa';
-  const apri = (x, y) => ({ x, y });
+  let scarica = (blob, nome) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  let nomeFile = () => (P.nome || 'mappa').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'mappa';
+  let apri = (x, y) => ({ x, y });
   function uvtt(perScena) {
     const { c, cella } = immagineProgetto(perScena);
     return {
@@ -673,7 +673,7 @@
       environment: { baked_lighting: true, ambient_light: 'ffffffff' }, image: c.toDataURL('image/png').split(',')[1]
     };
   }
-  const fileUvtt = perScena => new File([JSON.stringify(uvtt(perScena))], nomeFile() + '.dd2vtt', { type: 'application/json' });
+  let fileUvtt = perScena => new File([JSON.stringify(uvtt(perScena))], nomeFile() + '.dd2vtt', { type: 'application/json' });
   function esporta(cosa) {
     try {
       if (cosa === 'png') { immagineProgetto().c.toBlob(b => scarica(b, nomeFile() + '.png'), 'image/png'); }
@@ -690,7 +690,7 @@
   const CHIAVE_VIVO = 'libre-map-maker-vivo';
   let vivo = (() => { try { return localStorage.getItem(CHIAVE_VIVO) === '1'; } catch { return false; } })();
   let tVivo = 0, invio = null, ancora = false, finestra = null;
-  const tavolo = () => { if (!FINESTRA) return window.LibreMapMaker; try { return window.opener && !window.opener.closed ? window.opener.LibreMapMaker : null; } catch { return null; } };
+  let tavolo = () => { if (!FINESTRA) return window.LibreMapMaker; try { return window.opener && !window.opener.closed ? window.opener.LibreMapMaker : null; } catch { return null; } };
   function programmaVivo() { if (!vivo) return; clearTimeout(tVivo); tVivo = setTimeout(() => { if (trascina) programmaVivo(); else applica(true); }, 1200); }
   async function applica(daSolo) {
     if (invio) { ancora = true; return; }
@@ -699,6 +699,7 @@
       invio = t.applica(JSON.stringify(uvtt(true)), { nome: P.nome || T('Mappa'), scena: P.scena, mostra: !daSolo || FINESTRA });
       const id = await invio;
       if (id && P.scena !== id) { P.scena = id; scrivi(); }
+      emetti('mapmaker.applied', { scene: id });
       if (!daSolo && !FINESTRA) chiudi(); else avviso(T('Scena aggiornata'));
     } catch (err) { avviso(err.message); }
     invio = null;
@@ -735,15 +736,15 @@
     const r = coda.then(fai); coda = r.catch(() => { }); return r;
   }
   // ---- copie di sicurezza (vedi map-maker-copie.js): le tiene la finestra del tavolo ----
-  const copie = () => { if (!FINESTRA) return window.LibreMapCopie; try { return window.opener && !window.opener.closed ? window.opener.LibreMapCopie : null; } catch { return null; } };
+  let copie = () => { if (!FINESTRA) return window.LibreMapCopie; try { return window.opener && !window.opener.closed ? window.opener.LibreMapCopie : null; } catch { return null; } };
   let ultimaCopia = 0, tCopie = 0, impCopie = null;
-  const copia = tipo => { const c = copie(); if (!c || !P) return Promise.resolve(false); return c.crea(JSON.stringify(P), tipo).then(fatta => { if (fatta) ultimaCopia = Date.now(); return fatta; }).catch(err => { avviso(err.message); return false; }); };
+  let copia = tipo => { const c = copie(); if (!c || !P) return Promise.resolve(false); return c.crea(JSON.stringify(P), tipo).then(fatta => { if (fatta) ultimaCopia = Date.now(); return fatta; }).catch(err => { avviso(err.message); return false; }); };
   async function giroCopie() {
     const c = copie(); if (!c || !radice || radice.hidden) return;
     impCopie = await c.impostazioni();
     if (impCopie.attivo && Date.now() - ultimaCopia >= impCopie.ogniMin * 60000) await copia('auto');
   }
-  function avviaCopie() { clearInterval(tCopie); tCopie = setInterval(giroCopie, 30000); ultimaCopia = Date.now(); copia('auto'); }   // com'è adesso, prima di metterci mano
+  function avviaCopie() { clearInterval(tCopie); tCopie = setInterval(() => giroCopie(), 30000); ultimaCopia = Date.now(); copia('auto'); }   // com'è adesso, prima di metterci mano
   async function apriCopie() {
     const c = copie(); if (!c) { avviso(T('La finestra del tavolo è chiusa: riapri il map maker dal tavolo.')); return; }
     let dati; try { dati = await c.elenca(); } catch (err) { avviso(err.message); return; }
@@ -783,6 +784,8 @@
     if (!finestra) { avviso(T('Il browser ha bloccato la nuova finestra: consentila per questo indirizzo e riprova.')); return; }
     chiudi();
   }
+  // eventi per i plugin (anche in sandbox): vivono nel tavolo
+  function emetti(nome, dati) { try { const L = (FINESTRA ? window.opener : window).LIBRE; if (L && L.plugEmit) L.plugEmit(nome, JSON.parse(JSON.stringify(dati || {}))); } catch { } }
   function avviso(t) { const s = radice.querySelector('.mmAvviso'); s.textContent = t; s.hidden = !t; clearTimeout(avviso.t); avviso.t = setTimeout(() => { s.hidden = true; }, 4000); }
   async function leggiProgetto(file) {
     try {
@@ -796,9 +799,9 @@
 
   // ---- immagini importate («Miei»): restano in questo browser (IndexedDB) e viaggiano dentro il file del progetto ----
   let togliSfondo = false, dbP = null;
-  const dbApri = () => dbP || (dbP = new Promise((ok, no) => { const r = indexedDB.open('libre-map-maker', 1); r.onupgradeneeded = () => r.result.createObjectStore('miei', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  let dbApri = () => dbP || (dbP = new Promise((ok, no) => { const r = indexedDB.open('libre-map-maker', 1); r.onupgradeneeded = () => r.result.createObjectStore('miei', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
   async function dbFai(modo, fn) { const db = await dbApri(); return new Promise((ok, no) => { const t = db.transaction('miei', modo), r = fn(t.objectStore('miei')); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); }
-  const voceMia = a => ({ id: a.id, nome: a.nome, file: a.src, w: a.w, mio: true });
+  let voceMia = a => ({ id: a.id, nome: a.nome, file: a.src, w: a.w, mio: true });
   async function caricaMiei() {
     try { for (const a of (await dbFai('readonly', s => s.getAll())) || []) if (a && a.id && typeof a.src === 'string' && !catalogo.some(k => k.id === a.id)) catalogo.push(voceMia(a)); }
     catch { /* senza IndexedDB (navigazione privata): le immagini restano finché la pagina è aperta */ }
@@ -808,7 +811,7 @@
     const i = catalogo.findIndex(k => k.id === a.id); if (i >= 0) catalogo[i] = voceMia(a); else catalogo.push(voceMia(a));
     try { await dbFai('readwrite', s => s.put(a)); } catch { avviso(T('Non riesco a salvare l\'immagine in questo browser: resta finché la pagina è aperta.')); }
   }
-  const apriImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('img')); i.src = src; });
+  let apriImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('img')); i.src = src; });
   // lo sfondo di un solo colore (quello dei quattro angoli) diventa trasparente, partendo dai bordi
   function viaSfondo(c) {
     const k = c.getContext('2d'), W = c.width, H = c.height, d = k.getImageData(0, 0, W, H), p = d.data;
@@ -887,8 +890,8 @@
     misura: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
     aiuto: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>'
   };
-  const ico = n => { const s = el('span', { class: 'mmIco', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICO[n] || '') + '</svg>'; return s; };
-  const bottone = (testo, titolo, fn, cls) => el('button', { type: 'button', class: cls || '', title: T(titolo), onclick: fn, text: T(testo) });
+  let ico = n => { const s = el('span', { class: 'mmIco', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICO[n] || '') + '</svg>'; return s; };
+  let bottone = (testo, titolo, fn, cls) => el('button', { type: 'button', class: cls || '', title: T(titolo), onclick: fn, text: T(testo) });
   function chiudiMenuFile(fuoco) {
     const m = radice && radice.querySelector('.mmMenu'); if (!m) return; m.hidden = true;
     const b = radice.querySelector('.mmBtFile'); if (b) { b.setAttribute('aria-expanded', 'false'); if (fuoco) b.focus(); }
@@ -943,7 +946,7 @@
       el('label', { class: 'mmVoce', role: 'menuitem', tabindex: '0', title: T('Apri un progetto salvato (.libre-mappa)'), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.querySelector('input').click(); } } }, el('b', { text: T('Apri progetto') }), el('small', { text: T('Apri un progetto salvato (.libre-mappa)') }),
         el('input', { type: 'file', accept: '.libre-mappa,application/json', hidden: '', onchange: e => { chiudiMenuFile(); if (e.target.files[0]) leggiProgetto(e.target.files[0]); e.target.value = ''; } })),
       voceMenu('Salva progetto', 'Scarica il progetto per modificarlo dopo', () => esporta('progetto')),
-      voceMenu('Copie di sicurezza', 'Le copie fatte da sole: rimetti la mappa com\'era', apriCopie),
+      voceMenu('Copie di sicurezza', 'Le copie fatte da sole: rimetti la mappa com\'era', () => apriCopie()),
       el('hr'),
       voceMenu('Immagine PNG', 'Scarica la mappa come immagine', () => esporta('png')),
       voceMenu('Mappa .dd2vtt', 'Scarica la mappa con muri, porte e luci (si apre anche in altri tavoli virtuali)', () => esporta('uvtt')));
@@ -957,8 +960,8 @@
         el('div', { class: 'mmFiltri mmTipo', role: 'group', 'aria-label': T('Tipo di mappa') }, [[false, 'Caselle', 'Mappa di battaglia: griglia e caselle'], [true, 'Libera', 'Mappa illustrata, senza caselle: niente griglia, contorni morbidi, oggetti dove vuoi']].map(([v, n, t]) => el('button', { type: 'button', 'data-libera': String(v), title: T(t), onclick: () => { if (!!P.libera === v) return; punto(); if (v) P.libera = true; else delete P.libera; salvaAuto(); aggiornaUI(); ridisegna(); }, text: T(n) }))),
         el('label', { class: 'mmInterr', title: T('Griglia') }, el('input', { id: 'mmGriglia', type: 'checkbox', onchange: e => { P.griglia = e.target.checked; salvaAuto(); ridisegna(); } }), el('span', { text: T('Griglia') }))),
       el('div', { class: 'mmGruppo mmAnnulla' },
-        el('button', { id: 'mmUndo', type: 'button', class: 'mmIcona', title: T('Annulla (Ctrl+Z)'), 'aria-label': T('Annulla'), onclick: indietro }, ico('annulla')),
-        el('button', { id: 'mmRedo', type: 'button', class: 'mmIcona', title: T('Ripeti (Ctrl+Maiusc+Z)'), 'aria-label': T('Ripeti'), onclick: avanti }, ico('ripeti'))),
+        el('button', { id: 'mmUndo', type: 'button', class: 'mmIcona', title: T('Annulla (Ctrl+Z)'), 'aria-label': T('Annulla'), onclick: () => indietro() }, ico('annulla')),
+        el('button', { id: 'mmRedo', type: 'button', class: 'mmIcona', title: T('Ripeti (Ctrl+Maiusc+Z)'), 'aria-label': T('Ripeti'), onclick: () => avanti() }, ico('ripeti'))),
       el('div', { class: 'mmGruppo mmGenBtn' },
         el('button', { type: 'button', class: 'mmFantasma', title: T('Generatori: oggetti a caso, sentieri, villaggi e dungeon, con regole e anteprima'), 'aria-label': T('Generatori'), onclick: () => api.gen && api.gen.apri() }, ico('magia'), el('span', { text: T('Generatori') }))),
       el('div', { class: 'mmMolla' }),
@@ -969,8 +972,8 @@
         el('button', { type: 'button', class: 'mmPrimario mmApplica', title: T('Porta la mappa nella scena del tavolo (la prima volta la crea)'), onclick: () => applica() }, el('span', { text: T('Applica alla scena') }))),
       el('div', { class: 'mmGruppo mmChiudi' },
         el('button', { type: 'button', class: 'mmIcona mmGuida', title: T('Guida del map maker'), 'aria-label': T('Guida del map maker'), onclick: () => window.LIBRE_TUTORIAL && window.LIBRE_TUTORIAL.spiega('mappe') }, ico('aiuto')),
-        FINESTRA ? null : el('button', { type: 'button', class: 'mmIcona', title: T('Apri il map maker in una finestra a parte'), 'aria-label': T('Apri il map maker in una finestra a parte'), onclick: inFinestra }, ico('finestra')),
-        el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi il map maker (il lavoro resta salvato)'), 'aria-label': T('Chiudi'), onclick: chiudi }, ico('chiudi'))));
+        FINESTRA ? null : el('button', { type: 'button', class: 'mmIcona', title: T('Apri il map maker in una finestra a parte'), 'aria-label': T('Apri il map maker in una finestra a parte'), onclick: () => inFinestra() }, ico('finestra')),
+        el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi il map maker (il lavoro resta salvato)'), 'aria-label': T('Chiudi'), onclick: () => chiudi() }, ico('chiudi'))));
     const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.flatMap(([id, nome, aiuto]) => [GRUPPI_STRUM[id] ? el('h6', { text: T(GRUPPI_STRUM[id]) }) : null, el('button', { type: 'button', 'data-strum': id, title: T(aiuto), onclick: () => { chiudiMenuArea(SU_AREA.includes(id)); strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); if (id === 'gomma' && areaSel) applicaArea(0); } }, ico(id === 'mappa' ? 'misura' : id), el('span', { text: T(nome) }))]));
     const destra = el('div', { class: 'mmPannello' },
       el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }),
@@ -1011,8 +1014,8 @@
     });
     document.body.append(radice);
     ctx = cv.getContext('2d');
-    cv.addEventListener('pointerdown', giu); cv.addEventListener('pointermove', muovi); cv.addEventListener('pointerup', su); cv.addEventListener('pointercancel', su);
-    cv.addEventListener('wheel', rotella, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
+    cv.addEventListener('pointerdown', e => giu(e)); cv.addEventListener('pointermove', e => muovi(e)); cv.addEventListener('pointerup', e => su(e)); cv.addEventListener('pointercancel', e => su(e));
+    cv.addEventListener('wheel', e => rotella(e), { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
     riempiTerreni();
     // file trascinati: le immagini diventano oggetti, un .libre-mappa si apre; il tavolo dietro non li riceve
     radice.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy'; } });
@@ -1028,9 +1031,9 @@
   }
   // ---- sezioni del pannello destro: si aprono e si chiudono dal titolo, e restano come le si lascia ----
   const CHIAVE_SEZ = 'libre-map-maker-sezioni';
-  const leggiSezioni = () => { try { return JSON.parse(localStorage.getItem(CHIAVE_SEZ)) || {}; } catch { return {}; } };
-  const sezioneAperta = (k, diBase) => { const v = leggiSezioni()[k]; return v === undefined ? diBase : !!v; };
-  const ricordaSezione = (k, aperta) => { try { localStorage.setItem(CHIAVE_SEZ, JSON.stringify({ ...leggiSezioni(), [k]: aperta })); } catch { } };
+  let leggiSezioni = () => { try { return JSON.parse(localStorage.getItem(CHIAVE_SEZ)) || {}; } catch { return {}; } };
+  let sezioneAperta = (k, diBase) => { const v = leggiSezioni()[k]; return v === undefined ? diBase : !!v; };
+  let ricordaSezione = (k, aperta) => { try { localStorage.setItem(CHIAVE_SEZ, JSON.stringify({ ...leggiSezioni(), [k]: aperta })); } catch { } };
   const SEZIONI = { mmTerr: true, mmOgg: true, mmScelto: true, mmLuce: true, mmLivelli: false, mmFx: false };   // aperte di partenza
   function preparaSezioni(pannello) {
     const titolo = (s, h) => { if (h) { h.tabIndex = 0; h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', String(!s.classList.contains('chiusa'))); } };
@@ -1115,35 +1118,90 @@
     if (!avviato) {                                       // la prima volta: il lavoro salvato in questo browser e il catalogo
       avviato = true;
       try { const s = JSON.parse(localStorage.getItem(CHIAVE) || 'null'); if (valido(s)) P = s; } catch { }
-      document.addEventListener('keydown', tasto, true); document.addEventListener('keyup', e => { if (e.code === 'Space') spazio = false; });
-      window.addEventListener('resize', ridisegna);
+      document.addEventListener('keydown', e => tasto(e), true); document.addEventListener('keyup', e => { if (e.code === 'Space') spazio = false; });
+      window.addEventListener('resize', () => ridisegna());
       addEventListener('lingua', () => {                  // cambiata la lingua: si ricostruisce l'interfaccia (il progetto resta)
         if (!radice) return;
         const aperto = !radice.hidden; if (api.gen) api.gen.chiudi();
         radice.remove(); radice = null; cv = null; api.gen = null; PV = null; hook = null; sopra = null;
         if (aperto) apriEditor();
       });
-      caricaCatalogo().then(caricaMiei);
+      caricaCatalogo().then(() => caricaMiei());
     }
     if (!radice) costruisci();
     radice.hidden = false; aggiornaUI();
-    adatta(); avviaCopie();
+    adatta(); avviaCopie(); emetti('mapmaker.opened', { window: FINESTRA });
   }
-  function chiudi() { if (radice && !radice.hidden) { clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
+  function chiudi() { if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
   const api = {
     T, el, OGG, EDIF, TERRENI, idTer: (p, v) => idTer(v, p), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
+    esponi(f, opzioni) { for (const [k, v] of Object.entries(f)) funzioni['gen.' + k] = v; interni.generatori = opzioni; if (interni.pronti) interni.pronti(); },
     imposta(np) { punto(); P = np; sel = null; PV = null; aggiornaUI(); ridisegna(); }, anteprima(pv) { PV = pv; ridisegna(); }, hook(h) { hook = h; }, sopra(f) { sopra = f; }, gen: null
   };
-  window.LibreMapMaker = { apri: apriEditor, chiudi, applica: ricevi };
+  // ---------- per i plugin: tutto il map maker si può leggere e cambiare ----------
+  // funzioni: coppie [leggi, sostituisci]; il registro dei plugin le aggancia come «mapmaker.<nome>» (plugins/registry.js).
+  // Aggiungendo una funzione qui sopra va aggiunta anche qui: lo controlla sviluppo/prove/map-maker-plugin-di-prova.mjs
+  let funzioni = {
+    idTer: [() => idTer, v => { idTer = v; }], nuovo: [() => nuovo, v => { nuovo = v; }], punto: [() => punto, v => { punto = v; }], indietro: [() => indietro, v => { indietro = v; }],
+    avanti: [() => avanti, v => { avanti = v; }], scrivi: [() => scrivi, v => { scrivi = v; }], salvaAuto: [() => salvaAuto, v => { salvaAuto = v; }], valido: [() => valido, v => { valido = v; }],
+    sfumatura: [() => sfumatura, v => { sfumatura = v; }], disegnaTerreno: [() => disegnaTerreno, v => { disegnaTerreno = v; }], terrenoACaselle: [() => terrenoACaselle, v => { terrenoACaselle = v; }], edificio: [() => edificio, v => { edificio = v; }],
+    ombraPortata: [() => ombraPortata, v => { ombraPortata = v; }], disegnaOggetti: [() => disegnaOggetti, v => { disegnaOggetti = v; }], disegnaMuri: [() => disegnaMuri, v => { disegnaMuri = v; }], effettoLuci: [() => effettoLuci, v => { effettoLuci = v; }],
+    disegnaMappa: [() => disegnaMappa, v => { disegnaMappa = v; }], ridisegna: [() => ridisegna, v => { ridisegna = v; }], evidenzia: [() => evidenzia, v => { evidenzia = v; }], anteprima: [() => anteprima, v => { anteprima = v; }],
+    contenuto: [() => contenuto, v => { contenuto = v; }], risolviBordi: [() => risolviBordi, v => { risolviBordi = v; }], cambiaMisura: [() => cambiaMisura, v => { cambiaMisura = v; }], latoVicino: [() => latoVicino, v => { latoVicino = v; }],
+    disegnaBordi: [() => disegnaBordi, v => { disegnaBordi = v; }], chiudiMenuArea: [() => chiudiMenuArea, v => { chiudiMenuArea = v; }], gruppiSparpaglia: [() => gruppiSparpaglia, v => { gruppiSparpaglia = v; }], sparpaglia: [() => sparpaglia, v => { sparpaglia = v; }],
+    azioneArea: [() => azioneArea, v => { azioneArea = v; }], apriMenuArea: [() => apriMenuArea, v => { apriMenuArea = v; }], cambiaOgg: [() => cambiaOgg, v => { cambiaOgg = v; }], sposta: [() => sposta, v => { sposta = v; }],
+    mostraLivello: [() => mostraLivello, v => { mostraLivello = v; }], apriMenuOgg: [() => apriMenuOgg, v => { apriMenuOgg = v; }], dipingi: [() => dipingi, v => { dipingi = v; }], trova: [() => trova, v => { trova = v; }],
+    pizzico: [() => pizzico, v => { pizzico = v; }], giu: [() => giu, v => { giu = v; }], posato: [() => posato, v => { posato = v; }], maniglie: [() => maniglie, v => { maniglie = v; }],
+    maniglia: [() => maniglia, v => { maniglia = v; }], tiraManiglia: [() => tiraManiglia, v => { tiraManiglia = v; }], disegnaManiglie: [() => disegnaManiglie, v => { disegnaManiglie = v; }], applicaArea: [() => applicaArea, v => { applicaArea = v; }],
+    livNuovo: [() => livNuovo, v => { livNuovo = v; }], muovi: [() => muovi, v => { muovi = v; }], su: [() => su, v => { su = v; }], rotella: [() => rotella, v => { rotella = v; }],
+    tasto: [() => tasto, v => { tasto = v; }], muriTagliati: [() => muriTagliati, v => { muriTagliati = v; }], immagineProgetto: [() => immagineProgetto, v => { immagineProgetto = v; }], uvtt: [() => uvtt, v => { uvtt = v; }],
+    esporta: [() => esporta, v => { esporta = v; }], programmaVivo: [() => programmaVivo, v => { programmaVivo = v; }], applica: [() => applica, v => { applica = v; }], ricevi: [() => ricevi, v => { ricevi = v; }],
+    giroCopie: [() => giroCopie, v => { giroCopie = v; }], avviaCopie: [() => avviaCopie, v => { avviaCopie = v; }], apriCopie: [() => apriCopie, v => { apriCopie = v; }], ripristina: [() => ripristina, v => { ripristina = v; }],
+    salvaCampagna: [() => salvaCampagna, v => { salvaCampagna = v; }], nelBackup: [() => nelBackup, v => { nelBackup = v; }], inFinestra: [() => inFinestra, v => { inFinestra = v; }], avviso: [() => avviso, v => { avviso = v; }],
+    leggiProgetto: [() => leggiProgetto, v => { leggiProgetto = v; }], dbFai: [() => dbFai, v => { dbFai = v; }], caricaMiei: [() => caricaMiei, v => { caricaMiei = v; }], salvaMio: [() => salvaMio, v => { salvaMio = v; }],
+    viaSfondo: [() => viaSfondo, v => { viaSfondo = v; }], importaImmagini: [() => importaImmagini, v => { importaImmagini = v; }], larghezzaMia: [() => larghezzaMia, v => { larghezzaMia = v; }], eliminaMio: [() => eliminaMio, v => { eliminaMio = v; }],
+    el: [() => el, v => { el = v; }], chiudiMenuFile: [() => chiudiMenuFile, v => { chiudiMenuFile = v; }], riempiLivelli: [() => riempiLivelli, v => { riempiLivelli = v; }], aggiornaUI: [() => aggiornaUI, v => { aggiornaUI = v; }],
+    costruisci: [() => costruisci, v => { costruisci = v; }], preparaSezioni: [() => preparaSezioni, v => { preparaSezioni = v; }], riempiTerreni: [() => riempiTerreni, v => { riempiTerreni = v; }], riempiOggetti: [() => riempiOggetti, v => { riempiOggetti = v; }],
+    ridimensiona: [() => ridimensiona, v => { ridimensiona = v; }], caricaCatalogo: [() => caricaCatalogo, v => { caricaCatalogo = v; }], adatta: [() => adatta, v => { adatta = v; }], apriEditor: [() => apriEditor, v => { apriEditor = v; }],
+    chiudi: [() => chiudi, v => { chiudi = v; }], colTerreno: [() => colTerreno, v => { colTerreno = v; }], texDi: [() => texDi, v => { texDi = v; }], cerchio: [() => cerchio, v => { cerchio = v; }],
+    rett: [() => rett, v => { rett = v; }], immagine: [() => immagine, v => { immagine = v; }], clona: [() => clona, v => { clona = v; }], hash: [() => hash, v => { hash = v; }],
+    eSentiero: [() => eSentiero, v => { eSentiero = v; }], aCaselle: [() => aCaselle, v => { aCaselle = v; }], eLiquido: [() => eLiquido, v => { eLiquido = v; }], tetto: [() => tetto, v => { tetto = v; }],
+    tondo: [() => tondo, v => { tondo = v; }], liv: [() => liv, v => { liv = v; }], nascosto: [() => nascosto, v => { nascosto = v; }], inOrdine: [() => inOrdine, v => { inOrdine = v; }],
+    larghezza: [() => larghezza, v => { larghezza = v; }], cursoreLato: [() => cursoreLato, v => { cursoreLato = v; }], metLivello: [() => metLivello, v => { metLivello = v; }], inCaselle: [() => inCaselle, v => { inCaselle = v; }],
+    passo: [() => passo, v => { passo = v; }], vertice: [() => vertice, v => { vertice = v; }], distSeg: [() => distSeg, v => { distSeg = v; }], scarica: [() => scarica, v => { scarica = v; }],
+    nomeFile: [() => nomeFile, v => { nomeFile = v; }], apri: [() => apri, v => { apri = v; }], fileUvtt: [() => fileUvtt, v => { fileUvtt = v; }], emetti: [() => emetti, v => { emetti = v; }],
+    tavolo: [() => tavolo, v => { tavolo = v; }], copie: [() => copie, v => { copie = v; }], copia: [() => copia, v => { copia = v; }], dbApri: [() => dbApri, v => { dbApri = v; }],
+    voceMia: [() => voceMia, v => { voceMia = v; }], apriImg: [() => apriImg, v => { apriImg = v; }], ico: [() => ico, v => { ico = v; }], bottone: [() => bottone, v => { bottone = v; }],
+    leggiSezioni: [() => leggiSezioni, v => { leggiSezioni = v; }], sezioneAperta: [() => sezioneAperta, v => { sezioneAperta = v; }], ricordaSezione: [() => ricordaSezione, v => { ricordaSezione = v; }], acceso: [() => acceso, v => { acceso = v; }],
+    mostra: [() => mostra, v => { mostra = v; }],
+  };
+  let stato = {
+    P: [() => P, v => { P = v; }], D: [() => D, v => { D = v; }], strum: [() => strum, v => { strum = v; }], terr: [() => terr, v => { terr = v; }],
+    oggId: [() => oggId, v => { oggId = v; }], vista: [() => vista, v => { vista = v; }], sel: [() => sel, v => { sel = v; }], areaSel: [() => areaSel, v => { areaSel = v; }],
+    radice: [() => radice, v => { radice = v; }], cv: [() => cv, v => { cv = v; }], livOra: [() => livOra, v => { livOra = v; }], pennelloDim: [() => pennelloDim, v => { pennelloDim = v; }],
+    luceCol: [() => luceCol, v => { luceCol = v; }], raggio: [() => raggio, v => { raggio = v; }], vivo: [() => vivo, v => { vivo = v; }], PV: [() => PV, v => { PV = v; }],
+    trascina: [() => trascina, v => { trascina = v; }],
+  };
+  let interni = {
+    finestra: FINESTRA, documento: document,
+    TERRENI, STRUMENTI, GRUPPI_STRUM, OGG, INTERNI, RILIEVI, EDIF, LIVELLI, TETTI, SENTIERI, SU_AREA, catalogo, terreniCat, immagini, ICO, SEZIONI, api,
+    get: n => funzioni[n] && funzioni[n][0](), set: (n, v) => { if (!funzioni[n]) return false; funzioni[n][1](v); return true; }, nomi: () => Object.keys(funzioni),
+    stato: Object.defineProperties({}, Object.fromEntries(Object.entries(stato).map(([k, [leggi, metti]]) => [k, { enumerable: true, get: leggi, set: metti }]))),
+    /** rifà l'interfaccia (dopo aver aggiunto strumenti, terreni o oggetti) */
+    ricostruisci() { if (!radice) return; const aperto = !radice.hidden; if (api.gen) api.gen.chiudi(); radice.remove(); radice = null; cv = null; api.gen = null; PV = null; hook = null; sopra = null; if (aperto) apriEditor(); }
+  };
+  window.LibreMapMaker = { apri: () => apriEditor(), chiudi: () => chiudi(), applica: (testo, opz) => ricevi(testo, opz), interni };
+  // nella finestra a parte i plugin stanno nel tavolo: gli si presentano questi interni
+  if (FINESTRA) { try { const stacca = window.opener.LIBRE.registry.addTarget(interni); addEventListener('pagehide', () => stacca()); } catch { } }
   if (FINESTRA) addEventListener('pagehide', () => { if (radice && !radice.hidden) { scrivi(); copia('chiusura'); } });
 
   // Beta: spento di default, si accende da Impostazioni › Map maker (beta); vale per questo dispositivo.
   const CHIAVE_ON = 'libre-map-maker-attivo';
-  const acceso = () => { try { return localStorage.getItem(CHIAVE_ON) === '1'; } catch { return false; } };
+  let acceso = () => { try { return localStorage.getItem(CHIAVE_ON) === '1'; } catch { return false; } };
   const voce = document.getElementById('sceneMapMaker');
   const ckAcceso = document.getElementById('mapMakerCk');
-  const mostra = () => { if (voce) voce.hidden = !acceso(); if (!acceso() && !FINESTRA) chiudi(); };
-  if (voce) voce.addEventListener('click', apriEditor);
+  let mostra = () => { if (voce) voce.hidden = !acceso(); if (!acceso() && !FINESTRA) chiudi(); };
+  if (voce) voce.addEventListener('click', () => apriEditor());
   if (ckAcceso) {
     ckAcceso.checked = acceso();
     ckAcceso.addEventListener('change', () => { try { localStorage.setItem(CHIAVE_ON, ckAcceso.checked ? '1' : '0'); } catch {} mostra(); });

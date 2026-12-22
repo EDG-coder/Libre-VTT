@@ -1,0 +1,10 @@
+{
+  "id": "map-maker-example",
+  "name": { "it": "Esempio per il map maker", "en": "Map maker example" },
+  "description": { "it": "Aggiunge un oggetto al map maker, un terreno e un segno su ogni mappa disegnata. Chiede l'accesso completo.", "en": "Adds an object and a terrain to the map maker and marks every map drawn. Asks for full access." },
+  "version": "1.0.0",
+  "author": "LIBRE VTT",
+  "license": "MIT",
+  "libreVtt": ">=3.8",
+  "access": "full"
+}

@@ -201,6 +201,21 @@ The stable names, to prefer because they will not change: `chat.add`, `chat.send
 `scene.renderList`, `board.render`, `sheet.open`, `sheet.renderList`. Other functions are hooked by their internal
 name (`vtt.registry.list().functions`), which can change from one version to the next.
 
+### The map maker (full access)
+
+Nothing in the map maker is closed to a full-access plugin:
+
+- **Any function** can be hooked as `mapmaker.<name>`, generators as `mapmaker.gen.<name>`
+  (`vtt.registry.list().functions` lists them): drawing, tools, mouse and keys, export, apply to scene, copies.
+- **Any list or table** can be changed (`OGG` objects, `TERRENI`, `EDIF` buildings, `STRUMENTI` tools, `catalogo`…)
+  and the state read or set (`mm.stato.P` is the project). `vtt.mapmaker.ready(mm => …)` gives them, for the map
+  maker in the table and for the one in the separate window; `mm.ricostruisci()` redraws the panels.
+- The page itself is `mm.documento` (add buttons, panels, styles).
+
+Events, also for sandbox plugins with `game.read`: `mapmaker.opened`, `mapmaker.closed`, `mapmaker.changed`
+(`{ project }`), `mapmaker.applied` (`{ scene }`). See `examples/plugins/map-maker-example`.
+Function names inside the map maker can change from one version to the next.
+
 When the plugin is removed, LIBRE VTT removes hooks, commands, buttons and listeners by itself. Whatever you changed
 by hand in the page must be put back in `deactivate()` (or with `vtt.onCleanup`).
 

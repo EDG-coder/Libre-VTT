@@ -3,10 +3,10 @@
 // Ogni generatore lavora su una COPIA del progetto e la mostra come anteprima: solo «Applica» la rende vera (annullabile).
 // Le regole (densità, distanze, scala, angolazione…) stanno nel menu; il «seme» fa ripetere lo stesso risultato.
 (function () {
-  const rng = seed => { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-  const hash = (x, y, s) => { let h = Math.imul(x * 374761393 + y * 668265263 + s * 2246822519, 1274126177); h ^= h >>> 13; return ((Math.imul(h, 1103515245) >>> 8) & 65535) / 65535; };
-  const rumore = (x, y, s) => { const k = 4, gx = x / k, gy = y / k, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); const a = hash(x0, y0, s), b = hash(x0 + 1, y0, s), c = hash(x0, y0 + 1, s), d = hash(x0 + 1, y0 + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
-  const clona = o => JSON.parse(JSON.stringify(o));
+  let rng = seed => { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  let hash = (x, y, s) => { let h = Math.imul(x * 374761393 + y * 668265263 + s * 2246822519, 1274126177); h ^= h >>> 13; return ((Math.imul(h, 1103515245) >>> 8) & 65535) / 65535; };
+  let rumore = (x, y, s) => { const k = 4, gx = x / k, gy = y / k, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); const a = hash(x0, y0, s), b = hash(x0 + 1, y0, s), c = hash(x0, y0 + 1, s), d = hash(x0 + 1, y0 + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  let clona = o => JSON.parse(JSON.stringify(o));
   let ACQ = (Q, v) => v === 6;                                                           // acqua: il colore Acqua o una texture «blocca» del catalogo
   let EDIFC = {};                                                                        // gli edifici (casa, taverna…), dal map maker
 
@@ -69,7 +69,7 @@
     const out = []; for (let i = ib; i >= 0; i = da[i]) { out.push({ x: i % w, y: (i / w) | 0 }); if (i === ia) break; }
     return out.reverse();
   }
-  const cella = (Q, p) => ({ x: Math.max(0, Math.min(Q.w - 1, Math.floor(p[0]))), y: Math.max(0, Math.min(Q.h - 1, Math.floor(p[1]))) });
+  let cella = (Q, p) => ({ x: Math.max(0, Math.min(Q.w - 1, Math.floor(p[0]))), y: Math.max(0, Math.min(Q.h - 1, Math.floor(p[1]))) });
   // dipinge una strada lungo i punti; restituisce le caselle del percorso con la direzione in ogni punto
   function strada(Q, punti, g, seme, A) {
     const costo = costi(Q, g, A, seme), tutto = [];
@@ -95,7 +95,7 @@
       vill: { ab: 40, ang: 15, dmin: 3, dmax: 6, spaz: 1.5, ter: 2, campi: true, piazza: true, alberi: true, taverna: true, chiesa: true, mercato: true, fontana: true, mulino: true, fattorie: true, orti: true, cimitero: true, falo: true, torri: true, mura: false, illustrate: true }
     };
     let Q = null, info = '', tm = 0;
-    const area = P => { const a = G.area; return a ? { x0: Math.max(0, a.x0), y0: Math.max(0, a.y0), x1: Math.min(P.w, a.x1), y1: Math.min(P.h, a.y1) } : { x0: 0, y0: 0, x1: P.w, y1: P.h }; };
+    let area = P => { const a = G.area; return a ? { x0: Math.max(0, a.x0), y0: Math.max(0, a.y0), x1: Math.min(P.w, a.x1), y1: Math.min(P.h, a.y1) } : { x0: 0, y0: 0, x1: P.w, y1: P.h }; };
 
     // ---- 1. oggetti a caso ----
     function genOggetti(P, r) {
@@ -347,7 +347,7 @@
       el('div', { class: 'mmGenSeme' }, el('label', {}, T('Seme'), el('input', { type: 'number', min: '1', onchange: e => { G.seed = Math.max(1, +e.target.value | 0); rigenera(); } })), el('button', { type: 'button', title: T('Prova un altro risultato con le stesse regole'), onclick: () => { G.seed = 1 + Math.floor(Math.random() * 99999); disegnaPannello(); rigenera(); }, text: T('Rigenera') })),
       el('div', { class: 'mmGenCampi' }),
       el('p', { class: 'mmNota mmGenInfo' }),
-      el('div', { class: 'mmGenBt' }, el('button', { type: 'button', class: 'mmPrimario', onclick: applica, text: T('Applica') }), el('button', { type: 'button', onclick: chiudi, text: T('Annulla') })));
+      el('div', { class: 'mmGenBt' }, el('button', { type: 'button', class: 'mmPrimario', onclick: () => applica(), text: T('Applica') }), el('button', { type: 'button', onclick: () => chiudi(), text: T('Annulla') })));
     radice.querySelector('.mmPannello').prepend(pannello);
 
     function applica() { if (!Q) return; const q = Q; chiudi(); api.imposta(q); }
@@ -370,6 +370,14 @@
       });
       rigenera();
     }
+    if (api.esponi) api.esponi({
+      angoli: [() => angoli, v => { angoli = v; }], sovrapposti: [() => sovrapposti, v => { sovrapposti = v; }], dentro: [() => dentro, v => { dentro = v; }], costi: [() => costi, v => { costi = v; }],
+      cammino: [() => cammino, v => { cammino = v; }], strada: [() => strada, v => { strada = v; }], rng: [() => rng, v => { rng = v; }], hash: [() => hash, v => { hash = v; }],
+      rumore: [() => rumore, v => { rumore = v; }], clona: [() => clona, v => { clona = v; }], ACQ: [() => ACQ, v => { ACQ = v; }], cella: [() => cella, v => { cella = v; }],
+      genOggetti: [() => genOggetti, v => { genOggetti = v; }], genSentiero: [() => genSentiero, v => { genSentiero = v; }], genVillaggio: [() => genVillaggio, v => { genVillaggio = v; }], genDungeon: [() => genDungeon, v => { genDungeon = v; }],
+      rigenera: [() => rigenera, v => { rigenera = v; }], campo: [() => campo, v => { campo = v; }], disegnaPannello: [() => disegnaPannello, v => { disegnaPannello = v; }], applica: [() => applica, v => { applica = v; }],
+      chiudi: [() => chiudi, v => { chiudi = v; }], apri: [() => apri, v => { apri = v; }], area: [() => area, v => { area = v; }],
+    }, G);
     return { apri, chiudi };
   };
 })();
