@@ -3527,6 +3527,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Paravento": "Folding screen",
 "Scala interna": "Indoor stairs",
 "Collina": "Hill",
+"Luci accese (falò, taverna, case, torri)": "Lights on (campfires, tavern, houses, towers)",
+"luci": "lights",
 "Cespugli sulle sponde": "Bushes on the banks",
 "(rimpicciolito al {n}% per starci)": "(shrunk to {n}% to fit)",
 "Dipinti": "Painted",

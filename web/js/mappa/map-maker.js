@@ -1717,11 +1717,11 @@
     let gruppo = '';
     const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.flatMap(([id, nome, aiuto]) => [GRUPPI_STRUM[id] ? titoloGruppo(gruppo = GRUPPI_STRUM[id]) : null, el('button', { type: 'button', 'data-strum': id, 'data-gr': gruppo, title: T(aiuto), onclick: () => { chiudiMenuArea(SU_AREA.includes(id)); strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); if (id === 'gomma' && areaSel) applicaArea(0); } }, ico(id === 'mappa' ? 'misura' : id), el('span', { text: T(nome) }))]));
     const destra = el('div', { class: 'mmPannello' },
+      el('div', { class: 'mmPenn' }, el('label', {}, T('Pennello'), el('select', { onchange: e => { pennelloDim = +e.target.value; } }, [1, 2, 3, 5, 8, 12].map(n => el('option', { value: n, text: n + '×' + n }))))),
       el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }),
         el('div', { class: 'mmFiltri', role: 'group' }, [['tutti', 'Tutto'], ['base', 'Di base'], ['acqua', 'Acqua'], ['interni', 'Interni'], ['carta', 'Carta']].map(([id, n]) => el('button', { type: 'button', 'data-filtro': id, onclick: () => { filtroTerr = id; riempiTerreni(); aggiornaUI(); }, text: T(n) }))),
         el('label', { class: 'mmPic', title: T('Contorni arrotondati e sfumati tra un terreno e l\'altro, con un bordo scuro ai sentieri. I pavimenti delle stanze restano a caselle.') }, el('input', { id: 'mmMorbido', type: 'checkbox', onchange: e => { punto(); P.morbido = e.target.checked; salvaAuto(); ridisegna(); } }), T('Bordi morbidi')),
         el('div', { class: 'mmGriglieTerr' })),
-      el('div', { class: 'mmPenn' }, el('label', {}, T('Pennello'), el('select', { onchange: e => { pennelloDim = +e.target.value; } }, [1, 2, 3, 5, 8, 12].map(n => el('option', { value: n, text: n + '×' + n }))))),
       el('div', { class: 'mmDisl' }, el('h4', { text: T('Scogliera') }),
         el('div', { class: 'mmFiltri', role: 'group', 'aria-label': T('Bordo') }, [['parete', 'Parete'], ['massi', 'Massi'], ['pendio', 'Pendio']].map(([id, n]) => el('button', { type: 'button', 'data-disl': id, onclick: () => cambiaDislivello('stile', id), text: T(n) }))),
         cursore('Altezza', 'mmDislLargo', '0.5', '4', '0.1', (v, passo) => cambiaDislivello('largo', v, passo)),

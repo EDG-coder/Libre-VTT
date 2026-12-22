@@ -92,7 +92,7 @@
       ogg: { tipi: ['albero', 'cespuglio', 'roccia'], dens: 6, dist: 1.6, smin: 0.8, smax: 1.3, rot: true, acqua: true, muri: 0.8, esist: true },
       dun: { stanze: 8, smin: 4, smax: 9, corr: 1, ter: 't:pietra-liscia', muri: true, porte: true, luci: true },
       sent: { punti: [], largh: 2, serp: 5, ter: 2, ponte: true, pena: 12 },
-      vill: { ab: 40, ang: 15, dmin: 3, dmax: 6, spaz: 1.5, ter: 2, campi: true, piazza: true, alberi: true, taverna: true, chiesa: true, mercato: true, fontana: true, mulino: true, fattorie: true, orti: true, cimitero: true, falo: true, torri: true, mura: false }
+      vill: { ab: 40, ang: 15, dmin: 3, dmax: 6, spaz: 1.5, ter: 2, campi: true, piazza: true, alberi: true, taverna: true, chiesa: true, mercato: true, fontana: true, mulino: true, fattorie: true, orti: true, cimitero: true, falo: true, torri: true, mura: false, luci: true }
     };
     let Q = null, info = '', tm = 0;
     let area = P => { const a = G.area; return a ? { x0: Math.max(0, a.x0), y0: Math.max(0, a.y0), x1: Math.min(P.w, a.x1), y1: Math.min(P.h, a.y1) } : { x0: 0, y0: 0, x1: P.w, y1: P.h }; };
@@ -144,12 +144,14 @@
       const torna = m => m.orig || { ...m, x1: +(x0 + m.x1 * k).toFixed(2), y1: +(y0 + m.y1 * k).toFixed(2), x2: +(x0 + m.x2 * k).toFixed(2), y2: +(y0 + m.y2 * k).toFixed(2) };
       const ter = new Array(w * h);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) ter[y * w + x] = P.ter[Math.min(P.h - 1, Math.floor(y0 + (y + 0.5) * k)) * P.w + Math.min(P.w - 1, Math.floor(x0 + (x + 0.5) * k))];
-      const V = { ...P, w, h, ter: ter.slice(), tex: { ...P.tex }, muri: P.muri.map(linea), porte: P.porte.map(linea), ogg: P.ogg.map(o => ({ ...o, x: (o.x - x0) / k, y: (o.y - y0) / k, s: (o.s || 1) / k, orig: o })) };
+      const luci = P.luci.map(l => ({ ...l, x: (l.x - x0) / k, y: (l.y - y0) / k, r: l.r / k, orig: l }));
+      const V = { ...P, luci, w, h, ter: ter.slice(), tex: { ...P.tex }, muri: P.muri.map(linea), porte: P.porte.map(linea), ogg: P.ogg.map(o => ({ ...o, x: (o.x - x0) / k, y: (o.y - y0) / k, s: (o.s || 1) / k, orig: o })) };
       villaggioIn(V, r, { x0: 0, y0: 0, x1: (A.x1 - x0) / k, y1: (A.y1 - y0) / k }, k);
       for (let y = y0; y < A.y1; y++) for (let x = x0; x < A.x1; x++) {
         const i = Math.min(h - 1, Math.floor((y + 0.5 - y0) / k)) * w + Math.min(w - 1, Math.floor((x + 0.5 - x0) / k));
         if (V.ter[i] !== ter[i]) P.ter[y * P.w + x] = V.ter[i];
       }
+      P.luci = V.luci.map(l => l.orig || { ...l, x: +(x0 + l.x * k).toFixed(2), y: +(y0 + l.y * k).toFixed(2), r: Math.max(1, Math.round(l.r * k)) });
       P.tex = V.tex; P.muri = V.muri.map(torna); P.porte = V.porte.map(torna);
       P.ogg = V.ogg.map(o => o.orig || { ...o, x: +(x0 + o.x * k).toFixed(2), y: +(y0 + o.y * k).toFixed(2), s: +((o.s || 1) * k).toFixed(3) });
       info += ' ' + T('(rimpicciolito al {n}% per starci)', { n: Math.round(k * 100) });
@@ -255,6 +257,16 @@
       } else if (v.torri && v.ab >= 80) for (let i = 0; i < 2; i++) if (prova(() => { const q = margine(); return q && { t: 'torre', x: +q.x.toFixed(2), y: +q.y.toFixed(2), cw: 3, ch: 3, s: 1, r: 0 }; }, libero, 60)) ac('torre');
       // quello che c'era già sotto agli edifici o sulle mura sparisce; poi alberi attorno
       const fuori = o => !ed.some(c => dentro({ ...c, cw: (c.cw || 1) + 0.6, ch: (c.ch || 1) + 0.6 }, o.x, o.y)) && !muri.some(m => api.distSeg(o, m) < 0.7);
+      // luci: falò, porta di taverna e chiesa, qualche casa, pozzo o fontana e torri. Al tavolo diventano luci vere, coi muri che fanno ombra
+      if (v.luci) {
+        const PORTATA = { falo: 6, taverna: 5, chiesa: 4, casa: 3, fontana: 5, pozzo: 4, torre: 5 };
+        for (const o of nuovi) {
+          const portata = PORTATA[o.t]; if (!portata || (o.t === 'casa' && r() > 0.3)) continue;
+          let { x, y } = o;
+          if (o.rc) { const d = Math.hypot(o.rc.x - x, o.rc.y - y) || 1, q = o.ch / 2 + 0.5; x += (o.rc.x - o.x) / d * q; y += (o.rc.y - o.y) / d * q; }          // davanti alla porta, verso la strada
+          P.luci.push({ x: +x.toFixed(2), y: +y.toFixed(2), r: portata, col: '#ffb45a' }); ac('luce');
+        }
+      }
       // edifici dipinti: i tetti del catalogo con la forma più simile alle case, l'immagine corrispondente agli altri (con ombra portata)
       {
         const im = id => api.catalogo.find(k => k.id === id && k.hw), tetti = ['piccolo', 'medio', 'lungo'].map(n => im('edificio:tetto-ardesia-' + n)).concat([im('edificio:tetto-due-camini'), im('edificio:tetto-in-legno')]).filter(Boolean);
@@ -273,7 +285,7 @@
         const pianta = { t: r() < 0.7 ? 'albero' : 'cespuglio', x: +x.toFixed(2), y: +y.toFixed(2), s: +(0.8 + r() * 0.5).toFixed(2), r: Math.round(r() * 360) };
         vesti(pianta); P.ogg.push(pianta);
       }
-      const NOMI = { taverna: ['taverna'], chiesa: ['chiesa'], fontana: ['fontana'], pozzo: ['pozzo'], mulino: ['mulino'], fienile: ['fienile', 'fienili'], stalla: ['stalla', 'stalle'], recinto: ['recinto', 'recinti'], orto: ['orto', 'orti'], campo: ['campo', 'campi'], cimitero: ['cimitero'], falo: ['falò', 'falò'], torre: ['torre', 'torri'], bancarella: ['bancarella', 'bancarelle'], mura: ['mura'] };
+      const NOMI = { taverna: ['taverna'], chiesa: ['chiesa'], fontana: ['fontana'], pozzo: ['pozzo'], mulino: ['mulino'], fienile: ['fienile', 'fienili'], stalla: ['stalla', 'stalle'], recinto: ['recinto', 'recinti'], orto: ['orto', 'orti'], campo: ['campo', 'campi'], cimitero: ['cimitero'], falo: ['falò', 'falò'], torre: ['torre', 'torri'], bancarella: ['bancarella', 'bancarelle'], mura: ['mura'], luce: ['luce', 'luci'] };
       const nome = (k, n) => { const v = NOMI[k] || [k]; return n > 1 ? n + ' ' + T(v[1] || v[0]) : T(v[0]); };
       info = (case_.length === 1 ? T('1 casa') : T('{n} case', { n: case_.length })) + (case_.length < nCase ? ' ' + T('(su {tot}: non c\'era più posto lungo le strade)', { tot: nCase }) : '') + Object.entries(conta).map(([k, n]) => ', ' + nome(k, n)).join('');
     }
@@ -353,7 +365,7 @@
       oggetti: [['dens', 'Densità (ogni 100 caselle)', 'range', 1, 40, 1], ['dist', 'Distanza minima', 'range', 0.5, 6, 0.1], ['smin', 'Dimensione minima', 'range', 0.3, 2, 0.1], ['smax', 'Dimensione massima', 'range', 0.3, 3, 0.1], ['muri', 'Distanza dai muri', 'range', 0, 3, 0.1], ['rot', 'Rotazione casuale', 'check'], ['acqua', 'Evita l\'acqua', 'check'], ['esist', 'Evita gli oggetti già messi', 'check']],
       dungeon: [['stanze', 'Numero di stanze', 'range', 2, 30, 1], ['smin', 'Stanza più piccola (caselle)', 'range', 3, 12, 1], ['smax', 'Stanza più grande (caselle)', 'range', 4, 20, 1], ['corr', 'Larghezza dei corridoi', 'range', 1, 3, 1], ['ter', 'Pavimento', 'terr'], ['muri', 'Disegna i muri', 'check'], ['porte', 'Metti le porte tra stanze e corridoi', 'check'], ['luci', 'Una luce in ogni stanza', 'check']],
       sentiero: [['largh', 'Larghezza', 'range', 1, 4, 1], ['serp', 'Quanto serpeggia', 'range', 0, 12, 1], ['ter', 'Terreno del sentiero', 'terr'], ['ponte', 'Ponte sull\'acqua se serve', 'check'], ['pena', 'Preferisci aggirare l\'acqua fino a (caselle)', 'range', 2, 40, 1]],
-      villaggio: [['ab', 'Abitanti', 'range', 4, 300, 1], ['ang', 'Angolazione delle case (±°)', 'range', 0, 45, 1], ['dmin', 'Casa più piccola (caselle)', 'range', 2, 8, 1], ['dmax', 'Casa più grande (caselle)', 'range', 3, 12, 1], ['spaz', 'Spazio tra le case', 'range', 0, 5, 0.5], ['ter', 'Terreno delle strade', 'terr'], ['piazza', 'Piazza centrale (da 50 abitanti)', 'check'], ['campi', 'Campi coltivati (da 30 abitanti)', 'check'], ['alberi', 'Alberi attorno', 'check'], ['taverna', 'Taverna (da 20)', 'check'], ['chiesa', 'Chiesa (da 60)', 'check'], ['mercato', 'Mercato con bancarelle (da 50)', 'check'], ['fontana', 'Fontana in piazza (da 80)', 'check'], ['mulino', 'Mulino (da 40)', 'check'], ['fattorie', 'Fienili, stalle e recinti (da 25)', 'check'], ['orti', 'Orti dietro le case (da 20)', 'check'], ['cimitero', 'Cimitero (da 60)', 'check'], ['falo', 'Falò (da 10)', 'check'], ['torri', 'Torri di guardia (con le mura, o da 80)', 'check'], ['mura', 'Mura con porta (consigliate da 100)', 'check']]
+      villaggio: [['ab', 'Abitanti', 'range', 4, 300, 1], ['ang', 'Angolazione delle case (±°)', 'range', 0, 45, 1], ['dmin', 'Casa più piccola (caselle)', 'range', 2, 8, 1], ['dmax', 'Casa più grande (caselle)', 'range', 3, 12, 1], ['spaz', 'Spazio tra le case', 'range', 0, 5, 0.5], ['ter', 'Terreno delle strade', 'terr'], ['piazza', 'Piazza centrale (da 50 abitanti)', 'check'], ['campi', 'Campi coltivati (da 30 abitanti)', 'check'], ['alberi', 'Alberi attorno', 'check'], ['taverna', 'Taverna (da 20)', 'check'], ['chiesa', 'Chiesa (da 60)', 'check'], ['mercato', 'Mercato con bancarelle (da 50)', 'check'], ['fontana', 'Fontana in piazza (da 80)', 'check'], ['mulino', 'Mulino (da 40)', 'check'], ['fattorie', 'Fienili, stalle e recinti (da 25)', 'check'], ['orti', 'Orti dietro le case (da 20)', 'check'], ['cimitero', 'Cimitero (da 60)', 'check'], ['falo', 'Falò (da 10)', 'check'], ['luci', 'Luci accese (falò, taverna, case, torri)', 'check'], ['torri', 'Torri di guardia (con le mura, o da 80)', 'check'], ['mura', 'Mura con porta (consigliate da 100)', 'check']]
     };
     const GR = { oggetti: 'ogg', sentiero: 'sent', villaggio: 'vill', dungeon: 'dun' };
     function campo([k, nome, tipo, mn, mx, st]) {
