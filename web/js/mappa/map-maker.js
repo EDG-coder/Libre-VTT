@@ -169,7 +169,7 @@
     const x1 = Math.min(w, Math.ceil(((CW - T0.e) / k - ox) / z) + 2), y1 = Math.min(h, Math.ceil(((CH - T0.f) / k - oy) / z) + 2);
     const conta = new Map(); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const id = D.ter[y * w + x]; conta.set(id, (conta.get(id) || 0) + 1); }
     if (conta.size <= 1) return terrenoACaselle(c, z, ox, oy);
-    const morbidi = [...conta.keys()].filter(id => !aCaselle(id)).sort((a, b) => (eSentiero(a) - eSentiero(b)) || (eLiquido(a) - eLiquido(b)) || conta.get(b) - conta.get(a));   // prima la terra, poi l'acqua, sopra i sentieri
+    const morbidi = [...conta.keys()].filter(id => !aCaselle(id) && id !== 14)      /* l'ocra dipinta la disegna unisciStrade, con le strade */.sort((a, b) => (eSentiero(a) - eSentiero(b)) || (eLiquido(a) - eLiquido(b)) || conta.get(b) - conta.get(a));   // prima la terra, poi l'acqua, sopra i sentieri
     const fondo = D.libera && conta.has(0) ? 0 : morbidi.length && !(eLiquido(morbidi[0]) && morbidi.length > 1) ? morbidi.shift() : 0;   // senza caselle il vuoto resta vuoto
     terrenoACaselle(c, z, ox, oy, () => fondo, x0, y0, x1, y1);            // il fondo dappertutto
     const tela = () => { const o = document.createElement('canvas'); o.width = CW; o.height = CH; const q = o.getContext('2d'); q.setTransform(T0); return [o, q]; };
@@ -431,9 +431,8 @@
     return [...piu(pts[0], pts[1]), ...pts, ...piu(pts[pts.length - 1], pts[pts.length - 2])];
   }
   // sentiero dipinto: fondo ocra a chiazze, striature lunghe nel senso di marcia, bordo d'erba frastagliato e isolette
-  function solco(c, z, ox, oy, q, l, seme, fascia) {
+  function solco(c, z, ox, oy, q, l, seme) {
     const meta = q.largo / 2, lungo = l[l.length - 1].u, erba = D.ter.includes(13) ? trama(c, 13, z, ox, oy) : colTerreno(1);
-    fascia(-0.01, 0.34, trama(c, 14, z, ox, oy), 0.3);
     const punto = (u, d, j) => { const p = lungoCurva(l, u, j); return [ox + (p.x - p.ty * d) * z, oy + (p.y + p.tx * d) * z, p.i]; };
     // una macchia allungata e frastagliata che segue la linea (lunga «len», larga «sp»)
     const lingua = (u, d, len, sp, stile, k) => {
@@ -564,6 +563,7 @@
     // prima le acque, poi le strade: dove si incrociano la strada passa sopra
     const tutti = [...(D.tracciati || [])].sort((a, b) => (a.tipo === 'strada') - (b.tipo === 'strada'));
     // due giri: prima le rive e gli orli, poi i fondi, così agli incroci non restano righe in mezzo
+    const dipinte = [];                  // le strade dipinte si disegnano alla fine, tutte insieme
     for (const [giro, q] of [0, 1].flatMap(g => tutti.map(q => [g, q]))) {
       const dipinta = q.tipo === 'strada' && q.finitura !== 'dettagliata', l = curva(q.chiusa ? q : { ...q, pts: oltre(q.pts) }, dipinta ? 0.07 : undefined), seme = hash(Math.round(q.pts[0][0] * 11), Math.round(q.pts[0][1] * 3)) * 1000 | 0, meta = q.largo / 2;
       const onda = (u, k) => { const n = Math.floor(u / 0.45), t = u / 0.45 - n, a = hash(seme + k, n), b = hash(seme + k, n + 1); return a + (b - a) * t * t * (3 - 2 * t) - 0.5; };
@@ -574,15 +574,13 @@
         return [[ox + x * z, oy + y * z]];
       });
       const riva = (a, stile, largh) => { c.beginPath(); a.forEach((t, i) => c[i ? 'lineTo' : 'moveTo'](...t)); c.strokeStyle = stile; c.lineWidth = largh * z; c.stroke(); };
-      const fascia = (extra, mosso, riempi, dente) => {
-        const a = bordo(1, extra, mosso, dente), b = bordo(-1, extra, mosso, dente).reverse(); c.beginPath();
-        a.forEach((t, i) => c[i ? 'lineTo' : 'moveTo'](...t)); if (q.chiusa) c.closePath(); b.forEach((t, i) => c[i || !q.chiusa ? 'lineTo' : 'moveTo'](...t)); c.closePath(); c.fillStyle = riempi; c.fill('evenodd');
+      const fascia = (extra, mosso, riempi, dente, m = c) => {
+        const a = bordo(1, extra, mosso, dente), b = bordo(-1, extra, mosso, dente).reverse(); m.beginPath();
+        a.forEach((t, i) => m[i ? 'lineTo' : 'moveTo'](...t)); if (q.chiusa) m.closePath(); b.forEach((t, i) => m[i || !q.chiusa ? 'lineTo' : 'moveTo'](...t)); m.closePath(); m.fillStyle = riempi; m.fill('evenodd');
       };
+      if (dipinta) { if (giro === 0) dipinte.push({ q, l, seme, fascia }); continue; }
       c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
-      if (dipinta) {
-        if (giro === 0) { fascia(0.13, 0.34, 'rgba(70,90,35,.5)', 0.3); fascia(0.05, 0.34, '#96804a', 0.3); }
-        else solco(c, z, ox, oy, q, l, seme, fascia);
-      } else if (giro === 0) { if (q.tipo === 'strada') fascia(0.12, 0.45, 'rgba(90,62,28,.45)'); else fascia(0.3, 0.35, '#7d6c48'); }        // la riva di terra bagnata
+      if (giro === 0) { if (q.tipo === 'strada') fascia(0.12, 0.45, 'rgba(90,62,28,.45)'); else fascia(0.3, 0.35, '#7d6c48'); }        // la riva di terra bagnata
       else if (q.tipo === 'strada') {
         fascia(0, 0.4, '#bd8d4a');
         c.globalAlpha = 0.35; fascia(0, 0.4, trama('base/terra', '#a9793c')); c.globalAlpha = 1;
@@ -600,6 +598,31 @@
         }
       }
       c.restore();
+    }
+    unisciStrade(c, z, ox, oy, dipinte);
+  }
+  // strade dipinte e terreno «Ocra dipinta» formano una sagoma sola: il bordo d'erba resta solo all'esterno
+  function unisciStrade(c, z, ox, oy, strade) {
+    const celle = [];
+    if (!D.dungeon) for (let y = 0; y < D.h; y++) for (let x = 0; x < D.w; x++) if (D.ter[y * D.w + x] === 14) celle.push([x, y]);
+    if (!strade.length && !celle.length) return;
+    const T0 = c.getTransform(), tela = () => { const t = document.createElement('canvas'); t.width = c.canvas.width; t.height = c.canvas.height; const m = t.getContext('2d'); m.setTransform(T0); m.lineJoin = 'round'; return [t, m]; };
+    const incolla = t => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(t, 0, 0); c.restore(); };
+    // le caselle d'ocra come macchie tonde dal contorno frastagliato
+    const macchie = (m, extra, stile) => {
+      m.beginPath();
+      for (const [x, y] of celle) for (let i = 0; i <= 20; i++) { const a = i / 20 * 2 * Math.PI, r = 0.76 + extra + (hash(x * 23 + i % 20, y * 31) - 0.5) * (i % 2 ? 0.2 : 0.08); m[i ? 'lineTo' : 'moveTo'](ox + (x + 0.5 + Math.cos(a) * r) * z, oy + (y + 0.5 + Math.sin(a) * r) * z); }
+      m.fillStyle = stile; m.fill();
+    };
+    const suolo = (m, stile, salta) => { if (salta !== 'ocra') macchie(m, 0, stile); for (const s of strade) if (s !== salta) s.fascia(-0.01, 0.34, stile, 0.3, m); };
+    const [orlo, om] = tela();
+    macchie(om, 0.13, 'rgba(70,90,35,.5)'); for (const s of strade) s.fascia(0.13, 0.34, 'rgba(70,90,35,.5)', 0.3, om);
+    macchie(om, 0.05, '#96804a'); for (const s of strade) s.fascia(0.05, 0.34, '#96804a', 0.3, om);
+    om.globalCompositeOperation = 'destination-out'; suolo(om, '#000'); incolla(orlo);
+    suolo(c, trama(c, 14, z, ox, oy));
+    for (const s of strade) {
+      const [t, m] = tela(); solco(m, z, ox, oy, s.q, s.l, s.seme);
+      m.globalCompositeOperation = 'destination-out'; suolo(m, '#000', s); incolla(t);       // strisce e isolette non tagliano le altre strade
     }
   }
   function disegnaScogliere(c, z, ox, oy) {
@@ -2003,6 +2026,7 @@
     leggiSezioni: [() => leggiSezioni, v => { leggiSezioni = v; }], sezioneAperta: [() => sezioneAperta, v => { sezioneAperta = v; }], ricordaSezione: [() => ricordaSezione, v => { ricordaSezione = v; }], acceso: [() => acceso, v => { acceso = v; }],
     mostra: [() => mostra, v => { mostra = v; }],
     oltre: [() => oltre, v => { oltre = v; }],
+    unisciStrade: [() => unisciStrade, v => { unisciStrade = v; }],
     percorso: [() => percorso, v => { percorso = v; }], puntiLinea: [() => puntiLinea, v => { puntiLinea = v; }], tiraPunto: [() => tiraPunto, v => { tiraPunto = v; }], infittisci: [() => infittisci, v => { infittisci = v; }], rovescia: [() => rovescia, v => { rovescia = v; }],
     eVano: [() => eVano, v => { eVano = v; }], forma: [() => forma, v => { forma = v; }], mosso: [() => mosso, v => { mosso = v; }], disegnaDungeon: [() => disegnaDungeon, v => { disegnaDungeon = v; }], muriDalContorno: [() => muriDalContorno, v => { muriDalContorno = v; }], nuovoPavimento: [() => nuovoPavimento, v => { nuovoPavimento = v; }],
     sole: [() => sole, v => { sole = v; }], disegnaZone: [() => disegnaZone, v => { disegnaZone = v; }], zonaScelta: [() => zonaScelta, v => { zonaScelta = v; }], cambiaSole: [() => cambiaSole, v => { cambiaSole = v; }],
