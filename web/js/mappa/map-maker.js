@@ -52,6 +52,42 @@
     falo: { nome: 'Falò', w: 1, d(c) { cerchio(c, 0, 0, 0.36, '#555', '#2a2a2a'); cerchio(c, 0, 0, 0.24, '#e8782a'); cerchio(c, 0, 0, 0.14, '#ffd24a'); } },
     tappeto: { nome: 'Tappeto', w: 2, d(c) { rett(c, -0.45, -0.3, 0.9, 0.6, '#8a2f3a', '#4a141c'); rett(c, -0.36, -0.22, 0.72, 0.44, '#b84a55', '#d6b04c'); } }
   };
+  // ---- interni di una casa (disegnati dal codice, visti dall'alto) ----
+  const LEGNO = '#8a5a30', CHIARO = '#b27d49', SCURO = '#3b2410', FERRO = '#4a4a50', TELA = '#efe6d2';
+  const INTERNI = {
+    cucina: { nome: 'Stufa da cucina', w: 1.4, d(c) { rett(c, -0.45, -0.32, 0.9, 0.64, FERRO, '#1f1f24'); for (const x of [-0.22, 0.02]) { cerchio(c, x, -0.02, 0.11, '#2a2a2f', '#8d8d92'); cerchio(c, x, -0.02, 0.05, '#e8782a'); } rett(c, 0.2, -0.24, 0.18, 0.48, '#6a6a70', '#1f1f24'); } },
+    forno: { nome: 'Forno', w: 1.6, d(c) { rett(c, -0.45, -0.45, 0.9, 0.9, '#a86a4a', '#5a2f1c'); cerchio(c, 0, 0, 0.34, '#c08060', '#5a2f1c'); c.beginPath(); c.arc(0, 0.2, 0.2, 0, Math.PI); c.fillStyle = '#2a1a10'; c.fill(); cerchio(c, 0, 0.26, 0.07, '#ffb02a'); } },
+    lavello: { nome: 'Lavello', w: 1.2, d(c) { rett(c, -0.45, -0.3, 0.9, 0.6, CHIARO, SCURO); rett(c, -0.3, -0.18, 0.45, 0.36, '#8d8d92', '#444'); rett(c, -0.25, -0.13, 0.35, 0.26, '#6fa0c4'); cerchio(c, 0.28, 0, 0.05, FERRO); } },
+    credenza: { nome: 'Credenza', w: 1.6, d(c) { rett(c, -0.48, -0.2, 0.96, 0.4, LEGNO, SCURO); for (let i = 0; i < 3; i++) { rett(c, -0.44 + i * 0.31, -0.15, 0.27, 0.3, CHIARO, SCURO); cerchio(c, -0.305 + i * 0.31, 0.09, 0.025, '#d6b04c'); } } },
+    tavolaApparecchiata: { nome: 'Tavola apparecchiata', w: 2.2, d(c) { rett(c, -0.45, -0.28, 0.9, 0.56, CHIARO, SCURO); rett(c, -0.34, -0.1, 0.68, 0.2, TELA); for (const x of [-0.26, 0, 0.26]) for (const y of [-0.17, 0.17]) { cerchio(c, x, y, 0.07, '#dcdce0', '#77777d'); cerchio(c, x + 0.09, y, 0.025, '#d6b04c'); } } },
+    sgabello: { nome: 'Sgabello', w: 0.6, d(c) { cerchio(c, 0, 0, 0.38, LEGNO, SCURO); cerchio(c, 0, 0, 0.24, CHIARO); } },
+    poltrona: { nome: 'Poltrona', w: 1, d(c) { rett(c, -0.4, -0.4, 0.8, 0.8, '#7a2f3a', '#3a141a'); rett(c, -0.25, -0.2, 0.5, 0.52, '#b84a55', '#5a1f27'); rett(c, -0.4, -0.4, 0.8, 0.18, '#5a1f27'); } },
+    divano: { nome: 'Divano', w: 2, d(c) { rett(c, -0.48, -0.25, 0.96, 0.5, '#2f5a6e', '#172f3a'); rett(c, -0.48, -0.25, 0.96, 0.14, '#234656'); for (let i = 0; i < 3; i++) rett(c, -0.39 + i * 0.26, -0.09, 0.25, 0.3, '#47809a', '#172f3a'); } },
+    scrivania: { nome: 'Scrivania', w: 1.6, d(c) { rett(c, -0.45, -0.28, 0.9, 0.56, LEGNO, SCURO); rett(c, -0.2, -0.16, 0.3, 0.3, TELA, '#8c8372'); c.strokeStyle = '#8c8372'; c.lineWidth = 0.015; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(-0.16, -0.16 + i * 0.07); c.lineTo(0.06, -0.16 + i * 0.07); c.stroke(); } cerchio(c, 0.26, -0.12, 0.06, '#222'); cerchio(c, 0.27, 0.12, 0.08, '#ffd24a', '#8a6a2f'); } },
+    cassapanca: { nome: 'Cassapanca', w: 1.3, d(c) { rett(c, -0.45, -0.24, 0.9, 0.48, LEGNO, SCURO); for (const x of [-0.28, 0.2]) rett(c, x, -0.24, 0.08, 0.48, FERRO); rett(c, -0.06, 0.1, 0.12, 0.12, '#d6b04c', SCURO); } },
+    comodino: { nome: 'Comodino', w: 0.7, d(c) { rett(c, -0.35, -0.35, 0.7, 0.7, LEGNO, SCURO); cerchio(c, 0, -0.04, 0.16, '#ffd24a', '#8a6a2f'); cerchio(c, 0, -0.04, 0.05, '#fff6c8'); } },
+    culla: { nome: 'Culla', w: 0.9, d(c) { rett(c, -0.26, -0.42, 0.52, 0.84, LEGNO, SCURO); rett(c, -0.2, -0.36, 0.4, 0.72, TELA); rett(c, -0.2, -0.08, 0.4, 0.44, '#7fa6c9'); cerchio(c, 0, -0.22, 0.1, '#e8c29a'); } },
+    vascaBagno: { nome: 'Vasca da bagno', w: 1.7, d(c) { c.beginPath(); c.ellipse(0, 0, 0.46, 0.28, 0, 0, 7); c.fillStyle = LEGNO; c.fill(); c.strokeStyle = SCURO; c.lineWidth = 0.04; c.stroke(); c.beginPath(); c.ellipse(0, 0, 0.37, 0.2, 0, 0, 7); c.fillStyle = '#6fa0c4'; c.fill(); for (const [x, y] of [[-0.14, -0.04], [0.02, 0.06], [0.16, -0.05]]) cerchio(c, x, y, 0.04, '#dbeaf5'); } },
+    latrina: { nome: 'Latrina', w: 0.9, d(c) { rett(c, -0.36, -0.36, 0.72, 0.72, CHIARO, SCURO); cerchio(c, 0, 0.02, 0.2, SCURO, '#d6b04c'); cerchio(c, 0, 0.02, 0.13, '#14100c'); } },
+    specchio: { nome: 'Specchio', w: 1, d(c) { rett(c, -0.34, -0.1, 0.68, 0.2, '#d6b04c', '#8a6a2f'); rett(c, -0.29, -0.05, 0.58, 0.1, '#bfe0ee'); c.strokeStyle = '#fff'; c.lineWidth = 0.025; c.beginPath(); c.moveTo(-0.2, 0.04); c.lineTo(-0.1, -0.04); c.stroke(); } },
+    calderone: { nome: 'Calderone', w: 0.8, d(c) { cerchio(c, 0, 0, 0.42, '#2a2a2f', '#111'); cerchio(c, 0, 0, 0.3, '#6e8a3c'); for (const [x, y, rr] of [[-0.1, -0.08, 0.06], [0.1, 0.04, 0.08], [-0.04, 0.14, 0.04]]) cerchio(c, x, y, rr, '#9ab85a'); } },
+    vaso: { nome: 'Vaso con pianta', w: 0.7, d(c) { cerchio(c, 0, 0, 0.34, '#b0603c', '#5a2f1c'); for (let i = 0; i < 6; i++) cerchio(c, Math.cos(i) * 0.19, Math.sin(i) * 0.19, 0.14, i % 2 ? '#4a8a3c' : '#6ea04c', '#2b5a22'); } },
+    paravento: { nome: 'Paravento', w: 1.6, d(c) { c.lineCap = 'round'; const pt = [[-0.45, 0.08], [-0.15, -0.08], [0.15, 0.08], [0.45, -0.08]]; for (const [col, sp] of [[SCURO, 0.11], ['#b84a55', 0.06]]) { c.strokeStyle = col; c.lineWidth = sp; c.beginPath(); pt.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } } },
+    scalaInterna: { nome: 'Scala interna', w: 2, d(c) { rett(c, -0.45, -0.24, 0.9, 0.48, LEGNO, SCURO); for (let i = 1; i < 8; i++) rett(c, -0.45 + i * 0.1125, -0.24, 0.02, 0.48, SCURO); c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.moveTo(-0.45, -0.24); c.lineTo(0.45, -0.24); c.lineTo(0.45, 0.24); c.closePath(); c.fill(); } },
+    finestra: { nome: 'Finestra', w: 1, liv: 2, d(c) { rett(c, -0.5, -0.09, 1, 0.18, '#d8d2c4', '#2a2420'); rett(c, -0.42, -0.04, 0.84, 0.08, '#8ec7e6'); rett(c, -0.02, -0.09, 0.04, 0.18, '#2a2420'); } }
+  };
+  Object.assign(OGG, INTERNI);
+  // ---- rilievi morbidi: solo luce e ombra sfumate (luce da alto-sinistra anche se ruotata); sovrapposte fanno catene di colline ----
+  const RILIEVI = {
+    collina: { nome: 'Collina', w: 6, liv: 0, d(c, o) {
+      const a = -((o && o.r) || 0) * Math.PI / 180, ux = Math.cos(a + Math.PI / 4), uy = Math.sin(a + Math.PI / 4);      // verso l'ombra
+      const velo = (dx, dy, r, col, forza) => { const g = c.createRadialGradient(dx, dy, 0, dx, dy, r); g.addColorStop(0, `rgba(${col},${forza})`); g.addColorStop(0.55, `rgba(${col},${forza * 0.6})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.arc(dx, dy, r, 0, 7); c.fill(); };
+      c.save(); c.scale(1, 0.78);
+      velo(ux * 0.1, uy * 0.1, 0.5, '30,35,10', 0.42); velo(-ux * 0.11, -uy * 0.11, 0.34, '255,246,200', 0.55);
+      c.restore();
+    } }
+  };
+  Object.assign(OGG, RILIEVI);
   const catalogo = [];                                    // oggetti da immagine (risorse/mappe/catalogo.json)
   const immagini = new Map();
   const immagine = f => { let i = immagini.get(f); if (!i) { i = new Image(); i.onload = () => ridisegna(); i.src = f; immagini.set(f, i); } return i; };
@@ -83,6 +119,7 @@
   let radice, cv, ctx, vista = { x: 40, y: 40, z: 40 }, strum = 'pennello', terr = 3, oggId = 'albero', raggio = 6, pennelloDim = 1, luceCol = '#ffd27a';
   let D = P;                                              // il progetto che si disegna (P, o la proposta di un generatore)
   let PV = null, hook = null, sopra = null;
+  let livOra = 1;                                          // il livello su cui finiscono i nuovi oggetti
   let sel = null, trascina = null, spazio = false, dimTerr = null, areaSel = null, quantita = 1;
 
   // ---- disegno ----
@@ -92,16 +129,16 @@
   // I sentieri (terra, sabbia, ghiaia…) hanno anche un leggero bordo scuro. I pavimenti degli interni restano a caselle nette (stanze)
   const SENTIERI = ['terra', 'terra-chiara', 'sabbia', 'fango', 'ghiaia', 'ciottoli'];
   const eSentiero = id => id === 2 || id === 5 || (id >= 100 && SENTIERI.includes((texDi(id) || {}).id));
-  const aCaselle = id => id === 0 || id === 3 || id === 4 || (id >= 100 && (texDi(id) || {}).tipo === 'interni');
+  const aCaselle = id => id === 0 || (!D.libera && (id === 3 || id === 4 || (id >= 100 && (texDi(id) || {}).tipo === 'interni')));   // senza caselle: tutto morbido
   function disegnaTerreno(c, z, ox, oy) {
-    if (D.morbido === false || (trascina && D === P && ['pennello', 'rett'].includes(trascina.tipo))) return terrenoACaselle(c, z, ox, oy);   // mentre si dipinge: veloce
+    if (!D.libera && (D.morbido === false || (trascina && D === P && ['pennello', 'rett'].includes(trascina.tipo)))) return terrenoACaselle(c, z, ox, oy);   // mentre si dipinge: veloce
     const w = D.w, h = D.h, T0 = c.getTransform(), k = Math.hypot(T0.a, T0.b) || 1, CW = c.canvas.width, CH = c.canvas.height;
     const x0 = Math.max(0, Math.floor((-T0.e / k - ox) / z) - 2), y0 = Math.max(0, Math.floor((-T0.f / k - oy) / z) - 2);
     const x1 = Math.min(w, Math.ceil(((CW - T0.e) / k - ox) / z) + 2), y1 = Math.min(h, Math.ceil(((CH - T0.f) / k - oy) / z) + 2);
     const conta = new Map(); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const id = D.ter[y * w + x]; conta.set(id, (conta.get(id) || 0) + 1); }
     if (conta.size <= 1) return terrenoACaselle(c, z, ox, oy);
     const morbidi = [...conta.keys()].filter(id => !aCaselle(id)).sort((a, b) => (eSentiero(a) - eSentiero(b)) || conta.get(b) - conta.get(a));
-    const fondo = morbidi.length ? morbidi.shift() : 0;
+    const fondo = D.libera && conta.has(0) ? 0 : morbidi.length ? morbidi.shift() : 0;   // senza caselle il vuoto resta vuoto
     terrenoACaselle(c, z, ox, oy, () => fondo, x0, y0, x1, y1);            // il fondo dappertutto
     const tela = () => { const o = document.createElement('canvas'); o.width = CW; o.height = CH; const q = o.getContext('2d'); q.setTransform(T0); return [o, q]; };
     const [strato, sq] = tela(), [maschera, mq] = tela();
@@ -133,9 +170,10 @@
       const col = colTerreno(id);
       if (!col) continue;
       const px = ox + x * z, py = oy + y * z, r = hash(x, y);
-      c.fillStyle = sfumatura(col, (r - 0.5) * 0.12); c.fillRect(px, py, z + 0.6, z + 0.6);
+      c.fillStyle = D.libera ? col : sfumatura(col, (r - 0.5) * 0.12); c.fillRect(px, py, z + 0.6, z + 0.6);
       c.save(); c.lineWidth = Math.max(1, z / 28);
-      if (id === 3) { c.strokeStyle = 'rgba(40,40,50,.35)'; c.strokeRect(px + z * 0.04, py + z * 0.04, z * 0.92, z * 0.92); }
+      if (D.libera && (id === 3 || id === 4)) { /* niente piastrelle né assi: farebbero i quadrati */ }
+      else if (id === 3) { c.strokeStyle = 'rgba(40,40,50,.35)'; c.strokeRect(px + z * 0.04, py + z * 0.04, z * 0.92, z * 0.92); }
       else if (id === 4) { c.strokeStyle = 'rgba(60,35,15,.4)'; for (let i = 1; i < 3; i++) { c.beginPath(); c.moveTo(px, py + z * i / 3); c.lineTo(px + z, py + z * i / 3); c.stroke(); } }
       else if (id === 1 || id === 8) { c.strokeStyle = id === 1 ? 'rgba(30,70,20,.5)' : 'rgba(30,45,20,.5)'; for (let i = 0; i < 4; i++) { const bx = px + hash(x + i, y * 3) * z, by = py + (0.3 + hash(x * 5, y + i) * 0.6) * z; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + z * 0.05, by - z * 0.14); c.stroke(); } }
       else if (id === 6) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(px + z * (0.25 + r * 0.4), py + z * 0.55, z * 0.18, 3.4, 6); c.stroke(); }
@@ -190,7 +228,7 @@
       if (o.ombra) ombraPortata(c, z, o, k);
       if (EDIF[o.t]) { edificio(c, z, o, k); c.restore(); continue; }
       const lato = ((def ? def.w : cat ? cat.w : 1) * (o.s || 1));
-      if (def) { c.scale(z * lato, z * lato); if (!o.ombra) { c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = z * 0.12 * k; c.shadowOffsetY = z * 0.05 * k; } def.d(c); }
+      if (def) { c.scale(z * lato, z * lato); if (!o.ombra && !RILIEVI[o.t]) { c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = z * 0.12 * k; c.shadowOffsetY = z * 0.05 * k; } def.d(c, o); }
       else if (cat) { const im = immagine(cat.file); if (im.complete && im.naturalWidth) { const hh = lato * im.naturalHeight / im.naturalWidth; c.drawImage(im, -lato * z / 2, -hh * z / 2, lato * z, hh * z); } }
       c.restore();
     }
@@ -229,7 +267,7 @@
     D = PV || P;
     const { x: ox, y: oy, z } = vista;
     disegnaMappa(ctx, z, ox, oy, r.width, r.height);
-    if (D.griglia) {
+    if (D.griglia && !D.libera) {
       ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 1; ctx.beginPath();
       for (let i = 0; i <= D.w; i++) { ctx.moveTo(ox + i * z + 0.5, oy); ctx.lineTo(ox + i * z + 0.5, oy + D.h * z); }
       for (let j = 0; j <= D.h; j++) { ctx.moveTo(ox, oy + j * z + 0.5); ctx.lineTo(ox + D.w * z, oy + j * z + 0.5); }
@@ -338,7 +376,7 @@
       const o = { t: ids[Math.floor(Math.random() * ids.length)], x: +x.toFixed(2), y: +y.toFixed(2), s: +(0.85 + Math.random() * 0.35).toFixed(2), r: ruota ? Math.round(Math.random() * 360) : 0 };
       if (api.eAcqua(P, P.ter[Math.floor(y) * P.w + Math.floor(x)])) continue;
       if (lim.some(m => distSeg(o, m) < 0.5)) continue;
-      if (P.ogg.some(q => Math.hypot(q.x - x, q.y - y) < (larghezza(q) + larghezza(o)) * 0.35 + 0.15)) continue;
+      if (P.ogg.some(q => !RILIEVI[q.t] && Math.hypot(q.x - x, q.y - y) < (larghezza(q) + larghezza(o)) * 0.35 + 0.15)) continue;
       P.ogg.push(o); fatti++;
     }
     salvaAuto(); chiudiMenuArea(); avviso(T('{n} oggetti aggiunti', { n: fatti }));
@@ -385,7 +423,8 @@
 
   // ---- coordinate e strumenti ----
   const inCaselle = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - vista.x) / vista.z, y: (e.clientY - r.top - vista.y) / vista.z }; };
-  const vertice = p => ({ x: Math.max(0, Math.min(P.w, Math.round(p.x))), y: Math.max(0, Math.min(P.h, Math.round(p.y))) });
+  const passo = (v, n) => P.libera ? +v.toFixed(2) : Math.round(v * n) / n;       // senza caselle non ci si aggancia alla griglia
+  const vertice = p => ({ x: Math.max(0, Math.min(P.w, passo(p.x, 1))), y: Math.max(0, Math.min(P.h, passo(p.y, 1))) });
   function dipingi(p, id) {
     const x0 = Math.floor(p.x), y0 = Math.floor(p.y), n = pennelloDim, a = Math.floor((n - 1) / 2);
     for (let y = y0 - a; y < y0 - a + n; y++) for (let x = x0 - a; x < x0 - a + n; x++) if (x >= 0 && y >= 0 && x < P.w && y < P.h) P.ter[y * P.w + x] = id;
@@ -394,7 +433,7 @@
   function trova(p) {
     const tol = 8 / vista.z;
     for (let i = P.luci.length - 1; i >= 0; i--) if (Math.hypot(P.luci[i].x - p.x, P.luci[i].y - p.y) < Math.max(tol, 0.3)) return { k: 'luce', i };
-    for (const i of inOrdine(P).reverse()) if (!nascosto(P, P.ogg[i]) && Math.hypot(P.ogg[i].x - p.x, P.ogg[i].y - p.y) < larghezza(P.ogg[i]) / 2) return { k: 'ogg', i };
+    for (const i of inOrdine(P).reverse()) if (!nascosto(P, P.ogg[i]) && Math.hypot(P.ogg[i].x - p.x, P.ogg[i].y - p.y) < larghezza(P.ogg[i]) * (RILIEVI[P.ogg[i].t] ? 0.25 : 0.5)) return { k: 'ogg', i };
     for (const k of ['porte', 'muri']) for (let i = P[k].length - 1; i >= 0; i--) if (distSeg(p, P[k][i]) < Math.max(tol, 0.18)) return { k, i };
     return null;
   }
@@ -441,8 +480,8 @@
     else if (strum === 'rettangolo') trascina = { tipo: 'rett', anteprima: true, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, b: { x: Math.floor(p.x) + 1, y: Math.floor(p.y) + 1 } };
     else if (strum === 'stanza') trascina = { tipo: 'stanza', anteprima: true, a: v, b: v };
     else if (strum === 'muro' || strum === 'porta') trascina = { tipo: strum, anteprima: true, a: v, b: v };
-    else if (strum === 'luce') { punto(); giuPunto = annulla.length; P.luci.push({ x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), r: raggio, col: luceCol }); sel = { k: 'luce', i: P.luci.length - 1 }; posato(e, p); }
-    else if (strum === 'oggetto') { punto(); giuPunto = annulla.length; P.ogg.push({ t: oggId, x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), s: 1, r: 0, ...(EDIF[oggId] ? { cw: EDIF[oggId].cw, ch: EDIF[oggId].ch } : {}) }); sel = { k: 'ogg', i: P.ogg.length - 1 }; posato(e, p); }
+    else if (strum === 'luce') { punto(); giuPunto = annulla.length; P.luci.push({ x: passo(p.x, 2), y: passo(p.y, 2), r: raggio, col: luceCol }); sel = { k: 'luce', i: P.luci.length - 1 }; posato(e, p); }
+    else if (strum === 'oggetto') { punto(); giuPunto = annulla.length; P.ogg.push({ t: oggId, x: passo(p.x, 2), y: passo(p.y, 2), s: 1, r: 0, ...livNuovo(oggId), ...(EDIF[oggId] ? { cw: EDIF[oggId].cw, ch: EDIF[oggId].ch } : {}) }); sel = { k: 'ogg', i: P.ogg.length - 1 }; posato(e, p); }
     else if (strum === 'seleziona') {
       sel = trova(p);
       if (sel) trascina = { tipo: 'sposta', ultimo: p, mosso: false };       // il passo di annulla solo se si sposta davvero
@@ -503,6 +542,8 @@
     for (let y = a.y0; y < a.y1; y++) for (let x = a.x0; x < a.x1; x++) P.ter[y * P.w + x] = n;
     salvaAuto(); aggiornaUI(); ridisegna(); avviso(T(id === 0 ? 'Cancellate {n} caselle' : 'Terreno applicato a {n} caselle', { n: (a.x1 - a.x0) * (a.y1 - a.y0) }));
   }
+  // il livello di un oggetto nuovo: quello scelto; se è «Basso» (di partenza) colline e finestre vanno nel loro
+  function livNuovo(id) { const n = livOra !== 1 ? livOra : (OGG[id] || {}).liv; return n === undefined || n === 1 ? {} : { liv: n }; }
   function muovi(e) {
     if (dita.has(e.pointerId)) dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (trascina && trascina.tipo === 'pizzico') {
@@ -554,7 +595,7 @@
         if (!e.ctrlKey && !e.metaKey) { strum = 'seleziona'; sel = { k, i: P[k].length - 1 }; aggiornaUI(); }
       }
     } else if (t.tipo === 'sposta' && t.mosso && sel) {                  // muri e porte spostati restano agganciati alla griglia
-      if (sel.k === 'muri' || sel.k === 'porte') { const m = P[sel.k][sel.i], dx = Math.round(m.x1) - m.x1, dy = Math.round(m.y1) - m.y1; m.x1 += dx; m.x2 += dx; m.y1 += dy; m.y2 += dy; for (const k of ['x1', 'y1', 'x2', 'y2']) m[k] = +m[k].toFixed(2); }
+      if ((sel.k === 'muri' || sel.k === 'porte') && !P.libera) { const m = P[sel.k][sel.i], dx = Math.round(m.x1) - m.x1, dy = Math.round(m.y1) - m.y1; m.x1 += dx; m.x2 += dx; m.y1 += dy; m.y2 += dy; for (const k of ['x1', 'y1', 'x2', 'y2']) m[k] = +m[k].toFixed(2); }
       else { const o = (sel.k === 'ogg' ? P.ogg : P.luci)[sel.i]; if (o) { o.x = +o.x.toFixed(2); o.y = +o.y.toFixed(2); } }
       salvaAuto();
     } else if (t.tipo === 'pennello') salvaAuto();
@@ -614,6 +655,7 @@
       format: 0.3, resolution: { map_origin: apri(0, 0), map_size: apri(P.w, P.h), pixels_per_grid: cella },
       line_of_sight: muriTagliati().map(m => [apri(m.x1, m.y1), apri(m.x2, m.y2)]),
       portals: P.porte.map(m => ({ position: apri((m.x1 + m.x2) / 2, (m.y1 + m.y2) / 2), bounds: [apri(m.x1, m.y1), apri(m.x2, m.y2)], rotation: 0, closed: !m.aperta, freestanding: false, ...(perScena ? { libre_disegno: true } : {}) })),
+      ...(perScena && P.libera ? { libre_senza_griglia: true } : {}),
       lights: (P.fx.on && !P.fx.dinamiche ? [] : P.luci).map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
       environment: { baked_lighting: true, ambient_light: 'ffffffff' }, image: c.toDataURL('image/png').split(',')[1]
     };
@@ -761,6 +803,9 @@
   }
   function aggiornaUI() {
     if (!radice) return;
+    radice.querySelectorAll('[data-libera]').forEach(b => b.classList.toggle('attivo', b.dataset.libera === String(!!P.libera)));
+    radice.querySelector('.mmInterr').hidden = !!P.libera; radice.querySelector('#mmMorbido').parentElement.hidden = !!P.libera;
+    radice.querySelectorAll('[data-livora]').forEach(b => b.classList.toggle('attivo', +b.dataset.livora === livOra));
     radice.querySelectorAll('[data-strum]').forEach(b => b.classList.toggle('attivo', b.dataset.strum === strum));
     if (cv) cv.style.cursor = strum === 'mappa' ? 'grab' : '';
     if (strum !== 'area' && strum !== 'seleziona' && !SU_AREA.includes(strum)) chiudiMenuArea();
@@ -795,6 +840,7 @@
         el('label', { class: 'mmNum', title: T('Larghezza') }, el('span', { text: T('Larghezza') }), el('input', { id: 'mmW', type: 'number', min: '4', max: '200', onchange: e => ridimensiona(+e.target.value, P.h) })),
         el('span', { class: 'mmPer', text: '×' }),
         el('label', { class: 'mmNum', title: T('Altezza') }, el('span', { text: T('Altezza') }), el('input', { id: 'mmH', type: 'number', min: '4', max: '200', onchange: e => ridimensiona(P.w, +e.target.value) })),
+        el('div', { class: 'mmFiltri mmTipo', role: 'group', 'aria-label': T('Tipo di mappa') }, [[false, 'Caselle', 'Mappa di battaglia: griglia e caselle'], [true, 'Libera', 'Mappa illustrata, senza caselle: niente griglia, contorni morbidi, oggetti dove vuoi']].map(([v, n, t]) => el('button', { type: 'button', 'data-libera': String(v), title: T(t), onclick: () => { if (!!P.libera === v) return; punto(); if (v) P.libera = true; else delete P.libera; salvaAuto(); aggiornaUI(); ridisegna(); }, text: T(n) }))),
         el('label', { class: 'mmInterr', title: T('Griglia') }, el('input', { id: 'mmGriglia', type: 'checkbox', onchange: e => { P.griglia = e.target.checked; ridisegna(); } }), el('span', { text: T('Griglia') }))),
       el('div', { class: 'mmGruppo mmAnnulla' },
         el('button', { id: 'mmUndo', type: 'button', class: 'mmIcona', title: T('Annulla (Ctrl+Z)'), 'aria-label': T('Annulla'), onclick: indietro }, ico('annulla')),
@@ -816,6 +862,8 @@
         el('div', { class: 'mmGriglieTerr' })),
       el('div', { class: 'mmPenn' }, el('label', {}, T('Pennello'), el('select', { onchange: e => { pennelloDim = +e.target.value; } }, [1, 2, 3, 5].map(n => el('option', { value: n, text: n + '×' + n }))))),
       el('div', { class: 'mmOgg' }, el('h4', { text: T('Oggetti') }),
+        el('label', { class: 'mmLivOra', title: T('I nuovi oggetti finiscono in questo livello. Il terreno sta sempre sul fondo.') }, el('span', { text: T('Disegni sul livello') })),
+        el('div', { class: 'mmFiltri', role: 'group', 'aria-label': T('Disegni sul livello') }, LIVELLI.map((n, i) => el('button', { type: 'button', 'data-livora': String(i), onclick: () => { livOra = i; P.nascosti = (P.nascosti || []).filter(x => x !== i); aggiornaUI(); ridisegna(); }, text: T(n) }))),
         el('div', { class: 'mmMiei' },
           el('label', { class: 'mmApri mmImporta', title: T('Scegli una o più immagini PNG, WebP o JPG (puoi anche trascinarle sulla mappa)') }, T('Importa immagini'), el('input', { type: 'file', accept: 'image/png,image/webp,image/jpeg', multiple: '', hidden: '', onchange: e => { importaImmagini(e.target.files); e.target.value = ''; } })),
           el('label', { class: 'mmPic', title: T('Per le immagini senza trasparenza: lo sfondo di un solo colore diventa trasparente') }, el('input', { id: 'mmTogli', type: 'checkbox', onchange: e => { togliSfondo = e.target.checked; } }), T('Togli lo sfondo uniforme')),
@@ -894,7 +942,7 @@
   function riempiOggetti() {
     const box = radice.querySelector('.mmListaOgg'); box.textContent = '';
     // a gruppi: i disegnati dal codice, gli edifici, le categorie del catalogo (una categoria «Edifici» si unisce a quella) e i miei
-    const gruppi = new Map([['Disegnati', Object.entries(OGG).map(([id, o]) => ({ id, nome: o.nome }))], ['Edifici', Object.entries(EDIF).map(([id, o]) => ({ id, nome: o.nome }))]]);
+    const gruppi = new Map([['Disegnati', Object.entries(OGG).filter(([id]) => !INTERNI[id] && !RILIEVI[id]).map(([id, o]) => ({ id, nome: o.nome }))], ['Rilievi', Object.keys(RILIEVI).map(id => ({ id, nome: RILIEVI[id].nome }))], ['Interni di casa', Object.keys(INTERNI).map(id => ({ id, nome: INTERNI[id].nome }))], ['Edifici', Object.entries(EDIF).map(([id, o]) => ({ id, nome: o.nome }))]]);
     for (const k of catalogo) { const g = k.mio ? 'Miei' : k.cat || 'Altri oggetti'; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g).push({ id: k.id, nome: k.nome, file: k.file, mio: k.mio }); }
     if (gruppi.has('Miei')) { const m = gruppi.get('Miei'); gruppi.delete('Miei'); gruppi.set('Miei', m); }
     const voci = [...gruppi].flatMap(([titolo, lista]) => [{ titolo }, ...lista]);

@@ -92,7 +92,7 @@
     sc.type = 'map';
     sc.bg = bg;
     sc.board = { x: bg.x, y: bg.y, w: bg.w, h: bg.h };
-    sc.grid = { ...sc.grid, show: true, snap: true, size: Math.round(cella * 100) / 100, ox: 0, oy: 0 };
+    sc.grid = { ...sc.grid, show: !d.libre_senza_griglia, snap: !d.libre_senza_griglia, size: Math.round(cella * 100) / 100, ox: 0, oy: 0 };
     const env = d.environment || {};
     // con le luci già dipinte nella mappa (baked_lighting) la stanza non è buia
     sc.luce = { on: false, ambiente: env.baked_lighting && !luci.length ? 'luce' : 'buio', ricordo: 'scuro', muri, luci };
