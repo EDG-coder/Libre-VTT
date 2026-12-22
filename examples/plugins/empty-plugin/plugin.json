@@ -2,6 +2,7 @@
   "id": "empty-plugin",
   "name": { "it": "Il mio plugin", "en": "My plugin" },
   "description": { "it": "Un plugin vuoto da cui partire: modifica questi file.", "en": "An empty plugin to start from: edit these files." },
+  "eta": 7, "etaMotivi": { "it": "scrive nella chat", "en": "writes in the chat (filtered)" },
   "version": "0.1.0",
   "author": "",
   "libreVtt": ">=3.8",

@@ -133,6 +133,11 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
     p.after = Array.isArray(m.after) ? m.after.filter(x => ID_RE.test(x)) : [];
     p.conflicts = Array.isArray(m.conflicts) ? m.conflicts.filter(x => ID_RE.test(x)) : [];
     p.scope = m.scope === 'network' ? 'network' : 'client';
+    // età consigliata dall'autore (3, 7, 12, 16; 0 = non dichiarata), i suoi motivi e l'eventuale richiesta di non filtrare i suoi testi (solo 16+)
+    p.eta = [3, 7, 12, 16].includes(m.eta) ? m.eta : 0;
+    p.etaMotivi = text(m.etaMotivi);
+    p.saltaFiltro = p.eta === 16 && m.filtro && m.filtro.salta === true;
+    p.saltaFiltroMotivo = p.saltaFiltro ? text(m.filtro.motivo) : '';
     let files = [];
     try { files = filesOf(root); } catch (e) { p.errors.push(e.message === 'too big' ? 'la cartella supera 60 MB' : 'la cartella ha troppi file'); return p; }
     const has = f => files.includes(f);
@@ -240,7 +245,8 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
   function active() {
     return list().filter(p => p.running).sort((a, b) => a.loadIndex - b.loadIndex).map(p => ({
       id: p.id, name: p.name, version: p.version, hash: p.hash, access: p.access, permissions: p.permissions,
-      style: p.style, client: p.client, locales: p.locales, compendium: p.compendium, scope: p.scope, settings: p.settings, dadi: p.dadi
+      style: p.style, client: p.client, locales: p.locales, compendium: p.compendium, scope: p.scope, settings: p.settings, dadi: p.dadi,
+      eta: p.eta, saltaFiltro: p.saltaFiltro
     }));
   }
   function folderOf(id) {
@@ -303,7 +309,8 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
     return list().filter(p => p.running && p.shared).sort((a, b) => a.loadIndex - b.loadIndex).map(p => ({
       id: p.id, name: p.name, description: p.description, version: p.version, author: p.author, license: p.license,
       hash: p.hash, access: p.access, permissions: p.permissions, style: p.style, client: p.client, locales: p.locales, dadi: p.dadi,
-      kinds: p.kinds.filter(k => k !== 'data'), bytes: p.bytes, required: p.sharedRequired, tooBig: p.bytes > maxShare(p)
+      kinds: p.kinds.filter(k => k !== 'data'), bytes: p.bytes, required: p.sharedRequired, tooBig: p.bytes > maxShare(p),
+      eta: p.eta, etaMotivi: p.etaMotivi, saltaFiltro: p.saltaFiltro, saltaFiltroMotivo: p.saltaFiltroMotivo
     }));
   }
   /** Every file of a shared plugin, read now, with the fingerprint of exactly these bytes (the player checks
@@ -347,7 +354,7 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
     const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'libre-glb-'));
     try {
       fs.writeFileSync(path.join(tmp, 'dadi.glb'), buf);
-      fs.writeFileSync(path.join(tmp, 'plugin.json'), JSON.stringify({ id, name: { it: 'Dadi: ' + base, en: 'Dice: ' + base }, description: { it: 'Modello 3D dei dadi (' + (nomeFile || 'dadi.glb') + ').', en: '3D dice model (' + (nomeFile || 'dadi.glb') + ').' }, version: '1.0.0', libreVtt: '*', dadi3d: ['dadi.glb'] }, null, 2) + '\n');
+      fs.writeFileSync(path.join(tmp, 'plugin.json'), JSON.stringify({ id, name: { it: 'Dadi: ' + base, en: 'Dice: ' + base }, description: { it: 'Modello 3D dei dadi (' + (nomeFile || 'dadi.glb') + ').', en: '3D dice model (' + (nomeFile || 'dadi.glb') + ').' }, version: '1.0.0', libreVtt: '*', eta: 3, dadi3d: ['dadi.glb'] }, null, 2) + '\n');
       return installFolder(tmp);
     } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {} }
   }

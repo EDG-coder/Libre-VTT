@@ -75,6 +75,7 @@ function salvaRicevuto(req, res) {
     json(res, 200, { ok: true });
   });
 }
+let codiceSbagli = 0, codiceBloccoFino = 0;           // tentativi sbagliati del codice genitore (si aspetta 30 secondi dopo 3)
 const BOOT = Date.now();               // cambia a ogni avvio del server (serve per mostrare la guida una volta)
 
 fs.mkdirSync(ASSETS, { recursive: true });
@@ -728,7 +729,23 @@ function handle(req, res) {
       if (!f) return send(res, 404, 'no', 'text/plain; charset=utf-8');
       let v = {}; try { v = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* ancora niente */ }
       const { attiva, parole, predefinite, immagini, soglia } = v;
-      return json(res, 200, { chiesto: true, attiva: !!attiva, parole: parole || [], predefinite: predefinite !== false, immagini: immagini !== false, soglia: soglia || 60 });
+      return json(res, 200, { chiesto: true, attiva: !!attiva, bambino: !!v.bambino, eta: v.eta | 0, salta: v.salta || {}, parole: parole || [], predefinite: predefinite !== false, immagini: immagini !== false, soglia: soglia || 60 });
+    }
+    if (route === 'POST /api/bambino/codice') {        // il tavolo chiede se il codice genitore è giusto (l'impronta resta qui, nel programma)
+      const f = process.env.LIBRE_BAMBINO_FILE;
+      if (!f) return send(res, 404, 'no', 'text/plain; charset=utf-8');
+      const ora = Date.now();
+      if (ora < codiceBloccoFino) return json(res, 429, { ok: false, attesa: Math.ceil((codiceBloccoFino - ora) / 1000) });
+      let v = {}; try { v = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* ancora niente */ }
+      let corpo = ''; req.on('data', d => { if (corpo.length < 2000) corpo += d; });
+      return req.on('end', () => {
+        let c = ''; try { c = String((JSON.parse(corpo) || {}).codice || ''); } catch { /* vuoto */ }
+        let h = require('crypto').createHash('sha256').update(String(v.sale) + '|' + c).digest('hex');
+        for (let i = 0; i < 20000; i++) h = require('crypto').createHash('sha256').update(h + v.sale).digest('hex');
+        const giusto = !!v.hash && h === v.hash;
+        if (giusto) codiceSbagli = 0; else if (++codiceSbagli >= 3) { codiceBloccoFino = Date.now() + 30000; codiceSbagli = 0; }
+        json(res, 200, { ok: giusto });
+      });
     }
     if (route === 'GET /api/backup' || route.startsWith('POST /api/backup') || route.startsWith('PUT /api/backup/') || route === 'DELETE /api/backup') return BACKUP.gestisci(req, res, route, q);
     if (route === 'GET /api/state') return getState(res, q);

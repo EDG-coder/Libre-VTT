@@ -82,7 +82,10 @@
       locales: Array.isArray(p.locales) ? p.locales.filter(l => /^[a-z]{2}$/.test(l)) : [],
       kinds: Array.isArray(p.kinds) ? p.kinds.filter(k => ['theme', 'code', 'dadi'].includes(k)) : [],
       dadi: Array.isArray(p.dadi) ? p.dadi.filter(f => typeof f === 'string' && /^(dadi\/)?[^/]+\.glb$/i.test(f)).slice(0, 3) : [],
-      bytes: Math.max(0, +p.bytes || 0), required: !!p.required
+      bytes: Math.max(0, +p.bytes || 0), required: !!p.required,
+      // età consigliata e richiesta di non filtrare i testi: servono alla modalità bambino (modalita-bambino.js)
+      eta: [3, 7, 12, 16].includes(p.eta) ? p.eta : 0, etaMotivi: p.etaMotivi && typeof p.etaMotivi === 'object' ? p.etaMotivi : s(p.etaMotivi, 300),
+      saltaFiltro: p.eta === 16 && p.saltaFiltro === true, saltaFiltroMotivo: p.saltaFiltroMotivo && typeof p.saltaFiltroMotivo === 'object' ? p.saltaFiltroMotivo : s(p.saltaFiltroMotivo, 300)
     };
   }
   const nameOf = p => txt(p.name) || p.id;
@@ -269,6 +272,11 @@
         if (!p.required) refuse(p);
         if (ok[p.hash]) { delete ok[p.hash]; saveOk(); }                 // changed their mind: it goes away
         const pl = P(); if (pl && pl.received().some(r => r.id === p.id)) pl.removeReceived(p.id);
+      }
+      // child mode (home): code and age warning before accepting a plugin of the master (nothing has been downloaded yet)
+      if (window.BAMBINO && window.BAMBINO.plugin) for (const p of chosen) if (!consented(p)) {
+        const via = await new Promise(r => window.BAMBINO.plugin({ id: p.id, hash: p.hash, nome: nameOf(p), eta: p.eta || 0, motivi: txt(p.etaMotivi), saltaFiltro: !!p.saltaFiltro, saltaFiltroMotivo: txt(p.saltaFiltroMotivo) }, () => r(true), () => r(false)));
+        if (!via) return;
       }
       // full access: the two warnings, one plugin at a time (nothing has been downloaded yet)
       for (const p of chosen) if (p.access === 'full' && !consented(p)) {
