@@ -63,7 +63,7 @@
       const b = Array.isArray(p && p.bounds) ? p.bounds : [];
       if (b.length < 2) continue;
       const n = muri.length;
-      aggiungi(px(b[0]), px(b[1]), { porta: true, aperta: p.closed === false });
+      aggiungi(px(b[0]), px(b[1]), { porta: true, aperta: p.closed === false, ...(p.libre_disegno ? { disegnata: true } : {}) });
       if (muri.length > n) porte++;
     }
     for (const lista of [d.line_of_sight, d.objects_line_of_sight]) {

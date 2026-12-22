@@ -516,26 +516,42 @@
   }
 
   // ---- esportazione ----
-  function immagineProgetto() {
+  // dove c'è una porta il muro si interrompe: se no, aprendola nel tavolo resterebbe il muro sotto a fermare vista e segnalini
+  function muriTagliati() {
+    return P.muri.flatMap(m => {
+      const dx = m.x2 - m.x1, dy = m.y2 - m.y1, L = Math.hypot(dx, dy); if (!L) return [];
+      const lungo = (x, y) => ((x - m.x1) * dx + (y - m.y1) * dy) / L, fuori = (x, y) => Math.abs((x - m.x1) * dy - (y - m.y1) * dx) / L;
+      let pezzi = [[0, L]];
+      for (const q of P.porte) {
+        if (fuori(q.x1, q.y1) > 0.05 || fuori(q.x2, q.y2) > 0.05) continue;       // porta su un'altra retta
+        const [a, b] = [lungo(q.x1, q.y1), lungo(q.x2, q.y2)].sort((x, y) => x - y);
+        pezzi = pezzi.flatMap(([s, e]) => b <= s || a >= e ? [[s, e]] : [[s, a], [b, e]].filter(([i, f]) => f - i > 0.05));
+      }
+      const pt = t => [+(m.x1 + dx * t / L).toFixed(3), +(m.y1 + dy * t / L).toFixed(3)];
+      return pezzi.map(([s, e]) => { const [x1, y1] = pt(s), [x2, y2] = pt(e); return { x1, y1, x2, y2 }; });
+    });
+  }
+  // senzaPorte: per «Apri come scena», dove le porte le disegna il tavolo (chiuse o aperte)
+  function immagineProgetto(senzaPorte) {
     const cella = Math.max(16, Math.min(P.cella, Math.floor(8192 / Math.max(P.w, P.h))));
     const c = document.createElement('canvas'); c.width = P.w * cella; c.height = P.h * cella;
-    D = P; disegnaMappa(c.getContext('2d'), cella, 0, 0, c.width, c.height);
+    D = { ...P, muri: muriTagliati(), porte: senzaPorte ? [] : P.porte }; disegnaMappa(c.getContext('2d'), cella, 0, 0, c.width, c.height); D = P;
     return { c, cella };
   }
   const scarica = (blob, nome) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   const nomeFile = () => (P.nome || 'mappa').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'mappa';
   const apri = (x, y) => ({ x, y });
-  function uvtt() {
-    const { c, cella } = immagineProgetto();
+  function uvtt(perScena) {
+    const { c, cella } = immagineProgetto(perScena);
     return {
       format: 0.3, resolution: { map_origin: apri(0, 0), map_size: apri(P.w, P.h), pixels_per_grid: cella },
-      line_of_sight: P.muri.map(m => [apri(m.x1, m.y1), apri(m.x2, m.y2)]),
-      portals: P.porte.map(m => ({ position: apri((m.x1 + m.x2) / 2, (m.y1 + m.y2) / 2), bounds: [apri(m.x1, m.y1), apri(m.x2, m.y2)], rotation: 0, closed: !m.aperta, freestanding: false })),
+      line_of_sight: muriTagliati().map(m => [apri(m.x1, m.y1), apri(m.x2, m.y2)]),
+      portals: P.porte.map(m => ({ position: apri((m.x1 + m.x2) / 2, (m.y1 + m.y2) / 2), bounds: [apri(m.x1, m.y1), apri(m.x2, m.y2)], rotation: 0, closed: !m.aperta, freestanding: false, ...(perScena ? { libre_disegno: true } : {}) })),
       lights: (P.fx.on && !P.fx.dinamiche ? [] : P.luci).map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
       environment: { baked_lighting: true, ambient_light: 'ffffffff' }, image: c.toDataURL('image/png').split(',')[1]
     };
   }
-  const fileUvtt = () => new File([JSON.stringify(uvtt())], nomeFile() + '.dd2vtt', { type: 'application/json' });
+  const fileUvtt = perScena => new File([JSON.stringify(uvtt(perScena))], nomeFile() + '.dd2vtt', { type: 'application/json' });
   function esporta(cosa) {
     try {
       if (cosa === 'png') { immagineProgetto().c.toBlob(b => scarica(b, nomeFile() + '.png'), 'image/png'); }
@@ -545,7 +561,7 @@
         for (const o of P.ogg) if (String(o.t).startsWith('mio:') && !asset[o.t]) { const k = catalogo.find(c => c.id === o.t); if (k) asset[o.t] = { nome: k.nome, w: k.w, src: k.file }; }
         scarica(new Blob([JSON.stringify(Object.keys(asset).length ? { ...P, asset } : P)], { type: 'application/json' }), nomeFile() + '.libre-mappa');
       }
-      else if (cosa === 'scena') { if (typeof importaMappeUvtt !== 'function') return; chiudi(); importaMappeUvtt([fileUvtt()]); }
+      else if (cosa === 'scena') { if (typeof importaMappeUvtt !== 'function') return; chiudi(); importaMappeUvtt([fileUvtt(true)]); }
     } catch (err) { avviso(err.message); }
   }
   function avviso(t) { const s = radice.querySelector('.mmAvviso'); s.textContent = t; s.hidden = !t; clearTimeout(avviso.t); avviso.t = setTimeout(() => { s.hidden = true; }, 4000); }
