@@ -3527,6 +3527,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Paravento": "Folding screen",
 "Scala interna": "Indoor stairs",
 "Collina": "Hill",
+"Dipinti": "Painted",
 "Fiumi, scogliere, zone d'ombra e stanze: con Seleziona, clicca sul bordo o sulla linea e trascina i punti per cambiarne la forma.": "Rivers, cliffs, shaded areas and rooms: with Select, click the edge or the line and drag the points to reshape it.",
 "Muri creati: {n}": "Walls created: {n}",
 "Troppi muri: il contorno è troppo lungo": "Too many walls: the outline is too long",
