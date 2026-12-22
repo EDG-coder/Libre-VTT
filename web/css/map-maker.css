@@ -222,3 +222,63 @@
 .mmRiga2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
 #mmRoot .mmCtx .mmTasto { margin-left: auto; padding-left: 16px; color: var(--muted); font-family: ui-monospace, monospace; }
 #mmRoot .mmTerr > .mmPic { margin: 2px 0 8px; }
+
+/* rifiniture: cursori e caselle viola come nel tavolo */
+#mmRoot input[type=checkbox] { accent-color: var(--btn); }
+#mmRoot input[type=range] { -webkit-appearance: none; appearance: none; height: 16px; background: transparent; margin: 2px 0; }
+#mmRoot input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+#mmRoot input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--accent); }
+#mmRoot input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+#mmRoot input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--accent); }
+/* miniature: in alto anche col nome su due righe; quella scelta ha il contorno viola attorno al riquadro */
+#mmRoot .mmGriglieTerr button, #mmRoot .mmListaOgg button { justify-content: flex-start; }
+#mmRoot .mmGriglieTerr button.attivo i, #mmRoot .mmListaOgg button.attivo canvas { box-shadow: none; }
+#mmRoot .mmGriglieTerr button.attivo, #mmRoot .mmListaOgg button.attivo { box-shadow: 0 0 0 1px var(--btn); color: var(--text); }
+.mmMiei { border-bottom: 0; padding-bottom: 0; margin-bottom: 10px; }
+.mmPannello > .mmPrima:not(.mmGen) { border-top: 0; padding-top: 0; }
+/* oggetto scelto: icona e testo, «Elimina» in rosso */
+#mmRoot .mmScelto .mmRiga2 button { white-space: nowrap; padding: 6px 4px; gap: 5px; font-size: 13px; }
+#mmRoot .mmScelto .mmRiga2 .mmIco { width: 16px; height: 16px; }
+#mmRoot button.mmDan { color: #ff8a8a; border-color: color-mix(in srgb, #ff6b6b 45%, transparent); background: color-mix(in srgb, #ff6b6b 9%, transparent); }
+:root[data-theme="light"] #mmRoot button.mmDan { color: #b3261e; border-color: color-mix(in srgb, #b3261e 45%, transparent); background: color-mix(in srgb, #b3261e 7%, transparent); }
+/* generatori: valore del cursore sulla riga del nome */
+.mmGenCampi label:not(.mmPic) { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.mmGenCampi label:not(.mmPic) > :is(input, select) { grid-column: 1 / -1; }
+#mmRoot .mmGen button { white-space: nowrap; }
+.mmGenTab button { font-size: 11.5px !important; padding: 5px 0 !important; }
+/* menu a sinistra: i titoli chiudono il gruppo */
+.mmStrumenti h6 { cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; flex: none; user-select: none; }
+.mmStrumenti h6::after { content: ""; width: 4px; height: 4px; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg) translate(-1px, -1px); }
+.mmStrumenti h6.chiuso { padding-bottom: 5px; }
+.mmStrumenti h6.chiuso::after { transform: rotate(-45deg); }
+.mmStrumenti h6:hover { color: var(--text); }
+.mmStrumenti h6.dentro { color: #8f74ff; }
+.mmStrumenti h6:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
+@media (min-width: 701px) { #mmRoot .mmStrumenti button.mmNascosto { display: none; } }
+/* menu a destra: larghezza a scelta, linguetta per nasconderlo */
+.mmPannello { width: var(--mm-w, 272px); flex: none; container-type: inline-size; }
+.mmListaGr { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); }
+@container (min-width: 340px) { .mmGriglieTerr { grid-template-columns: repeat(30, minmax(0, 1fr)); } }
+.mmBordo { width: 8px; margin: 0 -4px; z-index: 4; cursor: ew-resize; touch-action: none; flex: none; }
+.mmBordo:hover, .mmBordo:active { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+#mmRoot button.mmLing { position: absolute; right: 0; top: 50%; margin-top: -32px; width: 26px; height: 64px; padding: 0; border-radius: 16px 0 0 16px; background: var(--panel); border-right: 0; color: var(--text-soft); opacity: .85; z-index: 3; }
+#mmRoot.mmSenzaPannello .mmPannello, #mmRoot.mmSenzaPannello .mmBordo { display: none; }
+.mmCorto { display: none; }
+@media (max-width: 700px) {
+  .mmStrumenti h6 { cursor: default; display: block; }
+  .mmStrumenti h6::after { display: none; }
+  .mmPannello, #mmRoot.mmSenzaPannello .mmPannello { width: auto; display: flex; }
+  .mmBordo, #mmRoot button.mmLing { display: none; }
+  .mmListaGr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mmLungo { display: none; } .mmCorto { display: inline; }
+  .mmVivo span { display: none; } .mmVivo { margin: 0; }
+  #mmRoot .mmBarra .mmNum input { width: 36px; padding: 5px 2px; }
+  #mmRoot .mmMisure .mmTipo { margin-left: 4px; }
+  #mmRoot .mmFile .mmFantasma { padding: 6px 2px; gap: 0; }
+  #mmRoot .mmFile .mmPrimario { padding: 6px 8px; font-size: 12px; }
+  #mmRoot .mmChiudi .mmIcona { width: 30px; }
+  #mmRoot .mmChiudi .mmFinestra { display: none; }        /* sul telefono una seconda finestra non serve */
+  #mmRoot .mmMisure .mmTipo button { font-size: 10.5px; padding: 4px 1px; }
+  #mmRoot .mmBtFile .mmIco + .mmIco, #mmRoot .mmBtFile > .mmIco:last-of-type { display: none; }
+  .mmMisure .mmInterr { margin-left: 2px; }
+}

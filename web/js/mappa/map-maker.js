@@ -25,15 +25,13 @@
     let n = 100; while (p.tex[n]) n++; p.tex[n] = k; return n;
   }
   const STRUMENTI = [
-    ['pennello', 'Pennello', 'Dipingi il terreno trascinando'], ['rettangolo', 'Rettangolo', 'Riempi un rettangolo di terreno'],
-    ['gomma', 'Gomma', 'Cancella il terreno'], ['stanza', 'Stanza', 'Trascina: crea una stanza con i muri attorno'],
-    ['muro', 'Muro', 'Trascina da un angolo all\'altro per disegnare un muro'], ['porta', 'Porta', 'Trascina per mettere una porta (si apre e chiude nel tavolo)'],
+    ['seleziona', 'Seleziona', 'Clicca per scegliere, spostare o cancellare (Canc); trascina da un punto vuoto per selezionare un\'area'], ['area', 'Area', 'Trascina per scegliere un\'area: si apre un menu per riempirla di oggetti a caso'],
+    ['pennello', 'Pennello', 'Dipingi il terreno trascinando'], ['rettangolo', 'Rettangolo', 'Riempi un rettangolo di terreno'], ['gomma', 'Gomma', 'Cancella il terreno'],
+    ['stanza', 'Stanza', 'Trascina: crea una stanza con i muri attorno'], ['muro', 'Muro', 'Trascina da un angolo all\'altro per disegnare un muro'], ['porta', 'Porta', 'Trascina per mettere una porta (si apre e chiude nel tavolo)'],
     ['luce', 'Luce', 'Clicca per mettere una luce'], ['oggetto', 'Oggetto', 'Clicca per mettere l\'oggetto scelto'],
-    ['seleziona', 'Seleziona', 'Clicca per scegliere, spostare o cancellare (Canc); trascina da un punto vuoto per selezionare un\'area'],
-    ['area', 'Area', 'Trascina per scegliere un\'area: si apre un menu per riempirla di oggetti a caso'],
     ['mappa', 'Misure', 'Trascina i bordi della mappa per ingrandirla o ridurla, una casella alla volta']
   ];
-  const GRUPPI_STRUM = { pennello: 'Terreno', stanza: 'Muri', luce: 'Metti', seleziona: 'Scegli' };   // il titolo sopra il primo strumento di ogni gruppo
+  const GRUPPI_STRUM = { seleziona: 'Scegli', pennello: 'Terreno', stanza: 'Muri', luce: 'Metti', mappa: 'Mappa' };   // il titolo sopra il primo strumento di ogni gruppo
   // ---- oggetti disegnati dal codice: ogni disegno sta in un quadrato di 1×1 caselle centrato su (0,0) ----
   let cerchio = (c, x, y, r, f, s) => { c.beginPath(); c.arc(x, y, r, 0, 7); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = 0.04; c.stroke(); } };
   let rett = (c, x, y, w, h, f, s) => { c.fillStyle = f; c.fillRect(x, y, w, h); if (s) { c.strokeStyle = s; c.lineWidth = 0.04; c.strokeRect(x, y, w, h); } };
@@ -182,7 +180,7 @@
       const col = colTerreno(id);
       if (!col) continue;
       const px = ox + x * z, py = oy + y * z, r = hash(x, y);
-      c.fillStyle = D.libera || id === 6 ? col : sfumatura(col, (r - 0.5) * 0.12); c.fillRect(px, py, z + 0.6, z + 0.6);
+      c.fillStyle = D.libera || id === 6 ? col : sfumatura(col, (r - 0.5) * 0.04); c.fillRect(px, py, z + 0.6, z + 0.6);
       c.save(); c.lineWidth = Math.max(1, z / 28);
       if (D.libera && (id === 3 || id === 4)) { /* niente piastrelle né assi: farebbero i quadrati */ }
       else if (id === 3) { c.strokeStyle = 'rgba(40,40,50,.35)'; c.strokeRect(px + z * 0.04, py + z * 0.04, z * 0.92, z * 0.92); }
@@ -268,7 +266,8 @@
   }
   function disegnaMappa(c, z, ox, oy, W, H) {
     c.fillStyle = '#d9cfae'; c.fillRect(ox, oy, D.w * z, D.h * z);
-    disegnaTerreno(c, z, ox, oy); disegnaOggetti(c, z, ox, oy, [0, 1]); disegnaMuri(c, z, ox, oy); disegnaOggetti(c, z, ox, oy, [2, 3]);
+    const dentro = fn => { c.save(); c.beginPath(); c.rect(ox, oy, D.w * z, D.h * z); c.clip(); fn(); c.restore(); };   // niente sborda dalla mappa (i muri sì, per non dimezzare quelli sul bordo)
+    dentro(() => { disegnaTerreno(c, z, ox, oy); disegnaOggetti(c, z, ox, oy, [0, 1]); }); disegnaMuri(c, z, ox, oy); dentro(() => disegnaOggetti(c, z, ox, oy, [2, 3]));
     effettoLuci(c, z, ox, oy, W || D.w * z, H || D.h * z);
   }
   function ridisegna() {
@@ -280,7 +279,7 @@
     const { x: ox, y: oy, z } = vista;
     disegnaMappa(ctx, z, ox, oy, r.width, r.height);
     if (D.griglia && !D.libera) {
-      ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 1; ctx.beginPath();
+      ctx.strokeStyle = 'rgba(0,0,0,.17)'; ctx.lineWidth = 1; ctx.beginPath();
       for (let i = 0; i <= D.w; i++) { ctx.moveTo(ox + i * z + 0.5, oy); ctx.lineTo(ox + i * z + 0.5, oy + D.h * z); }
       for (let j = 0; j <= D.h; j++) { ctx.moveTo(ox, oy + j * z + 0.5); ctx.lineTo(ox + D.w * z, oy + j * z + 0.5); }
       ctx.stroke();
@@ -299,7 +298,7 @@
   }
   function evidenzia(s) {
     const { x: ox, y: oy, z } = vista;
-    ctx.save(); ctx.strokeStyle = '#4da3ff'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
+    ctx.save(); ctx.strokeStyle = '#8f74ff'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
     if (s.k === 'ogg') { const o = P.ogg[s.i]; if (o) { ctx.beginPath(); ctx.arc(ox + o.x * z, oy + o.y * z, Math.max(10, larghezza(o) * z / 2 + 4), 0, 7); ctx.stroke(); } }
     else if (s.k === 'luce') { const l = P.luci[s.i]; if (l) { ctx.beginPath(); ctx.arc(ox + l.x * z, oy + l.y * z, Math.max(9, z * 0.3), 0, 7); ctx.stroke(); } }
     else { const m = P[s.k][s.i]; if (m) { ctx.beginPath(); ctx.moveTo(ox + m.x1 * z, oy + m.y1 * z); ctx.lineTo(ox + m.x2 * z, oy + m.y2 * z); ctx.stroke(); } }
@@ -540,7 +539,7 @@
   }
   function disegnaManiglie() {
     const m = maniglie(); if (!m.length) return;
-    ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#4da3ff'; ctx.fillStyle = '#fff';
+    ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#8f74ff'; ctx.fillStyle = '#fff';
     for (const q of m) {
       if (q.tipo === 'ruota') { const a = Math.atan2(q.y - q.cy, q.x - q.cx); ctx.beginPath(); ctx.moveTo(q.cx + Math.cos(a) * q.R, q.cy + Math.sin(a) * q.R); ctx.lineTo(q.x, q.y); ctx.stroke(); }
       ctx.beginPath(); if (q.tipo === 'scala') ctx.rect(q.x - 6, q.y - 6, 12, 12); else ctx.arc(q.x, q.y, 7, 0, 7); ctx.fill(); ctx.stroke();
@@ -621,7 +620,11 @@
   }
   function tasto(e) {
     if (!radice || radice.hidden) return;
+    // le frecce nel menu File le gestisce il menu (se si fermassero qui non gli arriverebbero)
+    if (e.target.closest && e.target.closest('.mmMenu') && ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Tab'].includes(e.key)) return;
     e.stopPropagation();                                  // il tavolo è dietro: Canc, Ctrl+Z e le altre scorciatoie non devono arrivargli
+    // i titoli che aprono e chiudono (gruppi e sezioni): l'evento non gli arriverebbe, quindi il clic parte da qui
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('h4[role=button], h6[role=button]')) { e.preventDefault(); e.target.click(); return; }
     if (e.target.matches && e.target.matches('input,textarea,select')) return;
     const k = e.key;
     if (e.code === 'Space') { spazio = true; e.preventDefault(); return; }
@@ -883,6 +886,8 @@
     giu: '<path d="M6 9l6 6 6-6"/>',
     chiudi: '<path d="M6 6l12 12M18 6L6 18"/>',
     finestra: '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    ruota: '<path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/>', meno: '<path d="M5 12h14"/>', piu: '<path d="M5 12h14M12 5v14"/>', su: '<path d="M12 19V6M6 11l6-6 6 6"/>', giuFreccia: '<path d="M12 5v13M6 13l6 6 6-6"/>',
+    sinistraFreccia: '<path d="M15 5l-7 7 7 7"/>', destraFreccia: '<path d="M9 5l7 7-7 7"/>',
     cestino: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>',
     aiuto: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4M12 17h.01"/>',
     mappa: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
@@ -892,6 +897,7 @@
   };
   let ico = n => { const s = el('span', { class: 'mmIco', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICO[n] || '') + '</svg>'; return s; };
   let bottone = (testo, titolo, fn, cls) => el('button', { type: 'button', class: cls || '', title: T(titolo), onclick: fn, text: T(testo) });
+  function conIcona(icona, nome, tasto, fn, cls) { return el('button', { type: 'button', class: cls || '', title: T(nome) + tasto, onclick: fn }, ico(icona), el('span', { text: T(nome) })); }
   function chiudiMenuFile(fuoco) {
     const m = radice && radice.querySelector('.mmMenu'); if (!m) return; m.hidden = true;
     const b = radice.querySelector('.mmBtFile'); if (b) { b.setAttribute('aria-expanded', 'false'); if (fuoco) b.focus(); }
@@ -902,12 +908,12 @@
     scelto.hidden = !o;
     if (o) scelto.replaceChildren(el('h4', { text: T('Oggetto scelto') }),
       el('div', { class: 'mmRiga2' },
-        el('button', { type: 'button', title: T('Ruota') + ' (R)', onclick: () => cambiaOgg(q => { q.r = ((q.r || 0) + 45) % 360; }), text: T('Ruota') }),
-        el('button', { type: 'button', title: T('Elimina') + ' (Canc)', onclick: () => { punto(); P.ogg.splice(sel.i, 1); sel = null; salvaAuto(); aggiornaUI(); ridisegna(); }, text: T('Elimina') }),
-        el('button', { type: 'button', title: T('Più piccolo') + ' (−)', onclick: () => cambiaOgg(q => { q.s = Math.max(0.2, (q.s || 1) / 1.15); }), text: T('Più piccolo') }),
-        el('button', { type: 'button', title: T('Più grande') + ' (+)', onclick: () => cambiaOgg(q => { q.s = Math.min(6, (q.s || 1) * 1.15); }), text: T('Più grande') })),
+        conIcona('ruota', 'Ruota', ' (R)', () => cambiaOgg(q => { q.r = ((q.r || 0) + 45) % 360; })),
+        conIcona('cestino', 'Elimina', ' (Canc)', () => { punto(); P.ogg.splice(sel.i, 1); sel = null; salvaAuto(); aggiornaUI(); ridisegna(); }, 'mmDan'),
+        conIcona('meno', 'Più piccolo', ' (−)', () => cambiaOgg(q => { q.s = Math.max(0.2, (q.s || 1) / 1.15); })),
+        conIcona('piu', 'Più grande', ' (+)', () => cambiaOgg(q => { q.s = Math.min(6, (q.s || 1) * 1.15); }))),
       el('div', { class: 'mmFiltri', role: 'group', 'aria-label': T('Livello') }, LIVELLI.map((n, i) => el('button', { type: 'button', class: liv(o) === i ? 'attivo' : '', 'aria-pressed': String(liv(o) === i), title: T('Livello') + ': ' + T(n) + ' (PagSu/PagGiù)', onclick: () => metLivello(i), text: T(n) }))),
-      el('div', { class: 'mmRiga2' }, el('button', { type: 'button', title: T('Porta in primo piano') + ' (])', onclick: () => sposta(true), text: T('In primo piano') }), el('button', { type: 'button', title: T('Porta in fondo') + ' ([)', onclick: () => sposta(false), text: T('In fondo') })),
+      el('div', { class: 'mmRiga2' }, el('button', { type: 'button', title: T('Porta in primo piano') + ' (])', onclick: () => sposta(true) }, ico('su'), el('span', { text: T('In primo piano') })), el('button', { type: 'button', title: T('Porta in fondo') + ' ([)', onclick: () => sposta(false) }, ico('giuFreccia'), el('span', { text: T('In fondo') }))),
       el('label', { class: 'mmPic', title: T('Ombra morbida verso il basso a destra: più è alto il livello, più è lunga') + ' (O)' }, Object.assign(el('input', { type: 'checkbox', onchange: () => cambiaOgg(q => { if (q.ombra) delete q.ombra; else q.ombra = true; }) }), { checked: !!o.ombra }), T('Ombra portata')));
     box.hidden = !(strum === 'seleziona' || strum === 'oggetto' || o); if (box.hidden) return;
     const conta = LIVELLI.map((n, i) => P.ogg.filter(q => liv(q) === i).length), nas = P.nascosti || [];
@@ -938,6 +944,7 @@
     q('#mmFx').checked = !!P.fx.on; q('#mmBuio').value = Math.round(P.fx.buio * 100); q('#mmBuio').disabled = !P.fx.on; q('#mmDin').checked = !!P.fx.dinamiche; q('#mmDin').disabled = !P.fx.on;
     q('.mmAiuto').textContent = areaSel && SU_AREA.includes(strum) ? T('Area selezionata: scegli un terreno o clicca dentro l\'area per applicarlo a tutte le caselle. Esc la toglie.') : T((STRUMENTI.find(s => s[0] === strum) || [])[2] || '');
     q('#mmUndo').disabled = !annulla.length; q('#mmRedo').disabled = !rifai.length;
+    aggiornaGruppi(); primaSezione();
   }
   function costruisci() {
     radice = el('div', { id: 'mmRoot', hidden: '', 'data-noi18n': '' });      // i testi passano già da tr(): tradotti di nuovo diventerebbero sbagliati
@@ -963,18 +970,19 @@
         el('button', { id: 'mmUndo', type: 'button', class: 'mmIcona', title: T('Annulla (Ctrl+Z)'), 'aria-label': T('Annulla'), onclick: () => indietro() }, ico('annulla')),
         el('button', { id: 'mmRedo', type: 'button', class: 'mmIcona', title: T('Ripeti (Ctrl+Maiusc+Z)'), 'aria-label': T('Ripeti'), onclick: () => avanti() }, ico('ripeti'))),
       el('div', { class: 'mmGruppo mmGenBtn' },
-        el('button', { type: 'button', class: 'mmFantasma', title: T('Generatori: oggetti a caso, sentieri, villaggi e dungeon, con regole e anteprima'), 'aria-label': T('Generatori'), onclick: () => api.gen && api.gen.apri() }, ico('magia'), el('span', { text: T('Generatori') }))),
+        el('button', { type: 'button', class: 'mmFantasma', title: T('Generatori: oggetti a caso, sentieri, villaggi e dungeon, con regole e anteprima'), 'aria-label': T('Generatori'), onclick: () => { if (!api.gen) return; mostraPannello(true); api.gen.apri(); } }, ico('magia'), el('span', { text: T('Generatori') }))),
       el('div', { class: 'mmMolla' }),
       el('div', { class: 'mmGruppo mmFile' },
         el('div', { class: 'mmMenuBox' },
           el('button', { type: 'button', class: 'mmFantasma mmBtFile', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': T('File'), title: T('File'), onclick: e => { e.stopPropagation(); if (menuFile.hidden) { menuFile.hidden = false; e.currentTarget.setAttribute('aria-expanded', 'true'); const v = menuFile.querySelector('.mmVoce'); if (v) v.focus(); } else chiudiMenuFile(); } }, ico('cartella'), el('span', { text: T('File') }), ico('giu')), menuFile),
         el('label', { class: 'mmInterr mmVivo', title: T('Ogni modifica arriva nella scena da sola, senza premere «Applica»') }, el('input', { type: 'checkbox', ...(vivo ? { checked: '' } : {}), onchange: e => { vivo = e.target.checked; try { localStorage.setItem(CHIAVE_VIVO, vivo ? '1' : '0'); } catch { } if (vivo) applica(true); else clearTimeout(tVivo); } }), el('span', { text: T('In tempo reale') })),
-        el('button', { type: 'button', class: 'mmPrimario mmApplica', title: T('Porta la mappa nella scena del tavolo (la prima volta la crea)'), onclick: () => applica() }, el('span', { text: T('Applica alla scena') }))),
+        el('button', { type: 'button', class: 'mmPrimario mmApplica', title: T('Porta la mappa nella scena del tavolo (la prima volta la crea)'), onclick: () => applica() }, el('span', { class: 'mmLungo', text: T('Applica alla scena') }), el('span', { class: 'mmCorto', text: T('Applica') }))),
       el('div', { class: 'mmGruppo mmChiudi' },
         el('button', { type: 'button', class: 'mmIcona mmGuida', title: T('Guida del map maker'), 'aria-label': T('Guida del map maker'), onclick: () => window.LIBRE_TUTORIAL && window.LIBRE_TUTORIAL.spiega('mappe') }, ico('aiuto')),
-        FINESTRA ? null : el('button', { type: 'button', class: 'mmIcona', title: T('Apri il map maker in una finestra a parte'), 'aria-label': T('Apri il map maker in una finestra a parte'), onclick: () => inFinestra() }, ico('finestra')),
+        FINESTRA ? null : el('button', { type: 'button', class: 'mmIcona mmFinestra', title: T('Apri il map maker in una finestra a parte'), 'aria-label': T('Apri il map maker in una finestra a parte'), onclick: () => inFinestra() }, ico('finestra')),
         el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi il map maker (il lavoro resta salvato)'), 'aria-label': T('Chiudi'), onclick: () => chiudi() }, ico('chiudi'))));
-    const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.flatMap(([id, nome, aiuto]) => [GRUPPI_STRUM[id] ? el('h6', { text: T(GRUPPI_STRUM[id]) }) : null, el('button', { type: 'button', 'data-strum': id, title: T(aiuto), onclick: () => { chiudiMenuArea(SU_AREA.includes(id)); strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); if (id === 'gomma' && areaSel) applicaArea(0); } }, ico(id === 'mappa' ? 'misura' : id), el('span', { text: T(nome) }))]));
+    let gruppo = '';
+    const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.flatMap(([id, nome, aiuto]) => [GRUPPI_STRUM[id] ? titoloGruppo(gruppo = GRUPPI_STRUM[id]) : null, el('button', { type: 'button', 'data-strum': id, 'data-gr': gruppo, title: T(aiuto), onclick: () => { chiudiMenuArea(SU_AREA.includes(id)); strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); if (id === 'gomma' && areaSel) applicaArea(0); } }, ico(id === 'mappa' ? 'misura' : id), el('span', { text: T(nome) }))]));
     const destra = el('div', { class: 'mmPannello' },
       el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }),
         el('div', { class: 'mmFiltri', role: 'group' }, [['tutti', 'Tutto'], ['base', 'Di base'], ['acqua', 'Acqua'], ['interni', 'Interni'], ['carta', 'Carta']].map(([id, n]) => el('button', { type: 'button', 'data-filtro': id, onclick: () => { filtroTerr = id; riempiTerreni(); aggiornaUI(); }, text: T(n) }))),
@@ -1004,7 +1012,8 @@
     cv = el('canvas', { class: 'mmTela' });
     const scorc = el('div', { class: 'mmScorc', hidden: '' }, el('p', { text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con Seleziona, trascina da un punto vuoto per scegliere un\'area. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }), el('p', { text: T('Un elemento messo resta scelto: trascinalo per spostarlo, usa le maniglie per girarlo e ridimensionarlo. Con Cmd (Mac) o Ctrl ne metti più di uno. Con un\'area selezionata, pennello e gomma agiscono su tutte le sue caselle.') }), el('p', { text: T('Clic destro su un oggetto: livello, ordine e ombra. PagSu/PagGiù: livello; ] e [: primo piano o in fondo; O: ombra portata.') }), el('p', { class: 'mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
     const area = el('div', { class: 'mmArea' }, cv, el('div', { class: 'mmHint' }, el('span', { class: 'mmAiuto' }), el('button', { type: 'button', class: 'mmIcona mmPiccola', title: T('Scorciatoie'), 'aria-label': T('Scorciatoie'), onclick: () => { scorc.hidden = !scorc.hidden; } }, ico('aiuto'))), scorc);
-    radice.append(barra, el('div', { class: 'mmCorpo' }, sinistra, area, destra), el('div', { class: 'mmAvviso', hidden: '' }));
+    area.append(el('button', { type: 'button', class: 'mmLing', onclick: () => mostraPannello(radice.classList.contains('mmSenzaPannello')) }));
+    radice.append(barra, el('div', { class: 'mmCorpo' }, sinistra, area, maniglionePannello(), destra), el('div', { class: 'mmAvviso', hidden: '' }));
     radice.addEventListener('click', e => { if (!e.target.closest('.mmMenuBox')) chiudiMenuFile(); });
     menuFile.addEventListener('keydown', e => {            // frecce, Home e Fine dentro il menu File
       const v = [...menuFile.querySelectorAll('.mmVoce')], i = v.indexOf(document.activeElement);
@@ -1014,6 +1023,9 @@
     });
     document.body.append(radice);
     ctx = cv.getContext('2d');
+    larghezzaPannello(leggiNumero(CHIAVE_LARGH) || LARGH_BASE);
+    mostraPannello(localStorage.getItem(CHIAVE_NASCOSTO) !== '1');
+    new ResizeObserver(() => areaCambiata(area)).observe(area);
     cv.addEventListener('pointerdown', e => giu(e)); cv.addEventListener('pointermove', e => muovi(e)); cv.addEventListener('pointerup', e => su(e)); cv.addEventListener('pointercancel', e => su(e));
     cv.addEventListener('wheel', e => rotella(e), { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
     riempiTerreni();
@@ -1028,6 +1040,59 @@
     riempiOggetti();
     preparaSezioni(destra);
     if (window.LibreMapMakerGen) api.gen = window.LibreMapMakerGen(api, radice);
+  }
+  // cambiata la larghezza della tela: se la mappa era tutta inquadrata la si reinquadra, se no resta centrata dov'era
+  let inquadrata = '', largaTela = 0;
+  function areaCambiata(area) {
+    const w = area.clientWidth, prima = largaTela; largaTela = w;
+    if (!w || !prima || w === prima) return ridisegna();
+    if (JSON.stringify(vista) === inquadrata) adatta(); else { vista.x += (w - prima) / 2; ridisegna(); }
+  }
+  // ---- menu a sinistra: i titoli chiudono e riaprono il gruppo (sul telefono la fila resta intera) ----
+  function titoloGruppo(nome) {
+    const h = el('h6', { role: 'button', tabindex: '0', 'data-gr': nome, 'aria-expanded': 'true', text: T(nome) });
+    const metti = aperto => { h.setAttribute('aria-expanded', String(aperto)); h.classList.toggle('chiuso', !aperto); };
+    const cambia = () => { if (matchMedia('(max-width: 700px)').matches) return; const aperto = h.classList.contains('chiuso'); metti(aperto); ricordaSezione('gr:' + nome, aperto); aggiornaGruppi(); };
+    h.addEventListener('click', cambia);
+    h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); cambia(); } });
+    metti(sezioneAperta('gr:' + nome, true));
+    return h;
+  }
+  function aggiornaGruppi() {
+    for (const h of radice.querySelectorAll('.mmStrumenti h6')) {
+      const sue = [...radice.querySelectorAll('.mmStrumenti button[data-gr="' + h.dataset.gr + '"]')], chiuso = h.classList.contains('chiuso');
+      for (const b of sue) b.classList.toggle('mmNascosto', chiuso);
+      h.classList.toggle('dentro', chiuso && sue.some(b => b.dataset.strum === strum));      // lo strumento in uso è lì dentro
+    }
+  }
+  // ---- menu a destra: come quello del tavolo, si allarga, si stringe e si nasconde ----
+  const CHIAVE_LARGH = 'libre-map-maker-largh', CHIAVE_NASCOSTO = 'libre-map-maker-nascosto', LARGH_BASE = 272, LARGH_MIN = 230;
+  let leggiNumero = k => { try { return parseFloat(localStorage.getItem(k)) || 0; } catch { return 0; } };
+  function larghezzaPannello(w, salva) {
+    w = Math.round(Math.max(LARGH_MIN, Math.min(Math.max(LARGH_MIN, Math.min(900, innerWidth * 0.6)), w)));
+    radice.style.setProperty('--mm-w', w + 'px');
+    if (salva) try { localStorage.setItem(CHIAVE_LARGH, String(w)); } catch { }
+  }
+  function mostraPannello(si) {
+    radice.classList.toggle('mmSenzaPannello', !si);
+    try { localStorage.setItem(CHIAVE_NASCOSTO, si ? '0' : '1'); } catch { }
+    const b = radice.querySelector('.mmLing'), nome = si ? T('Nascondi il menu') : T('Mostra il menu');
+    b.title = nome; b.setAttribute('aria-label', nome); b.setAttribute('aria-expanded', String(si)); b.replaceChildren(ico(si ? 'destraFreccia' : 'sinistraFreccia'));
+  }
+  function maniglionePannello() {
+    const g = el('div', { class: 'mmBordo', title: T('Trascina per allargare o stringere il menu; doppio clic: larghezza standard') });
+    let dito = null;
+    g.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); dito = e.pointerId; g.setPointerCapture(dito); });
+    g.addEventListener('pointermove', e => { if (e.pointerId === dito) larghezzaPannello(innerWidth - e.clientX); });
+    const fine = e => { if (e.pointerId !== dito) return; dito = null; larghezzaPannello(radice.querySelector('.mmPannello').getBoundingClientRect().width, true); };
+    g.addEventListener('pointerup', fine); g.addEventListener('pointercancel', fine);
+    g.addEventListener('dblclick', () => larghezzaPannello(LARGH_BASE, true));
+    return g;
+  }
+  // la prima sezione che si vede non ha riga né spazio sopra
+  function primaSezione() {
+    let trovata = false;
+    for (const x of radice.querySelector('.mmPannello').children) { const prima = !trovata && !x.hidden && getComputedStyle(x).display !== 'none'; x.classList.toggle('mmPrima', prima); if (prima) trovata = true; }
   }
   // ---- sezioni del pannello destro: si aprono e si chiudono dal titolo, e restano come le si lascia ----
   const CHIAVE_SEZ = 'libre-map-maker-sezioni';
@@ -1106,7 +1171,7 @@
   }
   function adatta() {                                      // porta tutta la mappa dentro la finestra
     const r = cv.getBoundingClientRect(); vista.z = Math.max(6, Math.min(60, Math.min((r.width - 40) / P.w, (r.height - 40) / P.h))); vista.x = (r.width - P.w * vista.z) / 2; vista.y = (r.height - P.h * vista.z) / 2;
-    ridisegna();
+    inquadrata = JSON.stringify(vista); ridisegna();
   }
   let avviato = false;
   function apriEditor() {
@@ -1169,7 +1234,9 @@
     tondo: [() => tondo, v => { tondo = v; }], liv: [() => liv, v => { liv = v; }], nascosto: [() => nascosto, v => { nascosto = v; }], inOrdine: [() => inOrdine, v => { inOrdine = v; }],
     larghezza: [() => larghezza, v => { larghezza = v; }], cursoreLato: [() => cursoreLato, v => { cursoreLato = v; }], metLivello: [() => metLivello, v => { metLivello = v; }], inCaselle: [() => inCaselle, v => { inCaselle = v; }],
     passo: [() => passo, v => { passo = v; }], vertice: [() => vertice, v => { vertice = v; }], distSeg: [() => distSeg, v => { distSeg = v; }], scarica: [() => scarica, v => { scarica = v; }],
-    nomeFile: [() => nomeFile, v => { nomeFile = v; }], apri: [() => apri, v => { apri = v; }], fileUvtt: [() => fileUvtt, v => { fileUvtt = v; }], emetti: [() => emetti, v => { emetti = v; }],
+    nomeFile: [() => nomeFile, v => { nomeFile = v; }], apri: [() => apri, v => { apri = v; }], fileUvtt: [() => fileUvtt, v => { fileUvtt = v; }], emetti: [() => emetti, v => { emetti = v; }], areaCambiata: [() => areaCambiata, v => { areaCambiata = v; }], conIcona: [() => conIcona, v => { conIcona = v; }], titoloGruppo: [() => titoloGruppo, v => { titoloGruppo = v; }], aggiornaGruppi: [() => aggiornaGruppi, v => { aggiornaGruppi = v; }],
+    larghezzaPannello: [() => larghezzaPannello, v => { larghezzaPannello = v; }], mostraPannello: [() => mostraPannello, v => { mostraPannello = v; }], maniglionePannello: [() => maniglionePannello, v => { maniglionePannello = v; }], primaSezione: [() => primaSezione, v => { primaSezione = v; }],
+    leggiNumero: [() => leggiNumero, v => { leggiNumero = v; }],
     tavolo: [() => tavolo, v => { tavolo = v; }], copie: [() => copie, v => { copie = v; }], copia: [() => copia, v => { copia = v; }], dbApri: [() => dbApri, v => { dbApri = v; }],
     voceMia: [() => voceMia, v => { voceMia = v; }], apriImg: [() => apriImg, v => { apriImg = v; }], ico: [() => ico, v => { ico = v; }], bottone: [() => bottone, v => { bottone = v; }],
     leggiSezioni: [() => leggiSezioni, v => { leggiSezioni = v; }], sezioneAperta: [() => sezioneAperta, v => { sezioneAperta = v; }], ricordaSezione: [() => ricordaSezione, v => { ricordaSezione = v; }], acceso: [() => acceso, v => { acceso = v; }],
