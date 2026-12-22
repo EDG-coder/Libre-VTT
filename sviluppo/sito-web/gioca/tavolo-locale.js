@@ -21,7 +21,7 @@
   const AUDIO_TYPE_EXT = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/ogg': '.ogg', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/wave': '.wav', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/aac': '.aac', 'audio/flac': '.flac', 'audio/x-flac': '.flac', 'audio/webm': '.weba' };
   const ASSET_MIME = new Set([...Object.keys(TYPE_EXT), 'application/json', ...new Set(Object.values(AUDIO))]);
   const MAP_FILE = 'foto.webp', MAX_BYTES = 30 * 1024 * 1024, MAX_MUSICA = 40 * 1024 * 1024, MAX_SUONO = 10 * 1024 * 1024;
-  const STATE_KEYS = new Set(['board', 'chat', 'sheets', 'chats', 'notes', 'docs']);
+  const STATE_KEYS = new Set(['board', 'chat', 'sheets', 'chats', 'notes', 'docs', 'mapmaker']);
   const CSP_SVG = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
   const BOOT = Date.now();
   const ID_PACK = /^[\w.-]{1,60}$/;
@@ -217,7 +217,8 @@
       const conId = () => ID_BK.test(id);
       switch (route) {
         case 'GET /api/backup': return json(200, { ...(await B.stato(C)), cartella: '', puoAprire: false, chiusura: false, zip: true, aggiorna: 'mondo', dove: C.tipo });
-        case 'POST /api/backup': { await scritto(); const r = await B.crea(C, { tipo: 'manuale', nome: q.get('nome') || '', forza: q.get('forza') === '1' }); return json(200, { ...r, ok: r.fatto }); }
+        case 'POST /api/backup': { await scritto(); const r = await B.crea(C, { tipo: q.get('tipo') === 'auto' ? 'auto' : 'manuale', nome: q.get('nome') || '', forza: q.get('forza') === '1' }); return json(200, { ...r, ok: r.fatto }); }
+        case 'GET /api/backup/usata': return json(200, { usata: await B.usata(C, q.get('nome') || '') });
         case 'PUT /api/backup/impostazioni': { let j; try { j = JSON.parse(await req.text()); } catch { return risposta('JSON non valido', 400); } return json(200, { ok: true, impostazioni: await B.salvaImpostazioni(C, j) }); }
         case 'DELETE /api/backup': return conId() ? json(200, { ok: await B.elimina(C, id) }) : risposta('Richiesta non valida', 400);
         case 'POST /api/backup/blocca': return conId() ? json(200, { ok: await B.blocca(C, id, q.get('si') === '1') }) : risposta('Richiesta non valida', 400);

@@ -91,6 +91,7 @@
 
     sc.type = 'map';
     sc.bg = bg;
+    if (d.libre_disegno_scena) sc.mmImg = { name: rec.name, folder: rec.folder, id: rec.id };
     sc.board = { x: bg.x, y: bg.y, w: bg.w, h: bg.h };
     sc.grid = { ...sc.grid, show: !d.libre_senza_griglia, snap: !d.libre_senza_griglia, size: Math.round(cella * 100) / 100, ox: 0, oy: 0 };
     const env = d.environment || {};

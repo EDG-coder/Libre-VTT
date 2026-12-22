@@ -39,7 +39,7 @@ const MIME = {
 };
 
 const DATA = path.join(CAMP, 'data');           // chat e stato della mappa (restano anche se spegni il server)
-const STATE_KEYS = new Set(['board', 'chat', 'sheets', 'chats', 'notes', 'docs']);
+const STATE_KEYS = new Set(['board', 'chat', 'sheets', 'chats', 'notes', 'docs', 'mapmaker']);
 // I plugin (Documenti › LIBRE VTT › Plugins): quali applicare lo decide la rotellina della home (vedi server/plugins.js)
 const PLUGINS = process.env.LIBRE_PLUGINS_DIR && process.env.LIBRE_PLUGINS_STATE
   ? require('./plugins.js').createPlugins({ dir: path.resolve(process.env.LIBRE_PLUGINS_DIR), stateFile: path.resolve(process.env.LIBRE_PLUGINS_STATE),
@@ -730,7 +730,7 @@ function handle(req, res) {
       const { attiva, parole, predefinite, immagini, soglia } = v;
       return json(res, 200, { chiesto: true, attiva: !!attiva, parole: parole || [], predefinite: predefinite !== false, immagini: immagini !== false, soglia: soglia || 60 });
     }
-    if (route === 'GET /api/backup' || route.startsWith('POST /api/backup') || route.startsWith('PUT /api/backup/') || route === 'DELETE /api/backup') return BACKUP.gestisci(req, res, route, q);
+    if (route === 'GET /api/backup' || route === 'GET /api/backup/usata' || route.startsWith('POST /api/backup') || route.startsWith('PUT /api/backup/') || route === 'DELETE /api/backup') return BACKUP.gestisci(req, res, route, q);
     if (route === 'GET /api/state') return getState(res, q);
     if (route === 'PUT /api/state') return saveState(req, res, q);
     if (route === 'GET /api/miniatura') return getMini(res, q);

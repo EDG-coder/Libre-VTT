@@ -2750,6 +2750,7 @@ async function loadBoard() {
       bg: sc.bg || null, grid: { ...DEFAULT_GRID, ...sc.grid }, photos: sc.photos || [], view: sc.view || null, draw: sc.draw || null,
       luce: sc.luce || undefined, cartella: typeof sc.cartella === 'string' ? sc.cartella : undefined,
       musica: sc.musica && typeof sc.musica === 'object' ? sc.musica : undefined,
+      mm: sc.mm && typeof sc.mm === 'object' ? sc.mm : undefined,     // cosa ci ha messo il map maker
       // per chi gioca anche la nebbia e quello che vedeva: senza, finché l'host non risponde la mappa sarebbe tutta scoperta
       ...(daGiocatore ? { fog: sc.fog || undefined, vista: sc.vista || undefined } : {}),
       // salvataggi precedenti: il rettangolo coincide con la mappa (o è quello di default)

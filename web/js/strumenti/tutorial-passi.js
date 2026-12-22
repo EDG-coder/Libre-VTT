@@ -191,7 +191,9 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'v.mm.pannello', el: '#mmRoot .mmPannello' },
       { id: 'v.mm.gen', el: '#mmRoot .mmBarra' },
       { id: 'v.mm.fx', el: '#mmRoot .mmFx' },
-      { id: 'v.mm.salva', el: '#mmRoot .mmBarra' }
+      { id: 'v.mm.salva', el: '#mmRoot .mmBarra' },
+      { id: 'v.mm.applica', el: '#mmRoot .mmApplica' },
+      { id: 'v.mm.copie', el: '#mmRoot .mmFile' }
     ] },
     { id: 'visibilita', around: '#luceBox', when: '#luceBox.open', steps: [
       { id: 'v.vis', el: '#luceBox .tbody' },
@@ -594,7 +596,11 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.mm.fx.t": "Effetto luci",
     "v.mm.fx": "Se lo accendi, le luci che hai messo scuriscono la mappa e la illuminano attorno a sé. L'effetto si disegna nell'immagine che esporti e non viene ricalcolato durante il gioco.",
     "v.mm.salva.t": "Salvare ed esportare",
-    "v.mm.salva": "Il lavoro si salva da solo in questo browser. Nel menu **File**: **Apri progetto** riapre un file salvato, **Salva progetto** scarica un file per modificare la mappa più tardi, **Immagine PNG** e **Mappa .dd2vtt** (con muri, porte e luci) la esportano. **Apri come scena**, in alto a destra, la porta subito nel tavolo.",
+    "v.mm.salva": "Il lavoro si salva da solo in questo browser. Nel menu **File**: **Apri progetto** riapre un file salvato, **Salva progetto** scarica un file per modificare la mappa più tardi, **Immagine PNG** e **Mappa .dd2vtt** (con muri, porte e luci) la esportano.",
+    "v.mm.applica.t": "Portarla nel tavolo",
+    "v.mm.applica": "**Applica alla scena** porta la mappa nel tavolo; le volte dopo aggiorna la stessa scena, lasciando segnalini, nebbia e disegni. Con **In tempo reale** si aggiorna da sola a ogni modifica. Il tasto accanto alla × apre il map maker in una finestra a parte, da tenere di fianco al tavolo. Con **?** rivedi questa guida.",
+    "v.mm.copie.t": "Copie di sicurezza",
+    "v.mm.copie": "La mappa viene copiata da sola, con gli stessi tempi dei backup della campagna, e prima di ripristinare. In **File › Copie di sicurezza** ne salvi una a mano o rimetti la mappa com'era.",
     "v.note.t": "Le note",
     "v.note": "Un blocco appunti che resta salvato nella campagna.",
     "v.note.schede.t": "Mie e del gruppo",
