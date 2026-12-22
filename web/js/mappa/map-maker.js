@@ -130,6 +130,8 @@
   const SENTIERI = ['terra', 'terra-chiara', 'sabbia', 'fango', 'ghiaia', 'ciottoli'];
   const eSentiero = id => id === 2 || id === 5 || (id >= 100 && SENTIERI.includes((texDi(id) || {}).id));
   const aCaselle = id => id === 0 || (!D.libera && (id === 3 || id === 4 || (id >= 100 && (texDi(id) || {}).tipo === 'interni')));   // senza caselle: tutto morbido
+  // l'acqua non finisce di netto: riva bagnata fuori, bassofondo più chiaro dentro, contorno più tondo e sfumato
+  const eLiquido = id => id === 6 || id === 8 || (id >= 100 && ['mare', 'acqua-bassa', 'lago', 'palude'].includes((texDi(id) || {}).id));
   function disegnaTerreno(c, z, ox, oy) {
     if (!D.libera && (D.morbido === false || (trascina && D === P && ['pennello', 'rett'].includes(trascina.tipo)))) return terrenoACaselle(c, z, ox, oy);   // mentre si dipinge: veloce
     const w = D.w, h = D.h, T0 = c.getTransform(), k = Math.hypot(T0.a, T0.b) || 1, CW = c.canvas.width, CH = c.canvas.height;
@@ -137,8 +139,8 @@
     const x1 = Math.min(w, Math.ceil(((CW - T0.e) / k - ox) / z) + 2), y1 = Math.min(h, Math.ceil(((CH - T0.f) / k - oy) / z) + 2);
     const conta = new Map(); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const id = D.ter[y * w + x]; conta.set(id, (conta.get(id) || 0) + 1); }
     if (conta.size <= 1) return terrenoACaselle(c, z, ox, oy);
-    const morbidi = [...conta.keys()].filter(id => !aCaselle(id)).sort((a, b) => (eSentiero(a) - eSentiero(b)) || conta.get(b) - conta.get(a));
-    const fondo = D.libera && conta.has(0) ? 0 : morbidi.length ? morbidi.shift() : 0;   // senza caselle il vuoto resta vuoto
+    const morbidi = [...conta.keys()].filter(id => !aCaselle(id)).sort((a, b) => (eSentiero(a) - eSentiero(b)) || (eLiquido(a) - eLiquido(b)) || conta.get(b) - conta.get(a));   // prima la terra, poi l'acqua, sopra i sentieri
+    const fondo = D.libera && conta.has(0) ? 0 : morbidi.length && !(eLiquido(morbidi[0]) && morbidi.length > 1) ? morbidi.shift() : 0;   // senza caselle il vuoto resta vuoto
     terrenoACaselle(c, z, ox, oy, () => fondo, x0, y0, x1, y1);            // il fondo dappertutto
     const tela = () => { const o = document.createElement('canvas'); o.width = CW; o.height = CH; const q = o.getContext('2d'); q.setTransform(T0); return [o, q]; };
     const [strato, sq] = tela(), [maschera, mq] = tela();
@@ -146,9 +148,10 @@
       sq.setTransform(1, 0, 0, 1, 0, 0); sq.globalCompositeOperation = 'source-over'; sq.clearRect(0, 0, CW, CH); sq.setTransform(T0);
       mq.setTransform(1, 0, 0, 1, 0, 0); mq.clearRect(0, 0, CW, CH); mq.setTransform(T0);
       terrenoACaselle(sq, z, ox, oy, (x, y) => id, x0, y0, x1, y1, (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && D.ter[Y * w + X] === id) return true; } return false; });
-      mq.filter = 'blur(' + (z * k * 0.16).toFixed(1) + 'px)'; mq.fillStyle = '#000'; mq.beginPath();
+      const acqua = eLiquido(id), sfoca = f => 'blur(' + (z * k * f).toFixed(1) + 'px)';
+      mq.filter = sfoca(acqua ? 0.3 : 0.16); mq.fillStyle = '#000'; mq.beginPath();
       for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (D.ter[y * w + x] === id) {
-        const r = z * (0.74 + 0.2 * hash(x * 7, y * 3)), cx = ox + (x + 0.5 + (hash(x, y * 5) - 0.5) * 0.18) * z, cy = oy + (y + 0.5 + (hash(x * 3, y) - 0.5) * 0.18) * z;
+        const r = z * (acqua ? 0.86 + 0.08 * hash(x * 7, y * 3) : 0.74 + 0.2 * hash(x * 7, y * 3)), cx = ox + (x + 0.5 + (hash(x, y * 5) - 0.5) * 0.18) * z, cy = oy + (y + 0.5 + (hash(x * 3, y) - 0.5) * 0.18) * z;
         mq.moveTo(cx + r, cy); mq.arc(cx, cy, r, 0, 7);
       }
       mq.fill(); mq.filter = 'none';
@@ -156,6 +159,13 @@
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.32; c.filter = 'blur(' + (z * k * 0.22).toFixed(1) + 'px) brightness(0)'; c.drawImage(maschera, 0, 0); c.restore();
       }
       sq.setTransform(1, 0, 0, 1, 0, 0); sq.globalCompositeOperation = 'destination-in'; sq.drawImage(maschera, 0, 0);
+      if (acqua) {
+        const tinta = (col, f) => { const [t, q] = tela(); q.setTransform(1, 0, 0, 1, 0, 0); q.filter = sfoca(f); q.drawImage(maschera, 0, 0); q.filter = 'none'; q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, CW, CH); return t; };
+        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.55; c.drawImage(tinta('#4d6b52', 0.45), 0, 0); c.restore();          // riva bagnata
+        const [orlo, oq] = tela(); oq.setTransform(1, 0, 0, 1, 0, 0); oq.fillStyle = id === 8 ? '#8f9a5a' : '#9fd6cf'; oq.fillRect(0, 0, CW, CH);
+        oq.globalCompositeOperation = 'destination-out'; oq.filter = sfoca(0.5); oq.drawImage(maschera, 0, 0); oq.drawImage(maschera, 0, 0);   // resta solo vicino al bordo
+        sq.globalCompositeOperation = 'source-atop'; sq.globalAlpha = 0.6; sq.drawImage(orlo, 0, 0); sq.globalAlpha = 1;
+      }
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(strato, 0, 0); c.restore();
     }
     terrenoACaselle(c, z, ox, oy, null, x0, y0, x1, y1, (x, y) => aCaselle(D.ter[y * w + x]) && D.ter[y * w + x] !== 0);   // pavimenti a caselle sopra
@@ -170,7 +180,7 @@
       const col = colTerreno(id);
       if (!col) continue;
       const px = ox + x * z, py = oy + y * z, r = hash(x, y);
-      c.fillStyle = D.libera ? col : sfumatura(col, (r - 0.5) * 0.12); c.fillRect(px, py, z + 0.6, z + 0.6);
+      c.fillStyle = D.libera || id === 6 ? col : sfumatura(col, (r - 0.5) * 0.12); c.fillRect(px, py, z + 0.6, z + 0.6);
       c.save(); c.lineWidth = Math.max(1, z / 28);
       if (D.libera && (id === 3 || id === 4)) { /* niente piastrelle né assi: farebbero i quadrati */ }
       else if (id === 3) { c.strokeStyle = 'rgba(40,40,50,.35)'; c.strokeRect(px + z * 0.04, py + z * 0.04, z * 0.92, z * 0.92); }
