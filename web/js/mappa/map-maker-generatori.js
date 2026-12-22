@@ -133,15 +133,45 @@
     // ---- 3. villaggio ----
     // Strade, poi gli edifici speciali (in ordine di importanza), le case, gli orti, le fattorie, i campi, il cimitero e le mura.
     // Ogni elemento ha la sua regola di posizione e compare solo se ci sono abbastanza abitanti.
+    // Se l'area è piccola per gli abitanti scelti, il villaggio si disegna su una copia più grande e poi si rimpicciolisce tutto:
+    // case, alberi, strade, piazza, campi e mura restano in proporzione invece di restare tagliati.
     function genVillaggio(P, r) {
-      const v = G.vill, A = area(P), W = A.x1 - A.x0, H = A.y1 - A.y0, cx = (A.x0 + A.x1) / 2, cy = (A.y0 + A.y1) / 2;
+      const v = G.vill, A = area(P), lato = (v.dmin + v.dmax) / 2 + v.spaz / 2, serve = Math.max(1, Math.round(v.ab / 4)) * lato * lato * 2.5 + 900;
+      const k = Math.max(0.25, Math.min(1, Math.sqrt((A.x1 - A.x0) * (A.y1 - A.y0) / serve)));
+      if (k > 0.95) return villaggioIn(P, r, A, 1);
+      const x0 = Math.floor(A.x0), y0 = Math.floor(A.y0), w = Math.ceil((A.x1 - x0) / k), h = Math.ceil((A.y1 - y0) / k);
+      const linea = m => ({ ...m, x1: (m.x1 - x0) / k, y1: (m.y1 - y0) / k, x2: (m.x2 - x0) / k, y2: (m.y2 - y0) / k, orig: m });
+      const torna = m => m.orig || { ...m, x1: +(x0 + m.x1 * k).toFixed(2), y1: +(y0 + m.y1 * k).toFixed(2), x2: +(x0 + m.x2 * k).toFixed(2), y2: +(y0 + m.y2 * k).toFixed(2) };
+      const ter = new Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) ter[y * w + x] = P.ter[Math.min(P.h - 1, Math.floor(y0 + (y + 0.5) * k)) * P.w + Math.min(P.w - 1, Math.floor(x0 + (x + 0.5) * k))];
+      const V = { ...P, w, h, ter: ter.slice(), tex: { ...P.tex }, muri: P.muri.map(linea), porte: P.porte.map(linea), ogg: P.ogg.map(o => ({ ...o, x: (o.x - x0) / k, y: (o.y - y0) / k, s: (o.s || 1) / k, orig: o })) };
+      villaggioIn(V, r, { x0: 0, y0: 0, x1: (A.x1 - x0) / k, y1: (A.y1 - y0) / k }, k);
+      for (let y = y0; y < A.y1; y++) for (let x = x0; x < A.x1; x++) {
+        const i = Math.min(h - 1, Math.floor((y + 0.5 - y0) / k)) * w + Math.min(w - 1, Math.floor((x + 0.5 - x0) / k));
+        if (V.ter[i] !== ter[i]) P.ter[y * P.w + x] = V.ter[i];
+      }
+      P.tex = V.tex; P.muri = V.muri.map(torna); P.porte = V.porte.map(torna);
+      P.ogg = V.ogg.map(o => o.orig || { ...o, x: +(x0 + o.x * k).toFixed(2), y: +(y0 + o.y * k).toFixed(2), s: +((o.s || 1) * k).toFixed(3) });
+      info += ' ' + T('(rimpicciolito al {n}% per starci)', { n: Math.round(k * 100) });
+    }
+    function villaggioIn(P, r, A, k) {
+      const v = G.vill, W = A.x1 - A.x0, H = A.y1 - A.y0, cx = (A.x0 + A.x1) / 2 + (r() - 0.5) * W * 0.16, cy = (A.y0 + A.y1) / 2 + (r() - 0.5) * H * 0.16;
       const Ai = v.mura ? { x0: A.x0 + 2, y0: A.y0 + 2, x1: A.x1 - 2, y1: A.y1 - 2 } : A;          // dove stanno gli edifici
-      const sg = { largh: 2, serp: G.sent.serp, ter: api.idTer(P, v.ter), ponte: true, pena: G.sent.pena }, bloccate = new Set(), rotta = [];
-      const gl = cy + (r() - 0.5) * H * 0.2, gr = cy + (r() - 0.5) * H * 0.2;
-      const vie = [[[A.x0 + 1, gl], [cx, cy], [A.x1 - 2, gr]]];
-      if (v.ab >= 40) vie.push([[cx, cy], [cx + (r() - 0.5) * W * 0.3, A.y0 + 1]]);
-      if (v.ab >= 100) vie.push([[cx, cy], [cx + (r() - 0.5) * W * 0.3, A.y1 - 2]]);
-      for (const pt of vie) { const s = strada(P, pt, sg, G.seed, A); if (!s) { info = T('Non trovo un passaggio per le strade: allarga l\'area o togli ostacoli.'); return; } rotta.push(...s.dir); for (const i of s.fatte) bloccate.add(i); }
+      const sg = { largh: Math.max(2, Math.ceil(1.2 / k)), serp: G.sent.serp, ter: api.idTer(P, v.ter), ponte: true, pena: G.sent.pena }, bloccate = new Set(), rotta = [];
+      const traccia = pt => { const s = strada(P, pt, sg, G.seed, A); if (!s) return false; rotta.push(...s.dir); for (const i of s.fatte) bloccate.add(i); return true; };
+      const nx = x => Math.max(Ai.x0 + 1, Math.min(Ai.x1 - 2, x)), ny = y => Math.max(Ai.y0 + 1, Math.min(Ai.y1 - 2, y));
+      // la via principale passa dal centro, da una parte all'altra (da ovest a est quando ci sono le mura, per le porte)
+      const gl = cy + (r() - 0.5) * H * 0.6, gr = cy + (r() - 0.5) * H * 0.6, traVerso = !v.mura && r() < 0.5;
+      const capi = traVerso ? [[cx + (r() - 0.5) * W * 0.6, A.y0 + 1], [cx + (r() - 0.5) * W * 0.6, A.y1 - 2]] : [[A.x0 + 1, gl], [A.x1 - 2, gr]];
+      const svolta = ([x, y]) => [nx((x + cx) / 2 + (r() - 0.5) * W * 0.25), ny((y + cy) / 2 + (r() - 0.5) * H * 0.25)];
+      if (!traccia([capi[0], svolta(capi[0]), [cx, cy], svolta(capi[1]), capi[1]])) { info = T('Non trovo un passaggio per le strade: allarga l\'area o togli ostacoli.'); return; }
+      // poi vicoli a caso: partono da un punto qualsiasi di una strada già fatta, di traverso, lunghi più o meno
+      for (let i = 0, n = Math.max(1, Math.round(Math.min(18, v.ab / 18) * (k < 1 ? Math.max(0.5, k) : 1))), prove = n * 3; i < n && prove > 0; prove--) {
+        const da = rotta[Math.floor(r() * rotta.length)], an = da.ang + (r() < 0.5 ? -1 : 1) * (Math.PI / 2 + (r() - 0.5) * 1.4), l = 6 + (0.1 + r() * 0.3) * Math.min(W, H);
+        const fine = [nx(da.x + Math.cos(an) * l), ny(da.y + Math.sin(an) * l)];
+        if (Math.hypot(fine[0] - da.x, fine[1] - da.y) < 5) continue;
+        if (traccia([[da.x, da.y], [nx((da.x + fine[0]) / 2 + (r() - 0.5) * l * 0.5), ny((da.y + fine[1]) / 2 + (r() - 0.5) * l * 0.5)], fine])) i++;
+      }
       const prima = P.ogg.slice(), nuovi = [], ed = [], conta = {}, EDIF = api.EDIF;
       const ac = (t, n = 1) => { conta[t] = (conta[t] || 0) + n; };
       const acqua = (x, y) => ACQ(P, P.ter[Math.floor(y) * P.w + Math.floor(x)]);
@@ -383,7 +413,7 @@
       angoli: [() => angoli, v => { angoli = v; }], sovrapposti: [() => sovrapposti, v => { sovrapposti = v; }], dentro: [() => dentro, v => { dentro = v; }], costi: [() => costi, v => { costi = v; }],
       cammino: [() => cammino, v => { cammino = v; }], strada: [() => strada, v => { strada = v; }], rng: [() => rng, v => { rng = v; }], hash: [() => hash, v => { hash = v; }],
       rumore: [() => rumore, v => { rumore = v; }], clona: [() => clona, v => { clona = v; }], ACQ: [() => ACQ, v => { ACQ = v; }], cella: [() => cella, v => { cella = v; }], impronta: [() => impronta, v => { impronta = v; }], vesti: [() => vesti, v => { vesti = v; }],
-      genOggetti: [() => genOggetti, v => { genOggetti = v; }], genSentiero: [() => genSentiero, v => { genSentiero = v; }], genVillaggio: [() => genVillaggio, v => { genVillaggio = v; }], genDungeon: [() => genDungeon, v => { genDungeon = v; }],
+      genOggetti: [() => genOggetti, v => { genOggetti = v; }], genSentiero: [() => genSentiero, v => { genSentiero = v; }], genVillaggio: [() => genVillaggio, v => { genVillaggio = v; }], villaggioIn: [() => villaggioIn, v => { villaggioIn = v; }], genDungeon: [() => genDungeon, v => { genDungeon = v; }],
       rigenera: [() => rigenera, v => { rigenera = v; }], campo: [() => campo, v => { campo = v; }], disegnaPannello: [() => disegnaPannello, v => { disegnaPannello = v; }], applica: [() => applica, v => { applica = v; }],
       chiudi: [() => chiudi, v => { chiudi = v; }], apri: [() => apri, v => { apri = v; }], area: [() => area, v => { area = v; }],
     }, G);

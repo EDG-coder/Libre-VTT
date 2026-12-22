@@ -143,7 +143,7 @@
   let PV = null, hook = null, sopra = null;
   let livOra = 1;                                          // il livello su cui finiscono i nuovi oggetti
   const disl = { stile: 'parete', largo: 1.4, pend: 0.7, roccia: 'grigia', erba: true };     // come si disegna la prossima scogliera
-  const via = { tipo: 'fiume', largo: 2, finitura: 'dipinta' };
+  const via = { tipo: 'fiume', largo: 2, finitura: 'dipinta', cespugli: true };
   const zona = { forza: 0.5 };
   const dun = { forma: 'stanza', lati: 8, largo: 1 };      // cosa disegna lo strumento Dungeon                  // e il prossimo fiume (o strada)
   const CHIAVE_MURI = 'libre-map-maker-muri';
@@ -227,12 +227,12 @@
   }
   // il terreno a caselle: idDi sceglie cosa disegnare in una casella (di solito il suo terreno), filtro quali caselle
   function terrenoACaselle(c, z, ox, oy, idDi, xa = 0, ya = 0, xb = D.w, yb = D.h, filtro) {
-    const w = D.w;
+    const w = D.w, motivi = {};
     for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) {
       if (filtro && !filtro(x, y)) continue;
       const id = idDi ? idDi(x, y) : D.ter[y * w + x];
       if (id >= 100) { const t = texDi(id), im = t && immagine(t.file); if (im && im.complete && im.naturalWidth) { const k = t.scala || 3, sw = im.naturalWidth / k, sh = im.naturalHeight / k; c.drawImage(im, (x % k) * sw, (y % k) * sh, sw, sh, ox + x * z, oy + y * z, z + 0.6, z + 0.6); } else { c.fillStyle = '#8c8577'; c.fillRect(ox + x * z, oy + y * z, z + 0.6, z + 0.6); } continue; }
-      if (DIPINTA[id]) { c.fillStyle = trama(c, id, z, ox, oy); c.fillRect(ox + x * z, oy + y * z, z + 0.6, z + 0.6); continue; }
+      if (DIPINTA[id]) { c.fillStyle = motivi[id] || (motivi[id] = trama(c, id, z, ox, oy)); c.fillRect(ox + x * z, oy + y * z, z + 0.6, z + 0.6); continue; }
       const col = colTerreno(id);
       if (!col) continue;
       const px = ox + x * z, py = oy + y * z, r = hash(x, y);
@@ -594,7 +594,7 @@
           c.filter = `blur(${(z * 0.03).toFixed(1)}px)`;
           c.setLineDash([z * 0.22, z * 0.13, z * 0.07, z * 0.19, z * 0.42, z * 0.31]); riva(bordo(lato, -0.04, 0.3), 'rgba(235,248,252,.55)', 0.06);
           c.setLineDash([z * 0.1, z * 0.47, z * 0.18, z * 0.66]); riva(bordo(lato, -0.26, 0.45), 'rgba(235,248,252,.3)', 0.04); c.setLineDash([]); c.filter = 'none';
-          ciuffi(c, z, ox, oy, l, n => lato * (meta + 0.3), 0.7, 0.6, seme + lato * 53, 0.45);
+          if (q.cespugli !== false) ciuffi(c, z, ox, oy, l, n => lato * (meta + 0.3), 0.7, 0.6, seme + lato * 53, 0.45);
         }
       }
       c.restore();
@@ -1205,7 +1205,7 @@
     if (dita.has(e.pointerId)) dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (trascina && trascina.tipo === 'pizzico') {
       if (dita.size < 2) return;
-      const t = trascina, q = pizzico(), z = Math.max(6, Math.min(160, t.z * q.d / t.d));
+      const t = trascina, q = pizzico(), z = Math.max(zoomMinimo(), Math.min(160, t.z * q.d / t.d));
       vista.z = z; vista.x = q.cx - (t.cx - t.vx) * z / t.z; vista.y = q.cy - (t.cy - t.vy) * z / t.z; ridisegna(); return;
     }
     if (trascina && trascina.tipo === 'fermo') return;
@@ -1281,7 +1281,7 @@
   }
   function rotella(e) {
     e.preventDefault();
-    const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = Math.exp(-e.deltaY * 0.0015), z = Math.max(8, Math.min(160, vista.z * k));
+    const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = Math.exp(-e.deltaY * 0.0015), z = Math.max(zoomMinimo(), Math.min(160, vista.z * k));
     vista.x = mx - (mx - vista.x) * z / vista.z; vista.y = my - (my - vista.y) * z / vista.z; vista.z = z; ridisegna();
   }
   function tasto(e) {
@@ -1633,7 +1633,7 @@
     const t = tracciato(), dt = t || via, a = P.atm || ATMOSFERE[0][1];
     q('.mmVie').hidden = !(strum === 'tracciato' || t);
     radice.querySelectorAll('[data-via]').forEach(b => b.classList.toggle('attivo', b.dataset.via === dt.tipo));
-    q('#mmViaLargo').value = dt.largo; q('.mmFinitura').hidden = dt.tipo !== 'strada'; radice.querySelectorAll('[data-finitura]').forEach(b => b.classList.toggle('attivo', b.dataset.finitura === (dt.finitura || 'dipinta'))); q('.mmVie .mmDislScelto').hidden = !t;
+    q('#mmViaLargo').value = dt.largo; q('.mmFinitura').hidden = dt.tipo !== 'strada'; q('.mmCespugli').hidden = dt.tipo !== 'fiume'; q('#mmCespugli').checked = dt.cespugli !== false; radice.querySelectorAll('[data-finitura]').forEach(b => b.classList.toggle('attivo', b.dataset.finitura === (dt.finitura || 'dipinta'))); q('.mmVie .mmDislScelto').hidden = !t;
     const zo = zonaScelta(), so = P.sole || { ang: 50, lung: 1, morb: 0.6 };
     q('.mmZone').hidden = !(strum === 'ombra' || zo); q('#mmZonaForza').value = (zo || zona).forza; q('.mmZone .mmDislScelto').hidden = !zo;
     q('#mmSoleAng').value = so.ang; q('#mmSoleLung').value = so.lung; q('#mmSoleMorb').value = so.morb; q('#mmNotte').value = a.notte || 0;
@@ -1735,6 +1735,7 @@
         el('div', { class: 'mmFiltri', role: 'group', 'aria-label': T('Tracciato') }, [['fiume', 'Fiume'], ['strada', 'Strada']].map(([id, n]) => el('button', { type: 'button', 'data-via': id, onclick: () => cambiaTracciato('tipo', id), text: T(n) }))),
         cursore('Larghezza', 'mmViaLargo', '0.5', '8', '0.1', (v, passo) => cambiaTracciato('largo', v, passo)),
         el('div', { class: 'mmFiltri mmFinitura', role: 'group', 'aria-label': T('Finitura') }, [['dipinta', 'Dipinta'], ['dettagliata', 'Dettagliata']].map(([id, n]) => el('button', { type: 'button', 'data-finitura': id, onclick: () => cambiaTracciato('finitura', id), text: T(n) }))),
+        el('label', { class: 'mmPic mmCespugli' }, el('input', { id: 'mmCespugli', type: 'checkbox', onchange: e => cambiaTracciato('cespugli', e.target.checked, true) }), T('Cespugli sulle sponde')),
         el('div', { class: 'mmRiga2 mmDislScelto' },
           el('button', { type: 'button', title: T('Duplica') + ' (Ctrl+D; Alt + trascina)', onclick: () => duplica(), text: T('Duplica') }),
           conIcona('cestino', 'Elimina', ' (Canc)', () => eliminaLinea(), 'mmDan'))),
@@ -1953,8 +1954,10 @@
       if (radice) riempiOggetti();
     } catch { /* il catalogo è facoltativo */ }
   }
+  // fin dove si può rimpicciolire: le mappe grandi devono stare intere nella finestra, con un po' di margine
+  let zoomMinimo = () => { const r = cv.getBoundingClientRect(); return Math.max(1, Math.min(8, 0.8 * Math.min((r.width - 40) / P.w, (r.height - 40) / P.h))); };
   function adatta() {                                      // porta tutta la mappa dentro la finestra
-    const r = cv.getBoundingClientRect(); vista.z = Math.max(6, Math.min(60, Math.min((r.width - 40) / P.w, (r.height - 40) / P.h))); vista.x = (r.width - P.w * vista.z) / 2; vista.y = (r.height - P.h * vista.z) / 2;
+    const r = cv.getBoundingClientRect(); vista.z = Math.max(zoomMinimo(), Math.min(60, Math.min((r.width - 40) / P.w, (r.height - 40) / P.h))); vista.x = (r.width - P.w * vista.z) / 2; vista.y = (r.height - P.h * vista.z) / 2;
     inquadrata = JSON.stringify(vista); ridisegna();
   }
   let avviato = false;
@@ -2026,6 +2029,7 @@
     leggiSezioni: [() => leggiSezioni, v => { leggiSezioni = v; }], sezioneAperta: [() => sezioneAperta, v => { sezioneAperta = v; }], ricordaSezione: [() => ricordaSezione, v => { ricordaSezione = v; }], acceso: [() => acceso, v => { acceso = v; }],
     mostra: [() => mostra, v => { mostra = v; }],
     oltre: [() => oltre, v => { oltre = v; }],
+    zoomMinimo: [() => zoomMinimo, v => { zoomMinimo = v; }],
     unisciStrade: [() => unisciStrade, v => { unisciStrade = v; }],
     percorso: [() => percorso, v => { percorso = v; }], puntiLinea: [() => puntiLinea, v => { puntiLinea = v; }], tiraPunto: [() => tiraPunto, v => { tiraPunto = v; }], infittisci: [() => infittisci, v => { infittisci = v; }], rovescia: [() => rovescia, v => { rovescia = v; }],
     eVano: [() => eVano, v => { eVano = v; }], forma: [() => forma, v => { forma = v; }], mosso: [() => mosso, v => { mosso = v; }], disegnaDungeon: [() => disegnaDungeon, v => { disegnaDungeon = v; }], muriDalContorno: [() => muriDalContorno, v => { muriDalContorno = v; }], nuovoPavimento: [() => nuovoPavimento, v => { nuovoPavimento = v; }],
