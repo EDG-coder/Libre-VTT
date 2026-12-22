@@ -31,8 +31,9 @@
     ['luce', 'Luce', 'Clicca per mettere una luce'], ['oggetto', 'Oggetto', 'Clicca per mettere l\'oggetto scelto'],
     ['seleziona', 'Seleziona', 'Clicca per scegliere, spostare o cancellare (Canc); trascina da un punto vuoto per selezionare un\'area'],
     ['area', 'Area', 'Trascina per scegliere un\'area: si apre un menu per riempirla di oggetti a caso'],
-    ['mappa', 'Mappa', 'Trascina i bordi della mappa per ingrandirla o ridurla, una casella alla volta']
+    ['mappa', 'Misure', 'Trascina i bordi della mappa per ingrandirla o ridurla, una casella alla volta']
   ];
+  const GRUPPI_STRUM = { pennello: 'Terreno', stanza: 'Muri', luce: 'Metti', seleziona: 'Scegli' };   // il titolo sopra il primo strumento di ogni gruppo
   // ---- oggetti disegnati dal codice: ogni disegno sta in un quadrato di 1×1 caselle centrato su (0,0) ----
   const cerchio = (c, x, y, r, f, s) => { c.beginPath(); c.arc(x, y, r, 0, 7); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = 0.04; c.stroke(); } };
   const rett = (c, x, y, w, h, f, s) => { c.fillStyle = f; c.fillRect(x, y, w, h); if (s) { c.strokeStyle = s; c.lineWidth = 0.04; c.strokeRect(x, y, w, h); } };
@@ -240,7 +241,7 @@
       ctx.beginPath(); ctx.arc(x, y, Math.max(5, z * 0.22), 0, 7); ctx.fillStyle = l.col; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke();
     }
     if (sopra) sopra(ctx, vista);
-    if (sel) evidenzia(sel);
+    if (sel) { evidenzia(sel); disegnaManiglie(); }
     if (trascina && trascina.anteprima) anteprima(trascina);
     if (strum === 'mappa' && !PV) disegnaBordi();
     if (areaSel) { ctx.save(); ctx.fillStyle = 'rgba(255,210,74,.14)'; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2; ctx.setLineDash([8, 5]); const q = areaSel; ctx.fillRect(ox + q.x0 * z, oy + q.y0 * z, (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); ctx.strokeRect(ox + q.x0 * z, oy + q.y0 * z, (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); ctx.restore(); }
@@ -417,10 +418,18 @@
     giuPunto = -1;
     // tasto destro, centrale o Spazio: spostano la vista (l'area scelta e il suo menu restano)
     if (e.button === 1 || e.button === 2 || spazio) { trascina = { tipo: 'pan', sx: e.clientX, sy: e.clientY, vx: vista.x, vy: vista.y, destro: e.button === 2, mosso: e.button !== 2 }; cv.style.cursor = 'grabbing'; return; }
+    if (areaSel && !PV && SU_AREA.includes(strum)) {       // un clic dentro l'area la riempie (o cancella) tutta
+      const q = inCaselle(e);
+      if (q.x >= areaSel.x0 && q.x < areaSel.x1 && q.y >= areaSel.y0 && q.y < areaSel.y1) return applicaArea(strum === 'gomma' ? 0 : terr);
+    }
     chiudiMenuArea();
     const p = inCaselle(e), v = vertice(p);
     if (hook && hook.giu(p, e)) { ridisegna(); return; }
     if (PV) return;                                       // con un'anteprima aperta non si modifica la mappa
+    if (strum === 'seleziona' && sel) {                   // le maniglie dell'elemento scelto hanno la precedenza
+      const m = maniglia(e);
+      if (m) { trascina = { ...m, mosso: false }; return; }
+    }
     if (strum === 'area') { sel = null; trascina = { tipo: 'areaSel', sx: e.clientX, sy: e.clientY, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, mosso: true }; return; }
     if (strum === 'mappa') {
       const L = latoVicino(e);
@@ -432,14 +441,67 @@
     else if (strum === 'rettangolo') trascina = { tipo: 'rett', anteprima: true, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, b: { x: Math.floor(p.x) + 1, y: Math.floor(p.y) + 1 } };
     else if (strum === 'stanza') trascina = { tipo: 'stanza', anteprima: true, a: v, b: v };
     else if (strum === 'muro' || strum === 'porta') trascina = { tipo: strum, anteprima: true, a: v, b: v };
-    else if (strum === 'luce') { punto(); giuPunto = annulla.length; P.luci.push({ x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), r: raggio, col: luceCol }); sel = { k: 'luce', i: P.luci.length - 1 }; }
-    else if (strum === 'oggetto') { punto(); giuPunto = annulla.length; P.ogg.push({ t: oggId, x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), s: 1, r: 0, ...(EDIF[oggId] ? { cw: EDIF[oggId].cw, ch: EDIF[oggId].ch } : {}) }); sel = { k: 'ogg', i: P.ogg.length - 1 }; }
+    else if (strum === 'luce') { punto(); giuPunto = annulla.length; P.luci.push({ x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), r: raggio, col: luceCol }); sel = { k: 'luce', i: P.luci.length - 1 }; posato(e, p); }
+    else if (strum === 'oggetto') { punto(); giuPunto = annulla.length; P.ogg.push({ t: oggId, x: +(Math.round(p.x * 2) / 2).toFixed(1), y: +(Math.round(p.y * 2) / 2).toFixed(1), s: 1, r: 0, ...(EDIF[oggId] ? { cw: EDIF[oggId].cw, ch: EDIF[oggId].ch } : {}) }); sel = { k: 'ogg', i: P.ogg.length - 1 }; posato(e, p); }
     else if (strum === 'seleziona') {
       sel = trova(p);
       if (sel) trascina = { tipo: 'sposta', ultimo: p, mosso: false };       // il passo di annulla solo se si sposta davvero
       else trascina = { tipo: 'areaSel', sx: e.clientX, sy: e.clientY, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, mosso: false };
     }
     aggiornaUI(); ridisegna();
+  }
+  // Messo un elemento, si passa a «Seleziona» con quello scelto (per spostarlo, girarlo, ridimensionarlo subito).
+  // Con Cmd (Mac) o Ctrl lo strumento resta e se ne possono mettere altri.
+  function posato(e, p) {
+    if (e.ctrlKey || e.metaKey) return;
+    strum = 'seleziona'; trascina = { tipo: 'sposta', ultimo: p, mosso: false };
+  }
+  // ---- maniglie dell'elemento scelto: ruota e ridimensiona un oggetto, raggio di una luce, estremi di muri e porte ----
+  function maniglie() {
+    if (!sel || strum !== 'seleziona' || PV) return [];
+    const { x: ox, y: oy, z } = vista, o = sel.k === 'ogg' ? P.ogg[sel.i] : null;
+    if (o) {
+      const cx = ox + o.x * z, cy = oy + o.y * z, R = Math.max(10, larghezza(o) * z / 2 + 4), a = ((o.r || 0) - 90) * Math.PI / 180, d = Math.SQRT1_2 * R;
+      return [{ tipo: 'ruota', x: cx + Math.cos(a) * (R + 20), y: cy + Math.sin(a) * (R + 20), cx, cy, R }, { tipo: 'scala', x: cx + d, y: cy + d, cx, cy, R }];
+    }
+    if (sel.k === 'luce') { const l = P.luci[sel.i]; return l ? [{ tipo: 'raggio', x: ox + (l.x + l.r) * z, y: oy + l.y * z }] : []; }
+    const m = P[sel.k][sel.i];
+    return m ? [1, 2].map(n => ({ tipo: 'estremo', n, x: ox + m['x' + n] * z, y: oy + m['y' + n] * z })) : [];
+  }
+  function maniglia(e) {
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, tol = e.pointerType === 'touch' ? 22 : 11;
+    const m = maniglie().find(q => Math.hypot(q.x - px, q.y - py) <= tol);
+    if (!m) return null;
+    if (m.tipo === 'scala') { m.d0 = Math.max(1, Math.hypot(px - m.cx, py - m.cy)); m.s0 = P.ogg[sel.i].s || 1; }
+    return m;
+  }
+  function tiraManiglia(t, e) {
+    if (!t.mosso) { punto(); t.mosso = true; }
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, p = inCaselle(e);
+    if (t.tipo === 'ruota') { const g = Math.atan2(py - t.cy, px - t.cx) * 180 / Math.PI + 90, passo = e.shiftKey ? 1 : 15; P.ogg[sel.i].r = ((Math.round(g / passo) * passo) % 360 + 360) % 360; }
+    else if (t.tipo === 'scala') P.ogg[sel.i].s = +Math.max(0.2, Math.min(6, t.s0 * Math.hypot(px - t.cx, py - t.cy) / t.d0)).toFixed(2);
+    else if (t.tipo === 'raggio') { const l = P.luci[sel.i]; l.r = Math.max(1, Math.min(30, Math.round(Math.hypot(p.x - l.x, p.y - l.y)))); radice.querySelector('#mmRaggio').value = l.r; }
+    else {
+      const m = P[sel.k][sel.i], v = vertice(p), altro = t.n === 1 ? 2 : 1;
+      if (v.x !== m['x' + altro] || v.y !== m['y' + altro]) { m['x' + t.n] = v.x; m['y' + t.n] = v.y; }
+    }
+    ridisegna();
+  }
+  function disegnaManiglie() {
+    const m = maniglie(); if (!m.length) return;
+    ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#4da3ff'; ctx.fillStyle = '#fff';
+    for (const q of m) {
+      if (q.tipo === 'ruota') { const a = Math.atan2(q.y - q.cy, q.x - q.cx); ctx.beginPath(); ctx.moveTo(q.cx + Math.cos(a) * q.R, q.cy + Math.sin(a) * q.R); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+      ctx.beginPath(); if (q.tipo === 'scala') ctx.rect(q.x - 6, q.y - 6, 12, 12); else ctx.arc(q.x, q.y, 7, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Con un'area selezionata, pennello, rettangolo e gomma agiscono su tutte le sue caselle
+  const SU_AREA = ['pennello', 'rettangolo', 'gomma'];
+  function applicaArea(id) {
+    const a = areaSel; punto(); const n = id === 0 ? 0 : idTer(id);
+    for (let y = a.y0; y < a.y1; y++) for (let x = a.x0; x < a.x1; x++) P.ter[y * P.w + x] = n;
+    salvaAuto(); aggiornaUI(); ridisegna(); avviso(T(id === 0 ? 'Cancellate {n} caselle' : 'Terreno applicato a {n} caselle', { n: (a.x1 - a.x0) * (a.y1 - a.y0) }));
   }
   function muovi(e) {
     if (dita.has(e.pointerId)) dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -450,6 +512,7 @@
     }
     if (trascina && trascina.tipo === 'fermo') return;
     if (hook && hook.muovi(inCaselle(e))) { ridisegna(); return; }
+    if (trascina && ['ruota', 'scala', 'raggio', 'estremo'].includes(trascina.tipo)) return tiraManiglia(trascina, e);
     if (!trascina) { if (strum === 'mappa' && e.pointerType !== 'touch') { const L = latoVicino(e); cv.style.cursor = L ? cursoreLato(L) : 'grab'; } return; }
     if (trascina.tipo === 'areaSel') {
       if (!trascina.mosso && Math.hypot(e.clientX - trascina.sx, e.clientY - trascina.sy) > 6) trascina.mosso = true;
@@ -486,12 +549,16 @@
       const x0 = Math.min(t.a.x, t.b.x), x1 = Math.max(t.a.x, t.b.x), y0 = Math.min(t.a.y, t.b.y), y1 = Math.max(t.a.y, t.b.y);
       if (x1 > x0 && y1 > y0) { punto(); const n = idTer(terr); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P.ter[y * P.w + x] = n; P.muri.push({ x1: x0, y1: y0, x2: x1, y2: y0 }, { x1: x1, y1: y0, x2: x1, y2: y1 }, { x1: x1, y1: y1, x2: x0, y2: y1 }, { x1: x0, y1: y1, x2: x0, y2: y0 }); }
     } else if (t.tipo === 'muro' || t.tipo === 'porta') {
-      if (t.a.x !== t.b.x || t.a.y !== t.b.y) { punto(); (t.tipo === 'muro' ? P.muri : P.porte).push({ x1: t.a.x, y1: t.a.y, x2: t.b.x, y2: t.b.y }); }
+      if (t.a.x !== t.b.x || t.a.y !== t.b.y) {
+        punto(); const k = t.tipo === 'muro' ? 'muri' : 'porte'; P[k].push({ x1: t.a.x, y1: t.a.y, x2: t.b.x, y2: t.b.y });
+        if (!e.ctrlKey && !e.metaKey) { strum = 'seleziona'; sel = { k, i: P[k].length - 1 }; aggiornaUI(); }
+      }
     } else if (t.tipo === 'sposta' && t.mosso && sel) {                  // muri e porte spostati restano agganciati alla griglia
       if (sel.k === 'muri' || sel.k === 'porte') { const m = P[sel.k][sel.i], dx = Math.round(m.x1) - m.x1, dy = Math.round(m.y1) - m.y1; m.x1 += dx; m.x2 += dx; m.y1 += dy; m.y2 += dy; for (const k of ['x1', 'y1', 'x2', 'y2']) m[k] = +m[k].toFixed(2); }
       else { const o = (sel.k === 'ogg' ? P.ogg : P.luci)[sel.i]; if (o) { o.x = +o.x.toFixed(2); o.y = +o.y.toFixed(2); } }
       salvaAuto();
     } else if (t.tipo === 'pennello') salvaAuto();
+    else if (t.mosso && ['ruota', 'scala', 'raggio', 'estremo'].includes(t.tipo)) { salvaAuto(); aggiornaUI(); }
     ridisegna();
   }
   function rotella(e) {
@@ -507,7 +574,7 @@
     if (e.code === 'Space') { spazio = true; e.preventDefault(); return; }
     if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? avanti() : indietro(); return; }
     if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'y') { e.preventDefault(); avanti(); return; }
-    if (k === 'Escape' && (areaSel || radice.querySelector('.mmCtx'))) { chiudiMenuArea(); return; }
+    if (k === 'Escape' && (areaSel || radice.querySelector('.mmCtx'))) { chiudiMenuArea(); aggiornaUI(); return; }
     if (k === 'Escape') { const mf = radice.querySelector('.mmMenu'); if (mf && !mf.hidden) { chiudiMenuFile(true); return; } const g = radice.querySelector('.mmGen'); if (api.gen && g && !g.hidden) api.gen.chiudi(); else chiudi(); return; }
     if (!sel) return;
     if (k === 'Delete' || k === 'Backspace') { punto(); P[sel.k === 'ogg' ? 'ogg' : sel.k === 'luce' ? 'luci' : sel.k].splice(sel.i, 1); sel = null; e.preventDefault(); }
@@ -673,23 +740,30 @@
   }
   function riempiLivelli() {
     const box = radice.querySelector('.mmLivelli'), o = sel && sel.k === 'ogg' ? P.ogg[sel.i] : null;
+    const scelto = radice.querySelector('.mmScelto');
+    scelto.hidden = !o;
+    if (o) scelto.replaceChildren(el('h4', { text: T('Oggetto scelto') }),
+      el('div', { class: 'mmRiga2' },
+        el('button', { type: 'button', title: T('Ruota') + ' (R)', onclick: () => cambiaOgg(q => { q.r = ((q.r || 0) + 45) % 360; }), text: T('Ruota') }),
+        el('button', { type: 'button', title: T('Elimina') + ' (Canc)', onclick: () => { punto(); P.ogg.splice(sel.i, 1); sel = null; salvaAuto(); aggiornaUI(); ridisegna(); }, text: T('Elimina') }),
+        el('button', { type: 'button', title: T('Più piccolo') + ' (−)', onclick: () => cambiaOgg(q => { q.s = Math.max(0.2, (q.s || 1) / 1.15); }), text: T('Più piccolo') }),
+        el('button', { type: 'button', title: T('Più grande') + ' (+)', onclick: () => cambiaOgg(q => { q.s = Math.min(6, (q.s || 1) * 1.15); }), text: T('Più grande') })),
+      el('div', { class: 'mmFiltri', role: 'group', 'aria-label': T('Livello') }, LIVELLI.map((n, i) => el('button', { type: 'button', class: liv(o) === i ? 'attivo' : '', 'aria-pressed': String(liv(o) === i), title: T('Livello') + ': ' + T(n) + ' (PagSu/PagGiù)', onclick: () => metLivello(i), text: T(n) }))),
+      el('div', { class: 'mmRiga2' }, el('button', { type: 'button', title: T('Porta in primo piano') + ' (])', onclick: () => sposta(true), text: T('In primo piano') }), el('button', { type: 'button', title: T('Porta in fondo') + ' ([)', onclick: () => sposta(false), text: T('In fondo') })),
+      el('label', { class: 'mmPic', title: T('Ombra morbida verso il basso a destra: più è alto il livello, più è lunga') + ' (O)' }, Object.assign(el('input', { type: 'checkbox', onchange: () => cambiaOgg(q => { if (q.ombra) delete q.ombra; else q.ombra = true; }) }), { checked: !!o.ombra }), T('Ombra portata')));
     box.hidden = !(strum === 'seleziona' || strum === 'oggetto' || o); if (box.hidden) return;
     const conta = LIVELLI.map((n, i) => P.ogg.filter(q => liv(q) === i).length), nas = P.nascosti || [];
     box.replaceChildren(el('h4', { text: T('Livelli') }),
       ...LIVELLI.map((n, i) => i).reverse().map(i => el('div', { class: 'mmLiv' + (nas.includes(i) ? ' spento' : '') + (o && liv(o) === i ? ' qui' : '') },
         el('button', { type: 'button', class: 'mmOcchio', title: nas.includes(i) ? T('Mostra il livello') : T('Nascondi il livello'), 'aria-label': (nas.includes(i) ? T('Mostra il livello') : T('Nascondi il livello')) + ' ' + T(LIVELLI[i]), 'aria-pressed': String(!nas.includes(i)), onclick: () => mostraLivello(i) }, ico(nas.includes(i) ? 'occhioNo' : 'occhio')),
         el('span', { text: T(LIVELLI[i]) }), el('small', { text: String(conta[i]) }))),
-      el('p', { class: 'mmNota', text: T('Suolo e Basso stanno sotto i muri, Medio e Alto sopra (ponti, tetti). I livelli nascosti non finiscono nell\'immagine esportata.') }),
-      ...(o ? [el('h5', { text: T('Oggetto scelto') }),
-        el('div', { class: 'mmFiltri', role: 'group', 'aria-label': T('Livello') }, LIVELLI.map((n, i) => el('button', { type: 'button', class: liv(o) === i ? 'attivo' : '', 'aria-pressed': String(liv(o) === i), title: T('Livello') + ': ' + T(n) + ' (PagSu/PagGiù)', onclick: () => metLivello(i), text: T(n) }))),
-        el('div', { class: 'mmRiga2' }, el('button', { type: 'button', title: T('Porta in primo piano') + ' (])', onclick: () => sposta(true), text: T('In primo piano') }), el('button', { type: 'button', title: T('Porta in fondo') + ' ([)', onclick: () => sposta(false), text: T('In fondo') })),
-        el('label', { class: 'mmPic', title: T('Ombra morbida verso il basso a destra: più è alto il livello, più è lunga') + ' (O)' }, Object.assign(el('input', { type: 'checkbox', onchange: () => cambiaOgg(q => { if (q.ombra) delete q.ombra; else q.ombra = true; }) }), { checked: !!o.ombra }), T('Ombra portata'))] : []));
+      el('p', { class: 'mmNota', text: T('Suolo e Basso stanno sotto i muri, Medio e Alto sopra (ponti, tetti). I livelli nascosti non finiscono nell\'immagine esportata.') }));
   }
   function aggiornaUI() {
     if (!radice) return;
     radice.querySelectorAll('[data-strum]').forEach(b => b.classList.toggle('attivo', b.dataset.strum === strum));
     if (cv) cv.style.cursor = strum === 'mappa' ? 'grab' : '';
-    if (strum !== 'area' && strum !== 'seleziona') chiudiMenuArea();
+    if (strum !== 'area' && strum !== 'seleziona' && !SU_AREA.includes(strum)) chiudiMenuArea();
     radice.querySelectorAll('[data-terr]').forEach(b => b.classList.toggle('attivo', b.dataset.terr === String(terr)));
     radice.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('attivo', b.dataset.filtro === filtroTerr));
     radice.querySelectorAll('[data-ogg]').forEach(b => b.classList.toggle('attivo', b.dataset.ogg === oggId));
@@ -701,7 +775,7 @@
     const mio = catalogo.find(k => k.mio && k.id === oggId); q('.mmMioSel').hidden = !mio; if (mio) q('#mmMioW').value = mio.w; q('.mmLuce').hidden = !(strum === 'luce' || (sel && sel.k === 'luce'));
     const l = sel && sel.k === 'luce' ? P.luci[sel.i] : null; if (l) { q('#mmRaggio').value = l.r; q('#mmLuceCol').value = l.col; } else { q('#mmRaggio').value = raggio; q('#mmLuceCol').value = luceCol; }
     q('#mmFx').checked = !!P.fx.on; q('#mmBuio').value = Math.round(P.fx.buio * 100); q('#mmBuio').disabled = !P.fx.on; q('#mmDin').checked = !!P.fx.dinamiche; q('#mmDin').disabled = !P.fx.on;
-    q('.mmAiuto').textContent = T((STRUMENTI.find(s => s[0] === strum) || [])[2] || '');
+    q('.mmAiuto').textContent = areaSel && SU_AREA.includes(strum) ? T('Area selezionata: scegli un terreno o clicca dentro l\'area per applicarlo a tutte le caselle. Esc la toglie.') : T((STRUMENTI.find(s => s[0] === strum) || [])[2] || '');
     q('#mmUndo').disabled = !annulla.length; q('#mmRedo').disabled = !rifai.length;
   }
   function costruisci() {
@@ -734,7 +808,7 @@
         el('button', { type: 'button', class: 'mmPrimario', title: T('Crea subito una scena nel tavolo con questa mappa'), onclick: () => esporta('scena') }, el('span', { text: T('Apri come scena') }))),
       el('div', { class: 'mmGruppo mmChiudi' },
         el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi il map maker (il lavoro resta salvato)'), 'aria-label': T('Chiudi'), onclick: chiudi }, ico('chiudi'))));
-    const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.flatMap(([id, nome, aiuto]) => [['muro', 'luce', 'seleziona', 'area'].includes(id) ? el('hr') : null, el('button', { type: 'button', 'data-strum': id, title: T(aiuto), onclick: () => { chiudiMenuArea(); strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); } }, ico(id === 'mappa' ? 'misura' : id), el('span', { text: T(nome) }))]));
+    const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.flatMap(([id, nome, aiuto]) => [GRUPPI_STRUM[id] ? el('h6', { text: T(GRUPPI_STRUM[id]) }) : null, el('button', { type: 'button', 'data-strum': id, title: T(aiuto), onclick: () => { chiudiMenuArea(SU_AREA.includes(id)); strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); if (id === 'gomma' && areaSel) applicaArea(0); } }, ico(id === 'mappa' ? 'misura' : id), el('span', { text: T(nome) }))]));
     const destra = el('div', { class: 'mmPannello' },
       el('div', { class: 'mmTerr' }, el('h4', { text: T('Terreno') }),
         el('div', { class: 'mmFiltri', role: 'group' }, [['tutti', 'Tutto'], ['base', 'Di base'], ['acqua', 'Acqua'], ['interni', 'Interni'], ['carta', 'Carta']].map(([id, n]) => el('button', { type: 'button', 'data-filtro': id, onclick: () => { filtroTerr = id; riempiTerreni(); aggiornaUI(); }, text: T(n) }))),
@@ -749,6 +823,7 @@
             el('label', {}, T('Larghezza (caselle)'), el('input', { id: 'mmMioW', type: 'number', min: '0.2', max: '30', step: '0.1', onchange: e => larghezzaMia(+e.target.value) })),
             bottone('Elimina', 'Toglie questa immagine dai tuoi oggetti', eliminaMio))),
         el('div', { class: 'mmListaOgg' })),
+      el('div', { class: 'mmScelto' }),
       el('div', { class: 'mmLivelli' }),
       el('div', { class: 'mmLuce' }, el('h4', { text: T('Luce') }),
         el('label', {}, T('Raggio (caselle)'), el('input', { id: 'mmRaggio', type: 'range', min: '1', max: '30', step: '1', oninput: e => { const v = +e.target.value; if (sel && sel.k === 'luce') P.luci[sel.i].r = v; else raggio = v; ridisegna(); salvaAuto(); } })),
@@ -759,7 +834,7 @@
         el('label', { class: 'mmPic' }, el('input', { id: 'mmDin', type: 'checkbox', onchange: e => { P.fx.dinamiche = e.target.checked; salvaAuto(); } }), T('Esporta anche le luci dinamiche')),
         el('p', { class: 'mmNota', text: T('L\'effetto resta disegnato nella mappa esportata: nel gioco non viene ricalcolato.') })));
     cv = el('canvas', { class: 'mmTela' });
-    const scorc = el('div', { class: 'mmScorc', hidden: '' }, el('p', { text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con Seleziona, trascina da un punto vuoto per scegliere un\'area. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }), el('p', { text: T('Clic destro su un oggetto: livello, ordine e ombra. PagSu/PagGiù: livello; ] e [: primo piano o in fondo; O: ombra portata.') }), el('p', { class: 'mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
+    const scorc = el('div', { class: 'mmScorc', hidden: '' }, el('p', { text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con Seleziona, trascina da un punto vuoto per scegliere un\'area. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }), el('p', { text: T('Un elemento messo resta scelto: trascinalo per spostarlo, usa le maniglie per girarlo e ridimensionarlo. Con Cmd (Mac) o Ctrl ne metti più di uno. Con un\'area selezionata, pennello e gomma agiscono su tutte le sue caselle.') }), el('p', { text: T('Clic destro su un oggetto: livello, ordine e ombra. PagSu/PagGiù: livello; ] e [: primo piano o in fondo; O: ombra portata.') }), el('p', { class: 'mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
     const area = el('div', { class: 'mmArea' }, cv, el('div', { class: 'mmHint' }, el('span', { class: 'mmAiuto' }), el('button', { type: 'button', class: 'mmIcona mmPiccola', title: T('Scorciatoie'), 'aria-label': T('Scorciatoie'), onclick: () => { scorc.hidden = !scorc.hidden; } }, ico('aiuto'))), scorc);
     radice.append(barra, el('div', { class: 'mmCorpo' }, sinistra, area, destra), el('div', { class: 'mmAvviso', hidden: '' }));
     radice.addEventListener('click', e => { if (!e.target.closest('.mmMenuBox')) chiudiMenuFile(); });
@@ -783,7 +858,27 @@
       importaImmagini(f);
     });
     riempiOggetti();
+    preparaSezioni(destra);
     if (window.LibreMapMakerGen) api.gen = window.LibreMapMakerGen(api, radice);
+  }
+  // ---- sezioni del pannello destro: si aprono e si chiudono dal titolo, e restano come le si lascia ----
+  const CHIAVE_SEZ = 'libre-map-maker-sezioni';
+  const leggiSezioni = () => { try { return JSON.parse(localStorage.getItem(CHIAVE_SEZ)) || {}; } catch { return {}; } };
+  const sezioneAperta = (k, diBase) => { const v = leggiSezioni()[k]; return v === undefined ? diBase : !!v; };
+  const ricordaSezione = (k, aperta) => { try { localStorage.setItem(CHIAVE_SEZ, JSON.stringify({ ...leggiSezioni(), [k]: aperta })); } catch { } };
+  const SEZIONI = { mmTerr: true, mmOgg: true, mmScelto: true, mmLuce: true, mmLivelli: false, mmFx: false };   // aperte di partenza
+  function preparaSezioni(pannello) {
+    const titolo = (s, h) => { if (h) { h.tabIndex = 0; h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', String(!s.classList.contains('chiusa'))); } };
+    for (const [c, diBase] of Object.entries(SEZIONI)) { const s = pannello.querySelector('.' + c); s.classList.add('mmSez'); s.classList.toggle('chiusa', !sezioneAperta(c, diBase)); titolo(s, s.querySelector(':scope > h4')); }
+    const apriChiudi = e => {
+      const h = e.target.closest('.mmSez > h4'); if (!h) return;
+      const s = h.parentElement, c = Object.keys(SEZIONI).find(k => s.classList.contains(k)), chiusa = s.classList.toggle('chiusa');
+      h.setAttribute('aria-expanded', String(!chiusa)); ricordaSezione(c, !chiusa);
+    };
+    pannello.addEventListener('click', apriChiudi);
+    pannello.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.mmSez > h4')) { e.preventDefault(); e.stopPropagation(); apriChiudi(e); } });
+    // le sezioni ridisegnate (oggetto scelto, livelli) riprendono il titolo apribile
+    new MutationObserver(() => pannello.querySelectorAll('.mmSez > h4:not([role])').forEach(h => titolo(h.parentElement, h))).observe(pannello, { childList: true, subtree: true });
   }
   let filtroTerr = 'tutti';
   function riempiTerreni() {                               // colori di base (Pergamena è «carta») e texture del catalogo, col filtro scelto
@@ -793,7 +888,7 @@
     let gruppoT = null;                                    // titoli «Tinte unite» (colori del programma) e «Texture» (immagini del catalogo)
     for (const t of voci) if (filtroTerr === 'tutti' || t.tipo === filtroTerr) {
       const g = typeof t.v === 'number' ? 'Tinte unite' : 'Texture'; if (g !== gruppoT) { gruppoT = g; box.append(el('h5', { text: T(g) })); }
-      box.append(el('button', { type: 'button', class: typeof t.v === 'number' ? 'mmTinta' : '', 'data-terr': String(t.v), title: T(t.nome), onclick: () => { terr = t.v; aggiornaUI(); } }, el('i', { style: t.stile }), el('span', { text: T(t.nome) })));
+      box.append(el('button', { type: 'button', class: typeof t.v === 'number' ? 'mmTinta' : '', 'data-terr': String(t.v), title: T(t.nome), onclick: () => { terr = t.v; aggiornaUI(); if (areaSel && (strum === 'pennello' || strum === 'rettangolo')) applicaArea(terr); } }, el('i', { style: t.stile }), el('span', { text: T(t.nome) })));
     }
   }
   function riempiOggetti() {
@@ -803,11 +898,17 @@
     for (const k of catalogo) { const g = k.mio ? 'Miei' : k.cat || 'Altri oggetti'; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g).push({ id: k.id, nome: k.nome, file: k.file, mio: k.mio }); }
     if (gruppi.has('Miei')) { const m = gruppi.get('Miei'); gruppi.delete('Miei'); gruppi.set('Miei', m); }
     const voci = [...gruppi].flatMap(([titolo, lista]) => [{ titolo }, ...lista]);
+    let gruppo = null;
     for (const v of voci) {
-      if (v.titolo) { box.append(el('h5', { text: T(v.titolo) })); continue; }
+      if (v.titolo) {
+        const g = v.titolo, qui = gruppi.get(g).some(x => x.id === oggId);
+        const d = el('details', { class: 'mmCat', ...(sezioneAperta('cat:' + g, qui) ? { open: '' } : {}) }, el('summary', {}, el('span', { text: T(g) }), el('small', { text: String(gruppi.get(g).length) })));
+        d.addEventListener('toggle', () => ricordaSezione('cat:' + g, d.open));
+        gruppo = el('div', { class: 'mmListaGr' }); d.append(gruppo); box.append(d); continue;
+      }
       const nome = v.mio ? v.nome : T(v.nome);                 // i nomi delle immagini importate sono dell'utente: non si traducono
       const b = el('button', { type: 'button', 'data-ogg': v.id, title: nome, onclick: () => { oggId = v.id; aggiornaUI(); } });
-      const m = document.createElement('canvas'); m.width = m.height = 40; b.append(m, el('span', { text: nome })); box.append(b);
+      const m = document.createElement('canvas'); m.width = m.height = 40; b.append(m, el('span', { text: nome })); gruppo.append(b);
       const mc = m.getContext('2d');
       if (EDIF[v.id]) { const e = EDIF[v.id], k = 34 / Math.max(e.cw, e.ch); mc.translate(20, 20); e.d(mc, e.cw * k, e.ch * k, {}, k); }
       else if (OGG[v.id]) { mc.translate(20, 20); const s = 34 / Math.max(1, OGG[v.id].w < 1 ? 1 : 1); mc.scale(s, s); OGG[v.id].d(mc); }

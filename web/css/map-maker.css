@@ -56,7 +56,8 @@
 #mmRoot .mmStrumenti button .mmIco { width: 22px; height: 22px; }
 #mmRoot .mmStrumenti button:hover:not(.attivo) { background: var(--panel-3); color: var(--text); }
 #mmRoot .mmStrumenti button.attivo { color: #fff; }
-.mmStrumenti hr { width: 60%; align-self: center; margin: 5px 0; }
+.mmStrumenti h6 { margin: 8px 0 1px; padding-top: 7px; border-top: 1px solid var(--line); font-size: 9.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; text-align: center; color: var(--muted); }
+.mmStrumenti h6:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .mmArea { flex: 1; min-width: 0; position: relative; }
 .mmTela { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; display: block; }
 .mmHint { pointer-events: none; opacity: .88; position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 24px); padding: 3px 4px 3px 12px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 999px; color: var(--text-soft); font-size: 12.5px; }
@@ -75,10 +76,31 @@
 .mmTocco { display: none; }
 @media (pointer: coarse) { .mmTocco { display: block; } }
 
+/* sezioni del pannello destro: il titolo le apre e le chiude */
+.mmSez[hidden] { display: none; }
+.mmSez + .mmSez, .mmPenn:not([hidden]) + .mmSez { border-top: 1px solid var(--line); padding-top: 12px; }
+.mmSez > h4 { display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+.mmSez > h4::after { content: ""; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-right: 3px; }
+.mmSez.chiusa > h4 { margin-bottom: 0; }
+.mmSez.chiusa > h4::after { transform: rotate(-45deg); }
+.mmSez > h4:hover { color: var(--text); }
+.mmSez > h4:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.mmSez.chiusa > :not(h4) { display: none !important; }
+.mmScelto .mmFiltri { margin-bottom: 6px; }
+.mmScelto label.mmPic { margin-top: 2px; }
+.mmCat { border-top: 1px solid var(--line); }
+.mmCat > summary { display: flex; align-items: center; gap: 8px; padding: 7px 2px; cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--text-soft); list-style: none; }
+.mmCat > summary::-webkit-details-marker { display: none; }
+.mmCat > summary::before { content: ""; width: 5px; height: 5px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); }
+.mmCat[open] > summary::before { transform: rotate(45deg); }
+.mmCat > summary span { flex: 1; }
+.mmCat > summary small { color: var(--muted); font-weight: 400; }
+.mmCat[open] > .mmListaGr { padding-bottom: 8px; }
+
 /* terreni e oggetti: miniature a griglia, il nome sotto */
-.mmGriglieTerr, .mmListaOgg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.mmGriglieTerr h5, .mmListaOgg h5 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12px; font-weight: 600; color: var(--text-soft); }
-.mmGriglieTerr h5:first-child, .mmListaOgg h5:first-child { margin-top: 0; }
+.mmGriglieTerr, .mmListaGr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mmGriglieTerr h5 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12px; font-weight: 600; color: var(--text-soft); }
+.mmGriglieTerr h5:first-child { margin-top: 0; }
 #mmRoot .mmGriglieTerr button, #mmRoot .mmListaOgg button { flex-direction: column; gap: 4px; padding: 4px; font-size: 11.5px; line-height: 1.2; text-align: center; background: transparent; }
 #mmRoot .mmGriglieTerr button:hover:not(.attivo), #mmRoot .mmListaOgg button:hover:not(.attivo) { background: var(--panel-3); }
 .mmGriglieTerr i { width: 100%; aspect-ratio: 1; height: auto; border-radius: 5px; border: 1px solid rgba(0,0,0,.35); flex: none; display: block; }
@@ -112,11 +134,12 @@
   .mmMenuBox .mmMenu { position: fixed; top: 96px; right: 8px; left: 8px; }
   .mmCorpo { flex-direction: column; }
   .mmStrumenti { flex-direction: row; width: auto; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); padding: 4px 6px; flex: none; }
-  .mmStrumenti hr { width: 0; height: 28px; align-self: center; border-top: 0; border-left: 1px solid var(--line); margin: 0 4px; }
+  .mmStrumenti h6 { flex: none; width: 0; height: 28px; align-self: center; margin: 0 4px; padding: 0; overflow: hidden; border-top: 0; border-left: 1px solid var(--line); color: transparent; }
+  .mmStrumenti h6:first-child { display: none; }
   #mmRoot .mmStrumenti button { flex: none; min-width: 58px; padding: 5px 4px 4px; }
   .mmArea { flex: 1 1 0; min-height: 200px; }
   .mmPannello { width: auto; flex: none; max-height: 38vh; border-left: 0; border-top: 1px solid var(--line); }
-  .mmGriglieTerr, .mmListaOgg { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mmGriglieTerr, .mmListaGr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* generatori (pannello a parte dentro il pannello destro) */
