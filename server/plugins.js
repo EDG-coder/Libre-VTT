@@ -354,7 +354,7 @@ function createPlugins({ dir, stateFile, appVersion, blocklist }) {
     const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'libre-glb-'));
     try {
       fs.writeFileSync(path.join(tmp, 'dadi.glb'), buf);
-      fs.writeFileSync(path.join(tmp, 'plugin.json'), JSON.stringify({ id, name: { it: 'Dadi: ' + base, en: 'Dice: ' + base }, description: { it: 'Modello 3D dei dadi (' + (nomeFile || 'dadi.glb') + ').', en: '3D dice model (' + (nomeFile || 'dadi.glb') + ').' }, version: '1.0.0', libreVtt: '*', dadi3d: ['dadi.glb'] }, null, 2) + '\n');
+      fs.writeFileSync(path.join(tmp, 'plugin.json'), JSON.stringify({ id, name: { it: 'Dadi: ' + base, en: 'Dice: ' + base }, description: { it: 'Modello 3D dei dadi (' + (nomeFile || 'dadi.glb') + ').', en: '3D dice model (' + (nomeFile || 'dadi.glb') + ').' }, version: '1.0.0', libreVtt: '*', eta: 3, dadi3d: ['dadi.glb'] }, null, 2) + '\n');
       return installFolder(tmp);
     } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {} }
   }

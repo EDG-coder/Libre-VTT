@@ -4,7 +4,7 @@
 .bambBox h3 { margin: 0 0 8px; font-size: 18px; }
 .bambBox p { margin: 6px 0 10px; color: var(--text-soft, #c3cad8); line-height: 1.4; }
 .bambBox label.bambRiga { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
-.bambBox input[type=password], .bambBox input[type=text], .bambBox textarea { width: 100%; box-sizing: border-box; background: var(--panel-2, #0c0e13); color: var(--text, #e8ecf3); border: 1px solid var(--line, #2a3040); border-radius: 8px; padding: 9px 10px; font: inherit; margin: 4px 0; }
+.bambBox input[type=password], .bambBox input[type=text], .bambBox input[type=number], .bambBox textarea { width: 100%; box-sizing: border-box; background: var(--panel-2, #0c0e13); color: var(--text, #e8ecf3); border: 1px solid var(--line, #2a3040); border-radius: 8px; padding: 9px 10px; font: inherit; margin: 4px 0; }
 .bambBox textarea { min-height: 120px; resize: vertical; }
 .bambBox input[type=range] { width: 100%; }
 .bambBox .bambAzioni { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 12px; }
