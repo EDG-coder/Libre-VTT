@@ -20,6 +20,23 @@ export interface Events {
   'slot.changed': { id: string; name: string; level: number; used: number; total: number };
   'turn.changed': TurnState;
   'token.moved': TokenView;
+  'mapmaker.opened': { window: boolean };
+  'mapmaker.closed': { window: boolean };
+  'mapmaker.changed': { project: any };
+  'mapmaker.applied': { scene: string };
+}
+
+/** The inside of one map maker (full access). Lists and tables are the live ones: change them freely. */
+export interface MapMaker {
+  readonly finestra: boolean;                 // true in the separate window
+  readonly documento: Document;
+  get(name: string): Function | undefined;
+  set(name: string, fn: Function): boolean;   // prefer vtt.hook('mapmaker.<name>', …), which is undone by itself
+  nomi(): string[];
+  stato: Record<string, any>;                 // P (the project), strum, terr, oggId, vista, sel, radice, cv…
+  OGG: Record<string, any>; TERRENI: any[]; EDIF: Record<string, any>; STRUMENTI: any[]; catalogo: any[];
+  ricostruisci(): void;                       // rebuilds the panels
+  [altro: string]: any;
 }
 
 export interface Vtt {
@@ -55,4 +72,6 @@ export interface Vtt {
   hook?(name: string, spec: { before?: (...a: any[]) => any; replace?: (orig: (...a: any[]) => any, ...a: any[]) => any; after?: (result: any, args: any[]) => any }): () => void;
   registry?: { list(): { aliases: Record<string, string>; descriptions: Record<string, string>; functions: string[] }; describe(name: string): string | null; log(): any[] };
   onCleanup?(fn: () => void): void;
+  /** fn runs for every map maker, now and later (also the separate window). */
+  mapmaker?: { ready(fn: (mm: MapMaker) => void): void };
 }

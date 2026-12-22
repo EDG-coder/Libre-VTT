@@ -63,7 +63,7 @@
       const b = Array.isArray(p && p.bounds) ? p.bounds : [];
       if (b.length < 2) continue;
       const n = muri.length;
-      aggiungi(px(b[0]), px(b[1]), { porta: true, aperta: p.closed === false });
+      aggiungi(px(b[0]), px(b[1]), { porta: true, aperta: p.closed === false, ...(p.libre_disegno ? { disegnata: true } : {}) });
       if (muri.length > n) porte++;
     }
     for (const lista of [d.line_of_sight, d.objects_line_of_sight]) {
@@ -91,8 +91,9 @@
 
     sc.type = 'map';
     sc.bg = bg;
+    if (d.libre_disegno_scena) sc.mmImg = { name: rec.name, folder: rec.folder, id: rec.id };
     sc.board = { x: bg.x, y: bg.y, w: bg.w, h: bg.h };
-    sc.grid = { ...sc.grid, show: true, snap: true, size: Math.round(cella * 100) / 100, ox: 0, oy: 0 };
+    sc.grid = { ...sc.grid, show: !d.libre_senza_griglia, snap: !d.libre_senza_griglia, size: Math.round(cella * 100) / 100, ox: 0, oy: 0 };
     const env = d.environment || {};
     // con le luci già dipinte nella mappa (baked_lighting) la stanza non è buia
     sc.luce = { on: false, ambiente: env.baked_lighting && !luci.length ? 'luce' : 'buio', ricordo: 'scuro', muri, luci };

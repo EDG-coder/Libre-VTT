@@ -59,9 +59,10 @@ function crea(radice, { send, json }) {
       switch (route) {
         case 'GET /api/backup': return json(res, 200, { ...(await B.stato(C)), cartella: path.join(C.radice, B.CART), puoAprire: ['win32', 'darwin', 'linux'].includes(process.platform), chiusura: true, zip: false, aggiorna: 'pagina' });
         case 'POST /api/backup': {
-          const r = await B.crea(C, { tipo: 'manuale', nome: q.get('nome') || '', forza: q.get('forza') === '1' });
+          const r = await B.crea(C, { tipo: q.get('tipo') === 'auto' ? 'auto' : 'manuale', nome: q.get('nome') || '', forza: q.get('forza') === '1' });
           return json(res, 200, { ...r, ok: r.fatto });
         }
+        case 'GET /api/backup/usata': return json(res, 200, { usata: await B.usata(C, q.get('nome') || '') });
         case 'PUT /api/backup/impostazioni':
           return corpo(req, res, 4096, async t => { let j; try { j = JSON.parse(t); } catch { return send(res, 400, 'JSON non valido'); } json(res, 200, { ok: true, impostazioni: await B.salvaImpostazioni(C, j) }); });
         case 'DELETE /api/backup': { const id = q.get('id'); if (!ID.test(id || '')) return send(res, 400, 'Richiesta non valida'); return json(res, 200, { ok: await B.elimina(C, id) }); }

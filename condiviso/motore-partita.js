@@ -513,11 +513,13 @@ function calcolaVista(sc, c, luce) {
 }
 /** Le porte che questo giocatore vede (fuori dalla nebbia e nella sua visuale): solo quelle gli arrivano, e solo quelle può aprire. */
 function porteVisibili(c, sc) {
-  const luce = sc.luce && (sc.luce.on || sc.luce.solidi) ? ricorda('P|' + sc.id, () => LUCE.pulisci(sc.luce)) : null;
+  // le porte disegnate dal tavolo (mappe del map maker) si aprono anche a luce dinamica spenta
+  const sempre = w => !!(w && w.porta && w.disegnata), tutte = !!(sc.luce && (sc.luce.on || sc.luce.solidi));
+  const luce = tutte || (sc.luce && Array.isArray(sc.luce.muri) && sc.luce.muri.some(sempre)) ? ricorda('P|' + sc.id, () => LUCE.pulisci(sc.luce)) : null;
   if (!luce) return [];
   const v = luce.on ? vistaDi(sc, c) : null;
   return luce.muri.filter(w => {
-    if (!w.porta) return false;
+    if (!w.porta || !(tutte || w.disegnata)) return false;
     const x = (w.x1 + w.x2) / 2, y = (w.y1 + w.y2) / 2;
     if (permsFor(c).revealFog) return true;
     if (v && inZona(sc, x, y)) {
@@ -543,10 +545,13 @@ function nascostoA(c, sc, ph) {
 function lucePerGiocatore(c, sc) {
   const porte = porteVisibili(c, sc);
   const v = vistaDi(sc, c);
-  if (!v) return { luce: sc.luce ? { on: false, porte } : undefined, vista: undefined };
+  // le porte disegnate fanno parte della mappa: arrivano tutte (il buio e la nebbia le coprono come il resto)
+  const d = ((sc.luce && sc.luce.muri) || []).filter(w => w && w.porta && w.disegnata).map(w => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, aperta: !!w.aperta && !w.chiave }));
+  const disegnate = d.length ? d : undefined;
+  if (!v) return { luce: sc.luce ? { on: false, porte, disegnate } : undefined, vista: undefined };
   const out = { amb: v.amb, ricordo: v.ricordo, occhi: v.occhi.map(o => ({ x: o.x, y: o.y, scuro: o.scuro, poly: o.poly, v: o.v })), luci: v.luci };
   if (v.ricordo === 'scuro') { const g = visti.get(v.chi); if (g) out.visto = { x: g.x, y: g.y, q: g.q, cols: g.cols, rows: g.rows, rle: LUCE.comprimi(g.d) }; }
-  return { luce: { on: true, ambiente: v.amb, ricordo: v.ricordo, porte }, vista: out };
+  return { luce: { on: true, ambiente: v.amb, ricordo: v.ricordo, porte, disegnate }, vista: out };
 }
 
 // ======================= Movimento dei giocatori: muri e velocità =======================

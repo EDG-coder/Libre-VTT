@@ -35,7 +35,9 @@
   const tinta = document.createElement('canvas'); tinta.id = 'luceTinta';            // il colore delle luci (sulla mappa)
   const segni = document.createElementNS(NS, 'svg'); segni.id = 'luceSegni';        // muri, porte, luci (per chi conduce)
   segni.setAttribute('overflow', 'visible');
+  const ante = document.createElementNS(NS, 'svg'); ante.id = 'porteAnte';          // le porte disegnate (sotto i segnalini)
   const aggancia = () => {
+    if (ante.parentNode !== world) world.prepend(ante);
     if (tela.parentNode !== world) world.appendChild(tela);
     if (segni.parentNode !== world) world.appendChild(segni);
     if (tinta.parentNode !== stage) stage.appendChild(tinta);
@@ -301,6 +303,19 @@
     ctx.globalCompositeOperation = ct.globalCompositeOperation = 'source-over';
   }
 
+  // ======================= Le porte disegnate (mappe del map maker): il battente, chiuso o aperto =======================
+  function disegnaAnte(porte) {
+    if (!porte.length) { ante.replaceChildren(); return; }
+    const z = cella();
+    ante.innerHTML = porte.map(w => {
+      const x1 = +w.x1 || 0, y1 = +w.y1 || 0;
+      let dx = (+w.x2 || 0) - x1, dy = (+w.y2 || 0) - y1;
+      if (w.aperta && !w.chiave) [dx, dy] = [-dy, dx];          // aperta: il battente ruota di 90° sul primo estremo
+      const linea = (col, sp) => `<line x1="${x1}" y1="${y1}" x2="${x1 + dx}" y2="${y1 + dy}" stroke="${col}" stroke-width="${z * sp}" stroke-linecap="round"/>`;
+      return linea('#2a2420', 0.2) + linea('#b8864b', 0.13);
+    }).join('');
+  }
+
   // ======================= I segni per chi conduce: muri, porte e luci =======================
   function disegnaSegni() {
     aggancia();
@@ -309,7 +324,8 @@
     const nelLivello = io && typeof layer !== 'undefined' && layer === 'luce';
     segni.classList.toggle('modifica', nelLivello);
     // le porte: chi conduce le vede tutte; un giocatore solo quelle che gli manda il server (quelle che vede)
-    const porte = io ? (l && (l.on || l.solidi) ? l.muri.filter(w => w.porta) : []) : ((l && l.porte) || []);
+    const porte = io ? (l ? l.muri.filter(w => w.porta && (l.on || l.solidi || w.disegnata)) : []) : ((l && l.porte) || []);
+    disegnaAnte((l && (io ? l.muri.filter(w => w.porta && w.disegnata) : l.disegnate)) || []);
     if (!nelLivello && !porte.length) { segni.replaceChildren(); segni.hidden = true; return; }
     segni.hidden = false;
     const s = typeof view !== 'undefined' ? view.s : 1, px = v => v / s;           // spessori costanti a schermo

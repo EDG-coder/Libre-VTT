@@ -276,9 +276,11 @@
       return;
     }
   }
-  function explainNow() {
+  function explainNow(solo) {                          // solo: l'id di una vista sola (il «?» dentro il map maker)
     if (tour) return;
     const steps = [];
+    if (solo) for (const v of VIEWS) { if (v.id === solo && isVisible(v.when)) steps.push(...v.steps.filter(s => stepOk(s) && (!s.el || find(s.el)))); }
+    else
     for (const v of VIEWS) if (isVisible(v.when)) steps.push(...pendingSteps(v, true));
     if (!steps.length) steps.push(...OVERVIEW.filter(s => stepOk(s) && (!s.el || find(s.el))));
     if (steps.length) startTour({ kind: 'view', steps });
@@ -654,7 +656,7 @@
     addEventListener('lingua', () => { const b = document.getElementById('tutImpBtn'); if (b) { IC.rich(b, ui('ui.tavoloBottone')); b.title = IC.piano(ui('ui.tavoloBottone.tip')); } });
     setInterval(checkViews, 500);
     // la guida parte quando il tavolo si è disegnato
-    if (st.stato === 'tavolo') setTimeout(() => { if (!tour && st.stato === 'tavolo') startIntro('tavolo', leggi().passo); }, 1200);
+    if (st.stato === 'tavolo' && !document.documentElement.classList.contains('mm-finestra')) setTimeout(() => { if (!tour && st.stato === 'tavolo') startIntro('tavolo', leggi().passo); }, 1200);
   }
   Object.defineProperty(st, 'viaHome', { get: () => !!leggi().viaHome });
 

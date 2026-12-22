@@ -156,7 +156,7 @@
      "id": "oggetto:fontana",
      "nome": "Fontana di pietra",
      "file": "oggetti/fontana.webp",
-     "w": 2.5
+     "w": 2.5, "hw": 1.005
     },
     {
      "id": "oggetto:falo",
@@ -168,7 +168,7 @@
      "id": "oggetto:bancarella",
      "nome": "Bancarella del mercato",
      "file": "oggetti/bancarella.webp",
-     "w": 2
+     "w": 2, "hw": 0.628
     },
     {
      "id": "oggetto:carro",
@@ -687,7 +687,7 @@
      "id": "struttura:orto",
      "nome": "Orto recintato",
      "file": "strutture/orto.webp",
-     "w": 4
+     "w": 4, "hw": 0.794
     },
     {
      "id": "struttura:siepe-curata",
@@ -786,7 +786,7 @@
      "id": "edificio:casa-tegole",
      "nome": "Casa di tegole",
      "file": "edifici/casa-tegole.webp",
-     "w": 4
+     "w": 4, "hw": 0.888
     },
     {
      "id": "edificio:casa-paglia",
@@ -816,37 +816,37 @@
      "id": "edificio:taverna",
      "nome": "Locanda",
      "file": "edifici/taverna.webp",
-     "w": 7
+     "w": 7, "hw": 0.732
     },
     {
      "id": "edificio:chiesa",
      "nome": "Chiesa di pietra",
      "file": "edifici/chiesa.webp",
-     "w": 6
+     "w": 6, "hw": 0.997
     },
     {
      "id": "edificio:fienile",
      "nome": "Granaio",
      "file": "edifici/fienile.webp",
-     "w": 6
+     "w": 6, "hw": 0.794
     },
     {
      "id": "edificio:stalla",
      "nome": "Scuderia",
      "file": "edifici/stalla.webp",
-     "w": 6
+     "w": 6, "hw": 0.786
     },
     {
      "id": "edificio:mulino",
      "nome": "Mulino a vento",
      "file": "edifici/mulino.webp",
-     "w": 5
+     "w": 5, "hw": 1.008
     },
     {
      "id": "edificio:torre",
      "nome": "Torre di guardia",
      "file": "edifici/torre.webp",
-     "w": 3
+     "w": 3, "hw": 1.005
     },
     {
      "id": "edificio:tetto-ardesia-piccolo",
