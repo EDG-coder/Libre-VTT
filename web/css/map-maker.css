@@ -288,3 +288,5 @@
   #mmRoot .mmBtFile .mmIco + .mmIco, #mmRoot .mmBtFile > .mmIco:last-of-type { display: none; }
   .mmMisure .mmInterr { margin-left: 2px; }
 }
+#mmRoot .mmDun .mmFiltri { flex-wrap: wrap; margin-bottom: 8px; }
+#mmRoot .mmDun button.mmLargo { width: 100%; margin: 8px 0; }
