@@ -225,6 +225,9 @@
     }
     const p = c.createPattern(t, 'repeat'); p.setTransform(new DOMMatrix().translateSelf(ox, oy).scaleSelf(z * 8 / t.width)); return p;
   }
+  function miniatura(id) {
+    const t = document.createElement('canvas'); t.width = t.height = 96; const m = t.getContext('2d'); m.fillStyle = trama(m, id, 24, 0, 0); m.fillRect(0, 0, 96, 96); return t.toDataURL();
+  }
   // il terreno a caselle: idDi sceglie cosa disegnare in una casella (di solito il suo terreno), filtro quali caselle
   function terrenoACaselle(c, z, ox, oy, idDi, xa = 0, ya = 0, xb = D.w, yb = D.h, filtro) {
     const w = D.w, motivi = {};
@@ -1899,12 +1902,13 @@
   let filtroTerr = 'tutti';
   function riempiTerreni() {                               // colori di base (Pergamena è «carta») e texture del catalogo, col filtro scelto
     const box = radice.querySelector('.mmGriglieTerr'); box.textContent = '';
-    const voci = [...TERRENI.map(t => ({ v: t.id, nome: t.nome, tipo: t.id === 10 ? 'carta' : [6, 8, 9].includes(t.id) ? 'acqua' : [3, 4].includes(t.id) ? 'interni' : 'base', stile: 'background:' + t.col })),
+    // i terreni dipinti stanno per primi, con la loro trama come miniatura (una tinta piatta non si riconoscerebbe)
+    const voci = [...[...TERRENI].sort((a, b) => !!DIPINTA[b.id] - !!DIPINTA[a.id]).map(t => ({ v: t.id, nome: t.nome, tipo: t.id === 10 ? 'carta' : [6, 8, 9].includes(t.id) ? 'acqua' : [3, 4].includes(t.id) ? 'interni' : 'base', stile: DIPINTA[t.id] ? 'background:url("' + miniatura(t.id) + '") center/cover' : 'background:' + t.col })),
       ...terreniCat.map(t => ({ v: 't:' + t.id, nome: t.nome, tipo: t.tipo, stile: 'background:url("' + encodeURI(t.file) + '") center/cover' }))];
     let gruppoT = null;                                    // titoli «Tinte unite» (colori del programma) e «Texture» (immagini del catalogo)
     for (const t of voci) if (filtroTerr === 'tutti' || t.tipo === filtroTerr) {
-      const g = typeof t.v === 'number' ? 'Tinte unite' : 'Texture'; if (g !== gruppoT) { gruppoT = g; box.append(el('h5', { text: T(g) })); }
-      box.append(el('button', { type: 'button', class: typeof t.v === 'number' ? 'mmTinta' : '', 'data-terr': String(t.v), title: T(t.nome), onclick: () => { terr = t.v; aggiornaUI(); if (areaSel && (strum === 'pennello' || strum === 'rettangolo')) applicaArea(terr); } }, el('i', { style: t.stile }), el('span', { text: T(t.nome) })));
+      const g = DIPINTA[t.v] ? 'Dipinti' : typeof t.v === 'number' ? 'Tinte unite' : 'Texture'; if (g !== gruppoT) { gruppoT = g; box.append(el('h5', { text: T(g) })); }
+      box.append(el('button', { type: 'button', class: typeof t.v === 'number' && !DIPINTA[t.v] ? 'mmTinta' : '', 'data-terr': String(t.v), title: T(t.nome), onclick: () => { terr = t.v; aggiornaUI(); if (areaSel && (strum === 'pennello' || strum === 'rettangolo')) applicaArea(terr); } }, el('i', { style: t.stile }), el('span', { text: T(t.nome) })));
     }
   }
   function riempiOggetti() {
@@ -2030,6 +2034,7 @@
     mostra: [() => mostra, v => { mostra = v; }],
     oltre: [() => oltre, v => { oltre = v; }],
     zoomMinimo: [() => zoomMinimo, v => { zoomMinimo = v; }],
+    miniatura: [() => miniatura, v => { miniatura = v; }],
     unisciStrade: [() => unisciStrade, v => { unisciStrade = v; }],
     percorso: [() => percorso, v => { percorso = v; }], puntiLinea: [() => puntiLinea, v => { puntiLinea = v; }], tiraPunto: [() => tiraPunto, v => { tiraPunto = v; }], infittisci: [() => infittisci, v => { infittisci = v; }], rovescia: [() => rovescia, v => { rovescia = v; }],
     eVano: [() => eVano, v => { eVano = v; }], forma: [() => forma, v => { forma = v; }], mosso: [() => mosso, v => { mosso = v; }], disegnaDungeon: [() => disegnaDungeon, v => { disegnaDungeon = v; }], muriDalContorno: [() => muriDalContorno, v => { muriDalContorno = v; }], nuovoPavimento: [() => nuovoPavimento, v => { nuovoPavimento = v; }],
