@@ -514,12 +514,13 @@ function calcolaVista(sc, c, luce) {
 /** Le porte che questo giocatore vede (fuori dalla nebbia e nella sua visuale): solo quelle gli arrivano, e solo quelle può aprire. */
 function porteVisibili(c, sc) {
   // le porte disegnate dal tavolo (mappe del map maker) si aprono anche a luce dinamica spenta
-  const sempre = w => !!(w && w.porta && w.disegnata), tutte = !!(sc.luce && (sc.luce.on || sc.luce.solidi));
-  const luce = tutte || (sc.luce && Array.isArray(sc.luce.muri) && sc.luce.muri.some(sempre)) ? ricorda('P|' + sc.id, () => LUCE.pulisci(sc.luce)) : null;
+  const sempre = w => !!(w && w.porta && (w.disegnata || (w.segreta && w.aperta))), tutte = !!(sc.luce && (sc.luce.on || sc.luce.solidi));
+  const luce = tutte || (sc.luce && Array.isArray(sc.luce.muri) && sc.luce.muri.some(w => sempre(w) || (w && w.segreta && permsFor(c).revealFog))) ? ricorda('P|' + sc.id, () => LUCE.pulisci(sc.luce)) : null;
   if (!luce) return [];
   const v = luce.on ? vistaDi(sc, c) : null;
   return luce.muri.filter(w => {
-    if (!w.porta || !(tutte || w.disegnata)) return false;
+    if (!w.porta || !(tutte || sempre(w) || w.segreta)) return false;
+    if (w.segreta && !w.aperta && !permsFor(c).revealFog) return false;          // una porta segreta chiusa è solo un muro
     const x = (w.x1 + w.x2) / 2, y = (w.y1 + w.y2) / 2;
     if (permsFor(c).revealFog) return true;
     if (v && inZona(sc, x, y)) {
@@ -546,7 +547,7 @@ function lucePerGiocatore(c, sc) {
   const porte = porteVisibili(c, sc);
   const v = vistaDi(sc, c);
   // le porte disegnate fanno parte della mappa: arrivano tutte (il buio e la nebbia le coprono come il resto)
-  const d = ((sc.luce && sc.luce.muri) || []).filter(w => w && w.porta && w.disegnata).map(w => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, aperta: !!w.aperta && !w.chiave }));
+  const d = ((sc.luce && sc.luce.muri) || []).filter(w => w && w.porta && (w.disegnata || (w.segreta && w.aperta))).map(w => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, aperta: !!w.aperta && !w.chiave }));
   const disegnate = d.length ? d : undefined;
   if (!v) return { luce: sc.luce ? { on: false, porte, disegnate } : undefined, vista: undefined };
   const out = { amb: v.amb, ricordo: v.ricordo, occhi: v.occhi.map(o => ({ x: o.x, y: o.y, scuro: o.scuro, poly: o.poly, v: o.v })), luci: v.luci };

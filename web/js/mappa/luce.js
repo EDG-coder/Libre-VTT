@@ -324,8 +324,8 @@
     const nelLivello = io && typeof layer !== 'undefined' && layer === 'luce';
     segni.classList.toggle('modifica', nelLivello);
     // le porte: chi conduce le vede tutte; un giocatore solo quelle che gli manda il server (quelle che vede)
-    const porte = io ? (l ? l.muri.filter(w => w.porta && (l.on || l.solidi || w.disegnata)) : []) : ((l && l.porte) || []);
-    disegnaAnte((l && (io ? l.muri.filter(w => w.porta && w.disegnata) : l.disegnate)) || []);
+    const porte = io ? (l ? l.muri.filter(w => w.porta && (l.on || l.solidi || w.disegnata || w.segreta)) : []) : ((l && l.porte) || []);
+    disegnaAnte((l && (io ? l.muri.filter(w => w.porta && (w.disegnata || (w.segreta && w.aperta))) : l.disegnate)) || []);
     if (!nelLivello && !porte.length) { segni.replaceChildren(); segni.hidden = true; return; }
     segni.hidden = false;
     const s = typeof view !== 'undefined' ? view.s : 1, px = v => v / s;           // spessori costanti a schermo
@@ -378,7 +378,7 @@
       const titolo = chiave ? (io ? 'Porta chiusa a chiave: tasto destro (o «Chiave») per toglierla, un tocco la apre' : 'Porta chiusa a chiave')
         : aperta ? 'Porta aperta: tocca per chiuderla' : io ? 'Porta chiusa: tocca per aprirla, tasto destro (o «Chiave») per chiuderla a chiave' : 'Porta chiusa: tocca per aprirla';
       h += IC.h(`<g class="lPorta" data-id="${String(w.id || '').replace(/[^\w-]/g, '')}" transform="translate(${+mx || 0} ${+my || 0}) scale(${px(1)})"><title>${tr(titolo)}</title>
-        <circle r="13" class="${cl}"/>${chiave && !aperta ? IC.g('locked', -8, -8, 16, '#fff') : `<text y="5" text-anchor="middle">${aperta ? '◫' : '▮'}</text>`}</g>`);
+        <circle r="13" class="${cl}"/>${chiave && !aperta ? IC.g('locked', -8, -8, 16, '#fff') : `<text y="5" text-anchor="middle">${io && w.segreta ? 'S' : aperta ? '◫' : '▮'}</text>`}</g>`);
     }
     segni.innerHTML = h;
   }

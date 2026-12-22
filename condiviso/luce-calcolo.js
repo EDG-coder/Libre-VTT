@@ -30,7 +30,7 @@
       condivisa: l.condivisa !== false,            // tutti vedono quello che vede il party (o ognuno il suo)
       muri: (Array.isArray(l.muri) ? l.muri : []).slice(0, 4000).map(w => ({
         // una porta chiusa a chiave (dal master) resta chiusa
-        id: s(w.id, 40), x1: num(w.x1), y1: num(w.y1), x2: num(w.x2), y2: num(w.y2), porta: !!w.porta, aperta: !!w.aperta && !(w.porta && w.chiave), chiave: !!(w.porta && w.chiave), disegnata: !!(w.porta && w.disegnata) || undefined
+        id: s(w.id, 40), x1: num(w.x1), y1: num(w.y1), x2: num(w.x2), y2: num(w.y2), porta: !!w.porta, aperta: !!w.aperta && !(w.porta && w.chiave), chiave: !!(w.porta && w.chiave), disegnata: !!(w.porta && w.disegnata) || undefined, segreta: !!(w.porta && w.segreta) || undefined
       })).filter(w => Math.hypot(w.x2 - w.x1, w.y2 - w.y1) > 0.5),
       luci: (Array.isArray(l.luci) ? l.luci : []).slice(0, 500).map(x => ({
         id: s(x.id, 40), x: num(x.x), y: num(x.y), r: Math.max(0, Math.min(200, num(x.r, 4))), rf: Math.max(0, Math.min(200, num(x.rf, 4))), col: col(x.col)
