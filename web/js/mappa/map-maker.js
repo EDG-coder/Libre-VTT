@@ -315,7 +315,7 @@
     const n = pts.length, P2 = i => q.chiusa ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))], out = [];
     for (let i = 0; i < (q.chiusa ? n : n - 1); i++) {
       const a = P2(i - 1), b = P2(i), c = P2(i + 1), d = P2(i + 2), k = Math.max(1, Math.ceil(Math.hypot(c.x - b.x, c.y - b.y) / passo));
-      for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t, f = v => 0.5 * (2 * b[v] + (c[v] - a[v]) * t + (2 * a[v] - 5 * b[v] + 4 * c[v] - d[v]) * t2 + (3 * b[v] - a[v] - 3 * c[v] + d[v]) * t3); out.push({ x: f('x'), y: f('y') }); }
+      for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t, f = v => ['stanza', 'poligono', 'gradini', 'colonna'].includes(q.tipo) ? b[v] + (c[v] - b[v]) * t : 0.5 * (2 * b[v] + (c[v] - a[v]) * t + (2 * a[v] - 5 * b[v] + 4 * c[v] - d[v]) * t2 + (3 * b[v] - a[v] - 3 * c[v] + d[v]) * t3); out.push({ x: f('x'), y: f('y') }); }
     }
     out.push(q.chiusa ? out[0] : pts[n - 1]);
     let u = 0;
@@ -1070,9 +1070,56 @@
       return [{ tipo: 'ruota', x: cx + Math.cos(a) * (R + 20), y: cy + Math.sin(a) * (R + 20), cx, cy, R }, { tipo: 'scala', x: cx + d, y: cy + d, cx, cy, R }];
     }
     if (sel.k === 'luce') { const l = P.luci[sel.i]; return l ? [{ tipo: 'raggio', x: ox + (l.x + l.r) * z, y: oy + l.y * z }] : []; }
-    if (LINEE.includes(sel.k)) return [];
+    if (LINEE.includes(sel.k)) return puntiLinea().map(q => ({ tipo: 'punto', i: q.i, x: ox + q.x * z, y: oy + q.y * z }));
     const m = P[sel.k][sel.i];
     return m ? [1, 2].map(n => ({ tipo: 'estremo', n, x: ox + m['x' + n] * z, y: oy + m['y' + n] * z })) : [];
+  }
+  // ---- rimodellare fiumi, scogliere, zone d'ombra e pavimenti trascinando i loro punti ----
+  const SPIGOLOSE = ['stanza', 'poligono', 'gradini', 'colonna'];      // forme a lati dritti: ogni vertice si muove da solo
+  // la distanza di ogni punto dall'inizio, lungo la spezzata; «tutto» è la lunghezza (col lato di chiusura)
+  function percorso(pts, chiusa) {
+    const s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const a = pts[pts.length - 1];
+    return { s, tutto: s[s.length - 1] + (chiusa ? Math.hypot(a[0] - pts[0][0], a[1] - pts[0][1]) : 0) };
+  }
+  // dove stanno le maniglie: sui vertici delle forme dritte; sulle linee a mano libera una ogni due caselle e mezzo circa
+  function puntiLinea() {
+    const q = (P[sel.k] || [])[sel.i]; if (!q || q.tipo === 'colonna') return [];
+    const n = q.pts.length, a = i => ({ i, x: q.pts[i][0], y: q.pts[i][1] });
+    const { s, tutto } = percorso(q.pts, q.chiusa), tratti = Math.max(q.chiusa ? 4 : 1, Math.round(tutto / 2.5)), quante = q.chiusa ? tratti : tratti + 1;
+    if (SPIGOLOSE.includes(q.tipo) || n <= quante) return q.pts.map((p, i) => a(i));
+    const scelti = new Set();
+    for (let k = 0; k < quante; k++) { const d = k * tutto / tratti; let m = 0; for (let i = 1; i < n; i++) if (Math.abs(s[i] - d) < Math.abs(s[m] - d)) m = i; scelti.add(m); }
+    return [...scelti].map(a);
+  }
+  let rovescia = q => q.chiusa ? q.pts.reduce((n, [x, y], i) => { const [a, b] = q.pts[(i + 1) % q.pts.length]; return n + x * b - a * y; }, 0) > 0 : q.pts[q.pts.length - 1][0] < q.pts[0][0];
+  function tiraPunto(t, p) {
+    const q = P[sel.k][sel.i];
+    if (!t.prima) { t.prima = q.pts.map(v => [...v]); t.verso = sel.k === 'scogliere' ? rovescia(q) !== q.inv : null; t.maniglie = puntiLinea().length; }
+    const o = t.prima, r = v => +v.toFixed(2);
+    if (SPIGOLOSE.includes(q.tipo)) {
+      const x = P.libera ? r(p.x) : Math.round(p.x * 2) / 2, y = P.libera ? r(p.y) : Math.round(p.y * 2) / 2;
+      // un rettangolo resta un rettangolo: i vertici che hanno la stessa x o y seguono
+      const rett = q.tipo !== 'poligono' && o.length === 4, [px, py] = o[t.i];
+      const nuovi = o.map(([a, b], i) => i === t.i ? [x, y] : [rett && a === px ? x : a, rett && b === py ? y : b]);
+      if (!rett || (new Set(nuovi.map(v => v[0])).size === 2 && new Set(nuovi.map(v => v[1])).size === 2)) q.pts = nuovi;
+    } else {
+      // il punto tirato si porta dietro i vicini, sempre meno fino alla maniglia accanto
+      const { s, tutto } = percorso(o, q.chiusa), raggio = Math.max(0.8, tutto / Math.max(1, q.chiusa ? t.maniglie : t.maniglie - 1)), dx = p.x - o[t.i][0], dy = p.y - o[t.i][1];
+      q.pts = o.map(([x, y], i) => { let d = Math.abs(s[i] - s[t.i]); if (q.chiusa) d = Math.min(d, tutto - d); const w = d < raggio ? (1 + Math.cos(Math.PI * d / raggio)) / 2 : 0; return [r(x + dx * w), r(y + dy * w)]; });
+    }
+    if (t.verso !== null) q.inv = rovescia(q) !== t.verso;           // la parete resta girata dalla stessa parte
+  }
+  // dopo aver tirato molto, tra due punti restano buchi larghi: si aggiungono punti in mezzo
+  function infittisci() {
+    const q = P[sel.k][sel.i]; if (!q || SPIGOLOSE.includes(q.tipo)) return;
+    const out = [], n = q.pts.length;
+    q.pts.forEach((a, i) => {
+      out.push(a); const b = i + 1 < n ? q.pts[i + 1] : q.chiusa ? q.pts[0] : null; if (!b) return;
+      const k = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.2);
+      for (let j = 1; j < k && out.length < 1900; j++) out.push([+(a[0] + (b[0] - a[0]) * j / k).toFixed(2), +(a[1] + (b[1] - a[1]) * j / k).toFixed(2)]);
+    });
+    q.pts = out;
   }
   function maniglia(e) {
     const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, tol = e.pointerType === 'touch' ? 22 : 11;
@@ -1086,6 +1133,7 @@
     const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, p = inCaselle(e);
     if (t.tipo === 'ruota') { const g = Math.atan2(py - t.cy, px - t.cx) * 180 / Math.PI + 90, passo = e.shiftKey ? 1 : 15; P.ogg[sel.i].r = ((Math.round(g / passo) * passo) % 360 + 360) % 360; }
     else if (t.tipo === 'scala') P.ogg[sel.i].s = +Math.max(0.2, Math.min(6, t.s0 * Math.hypot(px - t.cx, py - t.cy) / t.d0)).toFixed(2);
+    else if (t.tipo === 'punto') tiraPunto(t, p);
     else if (t.tipo === 'raggio') { const l = P.luci[sel.i]; l.r = Math.max(1, Math.min(30, Math.round(Math.hypot(p.x - l.x, p.y - l.y)))); radice.querySelector('#mmRaggio').value = l.r; }
     else {
       const m = P[sel.k][sel.i], v = vertice(p), altro = t.n === 1 ? 2 : 1;
@@ -1121,7 +1169,7 @@
     }
     if (trascina && trascina.tipo === 'fermo') return;
     if (hook && hook.muovi(inCaselle(e))) { ridisegna(); return; }
-    if (trascina && ['ruota', 'scala', 'raggio', 'estremo'].includes(trascina.tipo)) return tiraManiglia(trascina, e);
+    if (trascina && ['ruota', 'scala', 'raggio', 'estremo', 'punto'].includes(trascina.tipo)) return tiraManiglia(trascina, e);
     if (!trascina) { if (strum === 'mappa' && e.pointerType !== 'touch') { const L = latoVicino(e); cv.style.cursor = L ? cursoreLato(L) : 'grab'; } return; }
     if (trascina.tipo === 'areaSel') {
       if (!trascina.mosso && Math.hypot(e.clientX - trascina.sx, e.clientY - trascina.sy) > 6) trascina.mosso = true;
@@ -1187,7 +1235,7 @@
       else { const o = (sel.k === 'ogg' ? P.ogg : P.luci)[sel.i]; if (o) { o.x = +o.x.toFixed(2); o.y = +o.y.toFixed(2); } }
       salvaAuto();
     } else if (t.tipo === 'pennello') salvaAuto();
-    else if (t.mosso && ['ruota', 'scala', 'raggio', 'estremo'].includes(t.tipo)) { salvaAuto(); aggiornaUI(); }
+    else if (t.mosso && ['ruota', 'scala', 'raggio', 'estremo', 'punto'].includes(t.tipo)) { if (t.tipo === 'punto') infittisci(); salvaAuto(); aggiornaUI(); }
     ridisegna();
   }
   function rotella(e) {
@@ -1703,7 +1751,7 @@
         el('label', { class: 'mmPic' }, el('input', { id: 'mmDin', type: 'checkbox', onchange: e => { P.fx.dinamiche = e.target.checked; salvaAuto(); } }), T('Esporta anche le luci dinamiche')),
         el('p', { class: 'mmNota', text: T('L\'effetto resta disegnato nella mappa esportata: nel gioco non viene ricalcolato.') })));
     cv = el('canvas', { class: 'mmTela' });
-    const scorc = el('div', { class: 'mmScorc', hidden: '' }, el('p', { text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con Seleziona, trascina da un punto vuoto per scegliere un\'area. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }), el('p', { text: T('Un elemento messo resta scelto: trascinalo per spostarlo, usa le maniglie per girarlo e ridimensionarlo. Con Cmd (Mac) o Ctrl ne metti più di uno. Con un\'area selezionata, pennello e gomma agiscono su tutte le sue caselle.') }), el('p', { text: T('Clic destro su un oggetto: livello, ordine e ombra. PagSu/PagGiù: livello; ] e [: primo piano o in fondo; O: ombra portata.') }), el('p', { class: 'mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
+    const scorc = el('div', { class: 'mmScorc', hidden: '' }, el('p', { text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con Seleziona, trascina da un punto vuoto per scegliere un\'area. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }), el('p', { text: T('Fiumi, scogliere, zone d\'ombra e stanze: con Seleziona, clicca sul bordo o sulla linea e trascina i punti per cambiarne la forma.') }), el('p', { text: T('Un elemento messo resta scelto: trascinalo per spostarlo, usa le maniglie per girarlo e ridimensionarlo. Con Cmd (Mac) o Ctrl ne metti più di uno. Con un\'area selezionata, pennello e gomma agiscono su tutte le sue caselle.') }), el('p', { text: T('Clic destro su un oggetto: livello, ordine e ombra. PagSu/PagGiù: livello; ] e [: primo piano o in fondo; O: ombra portata.') }), el('p', { class: 'mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
     const area = el('div', { class: 'mmArea' }, cv, el('div', { class: 'mmHint' }, el('span', { class: 'mmAiuto' }), el('button', { type: 'button', class: 'mmIcona mmPiccola', title: T('Scorciatoie'), 'aria-label': T('Scorciatoie'), onclick: () => { scorc.hidden = !scorc.hidden; } }, ico('aiuto'))), scorc);
     area.append(el('button', { type: 'button', class: 'mmLing', onclick: () => mostraPannello(radice.classList.contains('mmSenzaPannello')) }));
     radice.append(barra, el('div', { class: 'mmCorpo' }, sinistra, area, maniglionePannello(), destra), el('div', { class: 'mmAvviso', hidden: '' }));
@@ -1937,6 +1985,7 @@
     leggiSezioni: [() => leggiSezioni, v => { leggiSezioni = v; }], sezioneAperta: [() => sezioneAperta, v => { sezioneAperta = v; }], ricordaSezione: [() => ricordaSezione, v => { ricordaSezione = v; }], acceso: [() => acceso, v => { acceso = v; }],
     mostra: [() => mostra, v => { mostra = v; }],
     oltre: [() => oltre, v => { oltre = v; }],
+    percorso: [() => percorso, v => { percorso = v; }], puntiLinea: [() => puntiLinea, v => { puntiLinea = v; }], tiraPunto: [() => tiraPunto, v => { tiraPunto = v; }], infittisci: [() => infittisci, v => { infittisci = v; }], rovescia: [() => rovescia, v => { rovescia = v; }],
     eVano: [() => eVano, v => { eVano = v; }], forma: [() => forma, v => { forma = v; }], mosso: [() => mosso, v => { mosso = v; }], disegnaDungeon: [() => disegnaDungeon, v => { disegnaDungeon = v; }], muriDalContorno: [() => muriDalContorno, v => { muriDalContorno = v; }], nuovoPavimento: [() => nuovoPavimento, v => { nuovoPavimento = v; }],
     sole: [() => sole, v => { sole = v; }], disegnaZone: [() => disegnaZone, v => { disegnaZone = v; }], zonaScelta: [() => zonaScelta, v => { zonaScelta = v; }], cambiaSole: [() => cambiaSole, v => { cambiaSole = v; }],
     parete: [() => parete, v => { parete = v; }], solco: [() => solco, v => { solco = v; }], trama: [() => trama, v => { trama = v; }],
