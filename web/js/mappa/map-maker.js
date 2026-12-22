@@ -50,6 +50,12 @@
     falo: { nome: 'Falò', w: 1, d(c) { cerchio(c, 0, 0, 0.36, '#555', '#2a2a2a'); cerchio(c, 0, 0, 0.24, '#e8782a'); cerchio(c, 0, 0, 0.14, '#ffd24a'); } },
     tappeto: { nome: 'Tappeto', w: 2, d(c) { rett(c, -0.45, -0.3, 0.9, 0.6, '#8a2f3a', '#4a141c'); rett(c, -0.36, -0.22, 0.72, 0.44, '#b84a55', '#d6b04c'); } }
   };
+  // I disegni che hanno già un'immagine dipinta non si propongono più (elenco, generatori): restano solo per le mappe salvate che li usano.
+  const DIPINTI = {
+    albero: 'albero:quercia', cespuglio: 'albero:cespuglio', roccia: 'roccia:roccia-grigia', tavolo: 'arredo:tavolo', sedia: 'arredo:sedia', cassa: 'oggetto:cassa', botte: 'oggetto:botte', letto: 'arredo:letto-singolo', colonna: 'oggetto:colonna', pozzo: 'oggetto:pozzo', falo: 'oggetto:falo', tappeto: 'oggetto:tappeto',
+    casa: 'edificio:casa-tegole', taverna: 'edificio:taverna', chiesa: 'edificio:chiesa', fienile: 'edificio:fienile', stalla: 'edificio:stalla', mulino: 'edificio:mulino', torre: 'edificio:torre', bancarella: 'oggetto:bancarella', fontana: 'oggetto:fontana', orto: 'struttura:orto'
+  };
+  let dipinto = t => catalogo.some(k => k.id === DIPINTI[t]) ? DIPINTI[t] : t;     // senza catalogo resta il disegno
   // ---- interni di una casa (disegnati dal codice, visti dall'alto) ----
   const LEGNO = '#8a5a30', CHIARO = '#b27d49', SCURO = '#3b2410', FERRO = '#4a4a50', TELA = '#efe6d2';
   const INTERNI = {
@@ -374,7 +380,8 @@
   // ---- area scelta (strumento Area, o Seleziona trascinando nel vuoto): menu per riempirla a caso ----
   function chiudiMenuArea(tieni) { const m = radice && radice.querySelector('.mmCtx'); if (m) m.remove(); if (areaSel && !tieni) { areaSel = null; ridisegna(); } }
   function gruppiSparpaglia() {
-    const g = [{ nome: 'Alberi e rocce disegnati', ids: ['albero', 'cespuglio', 'roccia'], ruota: true }];
+    const disegnati = ['albero', 'cespuglio', 'roccia'].filter(t => dipinto(t) === t);
+    const g = disegnati.length ? [{ nome: 'Alberi e rocce disegnati', ids: disegnati, ruota: true }] : [];
     const per = new Map(); for (const k of catalogo) { if (k.cat === 'Edifici') continue; const n = k.mio ? 'Le mie immagini' : k.cat || 'Altri oggetti'; if (!per.has(n)) per.set(n, []); per.get(n).push(k.id); }
     for (const [nome, ids] of per) g.push({ nome, ids, ruota: !['Arredi', 'Strutture'].includes(nome) });
     return g;
@@ -861,7 +868,7 @@
     const k = catalogo.find(c => c.mio && c.id === oggId); if (!k) return;
     if (!confirm(T('Eliminare «{nome}» dai tuoi oggetti? Sparisce anche dalle mappe che lo usano, tranne quelle salvate come progetto.', { nome: k.nome }))) return;
     catalogo.splice(catalogo.indexOf(k), 1); try { await dbFai('readwrite', s => s.delete(k.id)); } catch { }
-    oggId = 'albero'; riempiOggetti(); aggiornaUI(); ridisegna();
+    oggId = dipinto('albero'); riempiOggetti(); aggiornaUI(); ridisegna();
   }
 
   // ---- interfaccia ----
@@ -1127,8 +1134,9 @@
   function riempiOggetti() {
     const box = radice.querySelector('.mmListaOgg'); box.textContent = '';
     // a gruppi: i disegnati dal codice, gli edifici, le categorie del catalogo (una categoria «Edifici» si unisce a quella) e i miei
-    const gruppi = new Map([['Disegnati', Object.entries(OGG).filter(([id]) => !INTERNI[id] && !RILIEVI[id]).map(([id, o]) => ({ id, nome: o.nome }))], ['Rilievi', Object.keys(RILIEVI).map(id => ({ id, nome: RILIEVI[id].nome }))], ['Interni di casa', Object.keys(INTERNI).map(id => ({ id, nome: INTERNI[id].nome }))], ['Edifici', Object.entries(EDIF).map(([id, o]) => ({ id, nome: o.nome }))]]);
+    const gruppi = new Map([['Disegnati', Object.entries(OGG).filter(([id]) => !INTERNI[id] && !RILIEVI[id] && dipinto(id) === id).map(([id, o]) => ({ id, nome: o.nome }))], ['Rilievi', Object.keys(RILIEVI).map(id => ({ id, nome: RILIEVI[id].nome }))], ['Interni di casa', Object.keys(INTERNI).map(id => ({ id, nome: INTERNI[id].nome }))], ['Edifici', Object.entries(EDIF).filter(([id]) => dipinto(id) === id).map(([id, o]) => ({ id, nome: o.nome }))]]);
     for (const k of catalogo) { const g = k.mio ? 'Miei' : k.cat || 'Altri oggetti'; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g).push({ id: k.id, nome: k.nome, file: k.file, mio: k.mio }); }
+    for (const [g, lista] of gruppi) if (!lista.length) gruppi.delete(g);
     if (gruppi.has('Miei')) { const m = gruppi.get('Miei'); gruppi.delete('Miei'); gruppi.set('Miei', m); }
     const voci = [...gruppi].flatMap(([titolo, lista]) => [{ titolo }, ...lista]);
     let gruppo = null;
@@ -1166,6 +1174,7 @@
       for (const t of Array.isArray(j.terreni) ? j.terreni : []) if (t && t.id && t.file && !/^(https?:|data:|\/)/i.test(String(t.file)) && !terreniCat.some(x => x.id === String(t.id))) terreniCat.push({ id: String(t.id), nome: String(t.nome || t.id), file: 'risorse/mappe/' + String(t.file), tipo: ['carta', 'acqua', 'interni'].includes(t.tipo) ? t.tipo : 'base', blocca: t.blocca === true, scala: Math.min(8, Math.max(1, Math.round(+t.scala) || 3)) });
       if (radice) riempiTerreni();
       catalogo.sort((a, b) => (a.mio ? 1 : 0) - (b.mio ? 1 : 0));
+      oggId = dipinto(oggId);
       if (radice) riempiOggetti();
     } catch { /* il catalogo è facoltativo */ }
   }
@@ -1199,7 +1208,7 @@
   }
   function chiudi() { if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
   const api = {
-    T, el, OGG, EDIF, TERRENI, idTer: (p, v) => idTer(v, p), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
+    T, el, OGG, EDIF, TERRENI, dipinto: t => dipinto(t), idTer: (p, v) => idTer(v, p), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
     esponi(f, opzioni) { for (const [k, v] of Object.entries(f)) funzioni['gen.' + k] = v; interni.generatori = opzioni; if (interni.pronti) interni.pronti(); },
     imposta(np) { punto(); P = np; sel = null; PV = null; aggiornaUI(); ridisegna(); }, anteprima(pv) { PV = pv; ridisegna(); }, hook(h) { hook = h; }, sopra(f) { sopra = f; }, gen: null
   };
@@ -1229,7 +1238,7 @@
     costruisci: [() => costruisci, v => { costruisci = v; }], preparaSezioni: [() => preparaSezioni, v => { preparaSezioni = v; }], riempiTerreni: [() => riempiTerreni, v => { riempiTerreni = v; }], riempiOggetti: [() => riempiOggetti, v => { riempiOggetti = v; }],
     ridimensiona: [() => ridimensiona, v => { ridimensiona = v; }], caricaCatalogo: [() => caricaCatalogo, v => { caricaCatalogo = v; }], adatta: [() => adatta, v => { adatta = v; }], apriEditor: [() => apriEditor, v => { apriEditor = v; }],
     chiudi: [() => chiudi, v => { chiudi = v; }], colTerreno: [() => colTerreno, v => { colTerreno = v; }], texDi: [() => texDi, v => { texDi = v; }], cerchio: [() => cerchio, v => { cerchio = v; }],
-    rett: [() => rett, v => { rett = v; }], immagine: [() => immagine, v => { immagine = v; }], clona: [() => clona, v => { clona = v; }], hash: [() => hash, v => { hash = v; }],
+    rett: [() => rett, v => { rett = v; }], immagine: [() => immagine, v => { immagine = v; }], dipinto: [() => dipinto, v => { dipinto = v; }], clona: [() => clona, v => { clona = v; }], hash: [() => hash, v => { hash = v; }],
     eSentiero: [() => eSentiero, v => { eSentiero = v; }], aCaselle: [() => aCaselle, v => { aCaselle = v; }], eLiquido: [() => eLiquido, v => { eLiquido = v; }], tetto: [() => tetto, v => { tetto = v; }],
     tondo: [() => tondo, v => { tondo = v; }], liv: [() => liv, v => { liv = v; }], nascosto: [() => nascosto, v => { nascosto = v; }], inOrdine: [() => inOrdine, v => { inOrdine = v; }],
     larghezza: [() => larghezza, v => { larghezza = v; }], cursoreLato: [() => cursoreLato, v => { cursoreLato = v; }], metLivello: [() => metLivello, v => { metLivello = v; }], inCaselle: [() => inCaselle, v => { inCaselle = v; }],
@@ -1251,7 +1260,7 @@
   };
   let interni = {
     finestra: FINESTRA, documento: document,
-    TERRENI, STRUMENTI, GRUPPI_STRUM, OGG, INTERNI, RILIEVI, EDIF, LIVELLI, TETTI, SENTIERI, SU_AREA, catalogo, terreniCat, immagini, ICO, SEZIONI, api,
+    TERRENI, STRUMENTI, GRUPPI_STRUM, OGG, INTERNI, RILIEVI, EDIF, DIPINTI, LIVELLI, TETTI, SENTIERI, SU_AREA, catalogo, terreniCat, immagini, ICO, SEZIONI, api,
     get: n => funzioni[n] && funzioni[n][0](), set: (n, v) => { if (!funzioni[n]) return false; funzioni[n][1](v); return true; }, nomi: () => Object.keys(funzioni),
     stato: Object.defineProperties({}, Object.fromEntries(Object.entries(stato).map(([k, [leggi, metti]]) => [k, { enumerable: true, get: leggi, set: metti }]))),
     /** rifà l'interfaccia (dopo aver aggiunto strumenti, terreni o oggetti) */

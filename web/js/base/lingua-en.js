@@ -3680,7 +3680,6 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Affioramento roccioso": "Rocky outcrop",
 "Cresta rocciosa": "Rocky ridge",
 "Sassi caduti": "Fallen stones",
-"Case illustrate (tetti di ardesia)": "Illustrated houses (slate roofs)",
 "Tetto di ardesia piccolo": "Small slate roof",
 "Tetto di ardesia": "Slate roof",
 "Tetto di ardesia lungo": "Long slate roof",
