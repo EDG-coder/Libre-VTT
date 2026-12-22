@@ -40,6 +40,9 @@ export function costruisciCatalogo(RADICE, versione, PL) {
       voci.push({ id: p.id, name: p.name, description: p.description, version: p.version, author: p.author, license: p.license,
         source: typeof m.source === 'string' ? m.source : '', access: p.access, permissions: p.access === 'sandbox' ? p.permissions : [],
         fullAccessReason: p.access === 'full' && typeof m.fullAccessReason === 'string' ? m.fullAccessReason.slice(0, 400) : '',
+        beta: m.beta === true, forum: typeof m.forum === 'string' && /^https:\/\/discord\.(com|gg)\//.test(m.forum) ? m.forum : '',
+        saltaFiltro: m.eta === 16 && !!m.filtro && m.filtro.salta === true, saltaFiltroMotivo: m.eta === 16 && m.filtro && m.filtro.motivo ? m.filtro.motivo : null,
+        eta: [3, 7, 12, 16].includes(m.eta) ? m.eta : 0, etaMotivi: m.etaMotivi && typeof m.etaMotivi === 'object' ? { it: String(m.etaMotivi.it || '').slice(0, 200), en: String(m.etaMotivi.en || '').slice(0, 200) } : null, archived: m.archived === true,
         kinds: p.kinds, hash: p.hash, files: p.files, bytes: p.bytes, zip,
         // per il tavolo del sito (js/plugins/loader.js): i file, in ordine, per ricalcolare l'hash prima di usarli
         style: p.style, client: p.client, locales: p.locales, fileList: file });

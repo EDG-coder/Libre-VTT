@@ -6,5 +6,6 @@
   "author": "LIBRE VTT",
   "license": "MIT",
   "libreVtt": ">=3.8",
-  "access": "full"
+  "access": "full",
+  "eta": 3
 }

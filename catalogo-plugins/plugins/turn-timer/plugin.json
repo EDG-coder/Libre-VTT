@@ -8,7 +8,9 @@
     "it": "Un timer con tempo predefinito e tasto per farlo ripartire, mostrato sotto la barra dei turni. Il master può sincronizzarlo con i giocatori (con righe di chat invisibili, cancellate da sole).",
     "en": "A timer with a preset time and a restart button, shown under the turn bar. The master can sync it with the players (through invisible chat lines, deleted automatically)."
   },
-  "version": "1.0.0",
+  "eta": 7,
+  "etaMotivi": { "it": "usa la chat per sincronizzare il timer (righe invisibili); nessun contenuto per adulti", "en": "uses the chat to sync the timer (invisible lines); no mature content" },
+  "version": "1.0.1",
   "author": "EDG-coder",
   "license": "MIT",
   "source": "https://github.com/EDG-coder/Libre-VTT",

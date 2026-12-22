@@ -111,6 +111,19 @@ function checkPlugin(p, root) {
   if (!(typeof m.source === 'string' && /^https:\/\//.test(m.source))) errors.push('«source» must be the https address of the repository where the plugin lives');
   if (typeof m.libreVtt !== 'string' || !m.libreVtt.trim() || m.libreVtt.trim() === '*') errors.push('«libreVtt» is missing: say which versions it works with, e.g. ">=3.8"');
   else if (!satisfies(appVersion(), m.libreVtt)) errors.push(`«libreVtt» (${m.libreVtt}) does not include the current version ${appVersion()}`);
+  if (m.eta === 18 || (typeof m.eta === 'number' && m.eta > 16)) errors.push('«eta»: content for adults (18+) is not accepted in the catalogue; the highest age is 16');
+  else if (![3, 7, 12, 16].includes(m.eta)) errors.push('«eta» is missing: the age you recommend, 3, 7, 12 or 16 (criteria: docs/plugin-contributing-template.md)');
+  else if (m.eta >= 7 && !(m.etaMotivi && typeof m.etaMotivi === 'object' && typeof m.etaMotivi.en === 'string' && m.etaMotivi.en.trim().length >= 10)) errors.push('«etaMotivi» is missing: from 7+ up say why in a few words, e.g. {"it": "…", "en": "mild fantasy violence"}');
+  if (m.filtro !== undefined) {
+    if (!(m.filtro && typeof m.filtro === 'object' && typeof m.filtro.salta === 'boolean')) errors.push('«filtro» is {"salta": true, "motivo": {…}} or missing');
+    else if (m.filtro.salta && m.eta !== 16) errors.push('«filtro.salta» (asking the player not to filter the plugin\'s texts) is only allowed for 16+ plugins');
+    else if (m.filtro.salta && !(m.filtro.motivo && typeof m.filtro.motivo === 'object' && typeof m.filtro.motivo.en === 'string' && m.filtro.motivo.en.trim().length >= 20)) errors.push('«filtro.motivo» is missing: say why the plugin needs its texts not to be filtered (it, en)');
+  }
+  if (m.archived !== undefined && typeof m.archived !== 'boolean') errors.push('«archived» is true or false');
+  // beta phase and Discord forum (both optional): «beta» shows an extra warning before the download; «forum» is the plugin's post in the Discord forum
+  if (m.beta !== undefined && typeof m.beta !== 'boolean') errors.push('«beta» is true or false');
+  if (m.forum !== undefined && !(typeof m.forum === 'string' && /^https:\/\/(discord\.com\/channels\/\d+\/\d+(\/\d+)?|discord\.gg\/[\w-]+)$/.test(m.forum))) errors.push('«forum» must be the address of the plugin\'s post in the Discord forum (https://discord.com/channels/…)');
+  if (m.beta === true && !m.forum) notes.push('BETA without «forum»: create the plugin\'s post in the Discord forum and put its address in «forum» before merging');
   if (m.access !== undefined && !['sandbox', 'full'].includes(m.access)) errors.push('«access» is «sandbox» or «full»');
   for (const x of p.warnings) notes.push(x);
 
@@ -118,6 +131,7 @@ function checkPlugin(p, root) {
   const walk = rawWalk(folder);
   const files = walk.filter(w => w.file);
   if (!walk.some(w => w.rel === 'README.md')) errors.push('README.md is missing: say what the plugin does and how to use it');
+  if (!walk.some(w => w.rel === 'CONTRIBUTING.md')) errors.push('CONTRIBUTING.md is missing: how to report bugs and contribute (template: docs/plugin-contributing-template.md)');
   if (!walk.some(w => /^(LICENSE|LICENCE|COPYING)(\.md|\.txt)?$/.test(w.rel))) errors.push('LICENSE is missing: put the text of the licence in the plugin folder');
   if (files.length > MAX_FILES) errors.push(`${files.length} files: the maximum is ${MAX_FILES}`);
   let total = 0;
@@ -143,6 +157,7 @@ function checkPlugin(p, root) {
   // code
   const jsFiles = files.filter(w => w.rel.endsWith('.js'));
   const code = jsFiles.map(w => fs.readFileSync(path.join(folder, w.rel), 'utf8')).join('\n');
+  if (typeof m.eta === 'number' && m.eta < 12 && /\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bsendBeacon\b/.test(code)) errors.push('the code connects to the internet: «eta» must be at least 12');
   for (const [re, why] of REMOTE_CODE) if (re.test(code)) errors.push(`the code ${why}: the plugin must carry all its code, or the fingerprint (hash) means nothing`);
   if (p.access === 'sandbox') {
     const used = USES.filter(([re]) => re.test(code)).map(u => u[1]);

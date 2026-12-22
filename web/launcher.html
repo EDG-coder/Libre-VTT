@@ -1552,7 +1552,13 @@ function disegnaPlugin() {
 }
 // accesso completo: due avvisi, il secondo con il nome da scrivere e il pulsante che si sblocca dopo 5 secondi
 let plgAttesa = null;
+const plgTesto = v => typeof v === 'string' ? v : (v && (v[I18N.lingua] || v.en || v.it || Object.values(v)[0])) || '';
 async function applicaPlugin(p) {
+  // modalità bambino: codice (se c'è l'età) e avviso se il plugin è per un'età maggiore; i plugin 16+ possono chiedere di non filtrare i loro testi
+  if (window.BAMBINO && window.BAMBINO.plugin) {
+    const via = await new Promise(r => window.BAMBINO.plugin({ id: p.id, hash: p.hash, nome: plgNome(p), eta: p.eta || 0, motivi: plgTesto(p.etaMotivi), saltaFiltro: !!p.saltaFiltro, saltaFiltroMotivo: plgTesto(p.saltaFiltroMotivo) }, () => r(true), () => r(false)));
+    if (!via) { disegnaPlugin(); return; }
+  }
   if (p.access === 'full' && !p.consented) {
     plgAttesa = p;
     $('plgA1Nome').textContent = plgNome(p) + ' v' + (p.version || '?');

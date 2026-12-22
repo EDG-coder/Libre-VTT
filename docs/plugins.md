@@ -58,6 +58,8 @@ Code, field names and function names are in English; the texts players see can h
 | `name`, `description` | A text, or one text per language |
 | `version` | `1.0.0` |
 | `libreVtt` | The LIBRE VTT versions it works with: `>=3.8`, `>=3.8 <4`, `^3.8` |
+| `eta`, `etaMotivi` | Recommended age (`3`, `7`, `12`, `16`) and why, in `it` and `en`; used by child mode (criteria in [plugin-contributing-template.md](plugin-contributing-template.md)) |
+| `filtro` | 16+ only: `{ "salta": true, "motivo": {…} }` asks the player not to filter the texts the plugin writes |
 | `api` | The plugin API version (today `1`) |
 | `access` | `sandbox` (normal) or `full` (full access, with the two warnings) |
 | `permissions` | Only for `sandbox`: `chat.read`, `chat.write`, `chat.commands`, `ui.buttons`, `ui.notify`, `game.read`, `game.write`, `plugin.net` |

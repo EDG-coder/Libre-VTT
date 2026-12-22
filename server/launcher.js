@@ -158,7 +158,7 @@ function stato() {
 // Un filtro di parole e immagini, tutto sul dispositivo. Le scelte stanno in un file dell'utente; il tavolo le legge
 // (senza il codice) dal suo server. Qui si controlla solo che i dati siano della forma giusta.
 function leggiBambino() {
-  const v = { chiesto: false, attiva: false, bambino: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60 };
+  const v = { chiesto: false, attiva: false, bambino: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60, eta: 0, salta: {} };
   try { Object.assign(v, JSON.parse(fs.readFileSync(BAMBINO_FILE, 'utf8'))); } catch { /* non ancora scelto */ }
   return v;
 }
@@ -168,7 +168,9 @@ function salvaBambino(m) {
     sale: String(m.sale || '').slice(0, 64), hash: String(m.hash || '').slice(0, 64),
     parole: (Array.isArray(m.parole) ? m.parole : []).map(x => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 150),
     predefinite: m.predefinite !== false, immagini: m.immagini !== false,
-    soglia: Math.min(95, Math.max(1, Math.round(Number(m.soglia) || 60)))
+    soglia: Math.min(95, Math.max(1, Math.round(Number(m.soglia) || 60))),
+    eta: Math.min(17, Math.max(0, Math.round(Number(m.eta) || 0))),                       // età del bambino: 0 = non detta
+    salta: Object.fromEntries(Object.entries(m.salta && typeof m.salta === 'object' ? m.salta : {}).filter(([k, h]) => /^[a-z0-9._-]{1,64}$/i.test(k) && typeof h === 'string').slice(0, 50).map(([k, h]) => [k, h.slice(0, 64)]))   // plugin 16+ a cui l'utente ha tolto il filtro dei testi: id → impronta
   };
   fs.writeFileSync(BAMBINO_FILE, JSON.stringify(v));
 }
