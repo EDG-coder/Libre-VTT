@@ -678,7 +678,9 @@
       const alone = (g, f, col0, col1) => { const x = ox + f.x * z, y = oy + f.y * z, gr = g.createRadialGradient(x, y, 0, x, y, f.r * z); gr.addColorStop(0, col0); gr.addColorStop(0.45, col1); gr.addColorStop(1, col1.slice(0, 7) + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, f.r * z, 0, 7); g.fill(); };
       q.globalCompositeOperation = 'destination-out'; for (const f of fuochi) alone(q, f, '#000000e6', '#00000088');
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(velo, 0, 0); c.restore();
-      c.globalCompositeOperation = 'soft-light'; c.globalAlpha = a.notte; for (const f of fuochi) alone(c, f, f.col + 'ff', f.col + 'aa');
+      // la luce scalda: l'arancio del fuoco si mescola al colore della luce, più forte vicino alla fiamma
+      c.globalCompositeOperation = 'overlay'; c.globalAlpha = a.notte; for (const f of fuochi) alone(c, f, '#ff8a2aee', '#ff7a1e88');
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.2 * a.notte; for (const f of fuochi) alone(c, { ...f, r: f.r * 0.55 }, f.col + 'ff', '#ff7a1e88');
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     }
     if (a.vign) {
