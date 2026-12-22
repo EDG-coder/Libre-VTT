@@ -371,26 +371,44 @@
     const onda = (u, passo, k) => { const n = Math.floor(u / passo), t = u / passo - n, a = hash(seme + k, n), b = hash(seme + k, n + 1); return a + (b - a) * t - 0.5; };
     const capo = u => q.chiusa ? 1 : Math.min(1, 0.3 + Math.min(u, lungo - u) / 1.3);
     const punto = (u, d, j = 0) => { const p = lungoCurva(l, u, j); return [ox + (p.x - p.ty * d) * z, oy + (p.y + p.tx * d) * z]; };
-    const ciglio = u => -0.1 + onda(u, 0.55, 1) * 0.22 + onda(u, 0.19, 2) * 0.09;
-    const piede = u => (faccia * (1 + onda(u, 1.6, 3) * 0.7 + onda(u, 0.45, 4) * 0.45) + onda(u, 0.17, 5) * 0.1) * capo(u);
+    // ciglio e piede a spigoli vivi: sporgenze e rientranze, non un'onda morbida
+    const ciglio = u => -0.1 + onda(u, 0.7, 1) * 0.26 + onda(u, 0.23, 2) * 0.16;
+    const piede = u => Math.max(0.22 * faccia, faccia * (1 + onda(u, 1.9, 3) * 0.9 + onda(u, 0.55, 4) * 0.55) + onda(u, 0.21, 5) * 0.34 * Math.min(1, w)) * capo(u);
     const sagoma = (extra) => { const su = [], giu = []; for (let u = 0; ; u += 0.11) { const v = Math.min(u, lungo); su.push(punto(v, ciglio(v))); giu.unshift(punto(v, piede(v) + extra)); if (u >= lungo) break; } c.beginPath(); [...su, ...giu].forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); };
     const poli = (a, stile) => { c.beginPath(); a.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); c.fillStyle = stile; c.fill(); };
     const segno = (a, stile, largh) => { c.beginPath(); a.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.strokeStyle = stile; c.lineWidth = largh * z; c.stroke(); };
     c.filter = `blur(${(z * (0.3 - 0.16 * p01)).toFixed(1)}px)`; c.save(); { const so = sole(); c.translate(so.x * z * 0.2 * w, so.y * z * 0.2 * w); } sagoma(0.25 + 0.3 * p01); c.fillStyle = `rgba(0,0,0,${(0.3 + 0.25 * p01).toFixed(2)})`; c.fill(); c.restore(); c.filter = 'none';
-    sagoma(0); c.fillStyle = base; c.fill(); c.strokeStyle = 'rgba(25,20,18,.75)'; c.lineWidth = 0.09 * z; c.stroke();
+    c.lineJoin = 'miter'; c.miterLimit = 3;
+    sagoma(0); c.fillStyle = buio; c.fill(); c.strokeStyle = 'rgba(25,20,18,.65)'; c.lineWidth = 0.08 * z; c.stroke();
     c.save(); sagoma(0); c.clip();
-    for (let u = -0.2, n = 0; u < lungo && n < 2000; n++) {              // i lastroni, uno accanto all'altro, con la luce da sinistra
-      const lar = 0.25 + 0.75 * hash(seme + n, 11), a = Math.max(0, u), b = Math.min(lungo, u + lar), sbieco = (hash(n, seme) - 0.5) * 0.45, mez = 0.3 + 0.45 * hash(n, seme + 1);
-      const c0 = punto(a, ciglio(a)), c1 = punto(b, ciglio(b)), f0 = punto(Math.min(lungo, Math.max(0, a + sbieco)), piede(a) + 0.06), f1 = punto(Math.min(lungo, Math.max(0, b + sbieco)), piede(b) + 0.06);
-      const m0 = punto(Math.min(lungo, Math.max(0, a + sbieco * mez)), piede(a) * (mez + (hash(n, 3) - 0.5) * 0.25)), m1 = punto(Math.min(lungo, Math.max(0, b + sbieco * mez)), piede(b) * (mez + (hash(3, n) - 0.5) * 0.35));
-      const k = hash(n * 3, seme);
-      c.globalAlpha = 0.25 + 0.55 * hash(seme, n); poli([c0, c1, m1, m0], k > 0.35 ? luce : base);
-      c.globalAlpha = 0.3 + 0.5 * hash(n, 21); poli([m0, m1, f1, f0], k > 0.7 ? base : buio); c.globalAlpha = 1;
-      segno([c1, m1, f1], 'rgba(30,24,20,.55)', 0.035 + 0.03 * hash(n, 4));
-      segno([m0, m1], 'rgba(255,250,235,.35)', 0.035); if (k > 0.55) segno([c0, m0], 'rgba(255,250,235,.3)', 0.04);
-      u += lar;
+    // un masso spigoloso: la faccia verso la luce è chiara, quella opposta scura, con una fessura tutt'attorno
+    const scheggia = (x, y, rx, ry, ang, k) => {
+      const n = 5 + (hash(k, 1) * 3 | 0), cs = Math.cos(ang), sn = Math.sin(ang);
+      const v = Array.from({ length: n }, (_, i) => { const g = (i + (hash(k + i, 7) - 0.5) * 0.8) / n * 2 * Math.PI, m = 0.6 + 0.75 * hash(k, i + 3), dx = Math.cos(g) * rx * m, dy = Math.sin(g) * ry * m; return [x + (dx * cs - dy * sn) * z, y + (dx * sn + dy * cs) * z]; });
+      poli(v, base);
+      const cima = [x - rx * z * (0.1 + 0.3 * hash(k, 9)), y - ry * z * (0.1 + 0.3 * hash(k, 11))];
+      for (let i = 0; i < n; i++) {
+        const a = v[i], b = v[(i + 1) % n], lume = -((a[0] + b[0]) / 2 - x + (a[1] + b[1]) / 2 - y) / (z * (rx + ry) * 0.7);     // luce da alto-sinistra
+        c.globalAlpha = Math.min(0.95, Math.abs(lume) * (0.75 + 0.5 * hash(k, i))); poli([cima, a, b], lume > 0 ? luce : buio); c.globalAlpha = 1;
+      }
+      segno([...v, v[0]], 'rgba(28,22,18,.38)', 0.02 + 0.02 * hash(k, 4));
+      if (hash(k, 15) > 0.5) segno([v[0], cima, v[2]], 'rgba(30,24,20,.25)', 0.018);
+    };
+    // dal piede al ciglio: prima i massi grandi, poi quelli piccoli in cima
+    for (const [fila, quota, grande, passo] of [[0, 0.85, 0.4, 0.42], [1, 0.45, 0.36, 0.36], [2, 0.1, 0.22, 0.27]]) {
+      for (let u = fila * 0.13, n = 0; u < lungo && n < 2000; n++) {
+        const k = seme + n * 17 + fila * 5003, m = Math.min(1.15, faccia * 0.9 + 0.1) * grande * (0.55 + 1.1 * hash(k, 2)) * capo(u);
+        const p = lungoCurva(l, u), d = piede(u) * (quota + (hash(k, 5) - 0.5) * 0.35), [x, y] = punto(u, d);
+        scheggia(x, y, m * (0.8 + 0.6 * hash(k, 6)), m * (0.55 + 0.45 * hash(k, 8)), Math.atan2(p.ty, p.tx) + (hash(k, 10) - 0.5) * 1.3, k);
+        u += passo * (0.5 + hash(k, 12));
+      }
     }
-    c.filter = `blur(${(z * 0.14).toFixed(1)}px)`; { const a = []; for (let u = 0; u <= lungo; u += 0.2) a.push(punto(u, piede(u))); segno(a, 'rgba(20,14,10,.5)', 0.4); } c.filter = 'none';
+    // qualche canalone scuro che taglia la parete dall'alto in basso
+    for (let u = 0.8, n = 0; u < lungo && n < 500; n++, u += 1.3 + 2.2 * hash(seme, n)) {
+      const d = piede(u), t = (hash(n, seme) - 0.5) * 0.5;
+      poli([punto(u, ciglio(u)), punto(u + t * 0.4 + 0.07, d * 0.5), punto(u + t + 0.16, d + 0.1), punto(u + t - 0.1, d + 0.1), punto(u + t * 0.4 - 0.03, d * 0.45)], 'rgba(22,17,14,.3)');
+    }
+    c.filter = `blur(${(z * 0.14).toFixed(1)}px)`; { const a = []; for (let u = 0; u <= lungo; u += 0.2) a.push(punto(u, piede(u))); segno(a, 'rgba(20,14,10,.45)', 0.35); } c.filter = 'none';
     c.restore();
     const orlo = []; for (let u = 0; ; u += 0.11) { const v = Math.min(u, lungo); orlo.push(punto(v, ciglio(v))); if (u >= lungo) break; }
     segno(orlo, 'rgba(255,248,228,.6)', 0.11); segno(orlo.map(([x, y]) => [x, y - 0.05 * z]), 'rgba(40,32,24,.5)', 0.035);
