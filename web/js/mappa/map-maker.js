@@ -318,7 +318,7 @@
     const n = pts.length, P2 = i => q.chiusa ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))], out = [];
     for (let i = 0; i < (q.chiusa ? n : n - 1); i++) {
       const a = P2(i - 1), b = P2(i), c = P2(i + 1), d = P2(i + 2), k = Math.max(1, Math.ceil(Math.hypot(c.x - b.x, c.y - b.y) / passo));
-      for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t, f = v => ['stanza', 'poligono', 'gradini', 'colonna'].includes(q.tipo) ? b[v] + (c[v] - b[v]) * t : 0.5 * (2 * b[v] + (c[v] - a[v]) * t + (2 * a[v] - 5 * b[v] + 4 * c[v] - d[v]) * t2 + (3 * b[v] - a[v] - 3 * c[v] + d[v]) * t3); out.push({ x: f('x'), y: f('y') }); }
+      for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t, f = v => q.dritto || ['stanza', 'poligono', 'gradini', 'colonna'].includes(q.tipo) ? b[v] + (c[v] - b[v]) * t : 0.5 * (2 * b[v] + (c[v] - a[v]) * t + (2 * a[v] - 5 * b[v] + 4 * c[v] - d[v]) * t2 + (3 * b[v] - a[v] - 3 * c[v] + d[v]) * t3); out.push({ x: f('x'), y: f('y') }); }
     }
     out.push(q.chiusa ? out[0] : pts[n - 1]);
     let u = 0;
@@ -471,9 +471,9 @@
   // ---- dungeon su pergamena: si disegnano i pavimenti, il contorno spesso e il tratteggio vengono da soli ----
   // il percorso di un pavimento (in pixel); «giro» è quanto si allarga (per il contorno e il tratteggio)
   function forma(m, q, z, ox, oy, giro) {
-    const a = q.tipo === 'grotta' || q.tipo === 'cunicolo' ? mosso(q) : q.pts;
+    const a = !q.dritto && (q.tipo === 'grotta' || q.tipo === 'cunicolo') ? mosso(q) : q.pts;      // dritto: il corridoio tirato a mano
     m.beginPath(); a.forEach(([x, y], i) => m[i ? 'lineTo' : 'moveTo'](ox + x * z, oy + y * z));
-    m.lineJoin = 'round'; m.lineCap = 'round';
+    m.lineJoin = q.dritto ? 'miter' : 'round'; m.lineCap = q.dritto ? 'square' : 'round';
     if (q.tipo === 'cunicolo') { m.lineWidth = (q.largo + giro * 2) * z; m.stroke(); }
     else { m.closePath(); m.fill(); if (giro) { m.lineWidth = giro * 2 * z; m.stroke(); } }
   }
@@ -483,7 +483,16 @@
     return curva(q, 0.25).map((p, i) => { const d = (hash(seme, i) - 0.5) * (q.tipo === 'grotta' ? 0.5 : 0.22); return [p.x - p.ty * d, p.y + p.tx * d]; });
   }
   let eVano = q => q.tipo !== 'colonna' && q.tipo !== 'gradini';
+  // la pergamena col tratteggio costa: si tiene da parte finché stanze e vista non cambiano (mentre si scarabocchia non si ridisegna ogni volta)
+  let daParte = null;
   function disegnaDungeon(c, z, ox, oy) {
+    const T0 = c.getTransform(), chiave = [c.canvas.width, c.canvas.height, T0.a, T0.e, T0.f, z, ox, oy, D.w, D.h, !!D.libera, JSON.stringify(D.pavimenti || []), D.ter.map((id, i) => eLiquido(id) ? i : '').join('')].join('|');
+    if (!daParte || daParte.chiave !== chiave) {
+      const tela = document.createElement('canvas'); tela.width = c.canvas.width; tela.height = c.canvas.height; const q = tela.getContext('2d'); q.setTransform(T0); dipingiDungeon(q, z, ox, oy); daParte = { chiave, tela };
+    }
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(daParte.tela, 0, 0); c.restore();
+  }
+  function dipingiDungeon(c, z, ox, oy) {
     const T0 = c.getTransform(), W = D.w * z, H = D.h * z, vani = (D.pavimenti || []).filter(eVano);
     const tela = () => { const t = document.createElement('canvas'); t.width = c.canvas.width; t.height = c.canvas.height; const m = t.getContext('2d'); m.setTransform(T0); return [t, m]; };
     const incolla = t => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(t, 0, 0); c.restore(); };
@@ -549,7 +558,32 @@
     punto(); P.muri = [...P.muri.filter(w => !w.contorno), ...nuovi.map(w => ({ ...w, contorno: true }))]; salvaAuto(); aggiornaUI(); ridisegna();
     avviso(T('Muri creati: {n}', { n: nuovi.length }));
   }
+  // il contorno tirato a mano diventa pulito: lati dritti, angoli sulle caselle; un giro quasi tondo diventa un cerchio, un tratto aperto un corridoio
+  function interpreta(pts) {
+    let lungo = 0; for (let i = 1; i < pts.length; i++) lungo += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    const chiuso = lungo > 4 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < Math.max(1.5, lungo * 0.18);
+    if (chiuso) {
+      const cx = pts.reduce((n, p) => n + p[0], 0) / pts.length, cy = pts.reduce((n, p) => n + p[1], 0) / pts.length, raggi = pts.map(p => Math.hypot(p[0] - cx, p[1] - cy));
+      const R = raggi.reduce((a, b) => a + b, 0) / raggi.length, scarto = Math.sqrt(raggi.reduce((n, v) => n + (v - R) ** 2, 0) / raggi.length);
+      if (R >= 1 && scarto / R < 0.085) { const x = Math.round(cx * 2) / 2, y = Math.round(cy * 2) / 2, r = Math.round(R * 2) / 2; return { tipo: 'poligono', chiusa: true, pts: Array.from({ length: 24 }, (_, i) => { const g = (i + 0.5) / 24 * 2 * Math.PI; return [+(x + Math.cos(g) * r).toFixed(2), +(y + Math.sin(g) * r).toFixed(2)]; }) }; }
+    }
+    const tieni = [pts[0]], riduci = (i, j) => { let max = 0, k = 0; for (let n = i + 1; n < j; n++) { const d = distSeg({ x: pts[n][0], y: pts[n][1] }, { x1: pts[i][0], y1: pts[i][1], x2: pts[j][0], y2: pts[j][1] }); if (d > max) { max = d; k = n; } } if (max > 0.8) { riduci(i, k); riduci(k, j); } else tieni.push(pts[j]); };
+    if (chiuso) { let lontano = 0; pts.forEach((p, i) => { if (Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1]) > Math.hypot(pts[lontano][0] - pts[0][0], pts[lontano][1] - pts[0][1])) lontano = i; }); riduci(0, lontano); riduci(lontano, pts.length - 1); tieni.pop(); }
+    else riduci(0, pts.length - 1);
+    const passoG = chiuso ? 1 : 2, v = tieni.map(([x, y]) => chiuso ? [Math.round(x), Math.round(y)] : [Math.floor(x) + 0.5, Math.floor(y) + 0.5]), n = v.length;
+    // i lati quasi orizzontali o verticali diventano esatti
+    for (let giro = 0; giro < passoG; giro++) for (let i = 0; i < (chiuso ? n : n - 1); i++) {
+      const a = v[i], b = v[(i + 1) % n], dx = Math.abs(b[0] - a[0]), dy = Math.abs(b[1] - a[1]);
+      if (dy && dy < dx * 0.36) b[1] = a[1]; else if (dx && dx < dy * 0.36) b[0] = a[0];
+    }
+    // via i punti doppi e quelli in mezzo a un lato dritto
+    const netti = v.filter((p, i) => { const prima = v[(i - 1 + n) % n]; return (!chiuso && !i) || p[0] !== prima[0] || p[1] !== prima[1]; });
+    const fine = netti.filter((p, i) => { if (!chiuso && (!i || i === netti.length - 1)) return true; const a = netti[(i - 1 + netti.length) % netti.length], b = netti[(i + 1) % netti.length]; return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) > 0.01; });
+    if (chiuso) return fine.length < 3 ? null : { tipo: 'poligono', chiusa: true, pts: fine };
+    return fine.length < 2 || lungo < 1 ? null : { tipo: 'cunicolo', chiusa: false, dritto: true, pts: fine };
+  }
   function nuovoPavimento(t) {
+    if (dun.forma === 'mano') { const m = t.pts && t.pts.length > 2 && interpreta(t.pts); if (!m) return; punto(); lista('pavimenti').push({ largo: dun.largo, ...m }); P.dungeon = true; sel = null; salvaAuto(); aggiornaUI(); return; }
     const q = { tipo: dun.forma, largo: dun.largo, chiusa: dun.forma !== 'cunicolo' }, r = v => +v.toFixed(2);
     if (t.pts) { if (t.pts.length < (q.tipo === 'grotta' ? 4 : 2)) return; q.pts = t.pts; }
     else {
@@ -1116,7 +1150,7 @@
     else if (strum === 'stanza') trascina = { tipo: 'stanza', anteprima: true, a: v, b: v };
     else if (strum === 'dungeon') {
       const q = { x: +p.x.toFixed(2), y: +p.y.toFixed(2) }, f = dun.forma, g = f === 'stanza' || f === 'gradini' ? { x: Math.round(p.x * 2) / 2, y: Math.round(p.y * 2) / 2 } : q;
-      sel = null; trascina = f === 'grotta' || f === 'cunicolo' ? { tipo: 'dungeon', anteprima: true, pts: [[q.x, q.y]] } : { tipo: 'dungeon', anteprima: true, a: g, b: g };
+      sel = null; trascina = f === 'grotta' || f === 'cunicolo' || f === 'mano' ? { tipo: 'dungeon', anteprima: true, pts: [[q.x, q.y]] } : { tipo: 'dungeon', anteprima: true, a: g, b: g };
     }
     else if (strum === 'muro' || strum === 'porta') trascina = { tipo: strum, anteprima: true, a: v, b: v };
     else if (strum === 'luce') { punto(); giuPunto = annulla.length; P.luci.push({ x: passo(p.x, 2), y: passo(p.y, 2), r: raggio, col: luceCol }); sel = { k: 'luce', i: P.luci.length - 1 }; posato(e, p); }
@@ -1675,7 +1709,7 @@
     q('.mmDun').hidden = !(strum === 'dungeon' || (sel && sel.k === 'pavimenti'));
     radice.querySelectorAll('[data-forma]').forEach(b => b.classList.toggle('attivo', b.dataset.forma === dun.forma));
     radice.querySelectorAll('[data-lati]').forEach(b => b.classList.toggle('attivo', +b.dataset.lati === dun.lati));
-    q('.mmLati').hidden = dun.forma !== 'poligono'; q('.mmCun').hidden = dun.forma !== 'cunicolo'; q('#mmDunLargo').value = dun.largo; q('#mmDunStile').checked = !!P.dungeon; q('.mmDun .mmDislScelto').hidden = !(sel && sel.k === 'pavimenti');
+    q('.mmLati').hidden = dun.forma !== 'poligono'; q('.mmCun').hidden = dun.forma !== 'cunicolo' && dun.forma !== 'mano'; q('.mmMano').hidden = dun.forma !== 'mano'; q('#mmDunLargo').value = dun.largo; q('#mmDunStile').checked = !!P.dungeon; q('.mmDun .mmDislScelto').hidden = !(sel && sel.k === 'pavimenti');
     q('#mmOmbre').value = P.ombre || 0; q('#mmTinta').value = a.tinta; q('#mmForza').value = a.forza; q('#mmSat').value = a.sat; q('#mmVign').value = a.vign;
     q('.mmDisl').hidden = !(strum === 'dislivello' || s); q('.mmMuri').hidden = !(strum === 'muro' || strum === 'stanza' || m);
     const d = s || disl, v = m ? { mat: m.mat || 'linea', sp: m.sp || muro.sp } : muro;
@@ -1798,11 +1832,13 @@
         el('label', {}, T('Raggio (caselle)'), el('input', { id: 'mmRaggio', type: 'range', min: '1', max: '30', step: '1', oninput: e => { const v = +e.target.value; if (sel && sel.k === 'luce') P.luci[sel.i].r = v; else raggio = v; ridisegna(); salvaAuto(); } })),
         el('label', {}, T('Colore'), el('input', { id: 'mmLuceCol', type: 'color', oninput: e => { if (sel && sel.k === 'luce') P.luci[sel.i].col = e.target.value; else luceCol = e.target.value; ridisegna(); salvaAuto(); } }))),
       el('div', { class: 'mmDun' }, el('h4', { text: T('Dungeon') }),
-        el('div', { class: 'mmFiltri', role: 'group', 'aria-label': T('Forma') }, [['stanza', 'Stanza'], ['poligono', 'Poligono'], ['grotta', 'Grotta'], ['cunicolo', 'Cunicolo'], ['colonna', 'Colonna'], ['gradini', 'Gradini']].map(([id, n]) => el('button', { type: 'button', 'data-forma': id, onclick: () => { dun.forma = id; aggiornaUI(); }, text: T(n) }))),
+        el('div', { class: 'mmFiltri', role: 'group', 'aria-label': T('Forma') }, [['mano', 'A mano libera'], ['stanza', 'Stanza'], ['poligono', 'Poligono'], ['grotta', 'Grotta'], ['cunicolo', 'Cunicolo'], ['colonna', 'Colonna'], ['gradini', 'Gradini']].map(([id, n]) => el('button', { type: 'button', 'data-forma': id, onclick: () => { dun.forma = id; aggiornaUI(); }, text: T(n) }))),
+        el('p', { class: 'mmNota mmMano', text: T('Disegna il contorno come viene: diventa a lati dritti (un giro tondo diventa un cerchio). Se non lo chiudi diventa un corridoio.') }),
         el('div', { class: 'mmLati mmFiltri', role: 'group', 'aria-label': T('Lati') }, [[6, '6 lati'], [8, '8 lati'], [24, 'Cerchio']].map(([n, t]) => el('button', { type: 'button', 'data-lati': String(n), onclick: () => { dun.lati = n; aggiornaUI(); }, text: T(t) }))),
         el('div', { class: 'mmCun' }, cursore('Larghezza', 'mmDunLargo', '0.5', '4', '0.1', v => { dun.largo = v; })),
         el('label', { class: 'mmPic' }, el('input', { id: 'mmDunStile', type: 'checkbox', onchange: e => { punto(); P.dungeon = e.target.checked; salvaAuto(); aggiornaUI(); ridisegna(); } }), T('Stile pergamena')),
         el('button', { type: 'button', class: 'mmLargo', onclick: () => muriDalContorno(), text: T('Crea i muri dal contorno') }),
+        el('button', { type: 'button', class: 'mmLargo mmDunGenera', title: T('Scegli quante stanze e il dungeon si disegna da solo, con corridoi, porte e luci'), onclick: () => { if (api.gen) api.gen.genera('dungeon'); }, text: T('Genera un dungeon…') }),
         el('div', { class: 'mmRiga2 mmDislScelto' },
           el('button', { type: 'button', onclick: () => duplica(), text: T('Duplica') }),
           conIcona('cestino', 'Elimina', ' (Canc)', () => eliminaLinea(), 'mmDan'))),
@@ -2069,7 +2105,7 @@
     miniatura: [() => miniatura, v => { miniatura = v; }],
     unisciStrade: [() => unisciStrade, v => { unisciStrade = v; }],
     percorso: [() => percorso, v => { percorso = v; }], puntiLinea: [() => puntiLinea, v => { puntiLinea = v; }], tiraPunto: [() => tiraPunto, v => { tiraPunto = v; }], infittisci: [() => infittisci, v => { infittisci = v; }], rovescia: [() => rovescia, v => { rovescia = v; }],
-    eVano: [() => eVano, v => { eVano = v; }], forma: [() => forma, v => { forma = v; }], mosso: [() => mosso, v => { mosso = v; }], disegnaDungeon: [() => disegnaDungeon, v => { disegnaDungeon = v; }], muriDalContorno: [() => muriDalContorno, v => { muriDalContorno = v; }], nuovoPavimento: [() => nuovoPavimento, v => { nuovoPavimento = v; }],
+    eVano: [() => eVano, v => { eVano = v; }], forma: [() => forma, v => { forma = v; }], mosso: [() => mosso, v => { mosso = v; }], disegnaDungeon: [() => disegnaDungeon, v => { disegnaDungeon = v; }], dipingiDungeon: [() => dipingiDungeon, v => { dipingiDungeon = v; }], muriDalContorno: [() => muriDalContorno, v => { muriDalContorno = v; }], interpreta: [() => interpreta, v => { interpreta = v; }], nuovoPavimento: [() => nuovoPavimento, v => { nuovoPavimento = v; }],
     sole: [() => sole, v => { sole = v; }], disegnaZone: [() => disegnaZone, v => { disegnaZone = v; }], zonaScelta: [() => zonaScelta, v => { zonaScelta = v; }], cambiaSole: [() => cambiaSole, v => { cambiaSole = v; }],
     parete: [() => parete, v => { parete = v; }], solco: [() => solco, v => { solco = v; }], trama: [() => trama, v => { trama = v; }],
     ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ponti: [() => ponti, v => { ponti = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
