@@ -101,7 +101,8 @@
 .mmScelto .mmFiltri { margin-bottom: 6px; }
 #mmRoot .mmDuplica { width: 100%; margin-bottom: 8px; }
 #mmRoot .mmFilaOpz { margin-bottom: 8px; }
-.mmMuri .mmFiltri { flex-wrap: wrap; }
+.mmMuri .mmFiltri, .mmMassiOpz .mmFiltri, .mmAtm .mmFiltri { flex-wrap: wrap; }
+#mmRoot .mmDisl label, #mmRoot .mmVie label, #mmRoot .mmAtm label { margin-bottom: 8px; }
 #mmRoot .mmMuri label { margin-bottom: 8px; }
 .mmDisl .mmNota { margin-top: 8px; }
 .mmScelto label.mmPic { margin-top: 2px; }
