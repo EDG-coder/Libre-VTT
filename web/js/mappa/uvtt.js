@@ -63,7 +63,7 @@
       const b = Array.isArray(p && p.bounds) ? p.bounds : [];
       if (b.length < 2) continue;
       const n = muri.length;
-      aggiungi(px(b[0]), px(b[1]), { porta: true, aperta: p.closed === false, ...(p.libre_disegno ? { disegnata: true } : {}) });
+      aggiungi(px(b[0]), px(b[1]), { porta: true, aperta: p.closed === false, ...(p.libre_disegno ? { disegnata: true } : {}), ...(p.libre_segreta ? { segreta: true } : {}) });
       if (muri.length > n) porte++;
     }
     for (const lista of [d.line_of_sight, d.objects_line_of_sight]) {
@@ -89,6 +89,9 @@
       luci.push({ id: nuovoId(), x: +p.x.toFixed(1), y: +p.y.toFixed(1), r: meta, rf: meta, col: colore(l.color) });
     }
 
+    // trappole del map maker: nel livello nascosto, che vede solo chi conduce
+    sc.photos = (Array.isArray(d.libre_segreti) ? d.libre_segreti.slice(0, 200) : []).filter(o => o && /^risorse\/mappe\/[\w\/-]+\.webp$/.test(o.url) && [o.x, o.y, o.w, o.h].every(Number.isFinite))
+      .map((o, i) => ({ id: nuovoId(), url: o.url, layer: 'hidden', l: (o.x - o.w / 2) * cella, t: (o.y - o.h / 2) * cella, w: o.w * cella, h: o.h * cella, z: i + 1, rot: +o.r || undefined }));
     sc.type = 'map';
     sc.bg = bg;
     if (d.libre_disegno_scena) sc.mmImg = { name: rec.name, folder: rec.folder, id: rec.id };
