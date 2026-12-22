@@ -82,7 +82,10 @@
       locales: Array.isArray(p.locales) ? p.locales.filter(l => /^[a-z]{2}$/.test(l)) : [],
       kinds: Array.isArray(p.kinds) ? p.kinds.filter(k => ['theme', 'code', 'dadi'].includes(k)) : [],
       dadi: Array.isArray(p.dadi) ? p.dadi.filter(f => typeof f === 'string' && /^(dadi\/)?[^/]+\.glb$/i.test(f)).slice(0, 3) : [],
-      bytes: Math.max(0, +p.bytes || 0), required: !!p.required
+      bytes: Math.max(0, +p.bytes || 0), required: !!p.required,
+      // età consigliata e richiesta di non filtrare i testi: servono alla modalità bambino (modalita-bambino.js)
+      eta: [3, 7, 12, 16].includes(p.eta) ? p.eta : 0, etaMotivi: p.etaMotivi && typeof p.etaMotivi === 'object' ? p.etaMotivi : s(p.etaMotivi, 300),
+      saltaFiltro: p.eta === 16 && p.saltaFiltro === true, saltaFiltroMotivo: p.saltaFiltroMotivo && typeof p.saltaFiltroMotivo === 'object' ? p.saltaFiltroMotivo : s(p.saltaFiltroMotivo, 300)
     };
   }
   const nameOf = p => txt(p.name) || p.id;
