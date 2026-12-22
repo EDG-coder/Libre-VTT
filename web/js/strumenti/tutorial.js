@@ -120,6 +120,7 @@
   }
   function runBefore(step) {
     for (const b of step.before || []) {
+      if ((b.open || b.scroll) && window.mostraImpostazione) window.mostraImpostazione(document.querySelector(b.open || b.scroll));   // scheda e sottogruppo giusti
       if (b.open) { const sec = document.querySelector(b.open); if (sec && !sec.classList.contains('open')) { const h = sec.querySelector('.sectHead'); if (h) h.click(); } continue; }
       if (b.scroll) { const s = document.querySelector(b.scroll); if (s) s.scrollIntoView({ block: s.classList.contains('sect') ? 'start' : 'center' }); continue; }
       if (b.show && !isVisible(b.show)) {
