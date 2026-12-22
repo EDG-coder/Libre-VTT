@@ -210,7 +210,8 @@ Nothing in the map maker is closed to a full-access plugin:
 - **Any function** can be hooked as `mapmaker.<name>`, generators as `mapmaker.gen.<name>`
   (`vtt.registry.list().functions` lists them): drawing, tools, mouse and keys, export, apply to scene, copies.
 - **Any list or table** can be changed (`OGG` objects, `TERRENI`, `EDIF` buildings, `STRUMENTI` tools, `catalogo`…)
-  and the state read or set (`mm.stato.P` is the project). `vtt.mapmaker.ready(mm => …)` gives them, for the map
+  and the state read or set (`mm.stato.P` is the project: cliffs in `P.scogliere`, a wall's material and thickness
+  in `mat` and `sp`; `MATERIALI` and `TINTE_MURO` list the wall materials). `vtt.mapmaker.ready(mm => …)` gives them, for the map
   maker in the table and for the one in the separate window; `mm.ricostruisci()` redraws the panels.
 - The page itself is `mm.documento` (add buttons, panels, styles).
 
