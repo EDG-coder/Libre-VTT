@@ -15,10 +15,15 @@
     else j = JSON.parse(localStorage.getItem('uffa-' + CHIAVE) || 'null');
     return j && Array.isArray(j.copie) ? j.copie : [];
   }
+  // di quale scena è la mappa di una copia: ogni scena ha le sue, e una non scaccia quelle di un'altra
+  const chi = p => p.di || '';
   async function scriviTutto(copie) {
     let corpo = JSON.stringify({ v: 1, copie });
     while (new Blob([corpo]).size > PESO_MAX) {                                       // troppo grande: via le automatiche più vecchie
-      const i = copie.map(c => c.tipo !== 'manuale').lastIndexOf(true); if (i < 1) break;
+      const viste = new Set(), ultima = copie.map(c => !viste.has(chi(c.p)) && !!viste.add(chi(c.p)));
+      let i = copie.map((c, n) => c.tipo !== 'manuale' && !ultima[n]).lastIndexOf(true);   // l'ultima copia di ogni scena per ultima
+      if (i < 0) i = copie.map(c => c.tipo !== 'manuale').lastIndexOf(true);
+      if (i < 1) break;
       copie.splice(i, 1); corpo = JSON.stringify({ v: 1, copie });
     }
     if (inRete()) { const r = await fetch('api/state?key=' + CHIAVE, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: corpo }); if (!r.ok) throw new Error(T('Non riesco a salvare la copia di sicurezza.')); }
@@ -36,16 +41,16 @@
   const crea = (testo, tipo) => inFila(async () => {
     const p = JSON.parse(testo), copie = await leggiTutto(), imp = await impostazioni();
     delete p.scena;
-    const uguale = c => JSON.stringify(c.p) === JSON.stringify(p);
-    if (tipo !== 'manuale' && copie.length && uguale(copie[0])) return false;       // niente di nuovo
+    const uguale = c => JSON.stringify(c.p) === JSON.stringify(p), prima = copie.find(c => chi(c.p) === chi(p));
+    if (tipo !== 'manuale' && prima && uguale(prima)) return false;       // niente di nuovo
     if (tipo === 'auto' || tipo === 'chiusura') {
       if (!imp.attivo || tipo === 'chiusura' && !imp.allaChiusura) return false;
     }
-    if (tipo !== 'manuale' && !['ogg', 'muri', 'porte', 'luci'].some(k => (p[k] || []).length) && !(p.ter || []).some(Boolean)) return false;   // mappa vuota
+    if (tipo !== 'manuale' && !['ogg', 'muri', 'porte', 'luci', 'pavimenti', 'tracciati', 'scogliere', 'zone'].some(k => (p[k] || []).length) && !(p.ter || []).some(Boolean)) return false;   // mappa vuota
     const quando = Math.max(Date.now(), copie.length ? copie[0].quando + 1 : 0);
     copie.unshift({ id: quando.toString(36), quando, tipo, p });
-    let auto = 0, sic = 0;
-    await scriviTutto(copie.filter(c => c.tipo === 'manuale' || (c.tipo === 'sicurezza' ? ++sic <= SICUREZZA_MAX : ++auto <= imp.quanti)));
+    const contate = new Map(), conta = (c, k) => { const n = (contate.get(k + chi(c.p)) || 0) + 1; contate.set(k + chi(c.p), n); return n; };
+    await scriviTutto(copie.filter(c => c.tipo === 'manuale' || (c.tipo === 'sicurezza' ? conta(c, 's') <= SICUREZZA_MAX : conta(c, 'a') <= imp.quanti)));
     return true;
   });
   const elenca = () => inFila(async () => ({ copie: (await leggiTutto()).map(c => ({ id: c.id, quando: c.quando, tipo: c.tipo, nome: c.p.nome, w: c.p.w, h: c.p.h, oggetti: (c.p.ogg || []).length, muri: (c.p.muri || []).length })), impostazioni: await impostazioni() }));

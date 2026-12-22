@@ -29,6 +29,9 @@
 .mmGruppo { display: flex; align-items: center; gap: 6px; }
 .mmMolla { flex: 1; }
 .mmTitolo { color: var(--text-soft); }
+#mmRoot .mmScelta { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; color: var(--text-soft); }
+#mmRoot .mmScelta[hidden] { display: none; }
+#mmRoot .mmScena { max-width: 220px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; color: var(--text); font: inherit; font-weight: 600; padding: 5px; }
 #mmRoot .mmBarra #mmNome { width: 170px; background: var(--panel-2); border-color: var(--line); font-size: 15px; font-weight: 600; color: var(--text); padding: 5px 6px; }
 #mmRoot .mmBarra #mmNome:hover { border-color: var(--muted); }
 .mmMisure { gap: 5px; color: var(--text-soft); }
@@ -137,6 +140,8 @@
 
 /* telefono: due righe in alto (nome e Annulla/Ripeti; misure, generatori e file), gli strumenti in una fila, poi la mappa e le opzioni */
 @media (max-width: 900px) { .mmPannello { width: 236px; } .mmGenBtn .mmFantasma span:not(.mmIco) { display: none; } }
+/* finestra stretta: la barra va su due righe invece di spingere i tasti (X compresa) fuori dallo schermo */
+@media (min-width: 701px) and (max-width: 1250px) { .mmBarra { flex-wrap: wrap; } }
 @media (max-width: 700px) {
   .mmBarra { flex-wrap: wrap; padding: 6px 8px; gap: 4px 6px; min-height: 0; }
   .mmBarra::before { content: ""; order: 5; flex-basis: 100%; height: 0; }
