@@ -697,9 +697,9 @@
     },
     {
      "id": "struttura:orto",
-     "nome": "Orto recintato",
+     "nome": "Orto",
      "file": "strutture/orto.webp",
-     "w": 4, "hw": 0.794
+     "w": 4, "hw": 0.508
     },
     {
      "id": "struttura:siepe-curata",
