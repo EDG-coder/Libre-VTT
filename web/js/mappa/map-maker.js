@@ -187,7 +187,7 @@
   const zona = { forza: 0.5 };
   const dun = { forma: 'stanza', lati: 8, largo: 1, tema: 'camera', trappola: 'oggetto:piastra-trappola' };      // cosa disegna lo strumento Dungeon                  // e il prossimo fiume (o strada)
   const CHIAVE_MURI = 'libre-map-maker-muri';
-  const muro = { mat: 'linea', sp: 0.4 };                   // come si disegna il prossimo muro
+  const muro = { mat: 'pietra', sp: 0.5 };                   // come si disegna il prossimo muro
   try { const m = JSON.parse(localStorage.getItem(CHIAVE_MURI)); if (m && m.sp >= 0.2 && m.sp <= 1) Object.assign(muro, { mat: String(m.mat), sp: +m.sp }); } catch { }
   let muroNuovo = () => muro.mat === 'linea' || !TINTE_MURO[muro.mat] ? {} : { mat: muro.mat, sp: muro.sp };
   let sel = null, trascina = null, spazio = false, dimTerr = null, areaSel = null, quantita = 1;
@@ -203,7 +203,7 @@
   // l'acqua non finisce di netto: riva bagnata fuori, bassofondo più chiaro dentro, contorno più tondo e sfumato
   let eLiquido = id => id === 6 || id === 8 || (id >= 100 && ['mare', 'acqua-bassa', 'lago', 'palude'].includes((texDi(id) || {}).id));
   function disegnaTerreno(c, z, ox, oy) {
-    if (!D.libera && (D.morbido === false || (trascina && D === P && ['pennello', 'rett'].includes(trascina.tipo)))) return terrenoACaselle(c, z, ox, oy);   // mentre si dipinge: veloce
+    if (!D.libera && (D.morbido === false || (trascina && D.ter === P.ter && ['pennello', 'rett'].includes(trascina.tipo)))) return terrenoACaselle(c, z, ox, oy);   // mentre si dipinge: veloce
     const w = D.w, h = D.h, T0 = c.getTransform(), k = Math.hypot(T0.a, T0.b) || 1, CW = c.canvas.width, CH = c.canvas.height;
     const x0 = Math.max(0, Math.floor((-T0.e / k - ox) / z) - 2), y0 = Math.max(0, Math.floor((-T0.f / k - oy) / z) - 2);
     const x1 = Math.min(w, Math.ceil(((CW - T0.e) / k - ox) / z) + 2), y1 = Math.min(h, Math.ceil(((CH - T0.f) / k - oy) / z) + 2);
@@ -884,7 +884,7 @@
     c.lineCap = 'round';
     for (const m of D.muri) if (!m.mat) { c.strokeStyle = '#2a2420'; c.lineWidth = Math.max(2, z * 0.13); c.beginPath(); c.moveTo(ox + m.x1 * z, oy + m.y1 * z); c.lineTo(ox + m.x2 * z, oy + m.y2 * z); c.stroke(); }
     for (const m of D.porte) {
-      const x1 = ox + m.x1 * z, y1 = oy + m.y1 * z, x2 = ox + m.x2 * z, y2 = oy + m.y2 * z, sp = m.sp || spessoreSotto(m), l = Math.max(0.13, sp * 0.6);
+      const x1 = ox + m.x1 * z, y1 = oy + m.y1 * z, x2 = ox + m.x2 * z, y2 = oy + m.y2 * z, sp = m.sp || spessoreSotto(m), l = Math.max(0.13, sp * 0.4); c.lineCap = sp ? 'butt' : 'round';
       if (m.segreta) { if (m.sp) disegnaMuriSpessi(c, z, ox, oy, [{ ...m, mat: (D.muri.find(q => q.mat) || {}).mat || 'pietra', sp: m.sp }]); else { c.strokeStyle = '#2a2420'; c.lineWidth = Math.max(2, z * 0.13); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); } continue; }
       c.strokeStyle = '#2a2420'; c.lineWidth = Math.max(3, z * (l + 0.07)); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
       c.strokeStyle = '#b8864b'; c.lineWidth = Math.max(2, z * l); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
@@ -930,6 +930,12 @@
     atmosfera(c, z, ox, oy);
     effettoLuci(c, z, ox, oy, W || D.w * z, H || D.h * z);
   }
+  // come si vedrà nel tavolo: alla porta il muro finisce, e la porta prende la misura del muro
+  function conPorteAperte(p) {
+    if (!p.porte.length) return p;
+    const sp = m => Math.max(0, ...p.muri.filter(q => q.mat && distSeg({ x: (m.x1 + m.x2) / 2, y: (m.y1 + m.y2) / 2 }, q) < 0.05).map(q => q.sp));
+    return { ...p, muri: muriTagliati(p), porte: p.porte.map(m => ({ ...m, sp: sp(m) })) };
+  }
   let inCoda = 0;                                          // più richieste nello stesso fotogramma diventano un ridisegno solo
   function programma() { if (!inCoda) inCoda = requestAnimationFrame(() => { inCoda = 0; ridisegna(); }); }
   function ridisegna() {
@@ -938,7 +944,7 @@
     if (!r.width || !r.height) return;                   // editor chiuso: non c'è niente su cui disegnare
     if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
     ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#26282c'; ctx.fillRect(0, 0, r.width, r.height);
-    D = PV || P;
+    D = conPorteAperte(PV || P);
     const { x: ox, y: oy, z } = vista;
     disegnaMappa(ctx, z, ox, oy, r.width, r.height);
     if (D.griglia && !D.libera) {
@@ -1659,12 +1665,12 @@
 
   // ---- esportazione ----
   // dove c'è una porta il muro si interrompe: se no, aprendola nel tavolo resterebbe il muro sotto a fermare vista e segnalini
-  function muriTagliati() {
-    return P.muri.flatMap(m => {
+  function muriTagliati(p = P) {
+    return p.muri.flatMap(m => {
       const dx = m.x2 - m.x1, dy = m.y2 - m.y1, L = Math.hypot(dx, dy); if (!L) return [];
       const lungo = (x, y) => ((x - m.x1) * dx + (y - m.y1) * dy) / L, fuori = (x, y) => Math.abs((x - m.x1) * dy - (y - m.y1) * dx) / L;
       let pezzi = [[0, L]];
-      for (const q of P.porte) {
+      for (const q of p.porte) {
         if (fuori(q.x1, q.y1) > 0.05 || fuori(q.x2, q.y2) > 0.05) continue;       // porta su un'altra retta
         const [a, b] = [lungo(q.x1, q.y1), lungo(q.x2, q.y2)].sort((x, y) => x - y);
         pezzi = pezzi.flatMap(([s, e]) => b <= s || a >= e ? [[s, e]] : [[s, a], [b, e]].filter(([i, f]) => f - i > 0.05));
@@ -2407,6 +2413,7 @@
   // funzioni: coppie [leggi, sostituisci]; il registro dei plugin le aggancia come «mapmaker.<nome>» (plugins/registry.js).
   // Aggiungendo una funzione qui sopra va aggiunta anche qui: lo controlla sviluppo/prove/map-maker-plugin-di-prova.mjs
   let funzioni = {
+    conPorteAperte: [() => conPorteAperte, v => { conPorteAperte = v; }],
     scalaIntera: [() => scalaIntera, v => { scalaIntera = v; }], ingombro: [() => ingombro, v => { ingombro = v; }], incastra: [() => incastra, v => { incastra = v; }], spuntaAggancio: [() => spuntaAggancio, v => { spuntaAggancio = v; }],
     avvisaPergamena: [() => avvisaPergamena, v => { avvisaPergamena = v; }], scegliOggetto: [() => scegliOggetto, v => { scegliOggetto = v; }],
     programma: [() => programma, v => { programma = v; }], zonaLuce: [() => zonaLuce, v => { zonaLuce = v; }], conZona: [() => conZona, v => { conZona = v; }],
