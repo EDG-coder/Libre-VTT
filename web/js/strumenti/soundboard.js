@@ -362,7 +362,6 @@ $('sbBoardDel').addEventListener('click', () => {
   sndS.editing = null; sndSalva();
 });
 $('sbAddSound').addEventListener('click', () => {
-  if (!sndBoard()) { $('sbAddBoard').click(); }
   if (sndTutti().length >= SND_TILES) { sndWarn('Troppi suoni: al massimo ' + SND_TILES + '.'); return; }
   sndApri(null);
 });
@@ -379,7 +378,9 @@ $('sbFImgFile').addEventListener('change', async e => {
 $('sbFImgDel').addEventListener('click', () => { sndImgNuova = ''; sndPreviewImg(); });
 $('sbFCancel').addEventListener('click', sndChiudi);
 $('sbFSave').addEventListener('click', async () => {
-  const ed = sndS.editing, b = sndBoard(); if (!ed || !b) return;
+  const ed = sndS.editing; if (!ed) return;
+  let b = sndBoard();
+  if (!b && !ed.nuovo) return;
   const titolo = $('sbFTitle').value.trim().slice(0, 40);
   if (ed.nuovo) {
     const f = $('sbFFile').files[0];
@@ -393,6 +394,7 @@ $('sbFSave').addEventListener('click', async () => {
     } catch (err) { sndWarn('Non riesco a salvare «' + f.name + '»: ' + (err.message || err)); return; }
     ed.s.title = titolo || (typeof musicTitolo === 'function' ? musicTitolo(ed.s.file) : ed.s.file).slice(0, 40);
     ed.s.img = sndImgNuova || '';
+    if (!b) { b = { id: sndRid(), name: 'Soundboard 1', sounds: [] }; settings.soundboard.boards.push(b); settings.soundboard.cur = b.id; }   // la prima nasce col primo suono salvato
     b.sounds.push(ed.s);
     sndPrepara(ed.s);
   } else {

@@ -480,7 +480,7 @@
     li.innerHTML = '<b>Con le dita</b>: un dito su un punto libero sposta la mappa, due dita la ingrandiscono. ' +
       '<b>Tocco lungo</b> su qualsiasi cosa = clic destro (il menu). Tieni premuto su un punto libero: ping. ' +
       'Tocco con due dita: il menu della mappa. Doppio tocco = doppio clic. Il pallino sopra il segnalino selezionato lo ruota (doppio tocco: dritto). ⬚ in basso: selezione di più segnalini. ' +
-      'Negli assets e nelle schede basta un tocco per mettere l\'immagine o il personaggio sulla mappa. ' +
+      'In Immagini e nelle Schede basta un tocco per mettere l\'immagine o il personaggio sulla mappa. ' +
       'Per spostare un pulsante del menu a sinistra <b>tienilo premuto</b> un attimo (si ingrandisce) e poi trascinalo; fuori dal menu si trascina subito.';
     guida.prepend(li);
   }

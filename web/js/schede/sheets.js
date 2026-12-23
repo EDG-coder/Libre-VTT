@@ -169,7 +169,7 @@ const iconOf = s => resolveUrl(s.icon) || makeIcon(s);
 
 function pickAsset(cb) {                     // finestra con le immagini degli assets
   const dlg = $('pickDialog'), pg = $('pickGrid');
-  if (!data.items.length) pg.textContent = 'Nessuna immagine negli assets: caricane una nella scheda Assets.';
+  if (!data.items.length) pg.textContent = 'Nessuna immagine: caricane una nella scheda Immagini.';
   else pg.replaceChildren(...data.items.map(a => {
     const b = document.createElement('button'), im = new Image();
     b.type = 'button'; b.title = a.name; im.src = a.url; im.alt = a.name; b.append(im);

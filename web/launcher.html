@@ -328,7 +328,7 @@
   <div class="scelte" id="saScelte">
     <button class="b" type="button" data-v="sempre"><b>Automatici</b><span>Con LIBRE VTT chiuso li scarica e li installa da solo. Mai durante una partita.</span></button>
     <button class="b go" type="button" data-v="chiedi"><b>Chiedimi prima</b><span>Ti avvisa e tu scegli: subito o stanotte. Consigliato.</span></button>
-    <button class="b" type="button" data-v="mai"><b>Nessun controllo automatico</b><span>Li cerca solo quando apri LIBRE VTT.</span></button>
+    <button class="b" type="button" data-v="mai"><b>Solo quando apro</b><span>Li cerca quando apri LIBRE VTT, mai a programma chiuso.</span></button>
   </div>
   <p class="nota">Puoi cambiare idea quando vuoi dalla rotellina, sezione Aggiornamenti.</p>
   <p class="nota err hide" id="saErr" role="status"></p>
@@ -368,7 +368,7 @@
   <div id="impAggBlocco">
     <h3>Aggiornamenti</h3>
     <div class="seg" id="impAggModo">
-      <button type="button" data-v="mai">Mai</button><button type="button" data-v="chiedi">Chiedi</button><button type="button" data-v="sempre">Sempre</button>
+      <button type="button" data-v="mai">All'apertura</button><button type="button" data-v="chiedi">Chiedi</button><button type="button" data-v="sempre">Sempre</button>
     </div>
     <p class="nota" id="impAggNota"></p>
     <h4>Ogni quanto controllare</h4>
@@ -1418,7 +1418,7 @@ async function mandaAuto(m) {
   try {
     const r = await post('/api/aggiornamento/auto', m);
     if (r && r.errore) { IC.rich($('impAggEsito'), '⟦warning⟧ ' + trA(r.errore)); $('impAggEsito').className = 'nota err'; }
-    else { AUTO = r; disegnaAuto(); $('impAggEsito').textContent = trA('Salvato.'); $('impAggEsito').className = 'nota ok'; }
+    else { AUTO = r; disegnaAuto(); $('impAggEsito').textContent = trA(r.avviso || 'Salvato.'); $('impAggEsito').className = r.avviso ? 'nota' : 'nota ok'; }
   } catch (e) { IC.rich($('impAggEsito'), '⟦warning⟧ ' + e.message); $('impAggEsito').className = 'nota err'; }
 }
 if (NAT.disponibile) $('impAggBlocco').classList.add('hide');    // sui telefoni gli aggiornamenti li dà lo store

@@ -2393,12 +2393,18 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== 'POST') return ok(statoAggAuto());
     return corpo(m => {
       const prima = AGGAUTO.leggiImpostazioni(), nuovo = AGGAUTO.normalizza({ ...prima, ...m, registrato: prima.registrato });
+      let avviso = '';
       try {
         if (nuovo.modo !== 'mai') { AGGAUTO.registraSistema(); nuovo.registrato = true; }
         else { AGGAUTO.togliSistema(); AGGAUTO.annullaStanotte(); nuovo.registrato = false; }
-      } catch (e) { say('Aggiornamenti in background: ' + e.message, 'warn'); return ok({ errore: 'Non riesco ad attivare il controllo in background su questo computer: ' + e.message }); }
+      } catch (e) {
+        // la scelta si salva lo stesso: senza il controllo programmato si guarda solo all'apertura
+        say('Aggiornamenti in background: ' + e.message, 'warn');
+        nuovo.registrato = false;
+        avviso = 'Su questo computer il controllo a programma chiuso non è disponibile: LIBRE VTT cerca gli aggiornamenti quando lo apri.';
+      }
       conf.aggiornamentoAuto = nuovo; salvaConf();
-      ok(statoAggAuto());
+      ok(avviso ? { ...statoAggAuto(), avviso } : statoAggAuto());
     });
   }
   if (AGGAUTO && u.pathname === '/api/aggiornamento/stanotte' && req.method === 'POST') {
