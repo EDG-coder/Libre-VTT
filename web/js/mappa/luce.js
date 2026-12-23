@@ -74,6 +74,20 @@
     if (!conduco()) return cur.vista || { amb: l.ambiente === 'luce' || l.ambiente === 'penombra' ? l.ambiente : 'buio', ricordo: l.ricordo, occhi: [], luci: [] };
     return stato.anteprima ? vistaLocale() : null;
   }
+  /** In anteprima spariscono i segnalini che un giocatore non riceverebbe (stesse regole del server, nascostoA). */
+  function velaAnteprima(v) {
+    const f = cur && cur.fog, cella1 = (s, x, y) => { const cx = Math.floor((x - f.x) / f.cell), cy = Math.floor((y - f.y) / f.cell); return cx >= 0 && cy >= 0 && cx < f.cols && cy < f.rows && s[cy * f.cols + cx] === '1'; };
+    for (const p of world.querySelectorAll('.photo')) {
+      let via = false;
+      if (v && conduco() && !delParty(p)) {
+        const r = rectOf(p), x = r.x + r.w / 2, y = r.y + r.h / 2, liv = p.dataset.layer || 'tokens';
+        if (liv === 'hidden') via = true;
+        else if (liv === 'tokens' && (!zonaAttiva(f) || cella1(f.zona, x, y))) via = !C.visibile(v, x, y);
+        else via = !!(f && f.on && f.cells && !cella1(f.cells, x, y));
+      }
+      p.classList.toggle('fuoriVista', via);
+    }
+  }
   /** La stessa vista del server, calcolata qui (per l'anteprima di chi conduce). */
   function vistaLocale() {
     const l = C.pulisci(luceDi(false));
@@ -148,10 +162,11 @@
     aggancia();
     const v = vistaOra();
     const fog = cur && cur.fog;
+    velaAnteprima(stato.anteprima ? v : null);
     if (!v) { tela.hidden = tinta.hidden = true; ultimoDisegno = null; return; }
     const b = rectOf(board);
     if (!(b.w > 0 && b.h > 0)) { tela.hidden = tinta.hidden = true; ultimoDisegno = null; return; }
-    const firma = [JSON.stringify(v), b.x, b.y, b.w, b.h, cella(), conduco(), typeof graficaLeggera === 'function' && graficaLeggera(), zonaAttiva(fog) ? [fog.x, fog.y, fog.cell, fog.cols, fog.rows].join() : ''].join('|');
+    const firma = [JSON.stringify(v), b.x, b.y, b.w, b.h, cella(), conduco(), stato.anteprima, typeof graficaLeggera === 'function' && graficaLeggera(), zonaAttiva(fog) ? [fog.x, fog.y, fog.cell, fog.cols, fog.rows].join() : ''].join('|');
     const zona = zonaAttiva(fog) ? fog.zona : '';
     if (ultimoDisegno && ultimoDisegno.firma === firma && ultimoDisegno.zona === zona && !tela.hidden) return;
     ultimoDisegno = { firma, zona };
@@ -163,7 +178,7 @@
     for (const c of [tela, tinta, aiuto]) if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     for (const c of [tela, tinta]) Object.assign(c.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
     tela.hidden = tinta.hidden = false;
-    tela.style.opacity = conduco() ? '.88' : '1';
+    tela.style.opacity = conduco() && !stato.anteprima ? '.88' : '1';
     const T = [k, 0, 0, k, -b.x * k, -b.y * k];
     const ctx = tela.getContext('2d'), a = aiuto.getContext('2d'), ct = tinta.getContext('2d');
     const cs = cella();
@@ -326,15 +341,26 @@
     }).join('');
   }
 
+  /** La porta si vede da quella vista? Stessi punti che prova il server (motore-partita.js, porteVisibili). */
+  function portaVista(v, w) {
+    const x = (w.x1 + w.x2) / 2, y = (w.y1 + w.y2) / 2, nx = -(w.y2 - w.y1), ny = w.x2 - w.x1, L = Math.hypot(nx, ny) || 1, e = 3;
+    return [[x, y], [w.x1 + (x - w.x1) * 0.6, w.y1 + (y - w.y1) * 0.6], [w.x2 + (x - w.x2) * 0.6, w.y2 + (y - w.y2) * 0.6]]
+      .some(([px, py]) => C.visibile(v, px + nx / L * e, py + ny / L * e) || C.visibile(v, px - nx / L * e, py - ny / L * e));
+  }
+
   // ======================= I segni per chi conduce: muri, porte e luci =======================
   function disegnaSegni() {
     aggancia();
     zoomSegni = typeof view !== 'undefined' ? view.s : 1;
     const l = luceDi(false), io = conduco();
-    const nelLivello = io && typeof layer !== 'undefined' && layer === 'luce';
+    // nell'anteprima dei giocatori chi conduce vede quello che riceve un giocatore: niente muri, luci né porte segrete
+    const anteprima = io && stato.anteprima && !!l;
+    const nelLivello = io && !anteprima && typeof layer !== 'undefined' && layer === 'luce';
     segni.classList.toggle('modifica', nelLivello);
     // le porte: chi conduce le vede tutte; un giocatore solo quelle che gli manda il server (quelle che vede)
-    const porte = io ? (l ? l.muri.filter(w => w.porta && (l.on || l.solidi || w.disegnata || w.segreta)) : []) : ((l && l.porte) || []);
+    const vede = anteprima ? vistaLocale() : null;
+    const perGiocatori = w => !(w.segreta && !w.aperta) && (!vede || portaVista(vede, w));
+    const porte = !io ? ((l && l.porte) || []) : !l ? [] : l.muri.filter(w => w.porta && (l.on || l.solidi || w.disegnata || w.segreta) && (!anteprima || perGiocatori(w)));
     disegnaAnte((l && (io ? l.muri.filter(w => w.porta && (w.disegnata || (w.segreta && w.aperta))) : l.disegnate)) || []);
     if (!nelLivello && !porte.length) { segni.replaceChildren(); segni.hidden = true; return; }
     segni.hidden = false;
@@ -388,7 +414,7 @@
       const titolo = chiave ? (io ? 'Porta chiusa a chiave: tasto destro (o «Chiave») per toglierla, un tocco la apre' : 'Porta chiusa a chiave')
         : aperta ? 'Porta aperta: tocca per chiuderla' : io ? 'Porta chiusa: tocca per aprirla, tasto destro (o «Chiave») per chiuderla a chiave' : 'Porta chiusa: tocca per aprirla';
       h += IC.h(`<g class="lPorta" data-id="${String(w.id || '').replace(/[^\w-]/g, '')}" transform="translate(${+mx || 0} ${+my || 0}) scale(${px(1)})"><title>${tr(titolo)}</title>
-        <circle r="13" class="${cl}"/>${chiave && !aperta ? IC.g('locked', -8, -8, 16, '#fff') : `<text y="5" text-anchor="middle">${io && w.segreta ? 'S' : aperta ? '◫' : '▮'}</text>`}</g>`);
+        <circle r="13" class="${cl}"/>${chiave && !aperta ? IC.g('locked', -8, -8, 16, '#fff') : `<text y="5" text-anchor="middle">${io && !anteprima && w.segreta ? 'S' : aperta ? '◫' : '▮'}</text>`}</g>`);
     }
     segni.innerHTML = h;
   }
@@ -966,7 +992,7 @@
   $l('luceR').addEventListener('input', e => { stato.r = Math.max(0, +e.target.value || 0) / perCasella(); });
   $l('luceRf').addEventListener('input', e => { stato.rf = Math.max(0, +e.target.value || 0) / perCasella(); });
   $l('luceCol').addEventListener('input', e => { stato.col = e.target.value; });
-  $l('luceAnte').addEventListener('input', e => { stato.anteprima = e.target.checked; disegna(); });
+  $l('luceAnte').addEventListener('input', e => { stato.anteprima = e.target.checked; disegna(); disegnaSegni(); if (typeof fogApply === 'function') fogApply(); });
   $l('luceFine').addEventListener('click', fineCatena);
   $l('luceAllinea').addEventListener('click', () => {
     const n = allineaTutto();
@@ -987,6 +1013,7 @@
   });
   registerTool('luce', box, box.querySelector('.tgrip'), 'Visibilità');
   window.visibilitaScheda = vaiScheda;
+  window.anteprimaGiocatori = () => stato.anteprima;
 
   // ======================= Il livello «Luci» =======================
   if (typeof setLayer === 'function') {

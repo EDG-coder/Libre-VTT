@@ -2551,7 +2551,11 @@ function assetEl(a) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'bgBtn'; IC.rich(b, '⟦framedPicture⟧'); b.title = 'Usa come sfondo della scena'; b.setAttribute('aria-label', 'Usa ' + a.name + ' come sfondo');
   b.addEventListener('click', () => setBackground(a.url, a.id, { anim: a.anim, nome: a.name }));
+  const m = document.createElement('button');
+  m.type = 'button'; m.className = 'bgBtn mostraBtn'; IC.rich(m, '⟦eye⟧'); m.title = tr('Mostra ai giocatori'); m.setAttribute('aria-label', tr('Mostra ai giocatori') + ': ' + a.name);
+  m.addEventListener('click', () => mostraImmagine(a));
   d.append(im, b, x);
+  if (typeof isMaster !== 'function' || isMaster()) d.append(m);
   return d;
 }
 

@@ -59,10 +59,10 @@ const zsCard = (t, body, cls = '') => IC.h(`<section class="zsCard ${cls}"><h3>$
 const zsBox = (t, body) => IC.h(`<div class="zsBox">${body}${zsLab(t)}</div>`);
 // area di testo: il titolo è il primo figlio (il 💬 lo usa come titolo del messaggio in chat)
 const zsTa = (k, t, cls = '') => IC.h(`<div class="sTa zsTa ${cls}">${zsLab(t)}<textarea data-f="${k}"></textarea><button type="button" class="sendRule" data-send="${k}" title="Manda questo testo in chat">⟦speechBalloon⟧</button></div>`);
-const zsDado = (r, t, s = '◎') => IC.h(`<button type="button" class="zsDie" data-r="${r}" title="${t}" aria-label="${t}">${s}</button>`);
+const zsDado = (r, t, s = '◎', c = '') => IC.h(`<button type="button" class="zsDie ${c}" data-r="${r}" title="${t}" aria-label="${t}">${s}</button>`);
 const zsName = () => IC.h(`<div class="zsName"><input class="zsF zsBig" type="text" data-sname maxlength="40" autocomplete="off" aria-label="Nome del personaggio">${zsLab('Nome del personaggio')}</div>`);
 
-const zsAtkRow = i => IC.h(`<div class="zsAtkRow">${zsInp('an' + i)}${zsInp('ab' + i, 'zsC')}${zsInp('ad' + i)}${zsDado('atk:' + i, 'Tira per colpire')}${zsDado('dmg:' + i, 'Tira i danni', '◆')}<button type="button" class="zsDel" data-del-atk="${i}" title="Togli questo attacco" aria-label="Togli questo attacco">✕</button></div>`);
+const zsAtkRow = i => IC.h(`<div class="zsAtkRow">${zsInp('an' + i)}${zsInp('ab' + i, 'zsC')}${zsInp('ad' + i)}${zsDado('atk:' + i, 'Tira per colpire', 'Colpire', 'zsTesto')}${zsDado('dmg:' + i, 'Tira i danni', 'Danni', 'zsTesto')}<button type="button" class="zsDel" data-del-atk="${i}" title="Togli questo attacco" aria-label="Togli questo attacco">✕</button></div>`);
 const zsInvRow = i => IC.h(`<div class="zsInvRow">${zsInp('iv' + i + 'n')}${zsInp('iv' + i + 'w', 'zsC')}</div>`);
 
 function stdPagBase() {
@@ -81,7 +81,7 @@ function stdPagBase() {
   </div>`);
 
   const colB = IC.h(`<div class="zsCol">
-    <div class="zsQuattro">${zsBox('Classe armatura', zsNum('ac', 'zsScore'))}${zsBox('CA temp.', zsNum('actemp', 'zsScore'))}${zsBox('Iniziativa', zsVal('init', 'init', 'zsScore'))}${zsBox('Velocità', zsInp('speed', 'zsScore'))}</div>
+    <div class="zsQuattro">${zsBox('Classe armatura', zsNum('ac', 'zsScore'))}${zsBox('CA temp.', zsNum('actemp', 'zsScore'))}${zsBox('Iniziativa ⟦gameDie⟧', zsVal('init', 'init', 'zsScore'))}${zsBox('Velocità', zsInp('speed', 'zsScore'))}</div>
     ${zsCard('Punti ferita', `<div class="zsTre">${zsBox('Attuali', zsNum('hp', 'zsScore'))}${zsBox('Massimi', zsNum('hpmax', 'zsScore'))}${zsBox('Temporanei', zsNum('hpt', 'zsScore'))}</div>`)}
     <div class="zsDue">${zsCard('Dadi vita', `<div class="zsDvHead">${zsLab('Dado')}${zsLab('Totali')}${zsLab('Usati')}</div>` +
       ['', '2'].map(x => `<div class="zsDv">${zsInp('hd' + x, 'zsC')}${zsNum('hdt' + x, 'zsC')}${zsNum('hdu' + x, 'zsC')}</div>`).join(''))}

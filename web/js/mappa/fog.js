@@ -69,7 +69,8 @@ function fogApply() {
   // un pixel del canvas per casella: lo stiriamo con il css, resta leggerissimo
   if (fogCanvas.width !== f.cols || fogCanvas.height !== f.rows) { fogCanvas.width = f.cols; fogCanvas.height = f.rows; }
   Object.assign(fogCanvas.style, { left: f.x + 'px', top: f.y + 'px', width: w + 'px', height: h + 'px' });
-  fogCanvas.style.opacity = mine ? fogVelo() : 1;
+  // con l'anteprima dei giocatori accesa la nebbia è piena, come la vedono loro
+  fogCanvas.style.opacity = mine && !(window.anteprimaGiocatori && window.anteprimaGiocatori()) ? fogVelo() : 1;
   const ctx = fogCanvas.getContext('2d');
   ctx.clearRect(0, 0, f.cols, f.rows);
   ctx.fillStyle = fogColore();
