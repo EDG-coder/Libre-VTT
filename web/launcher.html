@@ -245,7 +245,6 @@
   label.spunta input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
   dialog.pref .nota { color: var(--muted); font-size: .8rem; margin: 6px 0 0; line-height: 1.4; }
   dialog.pref .piede { display: flex; justify-content: flex-end; margin-top: 16px; }
-  #sceltaLingua .lingue { flex-direction: column; gap: 8px; }
   /* ---------- plugin ---------- */
   #impPlugin { width: 100%; justify-content: space-between; display: flex; align-items: center; gap: 10px; }
   dialog.pref.plg { width: min(620px, calc(100vw - 24px)); }
@@ -289,14 +288,6 @@
   .avvisoPlg .bottoni { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
   .avvisoPlg button.rischio { background: transparent; border: 1px solid #b3261e; color: #ef6b62; }
   .avvisoPlg button.rischio:disabled { opacity: .4; }
-  #sceltaLingua .lingue button { min-height: 52px; font-size: 1.05rem; }
-  #sceltaAgg { width: min(520px, calc(100vw - 24px)); }
-  #sceltaAgg .scelte { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-  #sceltaAgg .scelte button { display: block; text-align: left; padding: 12px 14px; line-height: 1.35; white-space: normal; }
-  #sceltaAgg .scelte button b { display: block; font-size: 1rem; margin-bottom: 2px; }
-  #sceltaAgg .scelte button span { display: block; font-size: .8rem; color: var(--muted); font-weight: 400; }
-  #sceltaAgg .scelte button.go { border-color: var(--accent); }
-  #sceltaAgg .scelte button.go span { color: inherit; opacity: .85; }
   /* ---------- il tuo ID ---------- */
   .idRiga { display: flex; gap: 8px; }
   .idRiga input { flex: 1; min-width: 0; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; font: inherit; padding: 0 12px; }
@@ -309,40 +300,13 @@
 <link rel="stylesheet" href="/modalita-bambino.css">
 <script src="/tutorial-passi.js"></script>
 <script src="/tutorial.js" data-pagina="home"></script>
+<script src="/benvenuto.js"></script>
 </head>
 <body>
 <script>try { window.ATTESA_HOME = LibreAttesa.schermata('Un momento…', { id: 'attesaHome' }); } catch (e) {}</script>
 <button id="ingranaggio" type="button" aria-label="Impostazioni" title="Impostazioni">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.650 1.650 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
 </button>
-
-<dialog class="pref" id="sceltaLingua" aria-labelledby="slTit">
-  <h2 id="slTit">Scegli la lingua</h2>
-  <div class="lingue seg" id="slLingue"></div>
-  <p class="nota">Puoi cambiarla quando vuoi dalla rotellina <svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="18.25 10.23 20.90 10.65 20.90 13.35 18.25 13.77 17.68 15.17 19.25 17.34 17.34 19.25 15.17 17.68 13.77 18.25 13.35 20.90 10.65 20.90 10.23 18.25 8.83 17.68 6.66 19.25 4.75 17.34 6.32 15.17 5.75 13.77 3.10 13.35 3.10 10.65 5.75 10.23 6.32 8.83 4.75 6.66 6.66 4.75 8.83 6.32 10.23 5.75 10.65 3.10 13.35 3.10 13.77 5.75 15.17 6.32 17.34 4.75 19.25 6.66 17.68 8.83"/><circle cx="12" cy="12" r="3"/></svg> nella home.</p>
-</dialog>
-
-<dialog class="pref" id="sceltaAgg" aria-labelledby="saTit">
-  <h2 id="saTit">Come vuoi gli aggiornamenti?</h2>
-  <p class="nota">Scegli una volta sola: quando esce una versione nuova di LIBRE VTT, l'aggiornamento scarica solo i file cambiati e il programma si riapre da solo.</p>
-  <div class="scelte" id="saScelte">
-    <button class="b" type="button" data-v="sempre"><b>Automatici</b><span>Con LIBRE VTT chiuso li scarica e li installa da solo. Mai durante una partita.</span></button>
-    <button class="b go" type="button" data-v="chiedi"><b>Chiedimi prima</b><span>Ti avvisa e tu scegli: subito o stanotte. Consigliato.</span></button>
-    <button class="b" type="button" data-v="mai"><b>Nessun controllo automatico</b><span>Li cerca solo quando apri LIBRE VTT.</span></button>
-  </div>
-  <p class="nota">Puoi cambiare idea quando vuoi dalla rotellina, sezione Aggiornamenti.</p>
-  <p class="nota err hide" id="saErr" role="status"></p>
-</dialog>
-
-<dialog class="pref" id="sceltaId" aria-labelledby="siTit">
-  <h2 id="siTit">Scegli il tuo ID</h2>
-  <p class="nota">È il tuo nome utente in LIBRE VTT, uguale in tutte le campagne: il master lo vede ma non lo può cambiare. Il nome con cui ti vedono al tavolo invece è di ogni campagna, e lo cambi lì.</p>
-  <form class="idRiga" id="siForm" style="margin-top:12px">
-    <input type="text" id="siId" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Es. pino_88" aria-label="Il tuo ID">
-    <button class="b go" type="submit">Va bene</button>
-  </form>
-  <p class="nota" id="siEsito" role="status">Da 3 a 24 caratteri: lettere, numeri, «_», «-» e «.». Puoi cambiarlo quando vuoi dalla rotellina <svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="18.25 10.23 20.90 10.65 20.90 13.35 18.25 13.77 17.68 15.17 19.25 17.34 17.34 19.25 15.17 17.68 13.77 18.25 13.35 20.90 10.65 20.90 10.23 18.25 8.83 17.68 6.66 19.25 4.75 17.34 6.32 15.17 5.75 13.77 3.10 13.35 3.10 10.65 5.75 10.23 6.32 8.83 4.75 6.66 6.66 4.75 8.83 6.32 10.23 5.75 10.65 3.10 13.35 3.10 13.77 5.75 15.17 6.32 17.34 4.75 19.25 6.66 17.68 8.83"/><circle cx="12" cy="12" r="3"/></svg>.</p>
-</dialog>
 
 <dialog class="pref" id="impostazioni" aria-labelledby="impTit">
   <h2 id="impTit">Impostazioni</h2>
@@ -821,8 +785,7 @@ async function carica() {
     const r = await fetch('/api/stato');
     S = await r.json();
     if (S.pref) prefDaServer(S.pref, S.finestraScala);
-    controllaId();
-    controllaAggPrimaVolta();
+    benvenuto();
     if (S.log) { $('log').replaceChildren(); S.log.forEach(logLine); }
     disegna();
   } catch {}
@@ -1214,18 +1177,29 @@ $('prontoCampMostra').onclick = () => S.campagna && post('/api/campagna/mostra',
 // le porte le sceglie l'avviatore (se quelle di sempre sono occupate da altri programmi ne usa altre)
 const P = () => S.porte || {};
 const urlTavolo = () => `http://127.0.0.1:${P().web || 3000}/?gs=${S.mode === 'solo' ? 0 : (P().game || 4000)}&ui=${P().ui || location.port}`
-  + `&lang=${I18N.lingua}&pref=${encodeURIComponent(JSON.stringify(PREF))}` + (window.LIBRE_TUTORIAL ? LIBRE_TUTORIAL.param() : '');
+  + `&lang=${I18N.lingua}&pref=${encodeURIComponent(JSON.stringify(PREF))}` + (stradaProssima ? '&tut=' + stradaProssima : window.LIBRE_TUTORIAL ? LIBRE_TUTORIAL.param() : '');
+let stradaProssima = '';                     // con cosa si apre il tavolo: prova, tappe o giocatore
+// «Cosa vuoi fare?»: la scelta del primo avvio, e la stessa dalla card della home
+async function scegliStrada(k) {
+  if (k === 'prova') { stradaProssima = 'prova'; inPartenza = true; mostraSolo(null); azione({ what: 'prova' }); }
+  else if (k === 'tappe') {
+    let dir = null; try { dir = localStorage.getItem('libre-sessione'); } catch {}
+    const lista = await fetch('/api/campagne').then(r => r.json()).then(r => r.lista || []).catch(() => []);
+    if (!dir || !lista.some(c => c.path === dir && c.esiste)) {
+      const r = await post('/api/campagna/nuova', { nome: (window.tr || (x => x))('La mia prima sessione') });
+      if (r.errore) { mostraSolo('boxCamp'); erroreCamp(r.errore); return; }
+      dir = r.path; try { localStorage.setItem('libre-sessione', dir); } catch {}
+    }
+    stradaProssima = 'tappe'; inPartenza = true; mostraSolo(null); azione({ what: 'solo', campagna: dir });
+  } else if (k === 'entro') { stradaProssima = 'giocatore'; $('scelte').classList.add('hide'); $('boxJoin').classList.remove('hide'); apriUnite(); $('codice').focus(); }
+}
+window.LIBRE_COSA_FARE = async () => scegliStrada(await LIBRE_BENVENUTO.cosaFare({ nome: S.idUtente, no: 'Chiudi' }));
 const passa = () => { try { fetch('/api/passaggio', { keepalive: true }).catch(() => {}); } catch {} };
-// Prima di entrare in una partita si risponde a tutto quello che serve (ID, guida, lettore dello schermo): dentro non si chiede più niente.
+// Prima di entrare in una partita serve l'ID (lo si sceglie nel benvenuto).
 async function primaDiEntrare(vai) {
   if (!S.idUtente && 'idUtente' in S) {
-    controllaId();
+    await benvenuto();
     await new Promise(ok => { const t = setInterval(() => { if (S.idUtente) { clearInterval(t); ok(); } }, 300); });
-  }
-  if (window.LIBRE_PRIMA) {
-    await LIBRE_PRIMA.assicura();
-    // la scelta della voce arriva al server un attimo dopo il clic: il tavolo la riceve nell'indirizzo, quindi si aspetta
-    for (let i = 0; i < 30 && !(window.LIBRE_VOCE && LIBRE_VOCE.modo && PREF.voce); i++) await new Promise(r => setTimeout(r, 100));
   }
   vai();
 }
@@ -1284,7 +1258,6 @@ function prefDaServer(p, fs) {
     if (!NAT.disponibile && !fs && Math.abs((p.dpr || 0) - devicePixelRatio) > .01) mandaPref({ dpr: devicePixelRatio });
     if (p.lingua && p.lingua !== I18N.lingua) I18N.imposta(p.lingua);
     else if (!p.lingua && I18N.scelta) mandaPref({ lingua: I18N.lingua });
-    else if (!p.lingua) chiediLingua();
   }
   applicaPref();
 }
@@ -1315,57 +1288,26 @@ function bottoniLingua(box, fn) {
 function scegliLingua(l) {
   I18N.imposta(l);
   mandaPref({ lingua: l });
-  premuto($('impLingua'), l); premuto($('slLingue'), l);
+  premuto($('impLingua'), l);
 }
-function chiediLingua() {
-  bottoniLingua($('slLingue'), l => { scegliLingua(l); $('sceltaLingua').close(); });
-  premuto($('slLingue'), I18N.lingua);
-  $('sceltaLingua').addEventListener('cancel', e => e.preventDefault());     // una lingua va scelta
-  try { $('sceltaLingua').showModal(); } catch { $('sceltaLingua').setAttribute('open', ''); }
-  const b = $('slLingue').querySelector(`[data-v="${I18N.lingua}"]`); if (b) b.focus();
+// ---------- la prima volta: benvenuto (lingua, voce, ID, filtro) e poi «Cosa vuoi fare?» ----------
+let benvenutoFatto = null;
+function benvenuto() {
+  if (benvenutoFatto) return benvenutoFatto;
+  if (!('idUtente' in S) || S.idUtente) return Promise.resolve();       // (un avviatore di prima non conosce l'ID)
+  return benvenutoFatto = (async () => {
+    if (window.BAMBINO) await window.BAMBINO.pronto();
+    await LIBRE_BENVENUTO.mostra({ id: S.idSuggerito || '', salvaId: (v, err) => salvaId(v, err),
+      lingua: l => { mandaPref({ lingua: l }); premuto($('impLingua'), l); } });
+    if (!LIBRE_BENVENUTO.proposta()) await scegliStrada(await LIBRE_BENVENUTO.cosaFare({ nome: S.idUtente }));
+  })();
 }
-// ---------- il tuo ID (uno per tutte le campagne) ----------
-let idChiesto = false;
-function controllaId() {
-  if (S.idUtente || idChiesto || !('idUtente' in S)) return;   // (un avviatore di prima non lo conosce)
-  if ($('sceltaLingua').open) { $('sceltaLingua').addEventListener('close', controllaId, { once: true }); return; }
-  idChiesto = true;
-  $('siId').value = S.idSuggerito || '';
-  $('sceltaId').addEventListener('cancel', e => e.preventDefault());     // un ID va scelto
-  try { $('sceltaId').showModal(); } catch { $('sceltaId').setAttribute('open', ''); }
-  setTimeout(() => $('siId').focus(), 0);
-}
-// ---------- aggiornamenti: la scelta della prima volta ----------
-let aggChiesto = false;
-async function controllaAggPrimaVolta() {
-  if (aggChiesto || NAT.disponibile) return;     // sui telefoni gli aggiornamenti li dà lo store
-  for (const id of ['sceltaLingua', 'sceltaId']) if ($(id).open) { $(id).addEventListener('close', () => setTimeout(controllaAggPrimaVolta, 50), { once: true }); return; }
-  aggChiesto = true;       // si controlla una volta per apertura
-  await caricaAuto();
-  if (!AUTO || AUTO.errore || AUTO.scelto !== false) return;
-  $('sceltaAgg').addEventListener('cancel', e => e.preventDefault());     // la scelta si fa una volta, poi si cambia dalle impostazioni
-  try { $('sceltaAgg').showModal(); } catch { $('sceltaAgg').setAttribute('open', ''); }
-  const b = $('saScelte').querySelector('[data-v="chiedi"]'); if (b) b.focus();
-}
-$('saScelte').onclick = async e => {
-  const b = e.target.closest('button'); if (!b) return;
-  $('saErr').classList.add('hide');
-  try {
-    const r = await post('/api/aggiornamento/auto', { modo: b.dataset.v });
-    if (r && r.errore) { IC.rich($('saErr'), '⟦warning⟧ ' + trA(r.errore)); $('saErr').classList.remove('hide'); return; }
-    AUTO = r; disegnaAuto(); $('sceltaAgg').close();
-  } catch (x) { IC.rich($('saErr'), '⟦warning⟧ ' + x.message); $('saErr').classList.remove('hide'); }
-};
 async function salvaId(valore, esito) {
   const r = await post('/api/id', { id: valore.trim() });
   if (!r || r.errore) { IC.rich(esito, '⟦warning⟧ ' + (window.tr || (x => x))((r && r.errore) || 'Non sono riuscito a salvarlo: riprova.')); esito.className = 'nota err'; return false; }
   S.idUtente = r.idUtente;
   return true;
 }
-$('siForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  if (await salvaId($('siId').value, $('siEsito'))) $('sceltaId').close();
-});
 $('impIdForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (await salvaId($('impId').value, $('impIdEsito'))) { $('impIdEsito').textContent = (window.tr || (x => x))('Salvato. Vale dalla prossima partita che apri.'); $('impIdEsito').className = 'nota ok'; }

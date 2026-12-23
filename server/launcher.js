@@ -188,8 +188,13 @@ const idUtente = () => idUtenteValido(conf.idUtente);
 function idDaProporre() {
   const u = Object.values(unite()).filter(e => e && e.nomeGiocatore).sort((a, b) => (b.ultimoAccesso || 0) - (a.ultimoAccesso || 0));
   const n = u.length ? String(u[0].nomeGiocatore).normalize('NFC').replace(/\s+/g, '_').replace(NON_ID, '').slice(0, 24) : '';
-  return idUtenteValido(n);
+  if (idUtenteValido(n)) return n;
+  // la prima volta: il nome dell'utente del computer, se va bene; se no un nome con quattro cifre
+  let so = ''; try { so = os.userInfo().username.normalize('NFC').replace(/\s+/g, '_').replace(NON_ID, '').slice(0, 24); } catch {}
+  if (idUtenteValido(so) && !/^(root|admin|administrator|user|mobile)$/i.test(so)) return so;
+  return propostaId || (propostaId = 'eroe_' + (1000 + Math.floor(Math.random() * 9000)));
 }
+let propostaId = '';
 function salvaIdUtente(m) {
   const v = idUtenteValido(m && m.id);
   if (!v) return { errore: 'L\'ID va da 3 a 24 caratteri: lettere, numeri, «_», «-» e «.» (niente spazi).' };
@@ -946,6 +951,16 @@ function nuovaCampagna(nomeGrezzo) {
   say(`Nuova campagna «${nome}» in ${dir}`, 'ok');
   return dir;
 }
+/** «Provo subito»: una scena già pronta in una cartella a parte, rifatta ogni volta; le campagne di chi prova non si toccano. */
+function preparaProva() {
+  const dir = path.join(USERDIR, 'prova'), demo = path.join(ROOT, 'condiviso', 'demo');
+  fs.rmSync(dir, { recursive: true, force: true });
+  preparaCartella(dir, 'La cripta nel bosco');
+  fs.mkdirSync(path.join(dir, 'assets', 'Sfondi'), { recursive: true });
+  fs.copyFileSync(path.join(demo, 'cripta-nel-bosco.webp'), path.join(dir, 'assets', 'Sfondi', 'La_cripta_nel_bosco.webp'));
+  fs.copyFileSync(path.join(demo, 'cripta-nel-bosco.json'), path.join(dir, 'data', 'board.json'));
+  return dir;
+}
 function elencoCampagne() {
   const visti = new Set(), lista = [];
   // una cartella sparita dentro Campagne (cancellata dal computer, senza passare dal VTT) non ha più niente da mostrare:
@@ -1190,7 +1205,7 @@ async function avvia(mode, id, campagna, opz = {}) {
     if (!info.scrivibile) return fallisci('In quella cartella non si può scrivere (è in sola lettura): copiala da un\'altra parte e riaprila da lì.');
     try { preparaCartella(info.path, info.nome); } catch (e) { return fallisci('Non riesco a preparare la cartella: ' + e.message); }
     CAMP = info.path;
-    ricorda(CAMP);
+    if (!opz.prova) ricorda(CAMP);                       // la scena di prova non compare fra le campagne
     state.campagna = { path: CAMP, nome: infoCampagna(CAMP).nome };
     say(`Campagna: «${state.campagna.nome}» (${CAMP})`);
     await scaricaDaICloud(CAMP);
@@ -1938,6 +1953,8 @@ function apriFinestra(url) {
   const args = [
     '--app=' + url,
     '--user-data-dir=' + PROFILE,
+    // il lettore dello schermo parla già alla finestra di benvenuto, prima del primo tasto
+    '--autoplay-policy=no-user-gesture-required',
     '--no-first-run', '--no-default-browser-check',
     '--window-size=1440,900',
     ...argScala(),
@@ -2073,7 +2090,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // il tutorial guidato: gli stessi file del tavolo (js/strumenti/tutorial*.js, css/tutorial.css)
-  const TUTORIAL = { '/tutorial.js': 'js/strumenti/tutorial.js', '/tutorial-passi.js': 'js/strumenti/tutorial-passi.js', '/tutorial-en.js': 'js/strumenti/tutorial-en.js', '/tutorial.css': 'css/tutorial.css' };
+  const TUTORIAL = { '/tutorial.js': 'js/strumenti/tutorial.js', '/tutorial-passi.js': 'js/strumenti/tutorial-passi.js', '/tutorial-en.js': 'js/strumenti/tutorial-en.js', '/benvenuto.js': 'js/strumenti/benvenuto.js', '/tutorial.css': 'css/tutorial.css' };
   if (Object.prototype.hasOwnProperty.call(TUTORIAL, u.pathname)) {
     return fs.readFile(path.join(WEB, TUTORIAL[u.pathname]), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, u.pathname.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8'));
@@ -2211,6 +2228,7 @@ const server = http.createServer(async (req, res) => {
     return corpo(m => {
       ok({ ok: true });
       if (m.what === 'solo' || m.what === 'host') avvia(m.what, null, String(m.campagna || ''));
+      else if (m.what === 'prova') { try { avvia('solo', null, preparaProva(), { prova: true }); } catch (e) { state.error = 'Non riesco a preparare la scena di prova: ' + e.message; push(); } }
       else if (m.what === 'join') avvia('join', String(m.id || '').trim(), null, { chiaveMaster: m.chiaveMaster });
       else if (m.what === 'prepara') prepara();
       else if (m.what === 'ferma') stopAll();

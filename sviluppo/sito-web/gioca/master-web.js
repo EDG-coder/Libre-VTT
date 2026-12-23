@@ -431,7 +431,7 @@
   const errore = t => { $('mwErr').textContent = t || ''; };
   const occupato = si => { for (const b of $('mwApri').querySelectorAll('button')) b.disabled = si; };
   // le finestre del tavolo (per esempio il benvenuto) restano chiuse finché si è qui
-  const chiudiDialoghi = () => { if (!box.hidden) document.querySelectorAll('dialog[open]:not(#primaGuida):not(#voceScelta)').forEach(d => { try { d.close(); } catch {} }); };
+  const chiudiDialoghi = () => { if (!box.hidden) document.querySelectorAll('dialog[open]:not(#benvenuto):not(#cosaFare)').forEach(d => { try { d.close(); } catch {} }); };
   new MutationObserver(chiudiDialoghi).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   const nelBrowser = !LibreCartella.disponibile() && LibreCartella.nelBrowserDisponibile();   // Xbox, telefoni, Safari…: la campagna resta nel browser
   if (!LibreCartella.disponibile()) {
@@ -590,8 +590,6 @@
 
   // ======================= la partita =======================
   async function avvia(c) {
-    // guida e lettore dello schermo si decidono qui, prima di aprire la partita (con le finestre ben visibili sopra questa schermata)
-    if (window.LIBRE_PRIMA) await LIBRE_PRIMA.assicura();
     C = c;
     // il nome della cartella: i plugin ad accesso completo del catalogo si applicano solo dopo una conferma che lo nomini
     window.LIBRE_WEB_CARTELLA = () => C ? { nome: String(C.nome || ''), tipo: C.tipo } : null;

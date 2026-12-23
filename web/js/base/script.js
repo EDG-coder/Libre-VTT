@@ -2718,6 +2718,7 @@ function applicaImpostazioni(s) {
   if (typeof s.follia === 'boolean') settings.follia = s.follia;
   if (typeof s.dadiProvvisori === 'boolean') settings.dadiProvvisori = s.dadiProvvisori;
   if (s.turni && Array.isArray(s.turni.righe)) settings.turni = s.turni;
+  if (s.tappe && typeof s.tappe === 'object') settings.tappe = s.tappe;   // a che punto è la guida «Preparo una sessione»
   if (Array.isArray(s.boxLabels)) settings.boxLabels = [0, 1, 2].map(i => String(s.boxLabels[i] || '').slice(0, 14));
   if (+s.prefT > 0) settings.prefT = +s.prefT;
   for (const k of ['tools', 'sheetStyle', 'pen', 'hiddenLayer', 'chatTabs', 'park', 'music', 'soundboard']) if (s[k] && typeof s[k] === 'object') settings[k] = { ...settings[k], ...s[k] };

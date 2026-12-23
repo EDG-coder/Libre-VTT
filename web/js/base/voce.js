@@ -222,7 +222,7 @@
   }
   const INTERATTIVI = 'button,a[href],input,select,textarea,summary,[role="button"],[role="tab"],[role="menuitem"],[role="checkbox"],[role="switch"],[role="option"],[tabindex]:not([tabindex="-1"])';
   function bersaglio(t) {
-    if (!t || t.nodeType !== 1 || t.closest('canvas,svg:not(button svg),#voceScelta [data-zitto]')) return null;
+    if (!t || t.nodeType !== 1 || t.closest('canvas,svg:not(button svg),#benvenuto [data-zitto]')) return null;
     const i = t.closest(INTERATTIVI);
     if (i) return i;
     // un testo semplice: il pezzo più piccolo che ha del testo, non un contenitore grande
@@ -419,83 +419,6 @@
     listeners.forEach(f => { try { f(); } catch {} });
   }
 
-  // ---------- la domanda del primo avvio ----------
-  const STILE = `
-    #voceScelta { max-width: min(520px, calc(100vw - 32px)); }
-    #voceScelta.voceFinestra { border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; background: var(--panel); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
-    #voceScelta.voceFinestra::backdrop { background: rgba(0, 0, 0, .55); }
-    #voceScelta.voceFinestra h2 { margin: 0 0 10px; font-size: 1.25rem; }
-    #voceScelta.voceFinestra p { margin: 0 0 8px; line-height: 1.4; }
-    #voceScelta .nota, #voceScelta .note { font-size: .85rem; opacity: .8; }
-    #voceScelta .voceBottoni { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 6px; }
-    #voceScelta .voceBottoni button { min-height: 48px; font-size: 1.02rem; text-align: left; padding: 10px 14px; }
-    #voceScelta.voceFinestra .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
-    #voceScelta .voceNiente { background: none; border: 0; color: inherit; opacity: .8; text-decoration: underline; cursor: pointer; padding: 6px 0; font: inherit; }
-    #voceChat[aria-pressed="false"] { opacity: .55; }
-    .voceSect .row output { min-width: 2.5em; text-align: right; }
-    .voceSect .voceTasti { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-    .voceSeg:not(.seg) { display: flex; flex-wrap: wrap; gap: 6px; }
-    .voceSeg:not(.seg) button[aria-pressed="true"] { outline: 2px solid currentColor; }`;
-  const stile = document.createElement('style'); stile.textContent = STILE; document.head.append(stile);
-
-  const inAttesa = [];                                           // chi aspetta la risposta (vedi chiedi)
-  function domanda() {
-    if ($('voceScelta')) return;
-    const d = document.createElement('dialog');
-    d.id = 'voceScelta'; d.className = CASA ? 'pref' : 'voceFinestra';
-    d.setAttribute('aria-labelledby', 'voceSceltaTit'); d.setAttribute('aria-describedby', 'voceSceltaTesto');
-    const btn = CASA ? 'b' : 'btn';
-    d.innerHTML = IC.h(`<h2 id="voceSceltaTit"></h2>
-      <div id="voceSceltaTesto"><p></p><p></p><p></p></div>
-      <div class="voceBottoni">
-        <button type="button" class="${btn} go" data-v="schermo"></button>
-        <button type="button" class="${btn}${CASA ? '' : ' ghost'}" data-v="chat"></button>
-      </div>
-      <button type="button" class="voceNiente" data-v="no"></button>
-      <p class="${CASA ? 'nota' : 'note'}"></p>`);
-    d.querySelector('h2').textContent = tr('Lettore dello schermo');
-    const ps = d.querySelectorAll('#voceSceltaTesto p');
-    ps[0].textContent = tr('LIBRE VTT può leggere ad alta voce.');
-    ps[1].textContent = tr('Vuoi tenere il lettore dello schermo? Legge quello che tocchi, su cui vai con Tab o su cui fermi il mouse, le finestre che si aprono, gli avvisi e i nuovi messaggi della chat.');
-    ps[2].textContent = tr('Altrimenti resta solo la lettura dei nuovi messaggi della chat, che puoi spegnere quando vuoi.');
-    IC.rich(d.querySelector('[data-v="schermo"]'), tr('⟦speakerHighVolume⟧ Sì, tieni il lettore dello schermo'));
-    IC.rich(d.querySelector('[data-v="chat"]'), tr('⟦speechBalloon⟧ No, leggi solo la chat'));
-    d.querySelector('[data-v="no"]').textContent = tr('Niente voce');
-    IC.rich(d.querySelector('p.nota, p.note'), tr('Se usi già VoiceOver, TalkBack o un altro lettore del sistema, scegli «Niente voce» per non sentire tutto due volte. Puoi cambiare idea dalla rotellina ⟦gear⟧.'));
-    if (!puo) d.querySelector('[data-v="schermo"]').hidden = true;
-    d.addEventListener('cancel', e => e.preventDefault());           // una scelta va fatta
-    d.addEventListener('click', e => {
-      const b = e.target.closest('button[data-v]'); if (!b) return;
-      imposta(b.dataset.v);
-      d.close(); d.remove();
-      inAttesa.splice(0).forEach(f => f());
-      if (b.dataset.v === 'schermo') parla(tr('Lettore dello schermo acceso.'), { interrompi: true });
-      else if (b.dataset.v === 'chat') parla(tr('Lettura della chat accesa.'), { interrompi: true });
-      else zitto();
-    });
-    // Finché si sceglie la voce prova già a leggere (il browser la lascia partire al primo tasto o tocco):
-    // chi non vede lo schermo sente la domanda e i pulsanti.
-    const domandaAVoce = () => tr('Lettore dello schermo') + '. ' + [ps[0].textContent, ps[1].textContent, ps[2].textContent].join(' ');
-    document.body.append(d);
-    try { d.showModal(); } catch { d.setAttribute('open', ''); }
-    parla(domandaAVoce(), { interrompi: true });
-    const primo = d.querySelector('button[data-v]:not([hidden])');
-    if (primo) { if (document.activeElement !== primo) primo.focus(); parla(descrivi(primo)); }      // dopo la domanda, il pulsante su cui sei
-    d.addEventListener('focusin', e => { if (!schermo() && e.target.matches('button')) parla(descrivi(e.target), { interrompi: true }); });
-  }
-  // la si fa quando non c'è nessun'altra finestra aperta (nella home: dopo lingua e ID)
-  function quandoLibero(fn) {
-    let n = 0;
-    const prova = () => {
-      if (imp.modo) return;
-      const pronta = !CASA || (() => { try { return !prefPrima; } catch { return n > 20; } })();   // nella home: quando sono arrivate le impostazioni dell'app
-      // sul sito: non finché c'è la schermata d'ingresso (codice e nome), la domanda parte quando si è dentro la partita
-      const ingresso = [...document.querySelectorAll('.weBox')].some(b => !b.hidden);
-      if (pronta && !ingresso && !document.querySelector('dialog[open]')) return fn();
-      if (++n < 2400) setTimeout(prova, 500);                       // al più 20 minuti
-    };
-    setTimeout(prova, 600);
-  }
   // nella home: la scelta già salvata nelle impostazioni dell'app (anche se il browser ha perso la sua)
   function daPrefHome() {
     try { if (typeof PREF !== 'undefined' && PREF && MODI.includes(PREF.voce) && +PREF.voceT > (imp.t || 0)) imposta(PREF.voce, { daHome: true, quando: +PREF.voceT }); } catch {}
@@ -505,72 +428,6 @@
     const attendi = () => { let ok = false; try { ok = !prefPrima; } catch {} if (ok) daPrefHome(); else if (++k < 120) setTimeout(attendi, 250); };
     attendi();
   }
-  // Nell'app la domanda si fa una volta sola, nella home: il tavolo aperto dalla home (che manda sempre «pref»)
-  // non la rifà. La fa il tavolo solo sul sito o se è aperto direttamente (per esempio da un giocatore in rete locale).
-  // (ricaricando la pagina «pref» non c'è più: per questa scheda del browser ce lo si ricorda)
-  const dallaHome = TAVOLO && !window.LIBRE_WEB && (() => {
-    try {
-      if (new URLSearchParams(cercaIniziale).has('pref')) sessionStorage.setItem('libre-dalla-home', '1');
-      return sessionStorage.getItem('libre-dalla-home') === '1';
-    } catch { return false; }
-  })();
-  // La domanda non parte più da sola a partita già cominciata: si fa PRIMA di entrare.
-  //   nella home: quando si preme «Entra» (vedi launcher.html, LIBRE_PRIMA.assicura)
-  //   sul sito: quando il giocatore preme «Entra» (gioca-web.js); il master dal sito e `npm start` la fanno qui, all'apertura
-  // La risposta resta salvata (nel browser, e dalla home nelle impostazioni dell'app): non si rifà.
-  const chiedi = () => new Promise(ok => {
-    if (imp.modo) return ok();
-    inAttesa.push(ok); domanda();
-  });
-
-  // ---------- la guida dei comandi (una volta, prima di entrare) ----------
-  const GUIDA_VER = 1, CH_GUIDA = 'vtt-help-nascosta';
-  const guidaVista = () => { try { return (+localStorage.getItem(CH_GUIDA) || 0) >= GUIDA_VER || (CASA && typeof PREF !== 'undefined' && PREF && +PREF.guida >= GUIDA_VER); } catch { return false; } };
-  const stileG = document.createElement('style');
-  stileG.textContent = `#primaGuida { max-width: min(520px, calc(100vw - 32px)); }
-    #primaGuida.voceFinestra { border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; background: var(--panel); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
-    #primaGuida.voceFinestra::backdrop { background: rgba(0, 0, 0, .55); }
-    #primaGuida h2 { margin: 0 0 10px; font-size: 1.25rem; }
-    #primaGuida ul { margin: 8px 0 12px; padding-left: 20px; line-height: 1.45; }
-    #primaGuida .nota, #primaGuida .note { font-size: .85rem; opacity: .8; }
-    #primaGuida button { min-height: 44px; margin-top: 8px; }`;
-  document.head.append(stileG);
-  let guidaAperta = null;
-  function guida() {
-    if (guidaVista()) return Promise.resolve();
-    if (guidaAperta) return guidaAperta;
-    return guidaAperta = new Promise(ok => {
-      const d = document.createElement('dialog');
-      d.id = 'primaGuida'; d.className = CASA ? 'pref' : 'voceFinestra';
-      d.setAttribute('aria-labelledby', 'primaGuidaTit');
-      d.innerHTML = '<h2 id="primaGuidaTit"></h2><p></p><ul></ul><p class="' + (CASA ? 'nota' : 'note') + '"></p><button type="button" class="' + (CASA ? 'b go' : 'btn') + '"></button>';
-      d.querySelector('h2').textContent = tr('Prima di entrare');
-      d.querySelector('p').textContent = tr('Ecco le cose da sapere per cominciare:');
-      for (const t of ['Tasto destro trascinando sposta la vista; clic destro su qualsiasi cosa apre altre opzioni.', 'Clic sinistro seleziona e sposta i segnalini; Canc li elimina, Ctrl/Cmd+Z annulla.', 'In chat scrivi /r 2d6+3 per tirare i dadi e /w Nome messaggio per sussurrare.']) {
-        const li = document.createElement('li'); li.textContent = tr(t); d.querySelector('ul').append(li);
-      }
-      d.querySelector('p:last-of-type').textContent = tr('La guida completa dei comandi la riapri dalle Impostazioni del tavolo.');
-      const b = d.querySelector('button'); b.textContent = tr('Ho capito');
-      d.addEventListener('cancel', e => e.preventDefault());           // si va avanti solo con «Ho capito»
-      b.addEventListener('click', () => {
-        try { localStorage.setItem(CH_GUIDA, String(GUIDA_VER)); } catch {}
-        if (CASA) try { if (typeof mandaPref === 'function') mandaPref({ guida: GUIDA_VER }); } catch {}
-        d.close(); d.remove(); guidaAperta = null; ok();
-      });
-      document.body.append(d);
-      try { d.showModal(); } catch { d.setAttribute('open', ''); }
-      b.focus();
-    });
-  }
-  // Tutto quello che va chiesto prima di entrare in una partita, una cosa alla volta.
-  async function assicura() { await guida(); await chiedi(); }
-  window.LIBRE_PRIMA = { assicura, guida, chiedi, mancaQualcosa: () => !guidaVista() || !imp.modo };
-
-  if (CASA) quandoLibero(domanda);                                 // nella home si può rispondere subito, senza aspettare «Entra»
-  // `npm start`: si apre direttamente il tavolo, quindi si chiede qui (la home l'ha già fatto). Sul sito no: lo chiede il pulsante «Entra»
-  // (giocatore, gioca-web.js) o l'apertura della campagna (master, master-web.js), mai a voce dietro la schermata d'ingresso.
-  if (TAVOLO && !dallaHome && !window.LIBRE_WEB) setTimeout(assicura, 300);
-
   // ---------- le impostazioni: nella home (rotellina) ----------
   function bottoniModo(box) {
     const voci = [['schermo', 'Lettore dello schermo'], ['chat', 'Solo chat'], ['no', 'Niente voce']];
@@ -671,5 +528,5 @@
   }
 
   osserva();
-  window.LIBRE_VOCE = { chiedi, parla, zitto, pausa, leggiSchermo, leggiSelezione, imposta, get modo() { return imp.modo; }, disponibile: puo };
+  window.LIBRE_VOCE = { parla, zitto, pausa, leggiSchermo, leggiSelezione, imposta, get modo() { return imp.modo; }, disponibile: puo };
 })();

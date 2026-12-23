@@ -134,13 +134,6 @@
     w.box.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
   }
 
-  function domandaEta() {
-    const w = finestra(`<h3>${trh('Benvenuto! Vuoi attivare il filtro dei contenuti?')}</h3>
-      <p>${trh('Se sì, le parole offensive e le immagini inadatte vengono nascoste su questo dispositivo. Le scelte del filtro si cambiano quando vuoi dalle impostazioni.')}</p>
-      <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('No, grazie')}</button><button class="bambBtn bambGo" id="bSi" type="button">${trh('Sì, attiva il filtro')}</button></div>`);
-    w.q('#bNo').onclick = () => { S.chiesto = true; S.attiva = false; salva(); w.chiudi(); aggiornaPulsante(); };
-    w.q('#bSi').onclick = () => { S.chiesto = true; S.attiva = true; salva(); w.chiudi(); applica(); aggiornaPulsante(); domandaBambino(); };
-  }
   // la modalità bambino è solo il lucchetto: chiude le impostazioni del filtro dietro a un codice
   function domandaBambino() {
     const w = finestra(`<h3>${trh('Vuoi chiudere le impostazioni del filtro con un codice?')}</h3>
@@ -341,12 +334,7 @@
     const nota = document.getElementById('bambinoNota');
     if (nota && GESTITO) nota.textContent = tr('Le scelte (parole, immagini, codice) si cambiano dalla rotellina della home.');
     aggiornaPulsante(); if (!HOME) applica();         // la home non ha parole né immagini da filtrare: solo le scelte
-    // la domanda si fa una volta sola: nella home, o dove non c'è la home
-    if (!S.chiesto && !GESTITO) {
-      // nella home prima si sceglie l'ID (finestra sua): la domanda viene dopo, non sopra
-      const prova = () => { if (HOME && document.querySelector('dialog[open]:not(.bambVelo)')) return setTimeout(prova, 800); domandaEta(); };
-      setTimeout(prova, 600);
-    }
+    // la domanda della prima volta sta nella finestra di benvenuto (benvenuto.js)
   }
 
   // ---- i plugin: controllo prima di applicarli, e filtro sui loro testi ----
@@ -405,7 +393,8 @@
     window.msgEl = function (m) { const d = prima.apply(this, arguments); if (SALTA_ORA) { if (d && d.setAttribute) d.setAttribute('data-bamb-ok', '1'); } else if (S.attiva && !HOME) { if (!reParole) costruisciRegex(); censuraNodo(d); } return d; };
     window.msgEl.__bambino = true;
   }
-  window.BAMBINO = { plugin: gatePlugin, testoPlugin, saltaChat, gestito: () => GESTITO, parlato: t => S.attiva && !HOME ? (reParole || costruisciRegex(), censuraTesto(t, ' ' + tr('(censurato)') + ' ').replace(/•{2,}/g, ' ' + tr('(censurato)') + ' ')) : t, attiva: () => S.attiva, censuraTesto, punteggio, impostazioni: apriImpostazioni };
+  window.BAMBINO = { daChiedere: () => !S.chiesto && !GESTITO,
+    scegli: on => { S.chiesto = true; S.attiva = !!on; salva(); if (!HOME) applica(); aggiornaPulsante(); if (on) domandaBambino(); }, pronto: () => PRONTO, plugin: gatePlugin, testoPlugin, saltaChat, gestito: () => GESTITO, parlato: t => S.attiva && !HOME ? (reParole || costruisciRegex(), censuraTesto(t, ' ' + tr('(censurato)') + ' ').replace(/•{2,}/g, ' ' + tr('(censurato)') + ' ')) : t, attiva: () => S.attiva, censuraTesto, punteggio, impostazioni: apriImpostazioni };
   const PRONTO = new Promise(ok => { const via = () => avvia().then(ok, ok); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', via); else via(); });
   addEventListener('lingua', aggiornaPulsante);
 })();
