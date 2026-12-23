@@ -400,8 +400,11 @@ function playerList() {
     };
   });
 }
+/** Siede al tavolo: ha un posto ed è già entrato (non sta aspettando il permesso, un plugin o l'uscita). */
+const alTavolo = c => !!c.token && !c.pending && !c.fuori;
+/** Manda a chi siede al tavolo (e passa il filtro). */
 function broadcast(msg, filter) {
-  for (const c of clients) if (!filter || filter(c)) c.send(msg);
+  for (const c of clients) if (alTavolo(c) && (!filter || filter(c))) c.send(msg);
 }
 function sendPlayers() {
   const list = playerList();
@@ -409,7 +412,7 @@ function sendPlayers() {
   // che cosa hanno chiesto per ultimo: quello resta al master e al pannello
   const ridotta = list.map(({ peer, percorso, viewScene, viewRect, lastOp, lastAt, ops, client, dispositivo, ...resto }) => resto);
   // (chi non ha ancora salutato, o aspetta alla porta, non è del tavolo: l'elenco non gli arriva)
-  for (const c of clients) if (c.token && !c.pending) c.send({ t: 'players', list: c.role === 'master' ? list : ridotta });
+  for (const c of clients) if (alTavolo(c)) c.send({ t: 'players', list: c.role === 'master' ? list : ridotta });
   panelPush({ t: 'players', list });
 }
 
@@ -849,7 +852,7 @@ function testoDi(v) {
 testoDi.cache = new WeakMap();
 function pushWorld(c, piena) { return conPassata(() => pushWorldDi(c, piena)); }
 function pushWorldDi(c, piena) {
-  if (!c.token || c.pending) return;                                      // chi non è (ancora) entrato non riceve il mondo
+  if (!alTavolo(c)) return;                                               // chi non è (ancora) entrato non riceve il mondo
   const v = viewFor(c);
   if (!c.delta) { c.send({ t: 'world', world: v }); return; }
   const P = VERS.pezzi(v), testi = new Map();
@@ -994,7 +997,7 @@ function addChat(m) {
   m.ts = Date.now();
   world.chat = (world.chat || []).concat(m).slice(-500);
   scheduleSave();
-  for (const c of clients) { const v = chatFor(c, m); if (v) sendA(c, { t: 'chat', msg: v }); }
+  for (const c of clients) { if (!alTavolo(c)) continue; const v = chatFor(c, m); if (v) sendA(c, { t: 'chat', msg: v }); }
   panelPush({ t: 'chat', msg: m });                      // il pannello è di chi conduce
 }
 
@@ -1028,6 +1031,10 @@ function urlImmagine(u) {
   const loc = /^https?:\/\/(?:127\.0\.0\.1|localhost):\d+\/asset\/([a-f0-9]{64})$/.exec(u);   // indirizzo calcolato salvato per sbaglio
   if (loc) return 'gs:' + loc[1];
   if (IMG_DATA.test(u)) return u;
+  // il segnalino con le iniziali, come lo mandano le versioni fino alla 26.12.18: si tiene in base64 come gli altri
+  if (u.length < 8000 && /^data:image\/svg\+xml;utf8,[\w.!~*'()%-]+$/.test(u)) {
+    try { return 'data:image/svg+xml;base64,' + Buffer.from(decodeURIComponent(u.slice(24)), 'utf8').toString('base64'); } catch { return null; }
+  }
   if (/^assets\/[^:?#\\\u0000-\u001f]+$/.test(u) && !u.split('/').some(x => x === '..' || x === '.')) return u.slice(0, 400);
   return null;
 }
@@ -1387,7 +1394,7 @@ function handleIntent(c, m) {
       msg.svelato = true;
       chatSvelati.push(msg.id); if (chatSvelati.length > 50) chatSvelati.shift();
       scheduleSave();
-      for (const k of clients) sendA(k, { t: 'chat.upd', msg });
+      for (const k of clients) if (alTavolo(k)) sendA(k, { t: 'chat.upd', msg });
       panelPush({ t: 'chat.upd', msg });
       return;
     }
@@ -1398,7 +1405,7 @@ function handleIntent(c, m) {
       world.chat = world.chat.filter(x => x !== msg);
       chatTolti.push(msg.id); if (chatTolti.length > 50) chatTolti.shift();
       scheduleSave();
-      for (const k of clients) sendA(k, { t: 'chat.del', id: msg.id });
+      for (const k of clients) if (alTavolo(k)) sendA(k, { t: 'chat.del', id: msg.id });
       panelPush({ t: 'chat.del', id: msg.id });
       return;
     }
@@ -1607,7 +1614,7 @@ function handleIntent(c, m) {
       world.music = m.state || null;
       scheduleSave();
       // corsia C: a chi ha la linea debole la musica arriva quando il collegamento torna buono
-      for (const k of clients) { if (k.leggera) k.musicaDopo = true; else k.send({ t: 'music', state: world.music, ora: Date.now() }); }
+      for (const k of clients) { if (!alTavolo(k)) continue; if (k.leggera) k.musicaDopo = true; else k.send({ t: 'music', state: world.music, ora: Date.now() }); }
       return;
     }
 
@@ -1884,6 +1891,7 @@ function attach(c) {
 function detach(c) {
   if (c.stabile) { if (stabili.get(c.token) === c) { stabili.delete(c.token); sendPlayers(); } return; }
   if (!clients.delete(c)) return;
+  c.fuori = true;
   if (c.token) uscite.set(c.token, Date.now());
   c.codaC = []; clearTimeout(c.timerC); clearTimeout(c.timerB);
   console.log(`- ${c.kind} #${c.id} se n'è andato`);
@@ -1913,6 +1921,7 @@ function troppeRichieste(c, op) {
 }
 
 function onMessage(c, raw) {
+  if (c.fuori) return;
   let m;
   try { m = JSON.parse(raw); } catch { return; }
   if (!m || typeof m !== 'object') return;
@@ -2288,6 +2297,7 @@ if (PLG) {
 
 function shutOut(c, reason) {
   logAction(c, 'ingresso', false, reason);
+  c.fuori = true;                                                          // da qui non si ascolta e non riceve più
   c.send({ t: 'bye', reason });
   setTimeout(() => { try { c.close(); } catch {} }, 150);
 }
@@ -2648,7 +2658,7 @@ function apiPannello(p, m, chi) {
     }
     case '/api/kick':
       if (chi && m.token === chi.token) return { codice: 409, dati: { ok: false } };
-      for (const c of [...clients]) if (c.token === m.token) { c.send({ t: 'bye', reason: 'allontanato dal master' }); c.close(); }
+      for (const c of [...clients]) if (c.token === m.token) { c.send({ t: 'bye', reason: 'allontanato dal master' }); c.fuori = true; c.close(); }
       if (m.forget) delete roster[m.token];
       scheduleSave(); sendPlayers();
       return { codice: 200, dati: { ok: true } };

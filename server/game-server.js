@@ -161,7 +161,7 @@ function onUpgrade(req, sock, head) {
   const c = {
     id: nuovoId(), kind: 'ws', token: '', name: '', role: 'player', peer: null,
     send(msg) { try { sock.write(wsFrame(JSON.stringify(msg))); } catch {} },
-    close() { try { sock.end(); } catch {} }
+    close() { chiudi(sock); }
   };
   attach(c);
 
@@ -178,6 +178,12 @@ function onUpgrade(req, sock, head) {
   sock.on('error', () => detach(c));
 }
 
+// Si saluta e, se dall'altra parte nessuno chiude, dopo poco si stacca lo stesso.
+function chiudi(sock) {
+  try { sock.end(); } catch {}
+  setTimeout(() => sock.destroy(), 2000).unref();
+}
+
 // ======================= I giocatori che arrivano da iroh (solo modo host) =======================
 function startLinkServer() {
   net.createServer(sock => {
@@ -191,7 +197,7 @@ function startLinkServer() {
     const c = {
       id: nuovoId(), kind: 'link', token: '', name: '', role: 'player', peer: null,
       send(msg) { try { const t = JSON.stringify(msg); sock.write((c.z && msg.t !== 'asset.data' ? ZIP.impacchetta(t) : t) + '\n'); } catch {} },   // (le immagini sono già compresse)
-      close() { try { sock.end(); } catch {} },
+      close() { chiudi(sock); },
       ingorgo: () => sock.writableLength                    // quanto aspetta ancora di partire
     };
     attach(c);

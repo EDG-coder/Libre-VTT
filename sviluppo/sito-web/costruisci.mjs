@@ -19,6 +19,7 @@ import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, readdirSync, st
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { costruisciCatalogo } from './catalogo-plugin.mjs';
 import { costruisciNovita } from './novita.mjs';
 
@@ -29,6 +30,15 @@ const URL_SITO = (process.env.SITO_URL || 'https://libre-vtt.pages.dev').replace
 // l'indirizzo del relay (wss://…): lo leggono il tavolo del sito e l'app del master (relay.json)
 const RELAY = (process.env.SITO_RELAY || '').trim().replace(/^https:/i, 'wss:').replace(/\/+$/, '');
 if (RELAY && !/^wss:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/i.test(RELAY)) { console.error('SITO_RELAY non valido: ' + RELAY); process.exit(1); }
+// Il tavolo e il pannello hanno nel sito le stesse regole sugli script che hanno nel programma (server/csp.js). Stanno
+// nella pagina, prima di ogni script, così valgono su qualunque hosting; chi può incorniciarla lo dice _headers.
+const { cspPagina } = createRequire(import.meta.url)('../../server/csp.js');
+const conRegole = (html, nome) => {
+  const inizio = '<meta charset="UTF-8">\n';
+  if (!html.includes(inizio)) throw new Error(nome + ': non trovo ' + inizio.trim() + ' (va aggiornato costruisci.mjs)');
+  const regole = cspPagina(html, { youtube: true }).split('; ').filter(x => !x.startsWith('frame-ancestors')).join('; ');
+  return html.replace(inizio, () => inizio + `<meta http-equiv="Content-Security-Policy" content="${regole}">\n`);
+};
 const MAX = 25 * 1024 * 1024;                       // Cloudflare Pages non accetta file più grandi
 
 const versione = JSON.parse(readFileSync(join(RADICE, 'package.json'), 'utf8')).version;
@@ -58,7 +68,7 @@ for (const f of ['launcher.html', 'panel.html']) rmSync(join(GIOCA, f), { force:
     ['<script src="/condiviso/attesa.js"></script>', '<script src="condiviso/attesa.js"></script>']];
   for (const [a, b] of pezzi) { if (!p.includes(a)) throw new Error('web/panel.html: non trovo ' + a + ' (va aggiornato costruisci.mjs)'); p = p.replace(a, b); }
   p = p.replace('<script src="js/base/lingua-en.js"></script>', '<script src="pannello-web.js"></script>\n<script src="js/base/lingua-en.js"></script>');
-  writeFileSync(join(GIOCA, 'pannello.html'), p);
+  writeFileSync(join(GIOCA, 'pannello.html'), conRegole(p, 'pannello.html'));
 }
 cpSync(da('condiviso'), join(GIOCA, 'condiviso'), { recursive: true, filter: salta });
 cpSync(da('sistemi'), join(GIOCA, 'sistemi'), { recursive: true, filter: salta });
@@ -95,7 +105,7 @@ html = html.replace('</body>', '<script src="gioca-web.js"></script>\n' +
 // l'icona della scheda: anche .ico (Google e i vecchi browser) e quella per la schermata Home dell'iPhone
 html = html.replace('<link rel="icon" type="image/svg+xml" href="favicon.svg">',
   '<link rel="icon" href="../favicon.ico" sizes="32x32">\n<link rel="icon" type="image/svg+xml" href="favicon.svg">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">');
-writeFileSync(tavolo, html);
+writeFileSync(tavolo, conRegole(html, 'gioca/index.html'));
 
 // ---------- il map maker da solo (/mapmaker/) ----------
 // La pagina di web/mapmaker.html, con i suoi file presi dal tavolo (/gioca/) e senza il «non indicizzare» di lì.
