@@ -1993,9 +1993,9 @@
   function vestiMuro(m) { delete m.mat; delete m.sp; Object.assign(m, muroNuovo()); }
   // materiale o spessore: valgono per il muro scelto e per i prossimi
   function cambiaMuro(k, v, passo = true) {
-    const m = muroScelto(); if (m) Object.assign(muro, { mat: m.mat || 'linea', sp: m.sp || muro.sp });
+    const m = muroScelto(), suo = m && { mat: m.mat || 'linea', sp: m.sp || muro.sp, [k]: v };
     muro[k] = v; try { localStorage.setItem(CHIAVE_MURI, JSON.stringify(muro)); } catch { }
-    if (m) { if (passo) punto(); vestiMuro(m); salvaAuto(); }
+    if (m) { if (passo) punto(); delete m.mat; delete m.sp; if (suo.mat !== 'linea' && TINTE_MURO[suo.mat]) Object.assign(m, suo); salvaAuto(); }
     aggiornaUI(); ridisegna();
   }
   function tuttiIMuri() { if (!P.muri.length) return; const m = muroScelto(); if (m) Object.assign(muro, { mat: m.mat || 'linea', sp: m.sp || muro.sp }); punto(); P.muri.forEach(vestiMuro); salvaAuto(); aggiornaUI(); ridisegna(); }
@@ -2021,7 +2021,11 @@
     q('#mmDislLargo').value = d.largo; q('#mmErba').checked = d.erba; q('.mmMassiOpz').hidden = d.stile === 'pendio'; q('#mmErba').parentElement.hidden = d.stile === 'pendio'; q('#mmDislPend').value = d.pend ?? 0.7;
     radice.querySelectorAll('.mmDisl .mmDislScelto button').forEach(b => b.disabled = !s);
     radice.querySelectorAll('[data-mat]').forEach(b => b.classList.toggle('attivo', b.dataset.mat === v.mat));
-    q('#mmSp').value = v.sp; q('#mmSp').disabled = v.mat === 'linea';
+    q('#mmSp').value = v.sp; q('#mmSp').disabled = v.mat === 'linea'; q('.mmSoloLinea').hidden = v.mat !== 'linea';
+    q('.mmMuri .mmDislScelto').hidden = !m;
+    // con «Stanza» materiale e spessore stanno in cima, prima del lungo elenco dei terreni
+    const muri = q('.mmMuri'), prima = strum === 'stanza' ? q('.mmTerr') : q('.mmVie').nextElementSibling;
+    if (prima !== muri && muri.nextElementSibling !== prima) prima.before(muri);
   }
   function aggiornaUI() {
     if (!radice) return;
@@ -2058,7 +2062,7 @@
   const PERCENTI = ['mmOmbre', 'mmZonaForza', 'mmForza', 'mmSat', 'mmVign', 'mmNotte', 'mmDislPend', 'mmSoleMorb'];
   function mostraValore(i) {
     let o = i.previousElementSibling; if (!o || !o.classList.contains('mmVal')) { o = el('small', { class: 'mmVal' }); i.before(o); }
-    o.textContent = PERCENTI.includes(i.id) ? Math.round(i.value * 100) + '%' : i.id === 'mmBuio' ? i.value + '%' : i.id === 'mmSoleAng' ? i.value + '°' : String(+i.value);
+    o.textContent = PERCENTI.includes(i.id) ? Math.round(i.value * 100) + '%' : i.id === 'mmBuio' ? i.value + '%' : i.id === 'mmSoleAng' ? i.value + '°' : i.id === 'mmSp' ? T('{n} caselle', { n: (+i.value).toLocaleString(window.LIBRE_LANG || document.documentElement.lang || 'it') }) : String(+i.value);
   }
   function costruisci() {
     radice = el('div', { id: 'mmRoot', hidden: '', 'data-noi18n': '' });      // i testi passano già da tr(): tradotti di nuovo diventerebbero sbagliati
@@ -2127,6 +2131,7 @@
       el('div', { class: 'mmMuri' }, el('h4', { text: T('Muri') }),
         el('div', { class: 'mmFiltri', role: 'group', 'aria-label': T('Materiale') }, Object.entries(MATERIALI).map(([id, n]) => el('button', { type: 'button', 'data-mat': id, onclick: () => cambiaMuro('mat', id), text: T(n) }))),
         el('label', {}, T('Spessore'), el('input', { id: 'mmSp', type: 'range', min: '0.2', max: '1', step: '0.05', oninput: e => { cambiaMuro('sp', +e.target.value, !e.target.dataset.inCorso); e.target.dataset.inCorso = '1'; }, onchange: e => { delete e.target.dataset.inCorso; } })),
+        el('p', { class: 'mmNota mmSoloLinea', text: T('Con «Linea» lo spessore non conta: scegli un altro materiale.') }),
         el('button', { type: 'button', title: T('Dà questo materiale e questo spessore a tutti i muri della mappa'), onclick: () => tuttiIMuri(), text: T('Applica a tutti i muri') }),
         el('div', { class: 'mmRiga2 mmDislScelto' }, el('button', { type: 'button', title: T('Duplica') + ' (Ctrl+D; Alt + trascina)', onclick: () => duplica(), text: T('Duplica') }), conIcona('cestino', 'Elimina', ' (Canc)', () => elimina(), 'mmDan'))),
       el('div', { class: 'mmOgg' }, el('h4', { text: T('Oggetti') }),
