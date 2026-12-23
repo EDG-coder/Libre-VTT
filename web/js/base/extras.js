@@ -604,7 +604,8 @@ function tokUrl() {
   const txt = esc(tok.name.trim().split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3).toUpperCase());
   const ring = tok.noRing ? '' : `stroke="${tok.ring}" stroke-width="8"`;
   const shape = tok.round ? `<circle cx="64" cy="64" r="60" fill="${tok.color}" ${ring}/>` : `<rect x="4" y="4" width="120" height="120" rx="14" fill="${tok.color}" ${ring}/>`;
-  return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">${shape}<text x="64" y="66" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-weight="700" font-size="${txt.length > 2 ? 40 : 52}" fill="${onColor(tok.color)}">${txt}</text></svg>`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">${shape}<text x="64" y="66" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-weight="700" font-size="${txt.length > 2 ? 40 : 52}" fill="${onColor(tok.color)}">${txt}</text></svg>`;
+  return 'data:image/svg+xml;base64,' + btoa(String.fromCharCode(...new TextEncoder().encode(svg)));   // la forma che il server accetta da un giocatore
 }
 function refreshTok() {
   $('tkRound').classList.toggle('on', tok.round); $('tkSquare').classList.toggle('on', !tok.round);
