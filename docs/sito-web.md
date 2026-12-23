@@ -151,6 +151,9 @@ GitHub Pages cannot run the relay: it only works together with a relay published
   a request; a game with 5 website players for 4 hours uses a few thousand. Then 13,000 GB-s a day of work time:
   about 28 hours of active rooms a day. It resets at midnight UTC; if you go over, the relay gives errors until the
   next day (you pay nothing). The paid plan is $5 a month.
+- **Joins per address**: the relay accepts up to 120 joins a minute from the same address (`LIMITE_INDIRIZZO` in
+  `relay/wrangler.toml`); beyond that it answers 429 and the browser or the app tries again by itself. The count is
+  approximate, and refused joins still count towards the 100,000 daily requests.
 - Whoever wants to change the website or the relay publishes it **on their own account** (same steps): this
   repository's secrets do not reach copies (forks) or their pull requests.
 - Anyone can publish **their own relay** (same steps, on their account) and write its address in the app, in
