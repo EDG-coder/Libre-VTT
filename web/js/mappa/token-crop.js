@@ -419,7 +419,7 @@ cropCv.addEventListener('wheel', e => {
 function openCrop({ url, name, onDone }) {
   crop.onDone = onDone || null;
   $('cropName').value = crop.name = name ? name.replace(/\.[^.]+$/, '') : 'segnalino';
-  if (!url) { crop.src = crop.work = null; $('cropSrcName').textContent = 'Scegli un\'immagine dagli assets o dal computer.'; }
+  if (!url) { crop.src = crop.work = null; $('cropSrcName').textContent = 'Scegli un\'immagine da Immagini o dal computer.'; }
   cropSyncForm();
   cropDlg.showModal();
   if (url) cropLoad(url, name); else cropPaint();
