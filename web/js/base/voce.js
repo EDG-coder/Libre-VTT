@@ -507,7 +507,13 @@
   }
   // Nell'app la domanda si fa una volta sola, nella home: il tavolo aperto dalla home (che manda sempre «pref»)
   // non la rifà. La fa il tavolo solo sul sito o se è aperto direttamente (per esempio da un giocatore in rete locale).
-  const dallaHome = TAVOLO && !window.LIBRE_WEB && (() => { try { return new URLSearchParams(cercaIniziale).has('pref'); } catch { return false; } })();
+  // (ricaricando la pagina «pref» non c'è più: per questa scheda del browser ce lo si ricorda)
+  const dallaHome = TAVOLO && !window.LIBRE_WEB && (() => {
+    try {
+      if (new URLSearchParams(cercaIniziale).has('pref')) sessionStorage.setItem('libre-dalla-home', '1');
+      return sessionStorage.getItem('libre-dalla-home') === '1';
+    } catch { return false; }
+  })();
   // La domanda non parte più da sola a partita già cominciata: si fa PRIMA di entrare.
   //   nella home: quando si preme «Entra» (vedi launcher.html, LIBRE_PRIMA.assicura)
   //   sul sito: quando il giocatore preme «Entra» (gioca-web.js); il master dal sito e `npm start` la fanno qui, all'apertura

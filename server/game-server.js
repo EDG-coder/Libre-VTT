@@ -18,6 +18,7 @@
 
 'use strict';
 const http = require('http'), net = require('net'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const { StringDecoder } = require('string_decoder');
 const LUCE = require('../condiviso/luce-calcolo.js');
 const VERS = require('../condiviso/versioni.js');
 const CALCOLO = require('../condiviso/calcolo.js');
@@ -53,6 +54,7 @@ function nelDATA(f) {
 const FILE = {
   leggiTesto(f) { try { return fs.readFileSync(nelDATA(f), 'utf8'); } catch { return null; } },
   scriviTesto(f, testo) { const p = nelDATA(f); fs.writeFileSync(p + '.tmp', testo); fs.renameSync(p + '.tmp', p); },
+  sposta(f, g) { fs.renameSync(nelDATA(f), nelDATA(g)); },
   leggiByte(f) { try { return fs.readFileSync(nelDATA(f)); } catch { return null; } },
   scriviByte(f, buf) { fs.writeFileSync(nelDATA(f), buf); return true; },
   esiste(f) { try { return fs.existsSync(nelDATA(f)); } catch { return false; } },
@@ -194,6 +196,7 @@ function startLinkServer() {
     if (aperti >= MAX_LINK || muti >= MAX_LINK_MUTI) { sock.destroy(); return; }
     sock.setNoDelay(true);
     let buf = '';
+    sock.setEncoding('utf8');                               // una lettera accentata può arrivare in due pezzi
     const c = {
       id: nuovoId(), kind: 'link', token: '', name: '', role: 'player', peer: null,
       send(msg) { try { const t = JSON.stringify(msg); sock.write((c.z && msg.t !== 'asset.data' ? ZIP.impacchetta(t) : t) + '\n'); } catch {} },   // (le immagini sono già compresse)
@@ -202,7 +205,7 @@ function startLinkServer() {
     };
     attach(c);
     sock.on('data', d => {
-      buf += d.toString('utf8');
+      buf += d;
       // una riga di un giocatore non arriva a tanto; prima del saluto ancora meno (saluto, «ci sei?», richieste di file)
       if (buf.length > (c.token ? 2 * 1024 * 1024 : 64 * 1024)) { sock.destroy(); return; }
       let i;
@@ -218,7 +221,7 @@ function startLinkServer() {
 
 // ======================= Modo «join»: solo un ponte =======================
 // Il browser parla con noi; noi parliamo con uffa-link, che parla con l'host.
-let bridge = null, bridgeBuf = '', bridgeQueue = [], bridgeQueueBytes = 0;
+let bridge = null, bridgeBuf = '', bridgeTesto = new StringDecoder('utf8'), bridgeQueue = [], bridgeQueueBytes = 0;
 // Il saluto dell'ultimo browser: se il tubo cade e si riapre, l'host vede una connessione
 // nuova e non sa chi sia. Glielo ripresentiamo noi, così il giocatore rientra da solo,
 // con lo stesso gettone (quindi stesso nome, stessi permessi, stesse schede).
@@ -299,7 +302,7 @@ function bridgeConnect() {
   bridge = sock;
   sock.setNoDelay(true);
   sock.on('connect', () => {
-    bridgeBuf = '';                                      // via i pezzi di riga del collegamento vecchio
+    bridgeBuf = ''; bridgeTesto = new StringDecoder('utf8');   // via i pezzi di riga del collegamento vecchio
     lastFromHost = Date.now();
     console.log(viaRelay ? 'Ponte aperto verso il relay.' : 'Ponte aperto verso uffa-link.');
     if (lastHello) sock.write(JSON.stringify(lastHello) + '\n');
@@ -322,7 +325,7 @@ function bridgeConnect() {
       bridgeRiprendiImmagini();
     }
     linkState(true);                                     // l'host ha risposto: il tubo è davvero aperto
-    bridgeBuf += d.toString('utf8');
+    bridgeBuf += typeof d === 'string' ? d : bridgeTesto.write(d);
     let i;
     while ((i = bridgeBuf.indexOf('\n')) >= 0) {
       const line = bridgeBuf.slice(0, i); bridgeBuf = bridgeBuf.slice(i + 1);
@@ -427,7 +430,7 @@ const OPS_A = new Set(['chat', 'rule', 'roll', 'roll.prov', 'token.move', 'scatt
 function stabileApri() {
   if (!STABILE || viaRelay || !hostSaStabile || stabile || stabileTimer || !lastHello || !lastHello.token) return;   // (dal relay non c'è il canale stabile)
   const sock = net.connect(LINK_PORT, '127.0.0.1');
-  stabile = sock; sock.setNoDelay(true);
+  stabile = sock; sock.setNoDelay(true); sock.setEncoding('utf8');
   stabileBuf = '';
   sock.on('connect', () => {
     stabileUltimo = Date.now();
@@ -437,7 +440,7 @@ function stabileApri() {
   sock.on('data', d => {
     stabileUltimo = Date.now();
     if (!sock.pronto) { sock.pronto = true; console.log('Canale stabile aperto.'); }
-    stabileBuf += d.toString('utf8');
+    stabileBuf += d;
     if (stabileBuf.length > 4 * 1024 * 1024) { sock.destroy(); return; }
     let i;
     while ((i = stabileBuf.indexOf('\n')) >= 0) {
@@ -765,6 +768,12 @@ if (MODE === 'join') {
 } else {
   startLinkServer();
   avviaRelay();
+}
+
+// quando ci si spegne, quello che aspettava di essere salvato si scrive subito
+if (MODE === 'host') {
+  process.on('exit', () => motore.salvaSeServe());
+  for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => process.exit(0));
 }
 
 // battito: chi non risponde viene lasciato andare (vedi battito nel motore)

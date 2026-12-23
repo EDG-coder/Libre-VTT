@@ -226,6 +226,7 @@ function lancia(nome, cmd, args, env, cwd) {
     if (nome === 'collegamento' && /^\s{6}[a-z0-9]{40,}\s*$/i.test(l)) return;
     console.log(`[${ora()}] ${nome}: ${l}`);
   };
+  p.stdout.setEncoding('utf8');
   p.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { riga(buf.slice(0, i)); buf = buf.slice(i + 1); } });
   p.stderr.on('data', d => String(d).split('\n').forEach(l => l.trim() && console.error(`[${ora()}] ${nome}: ${l}`)));
   p.on('error', e => say(`${nome}: non parte (${e.message})`));

@@ -545,7 +545,7 @@ function togliSistema() {
 }
 
 module.exports = { normalizza, leggiImpostazioni, leggiStato, programmaStanotte, annullaStanotte, prossimaNotte, registraSistema, togliSistema,
-  firmaPossibile, giro, notifica, ultimaRelease, aggiornaSoloFile, riapriFraPoco, confrontaVersioni, MODI, ORE_MIN, ORE_MAX, LOG_FILE, STATO_FILE };
+  firmaPossibile, sommeFirmate, giro, notifica, ultimaRelease, aggiornaSoloFile, riapriFraPoco, confrontaVersioni, MODI, ORE_MIN, ORE_MAX, LOG_FILE, STATO_FILE };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

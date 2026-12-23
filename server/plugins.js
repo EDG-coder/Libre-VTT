@@ -44,15 +44,6 @@ function satisfies(version, range) {
   });
 }
 
-// ---------- CSS: no loading things from the internet ----------
-/** Removes @import and url() that point outside the plugin folder (http:, https:, //, javascript:). */
-function cleanCss(text) {
-  return String(text)
-    .replace(/@import[^;]*;?/gi, '/* @import removed */')
-    .replace(/url\(\s*(['"]?)\s*((?:https?:|\/\/|javascript:|file:)[^)'"]*)\1\s*\)/gi, 'url("")')
-    .replace(/expression\s*\(/gi, 'removed(');
-}
-
 /** The text of a field that can be a string or one string per language: {"it": "…", "en": "…"}. */
 const text = v => typeof v === 'string' ? v.slice(0, 300)
   : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k, s]) => /^[a-z]{2}$/.test(k) && typeof s === 'string').map(([k, s]) => [k, s.slice(0, 300)]))
@@ -416,4 +407,4 @@ function hashFiles(files) {
   return h.digest('hex');
 }
 
-module.exports = { createPlugins, cleanCss, satisfies, hashFiles, KNOWN_PERMISSIONS, API_VERSION, ID_RE, MAX_SHARE: MAX_SHARE_DADI };
+module.exports = { createPlugins, satisfies, hashFiles, KNOWN_PERMISSIONS, API_VERSION, ID_RE, MAX_SHARE: MAX_SHARE_DADI };

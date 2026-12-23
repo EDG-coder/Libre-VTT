@@ -45,7 +45,8 @@ const PLUGINS = process.env.LIBRE_PLUGINS_DIR && process.env.LIBRE_PLUGINS_STATE
   ? require('./plugins.js').createPlugins({ dir: path.resolve(process.env.LIBRE_PLUGINS_DIR), stateFile: path.resolve(process.env.LIBRE_PLUGINS_STATE),
     appVersion: String((() => { try { return require('../package.json').version; } catch { return ''; } })()) })
   : null;
-const { cleanCss, hashFiles, MAX_SHARE } = require('./plugins.js');
+const { pulisci: cleanCss } = require('../condiviso/css-pulito.js');
+const { hashFiles, MAX_SHARE } = require('./plugins.js');
 // I plugin con accesso completo che il master di una partita ha condiviso e che chi gioca ha accettato: il tavolo
 // li riceve dal collegamento e li lascia qui, SOLO IN MEMORIA (spegnendo LIBRE VTT spariscono), perché il browser
 // possa importarli come un modulo con i loro file accanto. Si tengono solo se i file danno proprio l'impronta
@@ -388,6 +389,8 @@ function esportaSistema(res) {
 // stanno nella campagna (compendio/<id>/). Ogni pacchetto: pacchetto.json + voci/<tipo>.json (+ immagini/).
 // compendio/visibilita.json: { pacchetti: { id: 'tutti'|'master' }, voci: { 'pacchetto|voce': 'master'|'tutti' }, giocatoriImportano: bool }
 const COMP = path.join(CAMP, 'compendio');
+// da un pacchetto e dal sistema della campagna escono solo dati e immagini, mai pagine o codice
+const tipoDiDati = f => { const e = path.extname(f).toLowerCase(); return e === '.json' || IMG.has(e) ? MIME[e] : null; };
 // I manuali importati (letti da un PDF che l'utente possiede) non stanno nella campagna ma in un catalogo
 // privato dell'utente: vedi manuali-privati.js. Non si esportano e non vanno mai in rete.
 const MANUALI_P = require('./manuali-privati.js');
@@ -850,14 +853,14 @@ function handle(req, res) {
   }
   // i pacchetti del compendio della campagna
   if (rel.startsWith('/compendio/')) {
-    const file = path.join(COMP, rel.slice(11)), type = MIME[path.extname(file).toLowerCase()];
+    const file = path.join(COMP, rel.slice(11)), type = tipoDiDati(file);
     if (!file.startsWith(COMP + path.sep) || !type || rel.includes('/.')) return send(res, 404, 'Non trovato');
     return fs.readFile(file, (err, d) => err ? send(res, 404, 'Non trovato') : send(res, 200, d, type));
   }
   // i file del sistema di gioco della campagna (sistema.json, formule.json, compendio, lingue)
   if (rel.startsWith('/sistema/')) {
     const dir = cartellaSistema().dir, file = path.join(dir, rel.slice(9));
-    const type = MIME[path.extname(file).toLowerCase()];
+    const type = tipoDiDati(file);
     if (!file.startsWith(dir + path.sep) || !type) return send(res, 404, 'Non trovato');
     return fs.readFile(file, (err, d) => err ? send(res, 404, 'Non trovato') : send(res, 200, d, type));
   }

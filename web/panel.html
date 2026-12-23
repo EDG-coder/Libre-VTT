@@ -259,7 +259,7 @@ function draw() {
 
   const sc = $('scenes');
   if (!S.scenes.length) sc.innerHTML = '<span class="empty">Nessuna scena: apri il VTT.</span>';
-  else sc.replaceChildren(...[{ id: null, name: '— nessuna —' }].concat(S.scenes).map(s => {
+  else sc.replaceChildren(...[{ id: null, name: 'Quella aperta dal master' }].concat(S.scenes).map(s => {
     const b = document.createElement('button');
     b.textContent = s.name || 'Scena';
     if ((S.publicScene || null) === s.id) b.className = 'on';

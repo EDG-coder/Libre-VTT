@@ -333,11 +333,18 @@ let gen = 0;                                                   // cambia a ogni 
 // messaggio arrivato dalla rete e scritto nel registro non può fingersi una sua richiesta.
 const CANALE_REGOLE = crypto.randomBytes(16).toString('hex');
 const restarts = {};
+/** Legge un'uscita riga per riga: una riga lunga (o una lettera accentata) può arrivare in più pezzi. */
+function aRighe(s, riga) {
+  let resto = '';
+  s.setEncoding('utf8');
+  s.on('data', d => { const v = (resto + d).split(/\r?\n/); resto = v.pop(); v.forEach(riga); });
+  s.on('end', () => { if (resto) riga(resto); resto = ''; });
+}
 function run(key, cmd, args, opts = {}) {
   const myGen = gen, born = Date.now();
   const p = lancia(cmd, args, opts);
   state.procs[key] = p;
-  const pipe = (s, kind) => s.on('data', d => String(d).split(/\r?\n/).forEach(l => {
+  const pipe = (s, kind) => aRighe(s, l => {
     if (!l.trim()) return;
     const cmd = key === 'regole' && kind === '' && /^@@LIBRE ([a-f0-9]{32}) ([\w-]+) (.*)$/.exec(l);    // una richiesta del server di gioco (vedi avviatore())
     if (cmd && cmd[1] !== CANALE_REGOLE) return;                // una riga che si finge sua: la si ignora
@@ -350,7 +357,7 @@ function run(key, cmd, args, opts = {}) {
       if (state.sessionId && state.sessionId !== m[1]) say('Il codice della sessione è cambiato: rimandalo ai giocatori.', 'warn');
       state.sessionId = m[1]; push();
     }
-  }));
+  });
   pipe(p.stdout, ''); pipe(p.stderr, 'warn');
   p.on('exit', code => {
     say(`[${key}] chiuso (${code})`, code ? 'warn' : '');
@@ -1623,6 +1630,13 @@ async function installaAggiornamento() {
       }
       say(`Aggiornamento dei soli file non possibile (${leggero.motivo}): scarico l'installatore.`, 'warn');
     }
+    // l'installatore si apre solo se l'elenco delle impronte ha la nostra firma; se no resta la pagina, dove si sceglie da sé
+    let firmate = null;
+    if (AGGAUTO && AGGAUTO.firmaPossibile()) {
+      const rel = await AGGAUTO.ultimaRelease().catch(() => null);
+      firmate = rel && rel.versione === a.nuova ? await AGGAUTO.sommeFirmate(rel.assets).catch(() => null) : null;
+      if (!firmate) { say('Non riesco a controllare la firma di questo aggiornamento: apro la pagina da cui scaricarlo.', 'warn'); return { pagina: a.pagina }; }
+    }
     const scaricati = path.join(os.homedir(), 'Downloads');
     const dir = MOBILE ? path.join(USERDIR, 'aggiornamenti') : fs.existsSync(scaricati) ? scaricati : os.tmpdir();
     fs.mkdirSync(dir, { recursive: true });
@@ -1635,8 +1649,8 @@ async function installaAggiornamento() {
       try { fs.unlinkSync(tmp); } catch {}
       return { errore: 'Lo scaricamento non è andato a buon fine: riprova.' };
     }
-    if (a.file.somme) {
-      const testo = await scaricaTesto(a.file.somme);
+    if (firmate || a.file.somme) {
+      const testo = firmate || await scaricaTesto(a.file.somme);
       const riga = String(testo || '').split(/\r?\n/).find(r => r.trim().endsWith(' ' + a.file.nome) || r.trim().endsWith('*' + a.file.nome));
       const atteso = primaImpronta(riga);
       if (!atteso || atteso !== await sha256File(tmp)) {
@@ -1772,11 +1786,11 @@ async function costruisci() {
   const ok = await new Promise(resolve => {
     const p = spawn(cargo, ['build', '--release'], { cwd: LINK_BUILD, env: fullEnv, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     state.procs.compilo = p;
-    const pipe = st => st.on('data', d => String(d).split(/\r?\n/).forEach(l => {
+    const pipe = st => aRighe(st, l => {
       if (!l.trim()) return;
       say('[compilo] ' + l, /^\s*error/.test(l) ? 'bad' : '');
       const m = l.match(/^\s*Compiling (\S+)/); if (m) { state.busy = `Costruisco il collegamento: ${m[1]}…`; push(); }
-    }));
+    });
     pipe(p.stdout); pipe(p.stderr);
     p.on('exit', c => { delete state.procs.compilo; resolve(c === 0); });
     p.on('error', () => resolve(false));
