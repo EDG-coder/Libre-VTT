@@ -94,7 +94,7 @@
     String(s).split('\n').forEach((line, i) => {
       if (i) el.appendChild(document.createElement('br'));
       line.split(/(\*\*[^*]+\*\*)/).forEach(part => {
-        if (/^\*\*[^*]+\*\*$/.test(part)) { const b = document.createElement('b'); b.textContent = part.slice(2, -2); el.appendChild(b); }
+        if (/^\*\*[^*]+\*\*$/.test(part)) { const b = document.createElement('b'); if (window.IC) IC.rich(b, part.slice(2, -2)); else b.textContent = part.slice(2, -2); el.appendChild(b); }
         else if (part) (window.IC ? IC.rich(document.createElement('span'), part).childNodes : [document.createTextNode(part)]).forEach(n => el.appendChild(n.cloneNode(true)));
       });
     });

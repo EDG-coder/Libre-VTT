@@ -50,8 +50,9 @@
   flex: 1; min-height: 220px; overflow-y: auto; padding: 10px 12px; border-radius: 10px;
   border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
   user-select: text; -webkit-user-select: text; touch-action: pan-y;
+  display: flex; flex-direction: column;
 }
-#docPagina .docTesto { outline: none; min-height: 180px; line-height: 1.5; font-size: 15px; overflow-wrap: anywhere; }
+#docPagina .docTesto { flex: 1 0 auto; outline: none; min-height: 180px; cursor: text; line-height: 1.5; font-size: 15px; overflow-wrap: anywhere; }
 #docPagina .docTesto > :first-child { margin-top: 0; }
 #docPagina p { margin: 0 0 .6em; }
 #docPagina h1, #docPagina h2, #docPagina h3 { margin: .8em 0 .35em; line-height: 1.2; }

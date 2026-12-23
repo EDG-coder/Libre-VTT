@@ -47,7 +47,7 @@ document.body.insertAdjacentHTML('beforeend', IC.h(`
         <section class="cGroup">
           <h4>Immagine</h4>
           <div class="cRow">
-            <button type="button" id="cropFromAssets" class="btn ghost">Dagli assets</button>
+            <button type="button" id="cropFromAssets" class="btn ghost">Dalle immagini</button>
             <label class="btn ghost" for="cropFile">Dal computer</label>
             <input id="cropFile" type="file" accept="image/*" hidden>
           </div>
@@ -419,7 +419,7 @@ cropCv.addEventListener('wheel', e => {
 function openCrop({ url, name, onDone }) {
   crop.onDone = onDone || null;
   $('cropName').value = crop.name = name ? name.replace(/\.[^.]+$/, '') : 'segnalino';
-  if (!url) { crop.src = crop.work = null; $('cropSrcName').textContent = 'Scegli un\'immagine dagli assets o dal computer.'; }
+  if (!url) { crop.src = crop.work = null; $('cropSrcName').textContent = 'Scegli un\'immagine da Immagini o dal computer.'; }
   cropSyncForm();
   cropDlg.showModal();
   if (url) cropLoad(url, name); else cropPaint();

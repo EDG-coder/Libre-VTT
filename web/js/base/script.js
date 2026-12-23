@@ -2543,7 +2543,7 @@ function assetEl(a) {
   im.draggable = false;
   const x = document.createElement('button');
   x.type = 'button'; x.className = 'del'; x.textContent = '×'; x.setAttribute('aria-label', 'Elimina ' + a.name);
-  x.addEventListener('click', () => confirm(`Eliminare «${a.name}» dagli assets?`) && act(() => store.remove(a)));
+  x.addEventListener('click', () => confirm(tr('Eliminare «{name}» dalle immagini?', { name: a.name })) && act(() => store.remove(a)));
   d.addEventListener('dragstart', e => {
     e.dataTransfer.setData('application/x-asset', JSON.stringify(a));
     e.dataTransfer.effectAllowed = 'copyMove';
