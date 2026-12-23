@@ -1874,7 +1874,7 @@
         el('div', { class: 'mmFiltri mmTipo', role: 'group', 'aria-label': T('Tipo di mappa') }, [[false, 'Caselle', 'Mappa di battaglia: griglia e caselle'], [true, 'Libera', 'Mappa illustrata, senza caselle: niente griglia, contorni morbidi, oggetti dove vuoi']].map(([v, n, t]) => el('button', { type: 'button', 'data-libera': String(v), title: T(t), onclick: () => { if (!!P.libera === v) return; punto(); if (v) P.libera = true; else delete P.libera; salvaAuto(); aggiornaUI(); ridisegna(); }, text: T(n) }))),
         el('label', { class: 'mmInterr', title: T('Griglia') }, el('input', { id: 'mmGriglia', type: 'checkbox', onchange: e => { P.griglia = e.target.checked; salvaAuto(); ridisegna(); } }), el('span', { text: T('Griglia') }))),
       el('div', { class: 'mmGruppo mmAnnulla' },
-        el('button', { id: 'mmUndo', type: 'button', class: 'mmIcona', title: T('Annulla (Ctrl+Z)'), 'aria-label': T('Annulla'), onclick: () => indietro() }, ico('annulla')),
+        el('button', { id: 'mmUndo', type: 'button', class: 'mmIcona', title: T('Annulla (Ctrl+Z)'), 'aria-label': T('Annulla (Ctrl+Z)'), onclick: () => indietro() }, ico('annulla')),
         el('button', { id: 'mmRedo', type: 'button', class: 'mmIcona', title: T('Ripeti (Ctrl+Maiusc+Z)'), 'aria-label': T('Ripeti'), onclick: () => avanti() }, ico('ripeti'))),
       el('div', { class: 'mmGruppo mmGenBtn' },
         el('button', { type: 'button', class: 'mmFantasma', title: T('Generatori: oggetti a caso, sentieri, villaggi e dungeon, con regole e anteprima'), 'aria-label': T('Generatori'), onclick: () => { if (!api.gen) return; mostraPannello(true); api.gen.apri(); } }, ico('magia'), el('span', { text: T('Generatori') }))),

@@ -236,7 +236,7 @@ try {
         </div>
       </div>
 
-      <h3 class="impGruppo" data-gruppo="tuo"><span>Solo per te</span><small>Valgono per questo dispositivo: gli altri non li vedono cambiare.</small></h3>
+      <h3 class="impGruppo" data-gruppo="tuo"><span>Per me</span><small>Valgono per questo dispositivo: gli altri non li vedono cambiare.</small></h3>
       <div class="sect" data-parole="tema scuro chiaro grafica cursore puntatore lingua language italiano english" data-sect="look">
         <h4>Aspetto</h4>
         <div class="row">Lingua
@@ -312,7 +312,7 @@ try {
         </select></label>
         <label class="row">Carattere <select id="shFont"><option value="serif">Con grazie</option><option value="sans">Senza grazie</option></select></label>
         <label class="row">Colore principale <input id="shAccent" type="color" value="#8b1e1e"> <button id="shAccentReset" type="button" class="btn ghost">Predefinito</button></label>
-        <label class="row">Dimensione del testo <input id="shScale" type="range" min="80" max="140" step="5"> <output id="shScaleOut"></output>%</label>
+        <label class="row">Dimensione del testo <input id="shScale" type="range" min="80" max="140" step="5"> <span class="valU"><output id="shScaleOut"></output>%</span></label>
         <label class="row">Chiusura <select id="shClose"><option value="x">X a destra</option><option value="dot">Pallino rosso a sinistra</option></select></label>
         <p class="note">Nel testo delle schede (e in chat con /r) scrivi <b>[[1d20+5]]</b> o <b>[[2d6+3 | Spada]]</b> per un tiro rapido.</p>
         <p class="note">Ci arrivi anche dalla rotellina <svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="18.25 10.23 20.90 10.65 20.90 13.35 18.25 13.77 17.68 15.17 19.25 17.34 17.34 19.25 15.17 17.68 13.77 18.25 13.35 20.90 10.65 20.90 10.23 18.25 8.83 17.68 6.66 19.25 4.75 17.34 6.32 15.17 5.75 13.77 3.10 13.35 3.10 10.65 5.75 10.23 6.32 8.83 4.75 6.66 6.66 4.75 8.83 6.32 10.23 5.75 10.65 3.10 13.35 3.10 13.77 5.75 15.17 6.32 17.34 4.75 19.25 6.66 17.68 8.83"/><circle cx="12" cy="12" r="3"/></svg> della finestra «Cartella delle schede».</p>
@@ -321,7 +321,7 @@ try {
       <div class="sect" data-parole="chat dadi tiri" data-sect="chat">
         <h4>Chat</h4>
         <label class="check"><input id="chTabRolls" type="checkbox"> Scheda separata solo per i tiri di dado</label>
-        <label class="check"><input id="chTabRules" type="checkbox"> Scheda separata per le regole dei personaggi (<svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-3 3v-3H5a2 2 0 0 1-2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-5a2 2 0 0 1-2-2v-1"/></svg> sulle schede)</label>
+        <label class="check"><input id="chTabRules" type="checkbox"> <span>Scheda separata per le regole dei personaggi (<svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-3 3v-3H5a2 2 0 0 1-2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-5a2 2 0 0 1-2-2v-1"/></svg> sulle schede)</span></label>
         <label class="check"><input id="chatSchedaMuta" type="checkbox"> Non scrivere in chat salute, consumabili e contatori della scheda</label>
       </div>
 
@@ -426,7 +426,7 @@ try {
       <div class="sect" data-parole="nascosto livello" data-sect="hidden">
         <h4>Livello nascosto</h4>
         <label class="check"><input id="hlShow" type="checkbox"> Mostra le immagini nascoste (anche negli altri livelli)</label>
-        <label class="row">Trasparenza <input id="hlOp" type="range" min="10" max="90" step="5"> <output id="hlOpOut"></output>%</label>
+        <label class="row">Trasparenza <input id="hlOp" type="range" min="10" max="90" step="5"> <span class="valU"><output id="hlOpOut"></output>%</span></label>
         <p class="note">Le immagini nascoste si spostano solo nel livello «Nascosto». Clic destro su un segnalino per cambiarne il livello.</p>
       </div>
 
@@ -453,7 +453,7 @@ try {
 
       <div class="sect" data-parole="predefinite copia campagne" data-sect="livelli" id="livelliSect">
         <h4>Predefinite e altre campagne</h4>
-        <p class="note">Le impostazioni dei gruppi «Campagna» e «Scena» valgono per questa campagna; quelle di «Solo per te» restano sul tuo dispositivo. Puoi salvare le impostazioni della campagna come predefinite per le campagne che creerai, o copiarle in altre campagne.</p>
+        <p class="note">Le impostazioni dei gruppi «Campagna» e «Scena» valgono per questa campagna; quelle di «Per me» restano sul tuo dispositivo. Puoi salvare le impostazioni della campagna come predefinite per le campagne che creerai, o copiarle in altre campagne.</p>
         <div class="row" style="flex-wrap:wrap">
           <button id="predSalva" type="button" class="btn ghost"><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 3 14.9 9 21.5 9.3 16.4 13.8 18.2 20.5 12 16.8 5.8 20.5 7.6 13.8 2.5 9.3 9.1 9"/></svg> Usale per le prossime campagne</button>
           <button id="predTogli" type="button" class="btn ghost" hidden>Torna a quelle di base</button>
@@ -621,6 +621,7 @@ try {
 <script src="js/schede/sheet-gen.js"></script>
 <script src="js/regole/sistema.js"></script>
 <script src="js/regole/compendio-moduli.js"></script>
+<script src="js/regole/compendio-en.js"></script>
 <script src="js/regole/compendio.js"></script>
 <script src="js/regole/compendio-import.js"></script>
 <script src="js/regole/compendio-manuale.js"></script>

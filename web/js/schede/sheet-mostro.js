@@ -13,6 +13,7 @@
 
 (function () {
   const tr = window.tr || (s => s);
+  const pc = s => window.parolaCompendio ? parolaCompendio(s) : s;      // taglia, tipo, sensi… nella lingua scelta (compendio-en.js)
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const mod = n => Math.floor((n - 10) / 2);
   const sg = n => (n >= 0 ? '+' : '−') + Math.abs(n);
@@ -40,7 +41,7 @@
   const riga = (et, v) => v ? `<p class="mzRiga"><b>${esc(tr(et))}</b> ${v}</p>` : '';
   const testoRiga = (et, v) => v ? riga(et, esc(v)) : '';
   function voce(m, sez, a, i) {
-    const uso = a.uso ? ` (${esc(a.uso)})` : '';
+    const uso = a.uso ? ` (${esc(pc(a.uso))})` : '';
     const nome = esc(a.nome) + uso;
     const attacco = Number.isFinite(a.colpire) && Number.isFinite(a.ai);
     const bottone = attacco
@@ -62,27 +63,27 @@
     const ts = m.ts && Object.keys(m.ts).length ? Object.entries(m.ts).map(([k, n]) =>
       `<button type="button" class="mzClick" data-rx="1d20${sgE(n)}" data-nome="${esc(tr('Tiro salvezza') + ' ' + tr(NOME_CAR[k] || k))}">${esc(tr(NOME_CAR[k] || k).slice(0, 3))} ${sg(n)}</button>`).join(', ') : '';
     const ab = m.abilita && Object.keys(m.abilita).length ? Object.entries(m.abilita).map(([k, n]) =>
-      `<button type="button" class="mzClick" data-rx="1d20${sgE(n)}" data-nome="${esc(k)}">${esc(k)} ${sg(n)}</button>`).join(', ') : '';
+      `<button type="button" class="mzClick" data-rx="1d20${sgE(n)}" data-nome="${esc(pc(k))}">${esc(pc(k))} ${sg(n)}</button>`).join(', ') : '';
     const caratt = (typeof ABIL !== 'undefined' ? ABIL : []).map(([k, sig, nm]) =>
-      `<button type="button" class="mzClick mzAb" data-r="mod:${k}" title="${esc(tr('Prova di {c}', { c: nm }))}"><b>${esc(tr(sig))}</b><span>${esc(car[k] ?? 10)} (${sg(mod(+car[k] || 10))})</span></button>`).join('');
+      `<button type="button" class="mzClick mzAb" data-r="mod:${k}" title="${esc(tr('Prova di {c}', { c: tr(nm) }))}"><b>${esc(tr(sig))}</b><span>${esc(car[k] ?? 10)} (${sg(mod(+car[k] || 10))})</span></button>`).join('');
     const tratti = (m.tratti || []).map((a, i) => voce(m, 'tratti', a, i)).join('');
     const sezioni = SEZIONI.map(([k, nome]) => (m[k] || []).length ? `<h2 class="mzTit">${esc(tr(nome))}</h2>` + m[k].map((a, i) => voce(m, k, a, i)).join('') : '').join('');
-    const sott = [m.taglia, m.tipoCreatura, m.sottotipo ? `(${m.sottotipo})` : ''].filter(Boolean).join(' ') + (m.allineamento ? ', ' + m.allineamento : '');
+    const sott = [pc(m.taglia), pc(m.tipoCreatura), m.sottotipo ? `(${m.sottotipo})` : ''].filter(Boolean).join(' ') + (m.allineamento ? ', ' + m.allineamento : '');
     return `<div class="mzScheda"><div class="mzCols">
       <div class="mzSx">
         <input type="text" class="mzNome" data-name maxlength="40" aria-label="${esc(tr('Nome del mostro'))}">
         <p class="mzSott">${esc(sott)}</p>
         <hr class="mzBar">
-        ${riga('Classe Armatura', esc(m.ca) + (m.caNota ? ` (${esc(m.caNota)})` : ''))}
+        ${riga('Classe Armatura', esc(m.ca) + (m.caNota ? ` (${esc(pc(m.caNota))})` : ''))}
         ${riga('Punti Ferita', pf)}
-        ${testoRiga('Velocità', m.velocita)}
+        ${testoRiga('Velocità', pc(m.velocita))}
         ${riga('Iniziativa', '<button type="button" class="mzClick" data-r="init" title="' + esc(tr('Tira l\'iniziativa')) + '"><span data-c="init"></span></button>')}
         <hr class="mzBar">
         <div class="mzCar">${caratt}</div>
         <hr class="mzBar">
         ${riga('Tiri salvezza', ts)}${riga('Abilità', ab)}
-        ${testoRiga('Vulnerabilità ai danni', m.vulnerabilita)}${testoRiga('Resistenze ai danni', m.resistenze)}${testoRiga('Immunità ai danni', m.immunita)}${testoRiga('Immunità alle condizioni', m.immCondizioni)}
-        ${testoRiga('Sensi', m.sensi)}${testoRiga('Linguaggi', m.lingue)}
+        ${testoRiga('Vulnerabilità ai danni', pc(m.vulnerabilita))}${testoRiga('Resistenze ai danni', pc(m.resistenze))}${testoRiga('Immunità ai danni', pc(m.immunita))}${testoRiga('Immunità alle condizioni', pc(m.immCondizioni))}
+        ${testoRiga('Sensi', pc(m.sensi))}${testoRiga('Linguaggi', m.lingue)}
         ${riga('Sfida', esc(m.gs) + (m.px != null ? ` (${esc(m.px)} ${esc(tr('PE'))})` : ''))}
         ${riga('Bonus di competenza', esc(sg(+m.competenza || 0)))}
         ${tratti ? '<hr class="mzBar">' + tratti : ''}

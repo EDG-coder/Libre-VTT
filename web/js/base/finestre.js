@@ -90,7 +90,7 @@
 
   function aggancia(t, corpo) {
     const barra = document.createElement('div');
-    barra.className = 'finBar'; barra.dataset.noi18n = '';
+    barra.className = 'finBar';
     const titolo = document.createElement('span'); titolo.className = 'finTit'; titolo.textContent = t.name || '';
     const x = document.createElement('button');
     x.type = 'button'; x.className = 'finX'; x.textContent = '✕'; x.setAttribute('aria-label', 'Chiudi'); x.title = 'Chiudi';

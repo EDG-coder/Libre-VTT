@@ -767,7 +767,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.aree.blocca": "Lascia l'area sulla mappa come un disegno: si sposta e si cancella come un segnalino, ma non entra nell'ordine dei turni.",
     "v.imp.g.partita.t": "Gruppo Partita",
     "v.imp.g.partita": "Il collegamento e il tuo nome al tavolo.",
-    "v.imp.g.tuo.t": "Gruppo Solo per te",
+    "v.imp.g.tuo.t": "Scheda «Per me»",
     "v.imp.g.tuo": "Valgono solo per questo dispositivo: gli altri non li vedono cambiare. Aspetto, suoni, chat, strumenti.",
     "v.imp.g.campagna.t": "Gruppo Campagna",
     "v.imp.g.campagna": "Valgono per tutta la campagna, in ogni scena. Di solito li cambia chi conduce.",

@@ -814,7 +814,7 @@
           <button type="button" data-m="gomma">⟦sponge⟧ ${tr('Gomma')}</button>
         </div>
         <div class="trow"><button id="luceAllinea" type="button" title="${tr('Ogni estremo di muri, porte e passaggi va sull\'incrocio della griglia più vicino; gli estremi vicinissimi fra loro si uniscono (si annulla con ↶)')}">⟦triangularRuler⟧ ${tr('Allinea tutto alla griglia')}</button></div>
-        <div class="trow"><button id="luceFine" type="button">${tr('Fine muro')}</button><button id="luceAnnulla" type="button" title="Cmd/Ctrl+Z">↶ ${tr('Annulla')}</button><button id="luceRipeti" type="button" title="Cmd/Ctrl+Maiusc+Z">↷ ${tr('Ripeti')}</button></div>
+        <div class="trow"><button id="luceFine" type="button">${tr('Fine muro')}</button><button id="luceAnnulla" type="button" title="Cmd/Ctrl+Z">${tr('↶ Annulla')}</button><button id="luceRipeti" type="button" title="Cmd/Ctrl+Maiusc+Z">↷ ${tr('Ripeti')}</button></div>
         <label class="trow"><input id="luceSolidi" type="checkbox"> ${tr('I muri non si attraversano (i giocatori non ci passano)')}</label>
         <label class="trow"><input id="luceVel" type="checkbox"> ${tr('Nelle scene di battaglia il movimento dei giocatori è limitato dalla Velocità della scheda')}</label>
       </div>
@@ -842,7 +842,7 @@
     muro: 'Un clic per ogni angolo del muro. Doppio clic, Invio o un altro clic sullo stesso punto per finire. Gli estremi si agganciano ai muri vicini e agli incroci della griglia (Alt: no).',
     stanza: 'Trascina da un angolo all\'altro: quattro muri. Poi le porte con «Porta», cliccando su un muro.',
     porta: 'Clicca su un muro: lì diventa una porta larga una casella. Oppure due clic: dove comincia e dove finisce. Un tocco sul simbolo la apre o la chiude, anche dagli altri livelli.',
-    luce: 'Un clic dove vuoi la luce (con le misure qui sotto). Trascina una luce per spostarla.',
+    luce: 'Un clic dove vuoi la luce (con le misure qui sopra). Trascina una luce per spostarla.',
     passaggio: 'Collega due punti lontani, nei due sensi (per esempio le scale fra due piani sulla stessa mappa): due clic per il primo tratto (la cima delle scale), due clic per il secondo (il fondo delle scale nell\'altro piano). La luce ci passa come se fossero attaccati, e chi ci cammina attraverso esce dall\'altra parte. Se esce dal lato sbagliato, tocca il numero del passaggio per invertirlo.',
     chiave: 'Tocca una porta per chiuderla a chiave: i giocatori non la possono aprire finché non la tocchi di nuovo. Anche fuori da qui: tasto destro sul simbolo della porta.',
     sposta: 'Trascina un estremo (si spostano insieme tutti i muri che ci arrivano), un muro intero, una luce, l\'estremo di un passaggio o un suo tratto intero (dove vuoi, senza agganci). Trascina il numero di un passaggio per ruotarlo (Maiusc: a scatti di 15°). Tasto destro su un oggetto: «Allinea alla griglia».',

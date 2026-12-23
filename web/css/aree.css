@@ -6,4 +6,4 @@
 #areaForme { flex-wrap: wrap; gap: 4px; }
 #areaForme button { display: inline-flex; align-items: center; gap: 4px; }
 #areaForme button.on { outline: 2px solid #ff8a3d; }
-#areaFissa { width: 5.5em; }
+#areaFissa { width: 7em; }

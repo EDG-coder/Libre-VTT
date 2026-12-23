@@ -68,7 +68,7 @@
       av.append(t, document.createElement('br'), bottone(tr('Salva lo stesso'), () => fai(true)));
     }
     const l = s.backup;
-    $('bkStato').textContent = l.length ? tr('{n} copie. L\'ultima: {d}.', { n: l.length, d: quando(l[0].quando) }) : tr('Ancora nessuna copia.');
+    $('bkStato').textContent = l.length === 1 ? tr('Una copia: {d}.', { d: quando(l[0].quando) }) : l.length ? tr('{n} copie. L\'ultima: {d}.', { n: l.length, d: quando(l[0].quando) }) : tr('Ancora nessuna copia.');
     $('bkLista').replaceChildren(...l.map(riga));
   }
 
