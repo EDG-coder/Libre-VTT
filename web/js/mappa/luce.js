@@ -311,8 +311,8 @@
       const x1 = +w.x1 || 0, y1 = +w.y1 || 0;
       let dx = (+w.x2 || 0) - x1, dy = (+w.y2 || 0) - y1;
       if (w.aperta && !w.chiave) [dx, dy] = [-dy, dx];          // aperta: il battente ruota di 90° sul primo estremo
-      const linea = (col, sp) => `<line x1="${x1}" y1="${y1}" x2="${x1 + dx}" y2="${y1 + dy}" stroke="${col}" stroke-width="${z * sp}" stroke-linecap="round"/>`;
-      return linea('#2a2420', 0.2) + linea('#b8864b', 0.13);
+      const linea = (col, sp) => `<line x1="${x1}" y1="${y1}" x2="${x1 + dx}" y2="${y1 + dy}" stroke="${col}" stroke-width="${z * sp}" stroke-linecap="butt"/>`;
+      return linea('#2a2420', 0.31) + linea('#b8864b', 0.24);
     }).join('');
   }
 
