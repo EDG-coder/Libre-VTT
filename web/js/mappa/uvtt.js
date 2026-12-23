@@ -52,6 +52,7 @@
 
     const muri = [];
     let tagliati = 0;
+    const spessore = v => (v > 0 && v <= 2 ? { sp: +v } : {});
     const aggiungi = (a, b, extra) => {
       if (![a.x, a.y, b.x, b.y].every(Number.isFinite) || Math.hypot(b.x - a.x, b.y - a.y) <= 0.5) return;
       if (muri.length >= MAX_MURI) { tagliati++; return; }
@@ -63,19 +64,20 @@
       const b = Array.isArray(p && p.bounds) ? p.bounds : [];
       if (b.length < 2) continue;
       const n = muri.length;
-      aggiungi(px(b[0]), px(b[1]), { porta: true, aperta: p.closed === false, ...(p.libre_disegno ? { disegnata: true } : {}), ...(p.libre_segreta ? { segreta: true } : {}) });
+      aggiungi(px(b[0]), px(b[1]), { porta: true, aperta: p.closed === false, ...(p.libre_disegno ? { disegnata: true } : {}), ...(p.libre_segreta ? { segreta: true } : {}), ...spessore(p.libre_sp) });
       if (muri.length > n) porte++;
     }
     for (const lista of [d.line_of_sight, d.objects_line_of_sight]) {
-      for (const linea of Array.isArray(lista) ? lista : []) {
+      for (const [n, linea] of (Array.isArray(lista) ? lista : []).entries()) {
         if (!Array.isArray(linea)) continue;
+        const extra = lista === d.line_of_sight && Array.isArray(d.libre_spessori) ? spessore(d.libre_spessori[n]) : {};
         // i punti in fila sulla stessa retta diventano un muro solo (meno muri, stessa ombra)
         const pt = linea.map(px).filter(q => Number.isFinite(q.x) && Number.isFinite(q.y));
         let a = pt[0];
         for (let i = 1; i < pt.length; i++) {
           const b = pt[i], c = pt[i + 1];
           if (c && (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) > 0 && Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) < 0.5 * Math.hypot(c.x - a.x, c.y - a.y)) continue;
-          aggiungi(a, b, {}); a = b;
+          aggiungi(a, b, extra); a = b;
         }
       }
     }
