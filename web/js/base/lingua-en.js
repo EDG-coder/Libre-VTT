@@ -3494,6 +3494,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "{n} elementi scelti: trascinali o usa le frecce; Canc li toglie.": "{n} items selected: drag them or use the arrows; Del removes them.",
 "Clicca su un muro, o trascina per disegnare la porta": "Click a wall, or drag to draw the door",
 "Porta scelta": "Selected door",
+"Con «Linea» lo spessore non conta: scegli un altro materiale.": "With “Line” the thickness has no effect: pick another material.",
+"{n} caselle": "{n} squares",
 "Aggancia alle caselle": "Snap to squares",
 "Gli oggetti si allineano alle caselle dei segnalini. Toglila per posarli dove vuoi": "Objects line up with the token squares. Turn it off to place them anywhere",
 "Con «Stile pergamena» il terreno dipinto non si vede: toglilo in Dungeon.": "With “Parchment style” painted terrain is hidden: turn it off under Dungeon.",

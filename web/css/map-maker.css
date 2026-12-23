@@ -312,3 +312,6 @@
 /* 21. generatori: «Applica» resta in vista anche con un elenco lungo */
 .mmGen > .mmGenBt:last-child { position: sticky; bottom: -12px; z-index: 2; margin: 0 -8px -8px; padding: 8px; background: var(--panel-2); border-top: 1px solid var(--line); }
 .mmGenBt button { min-width: 0; white-space: normal; }
+
+/* le finestre del tavolo stanno nel livello dei popover, sopra tutto: col map maker aperto si nascondono */
+body:has(> #mmRoot:not([hidden])) .finAuto:popover-open { visibility: hidden !important; }
