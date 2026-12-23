@@ -35,8 +35,8 @@
   // tavolo: { stato: 'nuovo' | 'tavolo' | 'finita' | 'saltata', passo, spento, spiegati: [] }
   const st = {
     get stato() { return leggi().stato || 'nuovo'; },
-    get spento() { const s = leggi(); return HOME_PAGINA ? s.spiega === false : s.spento !== false; },   // al tavolo: spente finché qualcuno non le accende
-    set spento(v) { scrivi(HOME_PAGINA ? { spiega: !v, mandaSpiega: true } : { spento: !!v }); },
+    get spento() { const s = leggi(); return HOME_PAGINA ? s.spiega === false : s.senzaAiuto === true; },   // il «?» nei pannelli: c'è finché non lo togli
+    set spento(v) { scrivi(HOME_PAGINA ? { spiega: !v, mandaSpiega: true } : { senzaAiuto: !!v }); },
     get spiegati() { return new Set(leggi().spiegati || []); },
     addSpiegato(id) { const s = this.spiegati; if (!s.has(id)) { s.add(id); scrivi({ spiegati: [...s] }); } }
   };
@@ -262,24 +262,55 @@
     const pronto = s => (s.before || []).some(b => b.scroll || (b.show && b.click && find(b.click))) && document.querySelector([].concat(s.el)[0]);
     return view.steps.filter(s => s.id && stepOk(s) && (all || (!seen.has(s.id) && !told.has(s.id))) && (!s.el || find(s.el) || pronto(s)));
   }
+  // Le spiegazioni non partono mai da sole: sulla finestra aperta c'è un «?», con un invito discreto la prima volta.
+  // Il «?» sta a cavallo dell'angolo in alto a sinistra, fuori dai pulsanti della finestra, e non blocca niente altro.
+  let aiuto = null, invito = null, invitoFine = 0;
+  function togliAiuto() { if (aiuto) aiuto.remove(); if (invito) invito.remove(); aiuto = invito = null; }
+  function vistaDavanti() {
+    let ultima = null;                                  // VIEWS va dal generale al particolare: vince l'ultima a schermo
+    for (const v of VIEWS) { const el = v.id !== 'v.board' && find(v.when); if (el) ultima = { v, el }; }
+    return ultima;
+  }
   function checkViews() {
-    if (HOME_PAGINA || tour || st.spento || introAttiva()) return;
-    if (document.querySelector('#plgDotAsk, .plgGate, dialog.plgGate[open], .tutMenu')) return;
-    for (const v of VIEWS) {
-      if (!isVisible(v.when)) continue;
-      const steps = pendingSteps(v, false);
-      if (!steps.length) continue;
-      // la prima volta si comincia dal titolo della vista
-      const first = v.steps[0];
-      const list = steps[0] === first || !first || seenSession().has(first.id) ? steps : [first, ...steps];
-      startTour({ kind: 'view', steps: list });
-      return;
+    if (HOME_PAGINA || tour || st.spento || introAttiva() || document.querySelector('.plgGate, .tutMenu, #benvenuto, #cosaFare')) return togliAiuto();
+    const f = vistaDavanti();
+    if (!f) return togliAiuto();
+    const r = (f.el.closest('dialog, .tool, .sheetWin, .floatWin, #side') || f.el).getBoundingClientRect();
+    if (!aiuto) {
+      aiuto = document.createElement('button');
+      aiuto.type = 'button'; aiuto.id = 'tutAiuto'; aiuto.textContent = '?'; aiuto.dataset.noi18n = '';
     }
+    aiuto.onclick = e => { e.stopPropagation(); togliAiuto(); explainNow(f.v.id); };
+    aiuto.title = tr('Spiegami quello che ho davanti');
+    aiuto.setAttribute('aria-label', aiuto.title);
+    const mp = mountPoint();
+    if (aiuto.parentNode !== mp) mp.appendChild(aiuto);
+    const x = Math.max(2, Math.min(innerWidth - 30, r.left - 13)), y = Math.max(2, Math.min(innerHeight - 30, r.top - 13));
+    aiuto.style.left = x + 'px'; aiuto.style.top = y + 'px';
+    if (!invito && !leggi().invitato) {
+      scrivi({ invitato: true });
+      invito = document.createElement('div'); invito.id = 'tutInvito'; invito.dataset.noi18n = '';
+      invito.textContent = tr('Vuoi capire cosa fa? Premi «?».');
+      invitoFine = performance.now() + 7000;
+    }
+    if (invito) {
+      if (performance.now() > invitoFine) { invito.remove(); invito = null; return; }
+      if (invito.parentNode !== mp) mp.appendChild(invito);
+      invito.style.left = Math.max(2, Math.min(innerWidth - 250, x + 34)) + 'px';
+      invito.style.top = y + 'px';
+    }
+  }
+  // Le impostazioni sono lunghissime: niente giro completo, solo la sezione aperta (o l'inizio, se non ce n'è).
+  function breve(v) {
+    if (v.id !== 'v.imp') return v.steps;
+    const aperta = [...document.querySelectorAll('#tab-settings .sect.open')].find(visible);
+    const dentro = aperta ? v.steps.filter(s => s.el && [].concat(s.el).some(q => { const e = document.querySelector(q); return e && aperta.contains(e); })) : [];
+    return dentro.length ? dentro.slice(0, 4) : v.steps.slice(0, 3);
   }
   function explainNow(solo) {                          // solo: l'id di una vista sola (il «?» dentro il map maker)
     if (tour) return;
     const steps = [];
-    if (solo) for (const v of VIEWS) { if (v.id === solo && isVisible(v.when)) steps.push(...v.steps.filter(s => stepOk(s) && (!s.el || find(s.el)))); }
+    if (solo) for (const v of VIEWS) { if (v.id === solo && isVisible(v.when)) steps.push(...breve(v).filter(s => stepOk(s) && (!s.el || find(s.el)))); }
     else
     for (const v of VIEWS) if (isVisible(v.when)) steps.push(...pendingSteps(v, true));
     if (!steps.length) steps.push(...OVERVIEW.filter(s => stepOk(s) && (!s.el || find(s.el))));
@@ -344,10 +375,11 @@
   }
   function frame() {
     if (!tour) return;
+    root.classList.toggle('tutLibera', tour.kind === 'view');
     const step = tour.steps[tour.i];
     if (!step) return finish(true);
     // i dialoghi di primo avvio (lingua, ID, lettore dello schermo) hanno la precedenza: la guida aspetta che siano chiusi
-    const primo = document.querySelector('#voceScelta[open], #sceltaLingua[open], #sceltaId[open]');
+    const primo = document.querySelector('#benvenuto[open], #cosaFare[open]');
     root.style.display = primo ? 'none' : '';
     if (primo) { tour.enteredAt = performance.now(); return; }
     const mp = mountPoint();

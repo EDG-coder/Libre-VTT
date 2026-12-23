@@ -618,6 +618,16 @@
     "Tocca il tuo segnalino e trascinalo. Con le frecce in basso annulli.": "Tap your token and drag it. Undo with the arrows at the bottom.",
     "Parla e tira": "Talk and roll",
     "In chat scrivi /r 2d6+3 per tirare i dadi e /w Nome messaggio per sussurrare. Il resto è nella guida, nelle impostazioni.": "In the chat type /r 2d6+3 to roll dice and /w Name message to whisper. The rest is in the guide, in the settings.",
+    "⟦bellWithSlash⟧ Togli il «?» dai pannelli": "⟦bellWithSlash⟧ Remove the “?” from panels",
+    "⟦bell⟧ Rimetti il «?» nei pannelli": "⟦bell⟧ Put the “?” back on panels",
+    "Togli il «?»": "Remove the “?”",
+    "Togliere il «?» dai pannelli? Lo rimetti da Impostazioni › Strumenti › ⟦graduationCap⟧ Tutorial.": "Remove the “?” from panels? You put it back from Settings › Tools › ⟦graduationCap⟧ Tutorial.",
+    "Sì, togli": "Yes, remove",
+    "Ho tolto il «?». Da Impostazioni › Strumenti › ⟦graduationCap⟧ Tutorial puoi farti spiegare quello che hai davanti.": "The “?” is gone. From Settings › Tools › ⟦graduationCap⟧ Tutorial you can have what is on screen explained.",
+    "Il «?» è di nuovo nei pannelli.": "The “?” is back on panels.",
+    "Al tavolo, mostra il «?» sui pannelli e sulle finestre": "At the table, show the “?” on panels and windows",
+    "Spiegami quello che ho davanti": "Explain what is in front of me",
+    "Vuoi capire cosa fa? Premi «?».": "Want to know what it does? Press “?”.",
   };
   for (const k in testi) if (!Object.prototype.hasOwnProperty.call(en, k)) en[k] = testi[k];
 })();
