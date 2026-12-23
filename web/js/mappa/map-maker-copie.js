@@ -31,6 +31,7 @@
   }
   async function impostazioni() {
     const base = { attivo: true, ogniMin: 60, quanti: 10, allaChiusura: true };
+    if (document.documentElement.classList.contains('mm-pagina')) return base;        // la pagina a sé non ha un server
     try { const r = await fetch('api/backup', { cache: 'no-store' }); if (r.ok) return { ...base, ...(await r.json()).impostazioni }; } catch { }
     return base;
   }

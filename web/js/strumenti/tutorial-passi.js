@@ -185,7 +185,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'v.note.testo', el: '#noteTesto' },
       { id: 'v.note.edit', el: '#noteEdit' }
     ] },
-    { id: 'mappe', around: '#mmRoot', when: '#mmRoot:not([hidden])', steps: [
+    { id: 'mappe', around: '#mmRoot', when: 'html:not(.mm-pagina) #mmRoot:not([hidden])', steps: [
       { id: 'v.mm', el: '#mmRoot .mmCorpo' },
       { id: 'v.mm.strumenti', el: '#mmRoot .mmStrumenti' },
       { id: 'v.mm.rilievi', el: '#mmRoot [data-strum="dislivello"]' },
@@ -199,6 +199,22 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'v.mm.salva', el: '#mmRoot .mmBarra' },
       { id: 'v.mm.applica', el: '#mmRoot .mmApplica' },
       { id: 'v.mm.copie', el: '#mmRoot .mmFile' }
+    ] },
+    // la pagina a sé del map maker (/mapmaker/ sul sito)
+    { id: 'mappe-pagina', around: '#mmRoot', when: '.mm-pagina #mmRoot:not([hidden])', steps: [
+      { id: 'v.mmp', el: '#mmRoot .mmCorpo' },
+      { id: 'v.mm.modifica', el: '#mmRoot .mmStrumenti' },
+      { id: 'v.mm.trova', el: '#mmRoot .mmPannello' },
+      { id: 'v.mm.strumenti', el: '#mmRoot .mmStrumenti' },
+      { id: 'v.mm.rilievi', el: '#mmRoot [data-strum="dislivello"]' },
+      { id: 'v.mm.veloce', el: '#mmRoot [data-strum="sagoma"]' },
+      { id: 'v.mm.dungeon', el: '#mmRoot [data-strum="dungeon"]' },
+      { id: 'v.mm.pannello', el: '#mmRoot .mmPannello' },
+      { id: 'v.mm.gen', el: '#mmRoot .mmBarra' },
+      { id: 'v.mm.fx', el: '#mmRoot .mmFx' },
+      { id: 'v.mm.salva', el: '#mmRoot .mmBarra' },
+      { id: 'v.mmp.usa', el: '#mmRoot .mmApplica' },
+      { id: 'v.mmp.copie', el: '#mmRoot .mmFile' }
     ] },
     { id: 'visibilita', around: '#luceBox', when: '#luceBox.open', steps: [
       { id: 'v.vis', el: '#luceBox .tbody' },
@@ -596,6 +612,12 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.mm.modifica": "Con **Seleziona** un clic sceglie, **Maiusc + clic** ne sceglie più insieme: li trascini, li sposti con le **frecce** (con Maiusc di poco) e **Canc** li toglie. **Esc** deseleziona e torna a Seleziona, senza chiudere l'editor. Spostando il lato di una stanza i muri vicini, le porte e il pavimento lo seguono (con **Cmd** o **Ctrl** si sposta solo quel muro). Un elemento messo resta scelto, con le maniglie per girarlo e ridimensionarlo; con Cmd o Ctrl lo strumento resta e ne metti altri. Con **Porta** basta un clic su un muro: lì il muro si interrompe. I muri nuovi sono di pietra, spessi mezza casella: con **Muro** o **Stanza** scegli materiale e **Spessore** in cima al menu. Il **tasto destro** su un elemento apre Duplica ed Elimina.",
     "v.mm.trova.t": "Cercare, ricominciare",
     "v.mm.trova": "Con lo strumento **Oggetto** il campo **Cerca un oggetto** filtra l'elenco. Con **Aggancia alle caselle** (accesa di partenza) gli oggetti si allineano alle caselle dei segnalini: sedie al centro, tavoli su caselle intere. Toglila per posarli dove vuoi. Tetti ed edifici vanno da soli sul livello **Alto**, sopra i muri. In **File › Nuova mappa** ricominci da zero (con Annulla torni indietro).",
+    "v.mmp.t": "Il map maker",
+    "v.mmp": "Qui disegni una mappa da zero: terreno, muri, porte, luci e oggetti, senza account e senza aprire una campagna. Rotella per ingrandire, tasto destro, centrale o Spazio + trascina per spostare la vista; sullo schermo touch, due dita. In alto scegli «Libera» per una mappa illustrata senza caselle.",
+    "v.mmp.usa.t": "Usarla in Libre VTT",
+    "v.mmp.usa": "**Usala in Libre VTT** porta la mappa nel tavolo di questo sito, dove diventa una scena con muri, porte e luci; puoi anche scaricarla per l'app. Con **?** rivedi questa guida.",
+    "v.mmp.copie.t": "Copie di sicurezza",
+    "v.mmp.copie": "La mappa viene copiata da sola in questo browser. In **File › Copie di sicurezza** ne salvi una a mano o rimetti la mappa com'era. Per non perderla, scarica anche il progetto con **Salva progetto**.",
     "v.mm.strumenti.t": "Gli strumenti",
     "v.mm.strumenti": "**Pennello**, **Rettangolo** e **Gomma** per il terreno; **Stanza** crea pavimento e muri in un colpo; **Muro** e **Porta** si trascinano da un angolo all'altro; **Luce** e **Oggetto** si mettono con un clic. **Seleziona** serve a spostare o cancellare (Canc) quello che hai messo. Con **Area** (o il tasto destro + trascina) scegli un'area e dal menu la riempi di oggetti a caso, di terreno o la svuoti. Con **Misure** trascini i bordi per ingrandirla o ridurla una casella alla volta: se riducendo taglieresti degli oggetti, si ferma prima. Gli strumenti sono in gruppi (Scegli, Terreno, Muri, Metti, Mappa): un clic sul titolo chiude o riapre il gruppo.",
     "v.mm.rilievi.t": "Scogliere e muri",
@@ -611,7 +633,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.mm.fx.t": "Effetto luci",
     "v.mm.fx": "Se lo accendi, le luci che hai messo scuriscono la mappa e la illuminano attorno a sé. L'effetto si disegna nell'immagine che esporti e non viene ricalcolato durante il gioco.",
     "v.mm.salva.t": "Salvare ed esportare",
-    "v.mm.salva": "Il lavoro si salva da solo in questo browser. Nel menu **File**: **Apri progetto** riapre un file salvato, **Salva progetto** scarica un file per modificare la mappa più tardi, **Immagine PNG** e **Mappa .dd2vtt** (con muri, porte e luci) la esportano.",
+    "v.mm.salva": "Il lavoro si salva da solo in questo browser. Nel menu **File**: **Apri progetto** riapre un file salvato, **Salva progetto** scarica un file per modificare la mappa più tardi, **Immagine PNG** (con o senza griglia) e **Mappa .dd2vtt** (con muri, porte e luci) la esportano. **Stampa in PDF** la divide in fogli A4, A3 o Letter con caselle di 2,5 cm, da usare al tavolo vero.",
     "v.mm.applica.t": "Portarla nel tavolo",
     "v.mm.applica": "**Applica alla scena** porta la mappa nel tavolo; le volte dopo aggiorna la stessa scena, lasciando segnalini, nebbia e disegni. Con **In tempo reale** si aggiorna da sola a ogni modifica. Il tasto accanto alla × apre il map maker in una finestra a parte, da tenere di fianco al tavolo. Con **?** rivedi questa guida. Con la luce dinamica i giocatori vedono i muri per tutto il loro spessore, ma niente di ciò che sta dietro.",
     "v.mm.copie.t": "Copie di sicurezza",

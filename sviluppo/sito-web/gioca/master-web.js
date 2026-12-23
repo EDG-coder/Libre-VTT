@@ -670,7 +670,7 @@
   };
   $('mwCopia').onclick = () => copia(codiceIntero(), $('mwCopia'));
   $('mwCopiaLink').onclick = () => copia(new URL('./#' + codiceIntero(), location.href).href.replace(/\?[^#]*/, ''), $('mwCopiaLink'));
-  $('mwTavolo').onclick = () => { box.hidden = true; rispondiTavolo(); };
+  $('mwTavolo').onclick = () => { box.hidden = true; rispondiTavolo(); if (window.LibreMapConsegna) LibreMapConsegna.controlla(); };
 
   // ---------- salvare (.zip) e uscire ----------
   let salvataInMemoria = 0;
