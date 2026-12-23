@@ -673,6 +673,9 @@
     punto(); lista('pavimenti').push(q); P.dungeon = true; sel = null; salvaAuto(); aggiornaUI();
   }
   // fiumi e strade: una fascia col bordo irregolare lungo la linea
+  // i punti lungo fiumi e strade di «Tracciato», con la mezza larghezza: chi mette oggetti a caso li evita
+  let campioniVie = (p = P) => (p.tracciati || []).flatMap(q => curva(q.chiusa ? q : { ...q, pts: oltre(q.pts) }, 0.25).map(a => ({ x: a.x, y: a.y, r: q.largo / 2, tipo: q.tipo })));
+  let suVia = (vie, x, y, marg = 0.3) => vie.some(a => (a.x - x) ** 2 + (a.y - y) ** 2 < (a.r + marg) ** 2);
   function disegnaTracciati(c, z, ox, oy) {
     const trama = (file, ripiego) => { const im = immagine('risorse/mappe/terreni/' + file + '.webp'); if (!im.complete || !im.naturalWidth) return ripiego; const t = c.createPattern(im, 'repeat'); t.setTransform(new DOMMatrix().translateSelf(ox, oy).scaleSelf(z * 3 / im.naturalWidth)); return t; };
     // prima le acque, poi le strade: dove si incrociano la strada passa sopra
@@ -1071,12 +1074,12 @@
     return g;
   }
   function sparpaglia(ids, ruota) {
-    const a = areaSel, w = a.x1 - a.x0, h = a.y1 - a.y0, dens = [3, 8, 16][quantita], n = Math.max(1, Math.round(dens * w * h / 100)), lim = [...P.muri, ...P.porte];
+    const a = areaSel, w = a.x1 - a.x0, h = a.y1 - a.y0, dens = [3, 8, 16][quantita], n = Math.max(1, Math.round(dens * w * h / 100)), lim = [...P.muri, ...P.porte], vie = campioniVie();
     punto(); let fatti = 0;
     for (let pr = n * 60; fatti < n && pr > 0; pr--) {
       const x = a.x0 + 0.3 + Math.random() * Math.max(0.1, w - 0.6), y = a.y0 + 0.3 + Math.random() * Math.max(0.1, h - 0.6);
       const o = { t: ids[Math.floor(Math.random() * ids.length)], x: +x.toFixed(2), y: +y.toFixed(2), s: +(0.85 + Math.random() * 0.35).toFixed(2), r: ruota ? Math.round(Math.random() * 360) : 0 };
-      if (api.eAcqua(P, P.ter[Math.floor(y) * P.w + Math.floor(x)])) continue;
+      if (api.eAcqua(P, P.ter[Math.floor(y) * P.w + Math.floor(x)]) || suVia(vie, x, y)) continue;
       if (lim.some(m => distSeg(o, m) < 0.5)) continue;
       if (P.ogg.some(q => !RILIEVI[q.t] && Math.hypot(q.x - x, q.y - y) < (larghezza(q) + larghezza(o)) * 0.35 + 0.15)) continue;
       P.ogg.push(o); fatti++;
@@ -2415,7 +2418,7 @@
   }
   function chiudi() { if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
   const api = {
-    T, el, OGG, EDIF, TERRENI, dipinto: t => dipinto(t), idTer: (p, v) => idTer(v, p), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
+    T, el, OGG, EDIF, TERRENI, vie: p => campioniVie(p), suVia: (v, x, y, m) => suVia(v, x, y, m), dipinto: t => dipinto(t), idTer: (p, v) => idTer(v, p), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
     esponi(f, opzioni) { for (const [k, v] of Object.entries(f)) funzioni['gen.' + k] = v; interni.generatori = opzioni; if (interni.pronti) interni.pronti(); },
     imposta(np) { if (np.dungeon && np.ter.some((v, i) => v && v !== P.ter[i])) setTimeout(avvisaPergamena); punto(); if (P.scena) np.scena = P.scena; if (P.di) np.di = P.di; P = np; sel = null; PV = null; aggiornaUI(); ridisegna(); }, anteprima(pv) { PV = pv; ridisegna(); }, hook(h) { hook = h; }, sopra(f) { sopra = f; }, gen: null
   };
@@ -2444,7 +2447,7 @@
     pizzico: [() => pizzico, v => { pizzico = v; }], giu: [() => giu, v => { giu = v; }], posato: [() => posato, v => { posato = v; }], maniglie: [() => maniglie, v => { maniglie = v; }],
     maniglia: [() => maniglia, v => { maniglia = v; }], tiraManiglia: [() => tiraManiglia, v => { tiraManiglia = v; }], disegnaManiglie: [() => disegnaManiglie, v => { disegnaManiglie = v; }], applicaArea: [() => applicaArea, v => { applicaArea = v; }],
     livNuovo: [() => livNuovo, v => { livNuovo = v; }], muovi: [() => muovi, v => { muovi = v; }], su: [() => su, v => { su = v; }], rotella: [() => rotella, v => { rotella = v; }],
-    tasto: [() => tasto, v => { tasto = v; }], muriTagliati: [() => muriTagliati, v => { muriTagliati = v; }], spPorta: [() => spPorta, v => { spPorta = v; }], immagineProgetto: [() => immagineProgetto, v => { immagineProgetto = v; }], uvtt: [() => uvtt, v => { uvtt = v; }],
+    tasto: [() => tasto, v => { tasto = v; }], muriTagliati: [() => muriTagliati, v => { muriTagliati = v; }], spPorta: [() => spPorta, v => { spPorta = v; }], campioniVie: [() => campioniVie, v => { campioniVie = v; }], suVia: [() => suVia, v => { suVia = v; }], immagineProgetto: [() => immagineProgetto, v => { immagineProgetto = v; }], uvtt: [() => uvtt, v => { uvtt = v; }],
     esporta: [() => esporta, v => { esporta = v; }], programmaVivo: [() => programmaVivo, v => { programmaVivo = v; }], applica: [() => applica, v => { applica = v; }], ricevi: [() => ricevi, v => { ricevi = v; }],
     giroCopie: [() => giroCopie, v => { giroCopie = v; }], avviaCopie: [() => avviaCopie, v => { avviaCopie = v; }], apriCopie: [() => apriCopie, v => { apriCopie = v; }], ripristina: [() => ripristina, v => { ripristina = v; }],
     salvaCampagna: [() => salvaCampagna, v => { salvaCampagna = v; }], nelBackup: [() => nelBackup, v => { nelBackup = v; }], inFinestra: [() => inFinestra, v => { inFinestra = v; }], avviso: [() => avviso, v => { avviso = v; }],

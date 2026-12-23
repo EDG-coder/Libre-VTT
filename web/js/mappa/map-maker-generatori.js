@@ -32,12 +32,24 @@
 
   // ---- il percorso più naturale tra due caselle (A*): sceglie le strade facili, evita acqua e ostacoli, e fa un ponte se conviene ----
   class Mucchio { constructor() { this.a = []; } push(k, v) { const a = this.a; a.push([k, v]); let i = a.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } } pop() { const a = this.a, t = a[0], u = a.pop(); if (a.length) { a[0] = u; let i = 0; for (;;) { let l = 2 * i + 1, r = l + 1, m = i; if (l < a.length && a[l][0] < a[m][0]) m = l; if (r < a.length && a[r][0] < a[m][0]) m = r; if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; i = m; } } return t; } get n() { return this.a.length; } }
+  // dentro una stanza: un muro (o una porta) entro 12 caselle in tutte e quattro le direzioni; dentro mura grandi si costruisce
+  let chiuso = function (lim, x, y) {
+    return lim.length >= 3 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => lim.some(m => { const ex = m.x2 - m.x1, ey = m.y2 - m.y1, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) return false; const t = ((m.x1 - x) * ey - (m.y1 - y) * ex) / den, u = ((m.x1 - x) * dy - (m.y1 - y) * dx) / den; return t > 0 && t <= 12 && u >= 0 && u <= 1; }));
+  };
+  // le caselle coperte da un fiume di «Tracciato»: valgono come acqua
+  let caselleFiume = function (Q) {
+    const out = new Set();
+    for (const a of Q.vie || []) if (a.tipo !== 'strada') for (let y = Math.floor(a.y - a.r); y <= a.y + a.r; y++) for (let x = Math.floor(a.x - a.r); x <= a.x + a.r; x++) if (x >= 0 && y >= 0 && x < Q.w && y < Q.h && Math.hypot(x + 0.5 - a.x, y + 0.5 - a.y) <= a.r + 0.2) out.add(y * Q.w + x);
+    return out;
+  };
   function costi(Q, g, A, seme) {
     const w = Q.w, h = Q.h, c = new Float32Array(w * h);
+    const fiume = caselleFiume(Q), lim = [...Q.muri, ...Q.porte];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x;
       let k = 1 + rumore(x, y, seme) * g.serp * 0.6;
-      if (ACQ(Q, Q.ter[i])) k += g.ponte ? g.pena : 1e4;
+      if (ACQ(Q, Q.ter[i]) || fiume.has(i)) k += g.ponte ? g.pena : 1e4;
+      if (chiuso(lim, x + 0.5, y + 0.5)) k += 500;                              // le stanze già disegnate si aggirano
       if (x < A.x0 || x >= A.x1 || y < A.y0 || y >= A.y1) k += 1e5;
       c[i] = k;
     }
@@ -74,13 +86,23 @@
   function strada(Q, punti, g, seme, A) {
     const costo = costi(Q, g, A, seme), tutto = [];
     for (let i = 0; i + 1 < punti.length; i++) { const p = cammino(Q, costo, cella(Q, punti[i]), cella(Q, punti[i + 1])); if (!p) return null; tutto.push(...(i ? p.slice(1) : p)); }
-    const rr = g.largh / 2, k = Math.ceil(rr), fatte = new Set();
+    const rr = g.largh / 2, k = Math.ceil(rr), fatte = new Set(), fiume = caselleFiume(Q), lim = [...Q.muri, ...Q.porte];
     for (const p of tutto) for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx++) {
       const x = p.x + dx, y = p.y + dy; if (x < 0 || y < 0 || x >= Q.w || y >= Q.h || Math.hypot(dx, dy) > rr + 0.01) continue;
-      const i = y * Q.w + x; if (fatte.has(i)) continue; fatte.add(i);
+      const i = y * Q.w + x; if (fatte.has(i) || chiuso(lim, x + 0.5, y + 0.5)) continue; fatte.add(i);
+      if (fiume.has(i)) continue;
       Q.ter[i] = ACQ(Q, Q.ter[i]) ? 4 : g.ter;                                       // sull'acqua: ponte di legno
     }
     Q.ogg = Q.ogg.filter(o => EDIFC[o.t] || !fatte.has(Math.floor(o.y) * Q.w + Math.floor(o.x)));
+    // dove attraversa un fiume di «Tracciato»: un pezzo di strada disegnata, che porta con sé il ponte
+    for (let i = 0; i < tutto.length; i++) {
+      if (!fiume.has(tutto[i].y * Q.w + tutto[i].x)) continue;
+      let j = i; while (j + 1 < tutto.length && fiume.has(tutto[j + 1].y * Q.w + tutto[j + 1].x)) j++;
+      const pts = [tutto[Math.max(0, i - 1)], tutto[(i + j) >> 1], tutto[Math.min(tutto.length - 1, j + 1)]].map(p => [p.x + 0.5, p.y + 0.5]);
+      const gia = (Q.tracciati || []).some(q => q.tipo === 'strada' && q.pts.some(([x, y]) => Math.hypot(x - pts[1][0], y - pts[1][1]) < 2));
+      if (g.ponte && !gia) Q.tracciati = [...(Q.tracciati || []), { tipo: 'strada', finitura: 'dipinta', largo: g.largh, chiusa: false, pts }];
+      i = j;
+    }
     const dir = tutto.map((p, i) => { const a = tutto[Math.max(0, i - 3)], b = tutto[Math.min(tutto.length - 1, i + 3)]; return { x: p.x + 0.5, y: p.y + 0.5, ang: Math.atan2(b.y - a.y, b.x - a.x) }; });
     return { dir, fatte };
   }
@@ -102,10 +124,11 @@
       const g = G.ogg, A = area(P), tipi = g.tipi.filter(Boolean).map(api.dipinto);
       if (!tipi.length) { info = T('Scegli almeno un oggetto.'); return; }
       const n = Math.round(g.dens * (A.x1 - A.x0) * (A.y1 - A.y0) / 100), nuovi = [];
-      const lim = [...P.muri, ...P.porte];
+      const lim = [...P.muri, ...P.porte], vie = api.vie(P), fiumi = vie.filter(a => a.tipo !== 'strada'), strade = vie.filter(a => a.tipo === 'strada');
       for (let prove = n * 40; nuovi.length < n && prove > 0; prove--) {
         const x = A.x0 + r() * (A.x1 - A.x0), y = A.y0 + r() * (A.y1 - A.y0), cx = Math.floor(x), cy = Math.floor(y);
-        if (g.acqua && ACQ(P, P.ter[cy * P.w + cx])) continue;
+        if (g.acqua && (ACQ(P, P.ter[cy * P.w + cx]) || api.suVia(fiumi, x, y))) continue;
+        if (api.suVia(strade, x, y)) continue;                                    // in mezzo alla strada mai
         if (lim.some(m => api.distSeg({ x, y }, m) < g.muri)) continue;
         if (nuovi.concat(g.esist ? P.ogg : []).some(o => Math.hypot(o.x - x, o.y - y) < g.dist + (EDIFC[o.t] ? Math.max(o.cw, o.ch) / 2 : 0))) continue;
         nuovi.push({ t: tipi[Math.floor(r() * tipi.length)], x: +x.toFixed(2), y: +y.toFixed(2), s: +(g.smin + r() * (g.smax - g.smin)).toFixed(2), r: g.rot ? Math.round(r() * 360) : 0 });
@@ -116,8 +139,10 @@
     function genSentiero(P, r) {
       const g = { ...G.sent, ter: api.idTer(P, G.sent.ter) }, A = area(P);
       let pt = g.punti.slice();
+      P.vie = api.vie(P);
       if (pt.length < 2) pt = [[A.x0 + 1, (A.y0 + A.y1) / 2], [A.x1 - 2, (A.y0 + A.y1) / 2]];
       const s = strada(P, pt, g, G.seed, A);
+      delete P.vie;
       info = s ? T('Sentiero di {n} caselle', { n: s.dir.length }) + (s.fatte && [...s.fatte].some(i => P.ter[i] === 4) ? ' ' + T('con un ponte') : '') : T('Non trovo un passaggio: sposta i punti o togli un ostacolo.');
     }
     // un edificio disegnato diventa l'immagine k, dentro la sua impronta: niente tetti sulla strada
@@ -138,7 +163,7 @@
     function genVillaggio(P, r) {
       const v = G.vill, A = area(P), lato = (v.dmin + v.dmax) / 2 + v.spaz / 2, serve = Math.max(1, Math.round(v.ab / 4)) * lato * lato * 2.5 + 900;
       const k = Math.max(0.25, Math.min(1, Math.sqrt((A.x1 - A.x0) * (A.y1 - A.y0) / serve)));
-      if (k > 0.95) return villaggioIn(P, r, A, 1);
+      if (k > 0.95) { P.vie = api.vie(P); villaggioIn(P, r, A, 1); delete P.vie; return; }
       const x0 = Math.floor(A.x0), y0 = Math.floor(A.y0), w = Math.ceil((A.x1 - x0) / k), h = Math.ceil((A.y1 - y0) / k);
       const linea = m => ({ ...m, x1: (m.x1 - x0) / k, y1: (m.y1 - y0) / k, x2: (m.x2 - x0) / k, y2: (m.y2 - y0) / k, orig: m });
       const torna = m => m.orig || { ...m, x1: +(x0 + m.x1 * k).toFixed(2), y1: +(y0 + m.y1 * k).toFixed(2), x2: +(x0 + m.x2 * k).toFixed(2), y2: +(y0 + m.y2 * k).toFixed(2) };
@@ -146,12 +171,15 @@
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) ter[y * w + x] = P.ter[Math.min(P.h - 1, Math.floor(y0 + (y + 0.5) * k)) * P.w + Math.min(P.w - 1, Math.floor(x0 + (x + 0.5) * k))];
       const luci = P.luci.map(l => ({ ...l, x: (l.x - x0) / k, y: (l.y - y0) / k, r: l.r / k, orig: l }));
       const V = { ...P, luci, w, h, ter: ter.slice(), tex: { ...P.tex }, muri: P.muri.map(linea), porte: P.porte.map(linea), ogg: P.ogg.map(o => ({ ...o, x: (o.x - x0) / k, y: (o.y - y0) / k, s: (o.s || 1) / k, orig: o })) };
+      V.vie = api.vie(P).map(a => ({ ...a, x: (a.x - x0) / k, y: (a.y - y0) / k, r: a.r / k }));
+      V.tracciati = (P.tracciati || []).map(q => ({ ...q, pts: q.pts.map(([x, y]) => [(x - x0) / k, (y - y0) / k]), largo: q.largo / k, orig: q }));
       villaggioIn(V, r, { x0: 0, y0: 0, x1: (A.x1 - x0) / k, y1: (A.y1 - y0) / k }, k);
       for (let y = y0; y < A.y1; y++) for (let x = x0; x < A.x1; x++) {
         const i = Math.min(h - 1, Math.floor((y + 0.5 - y0) / k)) * w + Math.min(w - 1, Math.floor((x + 0.5 - x0) / k));
         if (V.ter[i] !== ter[i]) P.ter[y * P.w + x] = V.ter[i];
       }
       P.luci = V.luci.map(l => l.orig || { ...l, x: +(x0 + l.x * k).toFixed(2), y: +(y0 + l.y * k).toFixed(2), r: Math.max(1, Math.round(l.r * k)) });
+      if (V.tracciati.some(q => !q.orig)) P.tracciati = V.tracciati.map(q => q.orig || { ...q, largo: Math.max(0.5, q.largo * k), pts: q.pts.map(([x, y]) => [+(x0 + x * k).toFixed(2), +(y0 + y * k).toFixed(2)]) });
       P.tex = V.tex; P.muri = V.muri.map(torna); P.porte = V.porte.map(torna);
       P.ogg = V.ogg.map(o => o.orig || { ...o, x: +(x0 + o.x * k).toFixed(2), y: +(y0 + o.y * k).toFixed(2), s: +((o.s || 1) * k).toFixed(3) });
       info += ' ' + T('(rimpicciolito al {n}% per starci)', { n: Math.round(k * 100) });
@@ -181,12 +209,11 @@
       // quello che c'era già (stanze, muri, porte, edifici messi a mano) non si copre
       const lim = [...P.muri, ...P.porte], fissi = P.ogg.filter(o => EDIFC[o.t]).map(o => ({ ...o, cw: o.cw || EDIFC[o.t].cw, ch: o.ch || EDIFC[o.t].ch }));
       const tagliaMuro = (o, m) => { const n = Math.max(2, Math.ceil(Math.hypot(m.x2 - m.x1, m.y2 - m.y1) * 3)), g = { ...o, cw: (o.cw || 1) + 0.8, ch: (o.ch || 1) + 0.8 }; for (let i = 0; i <= n; i++) if (dentro(g, m.x1 + (m.x2 - m.x1) * i / n, m.y1 + (m.y2 - m.y1) * i / n)) return true; return false; };
-      // dentro una stanza: un muro vicino (entro 12 caselle) in tutte e quattro le direzioni; dentro mura grandi si costruisce
-      const raggio4 = (x, y, dx, dy) => lim.some(m => { const ex = m.x2 - m.x1, ey = m.y2 - m.y1, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) return false; const t = ((m.x1 - x) * ey - (m.y1 - y) * ex) / den, u = ((m.x1 - x) * dy - (m.y1 - y) * dx) / den; return t > 0 && t <= 12 && u >= 0 && u <= 1; });
-      const chiuso = (x, y) => lim.length >= 3 && raggio4(x, y, 1, 0) && raggio4(x, y, -1, 0) && raggio4(x, y, 0, 1) && raggio4(x, y, 0, -1);
+      const vie = P.vie || [], inStanza = (x, y) => chiuso(lim, x, y);
+      const sullaVia = o => vie.some(a => dentro({ ...o, cw: (o.cw || 1) + 2 * a.r / (o.s || 1), ch: (o.ch || 1) + 2 * a.r / (o.s || 1) }, a.x, a.y));
       const libero = (o, anche) => {
         for (const t of angoli(o, 0.3).concat([{ x: o.x, y: o.y }])) { if (!dentroA(t, Ai) || acqua(t.x, t.y) || (!anche && bloccate.has(Math.floor(t.y) * P.w + Math.floor(t.x)))) return false; }
-        return !fissi.some(c => sovrapposti(c, o, 0.3)) && !lim.some(m => tagliaMuro(o, m)) && !chiuso(o.x, o.y);
+        return !fissi.some(c => sovrapposti(c, o, 0.3)) && !lim.some(m => tagliaMuro(o, m)) && !inStanza(o.x, o.y) && !sullaVia(o);
       };
       const prova = (mk, ok, n = 60, marg = 0.5) => { for (let i = 0; i < n; i++) { const o = mk(); if (o && ok(o) && !ed.some(c => sovrapposti(c, o, marg))) { ed.push(o); nuovi.push(o); return o; } } return null; };
       const piazza = v.piazza && v.ab >= 50, raggioP = 2 + Math.min(3, v.ab / 80), raggio = Math.max(raggioP + 4, Math.min(W, H) * 0.28);
@@ -281,7 +308,7 @@
       P.ogg = prima.filter(fuori).concat(nuovi.map(o => { const { rc, ...q } = o; return q; }));
       if (v.alberi) for (let i = 0, n = Math.round(W * H / 80); i < n; i++) {
         const x = Ai.x0 + r() * (Ai.x1 - Ai.x0), y = Ai.y0 + r() * (Ai.y1 - Ai.y0), ix = Math.floor(y) * P.w + Math.floor(x);
-        if (ACQ(P, P.ter[ix]) || bloccate.has(ix) || P.ter[ix] === 11 || lim.some(m => api.distSeg({ x, y }, m) < 1) || chiuso(x, y) || ed.some(c => dentro({ ...c, cw: (c.cw || 1) + 2, ch: (c.ch || 1) + 2 }, x, y)) || P.ogg.some(o => Math.hypot(o.x - x, o.y - y) < 1.8)) continue;
+        if (ACQ(P, P.ter[ix]) || bloccate.has(ix) || P.ter[ix] === 11 || lim.some(m => api.distSeg({ x, y }, m) < 1) || inStanza(x, y) || api.suVia(vie, x, y, 0.5) || ed.some(c => dentro({ ...c, cw: (c.cw || 1) + 2, ch: (c.ch || 1) + 2 }, x, y)) || P.ogg.some(o => Math.hypot(o.x - x, o.y - y) < 1.8)) continue;
         const pianta = { t: r() < 0.7 ? 'albero' : 'cespuglio', x: +x.toFixed(2), y: +y.toFixed(2), s: +(0.8 + r() * 0.5).toFixed(2), r: Math.round(r() * 360) };
         vesti(pianta); P.ogg.push(pianta);
       }
@@ -438,7 +465,7 @@
       angoli: [() => angoli, v => { angoli = v; }], sovrapposti: [() => sovrapposti, v => { sovrapposti = v; }], dentro: [() => dentro, v => { dentro = v; }], costi: [() => costi, v => { costi = v; }],
       cammino: [() => cammino, v => { cammino = v; }], strada: [() => strada, v => { strada = v; }], rng: [() => rng, v => { rng = v; }], hash: [() => hash, v => { hash = v; }],
       rumore: [() => rumore, v => { rumore = v; }], clona: [() => clona, v => { clona = v; }], ACQ: [() => ACQ, v => { ACQ = v; }], cella: [() => cella, v => { cella = v; }], impronta: [() => impronta, v => { impronta = v; }], vesti: [() => vesti, v => { vesti = v; }],
-      genOggetti: [() => genOggetti, v => { genOggetti = v; }], genSentiero: [() => genSentiero, v => { genSentiero = v; }], genVillaggio: [() => genVillaggio, v => { genVillaggio = v; }], villaggioIn: [() => villaggioIn, v => { villaggioIn = v; }], genDungeon: [() => genDungeon, v => { genDungeon = v; }], genera: [() => genera, v => { genera = v; }],
+      chiuso: [() => chiuso, v => { chiuso = v; }], caselleFiume: [() => caselleFiume, v => { caselleFiume = v; }], genOggetti: [() => genOggetti, v => { genOggetti = v; }], genSentiero: [() => genSentiero, v => { genSentiero = v; }], genVillaggio: [() => genVillaggio, v => { genVillaggio = v; }], villaggioIn: [() => villaggioIn, v => { villaggioIn = v; }], genDungeon: [() => genDungeon, v => { genDungeon = v; }], genera: [() => genera, v => { genera = v; }],
       rigenera: [() => rigenera, v => { rigenera = v; }], campo: [() => campo, v => { campo = v; }], disegnaPannello: [() => disegnaPannello, v => { disegnaPannello = v; }], applica: [() => applica, v => { applica = v; }],
       chiudi: [() => chiudi, v => { chiudi = v; }], apri: [() => apri, v => { apri = v; }], area: [() => area, v => { area = v; }],
     }, G);
