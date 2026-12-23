@@ -608,10 +608,10 @@
     const meta = Math.min(0.5, cella() / 2 / L);
     t = Math.max(meta, Math.min(1 - meta, t));
     const a = { x: w.x1 + dx * (t - meta), y: w.y1 + dy * (t - meta) }, b = { x: w.x1 + dx * (t + meta), y: w.y1 + dy * (t + meta) };
-    const i = l.muri.indexOf(w), pezzi = [];
-    if (t - meta > 1e-3) pezzi.push({ id: nuovoId(), x1: w.x1, y1: w.y1, x2: a.x, y2: a.y });
-    pezzi.push({ id: nuovoId(), x1: a.x, y1: a.y, x2: b.x, y2: b.y, porta: true, aperta: false });
-    if (t + meta < 1 - 1e-3) pezzi.push({ id: nuovoId(), x1: b.x, y1: b.y, x2: w.x2, y2: w.y2 });
+    const i = l.muri.indexOf(w), pezzi = [], sp = w.sp ? { sp: w.sp } : {};   // i pezzi tengono lo spessore del muro
+    if (t - meta > 1e-3) pezzi.push({ id: nuovoId(), x1: w.x1, y1: w.y1, x2: a.x, y2: a.y, ...sp });
+    pezzi.push({ id: nuovoId(), x1: a.x, y1: a.y, x2: b.x, y2: b.y, porta: true, aperta: false, ...sp });
+    if (t + meta < 1 - 1e-3) pezzi.push({ id: nuovoId(), x1: b.x, y1: b.y, x2: w.x2, y2: w.y2, ...sp });
     l.muri.splice(i, 1, ...pezzi);
   }
 

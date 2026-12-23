@@ -1689,14 +1689,19 @@
   let scarica = (blob, nome) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   let nomeFile = () => (P.nome || 'mappa').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'mappa';
   let apri = (x, y) => ({ x, y });
+  // lo spessore disegnato di muri e porte (in caselle): al tavolo serve per far vedere interi quelli sottili
+  const SP_LINEA = 0.13;
+  const spPorta = q => Math.max(0, ...P.muri.filter(m => distSeg({ x: (q.x1 + q.x2) / 2, y: (q.y1 + q.y2) / 2 }, m) < 0.05).map(m => m.sp || SP_LINEA)) || SP_LINEA;
   function uvtt(perScena) {
     const { c, cella } = immagineProgetto(perScena);
+    const linee = [...muriTagliati(), ...(perScena ? [] : P.porte.filter(m => m.segreta))];
     return {
       format: 0.3, resolution: { map_origin: apri(0, 0), map_size: apri(P.w, P.h), pixels_per_grid: cella },
-      line_of_sight: [...muriTagliati(), ...(perScena ? [] : P.porte.filter(m => m.segreta))].map(m => [apri(m.x1, m.y1), apri(m.x2, m.y2)]),
+      line_of_sight: linee.map(m => [apri(m.x1, m.y1), apri(m.x2, m.y2)]),
+      libre_spessori: linee.map(m => P.porte.includes(m) ? spPorta(m) : m.sp || SP_LINEA),
       // trappole e simili: al tavolo vanno nel livello nascosto (le vede solo chi conduce)
       ...(perScena ? { libre_segreti: P.ogg.filter(o => o.segreto).map(o => { const k = catalogo.find(c => c.id === o.t); if (!k) return null; const im = immagine(k.file), w = k.w * (o.s || 1); return { url: k.file, x: o.x, y: o.y, w, h: w * (im.naturalWidth ? im.naturalHeight / im.naturalWidth : 1), r: o.r || 0 }; }).filter(Boolean) } : {}),
-      portals: P.porte.filter(m => perScena || !m.segreta).map(m => ({ position: apri((m.x1 + m.x2) / 2, (m.y1 + m.y2) / 2), bounds: [apri(m.x1, m.y1), apri(m.x2, m.y2)], rotation: 0, closed: !m.aperta, freestanding: false, ...(m.segreta ? { libre_segreta: true } : perScena ? { libre_disegno: true } : {}) })),
+      portals: P.porte.filter(m => perScena || !m.segreta).map(m => ({ position: apri((m.x1 + m.x2) / 2, (m.y1 + m.y2) / 2), bounds: [apri(m.x1, m.y1), apri(m.x2, m.y2)], rotation: 0, closed: !m.aperta, freestanding: false, libre_sp: spPorta(m), ...(m.segreta ? { libre_segreta: true } : perScena ? { libre_disegno: true } : {}) })),
       ...(perScena && P.libera ? { libre_senza_griglia: true } : {}),
       ...(perScena ? { libre_disegno_scena: true } : {}),
       lights: (P.fx.on && !P.fx.dinamiche ? [] : P.luci).map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),

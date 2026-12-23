@@ -613,7 +613,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.mm.salva.t": "Salvare ed esportare",
     "v.mm.salva": "Il lavoro si salva da solo in questo browser. Nel menu **File**: **Apri progetto** riapre un file salvato, **Salva progetto** scarica un file per modificare la mappa più tardi, **Immagine PNG** e **Mappa .dd2vtt** (con muri, porte e luci) la esportano.",
     "v.mm.applica.t": "Portarla nel tavolo",
-    "v.mm.applica": "**Applica alla scena** porta la mappa nel tavolo; le volte dopo aggiorna la stessa scena, lasciando segnalini, nebbia e disegni. Con **In tempo reale** si aggiorna da sola a ogni modifica. Il tasto accanto alla × apre il map maker in una finestra a parte, da tenere di fianco al tavolo. Con **?** rivedi questa guida.",
+    "v.mm.applica": "**Applica alla scena** porta la mappa nel tavolo; le volte dopo aggiorna la stessa scena, lasciando segnalini, nebbia e disegni. Con **In tempo reale** si aggiorna da sola a ogni modifica. Il tasto accanto alla × apre il map maker in una finestra a parte, da tenere di fianco al tavolo. Con **?** rivedi questa guida. Con la luce dinamica, dei muri più stretti di mezza casella i giocatori vedono tutto lo spessore, ma niente di ciò che sta dietro.",
     "v.mm.copie.t": "Copie di sicurezza",
     "v.mm.copie": "La mappa viene copiata da sola, con gli stessi tempi dei backup della campagna, e prima di ripristinare. In **File › Copie di sicurezza** ne salvi una a mano o rimetti la mappa com'era.",
     "v.note.t": "Le note",
