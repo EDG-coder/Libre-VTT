@@ -324,7 +324,8 @@
           const id = `${i}.${j}.${k}.${z}`, lista = sceltaDi(x.scegli);
           return lista.length ? `<label>${esc(nomeScelta(x.scegli))}<select data-k="arma" data-id="${id}">${opz(lista, st.armi[id], tr('— scegli —'))}</select></label>` : '';
         }).join('')).join('');
-        return IC.h(testa + armi);
+        // ogni scelta nel suo riquadro, per capire quali voci sono alternative fra loro
+        return IC.h(op.length > 1 ? `<fieldset class="creaGruppo"><legend>${esc(tr('Scegli uno'))}</legend>${testa}${armi}</fieldset>` : testa + armi);
       }).join('');
       return IC.h(`<label class="check"><input type="radio" name="eq" value="pacchetto" ${st.equip === 'pacchetto' ? 'checked' : ''}> ${esc(tr('L\'equipaggiamento di classe e background'))}</label>
         <div class="creaInfo creaEquip">${htmlRighe}</div>

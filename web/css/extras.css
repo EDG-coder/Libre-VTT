@@ -255,6 +255,8 @@ svg.drawSvg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; over
 #viewport:not(.layer-map):not(.layer-hidden) .photo[data-layer="tokens"],
 #viewport.layer-hidden .photo[data-layer="hidden"],
 #viewport.layer-map .photo[data-layer="map"] { pointer-events: auto; }
+/* anteprima dei giocatori: quello che loro non ricevono non si vede */
+#world .photo.fuoriVista, #world .photo.fuoriVista * { visibility: hidden !important; }
 #world .photo[data-layer="hidden"] { opacity: var(--hidden-op, .45); outline: 1px dashed rgba(255, 255, 255, .45); outline-offset: 1px; }
 #viewport.hide-hidden:not(.layer-hidden) .photo[data-layer="hidden"] { visibility: hidden; }
 #layerSwitch button[data-layer="hidden"].active { background: rgba(255, 159, 67, .55); box-shadow: 0 0 12px rgba(255, 159, 67, .8); }
@@ -1566,3 +1568,5 @@ html:not(.ui-tel) body.menu-open #sceneName { min-width: 0; }
 #tastiStrSeg button { padding-inline: 4px; }
 .creaInfo.creaEquip { max-height: none; }
 .creaScelta { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
+.creaGruppo { border: 1px solid var(--border, #3b4460); border-radius: 8px; padding: 4px 10px 6px; margin: 6px 0; min-width: 0; }
+.creaGruppo legend { padding: 0 4px; font-size: .85em; opacity: .75; }

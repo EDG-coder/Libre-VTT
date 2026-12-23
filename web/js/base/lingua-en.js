@@ -1886,6 +1886,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Dal background: {a}": "From the background: {a}",
 "Dalla classe: scegline {n} ({s} scelte)": "From the class: choose {n} ({s} chosen)",
 "Scegli le abilità in cui sei competente.": "Choose the skills you're proficient in.",
+"Scegli uno": "Choose one",
 "L'equipaggiamento di classe e background": "The class and background equipment",
 "Le monete per comprarlo": "The coins to buy it",
 "Monete d'oro": "Gold pieces",
