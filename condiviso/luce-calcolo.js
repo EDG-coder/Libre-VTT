@@ -485,9 +485,14 @@
   // lo spessore del muro, mai oltre la sua fine, e solo nei tratti in vista). Valgono per il disegno: quali
   // segnalini e porte si vedono lo decide sempre il poligono fino alla linea di mezzo.
   const ORLO = 0.045;                                        // il contorno disegnato attorno al muro
+  const ANTA = 0.155;                                        // metà dello spessore del battente disegnato (luce.js)
   function muriSpessi(luce, cs) {
     return (luce.muri || []).filter(w => w.sp > 0 && !(w.porta && w.aperta))
-      .map(w => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, h: (w.sp / 2 + ORLO) * cs }));
+      .map(w => {
+      // di una porta disegnata dal tavolo, chiusa, si scopre solo il battente: oltre c'è il vano, che è «dietro»
+      const h = w.porta && w.disegnata ? Math.min(w.sp / 2 + ORLO, ANTA) : w.sp / 2 + ORLO;
+      return { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, h: h * cs };
+    });
   }
   const giro = q => { let a = 0; for (let i = 0, n = q.length / 2, j = n - 1; i < n; j = i++) a += q[j * 2] * q[i * 2 + 1] - q[i * 2] * q[j * 2 + 1]; return a; };
   // le facce di un poligono: «su» oltre la linea (dalla parte opposta a chi guarda), «giu» di qua (quando vale()
@@ -530,11 +535,13 @@
       const p = lati[(i + lati.length - 1) % lati.length], q = lati[i];
       if (!q.h) continue;
       metti(q, [q.x, q.y, q.x2, q.y2, q.x2 + q.dx, q.y2 + q.dy, q.x + q.dx, q.y + q.dy]);
-      // l'angolo fra due muri: il quadretto fra le due facce
+      // l'angolo fra due muri: lo spicchio fra le due facce, tondo come è disegnato il muro
       const den = p.ux * q.uy - p.uy * q.ux;
       if (!p.h || p.giu !== q.giu || Math.abs(den) < 0.3 || Math.hypot(p.x2 - q.x, p.y2 - q.y) > 0.5) continue;
-      const t = ((q.x + q.dx - p.x - p.dx) * q.uy - (q.y + q.dy - p.y - p.dy) * q.ux) / den;
-      metti(q, [q.x, q.y, q.x + p.dx, q.y + p.dy, p.x + p.dx + p.ux * t, p.y + p.dy + p.uy * t, q.x + q.dx, q.y + q.dy]);
+      const da = Math.atan2(p.dy, p.dx), r0 = Math.hypot(p.dx, p.dy), r1 = Math.hypot(q.dx, q.dy);
+      const ampio = Math.atan2(p.dx * q.dy - p.dy * q.dx, p.dx * q.dx + p.dy * q.dy), arco = [q.x, q.y];
+      for (let k = 0; k <= 6; k++) { const g = da + ampio * k / 6, r = r0 + (r1 - r0) * k / 6; arco.push(q.x + Math.cos(g) * r, q.y + Math.sin(g) * r); }
+      metti(q, arco);
     }
     return out;
   }
