@@ -746,7 +746,7 @@
      "id": "luce:fiaccola-a-terra",
      "nome": "Fiaccola a terra",
      "file": "luci/fiaccola-a-terra.webp",
-     "w": 0.8
+     "w": 0.4
     },
     {
      "id": "oggetto:braciere",
@@ -758,7 +758,7 @@
      "id": "oggetto:torcia",
      "nome": "Torcia a muro",
      "file": "oggetti/torcia.webp",
-     "w": 1
+     "w": 0.4
     },
     {
      "id": "luce:lanterna",
