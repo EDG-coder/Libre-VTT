@@ -39,6 +39,7 @@
   #tpAnello { position: fixed; pointer-events: none; z-index: 2147481999; border-radius: 50%; box-shadow: 0 0 0 3px #7c5cff, 0 0 0 9px rgba(124,92,255,.35); }
   #tpFreccia { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2147481998; overflow: visible; }
   #tpFreccia path { fill: none; stroke: #7c5cff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #fff); }
+  @media (max-height: 820px) and (min-width: 601px) { #tappe:not(.tpBasso) { top: 60px; max-height: calc(100vh - 72px); width: min(390px, calc(100vw - 24px)); padding: 12px 18px; line-height: 1.4; } #tappe:not(.tpBasso) ol { margin-top: 6px; } #tappe:not(.tpBasso) ol button { padding: 1px 0; } #tappe:not(.tpBasso) .tpSpiega { margin-top: 8px; padding: 8px 11px; } #tappe:not(.tpBasso) .tpAzioni { margin-top: 8px; gap: 6px; } #tappe:not(.tpBasso) .tpAzioni button { padding: 6px 10px; line-height: 1.25; } }
   @media (max-width: 600px) { #tappe, #tappe.tpBasso { top: auto; left: 12px; right: 12px; bottom: 12px; width: auto; max-height: 45vh; } }`;
   document.head.appendChild(stile);
 

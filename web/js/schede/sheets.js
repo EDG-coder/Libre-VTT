@@ -169,7 +169,7 @@ const iconOf = s => resolveUrl(s.icon) || makeIcon(s);
 
 function pickAsset(cb) {                     // finestra con le immagini degli assets
   const dlg = $('pickDialog'), pg = $('pickGrid');
-  if (!data.items.length) pg.textContent = 'Nessuna immagine negli assets: caricane una nella scheda Assets.';
+  if (!data.items.length) pg.textContent = 'Nessuna immagine: caricane una nella scheda Immagini.';
   else pg.replaceChildren(...data.items.map(a => {
     const b = document.createElement('button'), im = new Image();
     b.type = 'button'; b.title = a.name; im.src = a.url; im.alt = a.name; b.append(im);
@@ -338,6 +338,7 @@ const sheetItemMenu = id => {
       { label: (s.tpl === 'dnd5e' ? '✓ ' : '') + '⟦clipboard⟧ Mostra come scheda Open', fn: () => cambiaTipoScheda(s, 'dnd5e') }
     ] : []),
     { label: '⟦framedPicture⟧ Cambia icona…', fn: () => (typeof scegliIconaScheda === 'function' ? scegliIconaScheda(s) : pickAsset(a => setSheetIcon(s, a))) },
+    ...(s && mia && (s.tpl === 'standard' || s.tpl === 'dnd5e') && typeof creaCompleta === 'function' ? [{ label: '⟦compass⟧ Completa con la creazione guidata…', fn: () => creaCompleta(id) }] : []),
     { label: 'Duplica', fn: () => duplicateSheet(id) },
     ...(typeof menuCartellaPerScheda === 'function' ? menuCartellaPerScheda(id) : []),
     '-', mia ? { label: 'Elimina', danger: true, fn: () => deleteSheet(id) } : { label: '⟦seeNoEvilMonkey⟧ Nascondi dalla mia lista', fn: () => nascondiScheda(id) }
@@ -345,10 +346,16 @@ const sheetItemMenu = id => {
 };
 
 // ---------- Segnalini collegati ----------
+// quante caselle di lato occupa un mostro, dalla sua taglia (Grande 2, Enorme 3, Mastodontico 4); gli altri 1
+function latoTaglia(s) {
+  let t = '';
+  try { t = String(JSON.parse(s.f.mz).taglia || '').toLowerCase(); } catch {}
+  return /^(mastodont|gargantu)/.test(t) ? 4 : /^(enorme|huge)/.test(t) ? 3 : /^(grande|large)/.test(t) ? 2 : 1;
+}
 function tokenFromSheet(s, wx, wy) {
   if (!s) return;
   if (layer === 'map') setLayer('tokens');
-  const fit = grid.show && grid.fitToken, size = fit ? grid.size : 60;
+  const fit = grid.show && grid.fitToken, size = (fit ? grid.size : 60) * latoTaglia(s);
   let l = wx - size / 2, t = wy - size / 2;
   if (fit && grid.snap) ({ x: l, y: t } = cellFit(wx, wy, size, size));
   else { const p = snapPoint(l, t, size, size); l = p.x; t = p.y; }

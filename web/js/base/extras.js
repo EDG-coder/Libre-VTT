@@ -826,6 +826,22 @@ function setPublicScene(id) {
   sendToPlayers('scene', id ? sceneSummary(scenes.find(s => s.id === id)) : null);
   renderSceneUI(); scheduleBoardSave();
 }
+// «Mostra ai giocatori» da un'immagine: una scena cinematografica con quello sfondo (la stessa di prima, se c'è già)
+async function mostraImmagine(a) {
+  captureScene();
+  const url = rifImmagine(a.url);
+  let sc = scenes.find(s => s.type === 'cinematic' && s.bg && (s.bg.url === url || (a.id != null && s.bg.aid === a.id)));
+  if (!sc) {
+    const anim = a.anim === undefined ? await SFONDO_ANIM.tipoDaUrl(a.url, a.name) : a.anim;
+    const bg = await loadBg(a.url, a.id, anim);
+    if (!bg) { setStatus('⟦crossMark⟧ ' + tr('Non riesco a leggere questa immagine.')); return; }
+    sc = newScene(String(a.name).replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 40) || tr('Immagine'), 'cinematic');
+    sc.bg = { x: bg.x, y: bg.y, w: bg.w, h: bg.h, url, aid: a.id, anim: anim || undefined };
+    sc.board = { x: bg.x, y: bg.y, w: bg.w, h: bg.h };
+    scenes.push(sc);
+  }
+  setPublicScene(sc.id);
+}
 const badge = mk('button', '', ''); badge.id = 'publicBadge'; badge.type = 'button';
 $('dock').appendChild(badge);
 badge.addEventListener('click', () => { const p = getPublicScene(); if (p && p !== cur) switchScene(p.id); });
@@ -888,7 +904,7 @@ function assetMenu(a) {
     { label: 'Aggiungi alla mappa', off: SFONDO_ANIM.eVideoNome(a.name), fn: () => addPhotoToMap(a.url, null, a.id) },
     { label: '⟦framedPicture⟧ Usa come sfondo della scena', fn: () => setBackground(a.url, a.id, { anim: a.anim, nome: a.name }) },
     { label: 'Sposta in', items: folders.map(f => ({ label: f.name || 'Principale', fn: () => act(() => store.move(a, f.name)) })) },
-    '-', { label: 'Elimina', danger: true, fn: () => confirm(`Eliminare «${a.name}» dagli assets?`) && act(() => store.remove(a)) }
+    '-', { label: 'Elimina', danger: true, fn: () => confirm(tr('Eliminare «{name}» dalle immagini?', { name: a.name })) && act(() => store.remove(a)) }
   ];
 }
 function folderMenu(name) {
@@ -917,7 +933,7 @@ function sceneRowMenu(row) {
   ];
 }
 const sideMenu = () => [
-  ...[['chat', '⟦speechBalloon⟧ Chat'], ['assets', '⟦artistPalette⟧ Assets'], ['sheets', '⟦scroll⟧ Schede'], ['settings', '⟦gear⟧ Impostazioni']].map(([k, l]) => ({ label: 'Vai a ' + l, fn: () => document.querySelector(`.tab[data-tab="${k}"]`).click() })),
+  ...[['chat', '⟦speechBalloon⟧ Chat'], ['assets', '⟦artistPalette⟧ Immagini'], ['sheets', '⟦scroll⟧ Schede'], ['settings', '⟦gear⟧ Impostazioni']].map(([k, l]) => ({ label: 'Vai a ' + l, fn: () => document.querySelector(`.tab[data-tab="${k}"]`).click() })),
   '-', { label: 'Larghezza standard del menu', fn: () => setSideW(SIDE_DEFAULT, true) }, { label: 'Chiudi il menu laterale', fn: () => sideToggle.click() }
 ];
 function contextItems(t, e) {
