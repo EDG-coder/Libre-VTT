@@ -845,7 +845,7 @@
     for (const m of D.muri) { c.lineWidth = z * ((m.sp || 0.13) + 0.3); c.beginPath(); c.moveTo(ox + (m.x1 + so.x * 0.38) * z, oy + (m.y1 + so.y * 0.38) * z); c.lineTo(ox + (m.x2 + so.x * 0.38) * z, oy + (m.y2 + so.y * 0.38) * z); c.stroke(); }
     c.restore();
   }
-  const SENZA_OMBRA = ['oggetto:tappeto', 'oggetto:ragnatela', 'oggetto:pozzanghera', 'oggetto:botola', 'oggetto:piastra-trappola', 'oggetto:scala-chiocciola'];
+  const SENZA_OMBRA = ['oggetto:tappeto', 'oggetto:ragnatela', 'oggetto:pozzanghera', 'oggetto:botola', 'oggetto:piastra-trappola', 'oggetto:scala-chiocciola', 'oggetto:grata'];
   function ombraDiffusa(c, z, cat, k) {
     const f = D.ombre || 0; if (!f || !cat || ['Piante', 'Luci'].includes(cat.cat) || SENZA_OMBRA.includes(cat.id)) return;
     const alto = cat.cat === 'Alberi' ? 0.5 : cat.cat === 'Edifici' ? 0.4 : 0.2;

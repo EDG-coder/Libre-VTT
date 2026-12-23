@@ -3748,6 +3748,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Ossa": "Bones",
 "Macerie": "Rubble",
 "Gabbia di ferro": "Iron cage",
+"Grata": "Iron grate",
 "Catene e ceppi": "Chains and shackles",
 "Gogna": "Pillory",
 "Tavolo da alchimista": "Alchemist's table",
