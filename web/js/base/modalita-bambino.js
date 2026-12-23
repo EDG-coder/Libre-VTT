@@ -156,8 +156,9 @@
   function domandaEtaBambino(dopo) {
     const w = finestra(`<h3>${trh('Quanti anni ha il bambino? (facoltativo)')}</h3>
       <p>${trh('Puoi saltare questa domanda. Se scrivi l\'età, per aggiungere un plugin serve il codice di sicurezza e, se il plugin è consigliato per un\'età maggiore, compare un avviso con i motivi. Se non la scrivi, i plugin non chiedono mai il codice. Il dato resta su questo dispositivo e non viene mandato a nessuno.')}</p>
-      <input type="number" id="bEta" min="3" max="17" inputmode="numeric" placeholder="${trh('Età (da 3 a 17 anni)')}" aria-label="${trh('Età del bambino')}" value="${S.eta || ''}">
+      <input type="number" id="bEta" min="3" max="17" inputmode="numeric" placeholder="${trh('Età (da 3 a 17 anni)')}" aria-label="${trh('Età del bambino')}">
       <div class="bambAzioni"><button class="bambBtn" id="bNo" type="button">${trh('Non la dico')}</button><button class="bambBtn bambGo" id="bOk" type="button">${trh('Salva l\'età')}</button></div>`);
+    if (S.eta) w.q('#bEta').value = S.eta;
     const fine = e => { S.eta = e; salva(); w.chiudi(); aggiornaPulsante(); if (dopo) dopo(); };
     w.q('#bNo').onclick = () => fine(0);
     w.q('#bOk').onclick = () => { const e = Math.round(+w.q('#bEta').value); fine(e >= 3 && e <= 17 ? e : 0); };
