@@ -512,7 +512,7 @@
         for (const t of tratti) if (m > t[0] && m < t[1]) h = Math.max(h, t[2]);
         const lato = occhio > 0 ? 1 : -1;
         const nx = uy * lato, ny = -ux * lato;            // dalla parte opposta a chi guarda
-        if (h && vale && !vale(ax + ux * m, ay + uy * m, nx, ny)) h = 0;
+        if (h && vale && !vale(ax + ux * s, ay + uy * s, ux * (e - s), uy * (e - s), nx, ny)) h = -h;
         if (h) allargati++;
         lati.push({ x: ax + ux * s, y: ay + uy * s, x2: ax + ux * e, y2: ay + uy * e, ux, uy, h, dx: nx * h, dy: ny * h });
       }
@@ -527,7 +527,7 @@
       if (Math.abs(den) > 1e-3) {
         const t = ((q.x + q.dx - p.x - p.dx) * q.uy - (q.y + q.dy - p.y - p.dy) * q.ux) / den;
         const x = p.x + p.dx + p.ux * t, y = p.y + p.dy + p.uy * t;
-        if (Math.hypot(x - q.x, y - q.y) <= 4 * Math.max(p.h, q.h)) { out.push(x, y); continue; }
+        if (Math.hypot(x - q.x, y - q.y) <= 4 * Math.max(Math.abs(p.h), Math.abs(q.h))) { out.push(x, y); continue; }
       }
       out.push(p.x2 + p.dx, p.y2 + p.dy);
       if (Math.abs(p.x2 + p.dx - q.x - q.dx) > 0.2 || Math.abs(p.y2 + p.dy - q.y - q.dy) > 0.2) out.push(q.x + q.dx, q.y + q.dy);
@@ -550,9 +550,10 @@
       return [x0, y0, x1, y1];
     };
     const conPassaggi = !!(luce.passaggi && luce.passaggi.length);
-    const sottili = muriSottili(luce, cs);
+    const sottili = muriSottili(luce, cs), visti = [];   // visti: le visuali prima di allargarle
     for (const o of occhi) {
       const poly = visuaSicura(o.x, o.y, segs), scuro = arrot((o.scuro || 0) * cs), largo = allarga(poly, o.x, o.y, sottili);
+      visti.push(poly);
       out.occhi.push({ x: arrot(o.x), y: arrot(o.y), scuro, poly: largo, box: scatola(largo) });
       // attraverso i passaggi: un «occhio» in più dall'altra parte (v = non è un segnalino vero)
       if (conPassaggi) for (const q of attraverso(luce, o.x, o.y, poly, segs)) out.occhi.push({ x: q.x, y: q.y, scuro, poly: q.poly, box: scatola(q.poly), v: 1 });
@@ -566,9 +567,10 @@
       // la luce si calcola solo se illumina qualcosa che il party vede, o se arriva a un passaggio
       // (attraverso() guarda solo i passaggi entro R): le altre, lontane, non costano niente
       const poly = utile(l.x, l.y, R) || (conPassaggi && vicinoAPassaggio(luce, l.x, l.y, R)) ? visuaSicura(l.x, l.y, segs, R + 1) : null;
-      // di un muro sottile la luce schiarisce anche la faccia di là, ma solo dalla parte di chi guarda: una luce
-      // nella stanza accanto non deve far trasparire il muro a chi sta al buio di qua
-      const conChiGuarda = (x, y, nx, ny) => occhi.some(o => (o.x - x) * nx + (o.y - y) * ny < 0);
+      // un muro sottile prende tutto la luce della faccia che si guarda: la luce di chi è dalla stessa parte di un
+      // occhio arriva anche alla faccia di là; quella della stanza accanto (nessun occhio che veda quel lato) si
+      // ferma alla sua faccia del muro, se no chi sta al buio capirebbe che di là c'è una luce
+      const conChiGuarda = (x, y, dx, dy, nx, ny) => visti.some(p => [0.1, 0.5, 0.9].some(t => dentro(p, x + dx * t - nx * 2, y + dy * t - ny * 2)));
       if (poly && utile(l.x, l.y, R)) out.luci.push({ x: arrot(l.x), y: arrot(l.y), ...luce1, poly: allarga(poly, l.x, l.y, sottili, conChiGuarda) });
       // la luce che passa per un passaggio illumina anche dall'altra parte
       if (poly && conPassaggi) for (const q of attraverso(luce, l.x, l.y, poly, segs, R)) if (utile(q.x, q.y, R)) out.luci.push({ x: q.x, y: q.y, ...luce1, poly: q.poly });

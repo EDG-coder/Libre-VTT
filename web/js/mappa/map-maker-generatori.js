@@ -42,6 +42,38 @@
     for (const a of Q.vie || []) if (a.tipo !== 'strada') for (let y = Math.floor(a.y - a.r); y <= a.y + a.r; y++) for (let x = Math.floor(a.x - a.r); x <= a.x + a.r; x++) if (x >= 0 && y >= 0 && x < Q.w && y < Q.h && Math.hypot(x + 0.5 - a.x, y + 0.5 - a.y) <= a.r + 0.2) out.add(y * Q.w + x);
     return out;
   };
+  // le caselle delle stanze già disegnate: zone chiuse da muri e porte, non più grandi di 400 caselle e che non
+  // arrivano al bordo della mappa (le mura di una città sono più grandi, e dentro si costruisce)
+  let stanzeDi = function (Q) {
+    const w = Q.w, h = Q.h, est = new Uint8Array(w * h), sud = new Uint8Array(w * h), out = new Set(), visto = new Uint8Array(w * h),
+      taglia = (m, ax, ay, bx, by) => { const ex = m.x2 - m.x1, ey = m.y2 - m.y1, dx = bx - ax, dy = by - ay, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) return false; const t = ((m.x1 - ax) * ey - (m.y1 - ay) * ex) / den, u = ((m.x1 - ax) * dy - (m.y1 - ay) * dx) / den; return t >= 0 && t <= 1 && u >= -0.01 && u <= 1.01; };
+    for (const m of [...Q.muri, ...Q.porte]) for (let y = Math.max(0, Math.floor(Math.min(m.y1, m.y2)) - 1); y <= Math.min(h - 1, Math.ceil(Math.max(m.y1, m.y2))); y++) for (let x = Math.max(0, Math.floor(Math.min(m.x1, m.x2)) - 1); x <= Math.min(w - 1, Math.ceil(Math.max(m.x1, m.x2))); x++) {
+      if (taglia(m, x + 0.5, y + 0.5, x + 1.5, y + 0.5)) est[y * w + x] = 1;
+      if (taglia(m, x + 0.5, y + 0.5, x + 0.5, y + 1.5)) sud[y * w + x] = 1;
+    }
+    for (let i0 = 0; i0 < w * h; i0++) {
+      if (visto[i0]) continue;
+      const zona = [i0]; visto[i0] = 1; let bordo = false;
+      for (let n = 0; n < zona.length; n++) {
+        const i = zona[n], x = i % w, y = (i / w) | 0, vai = j => { if (!visto[j]) { visto[j] = 1; zona.push(j); } };
+        if (!x || !y || x === w - 1 || y === h - 1) bordo = true;
+        if (x + 1 < w && !est[i]) vai(i + 1);
+        if (x && !est[i - 1]) vai(i - 1);
+        if (y + 1 < h && !sud[i]) vai(i + w);
+        if (y && !sud[i - w]) vai(i - w);
+      }
+      if (!bordo && zona.length <= 400) for (const i of zona) out.add(i);
+    }
+    return out;
+  };
+  // dopo il villaggio: dentro le stanze tornano il terreno di prima, e niente luci o oggetti nuovi
+  let fuoriDalleStanze = function (Q, genera) {
+    const st = stanzeDi(Q), ter = Q.ter.slice(), luci = new Set(Q.luci), ogg = new Set(Q.ogg), dentroSt = o => st.has(Math.floor(o.y) * Q.w + Math.floor(o.x));
+    genera();
+    for (const i of st) Q.ter[i] = ter[i];
+    Q.luci = Q.luci.filter(l => luci.has(l) || !dentroSt(l));
+    Q.ogg = Q.ogg.filter(o => ogg.has(o) || !dentroSt(o));
+  };
   function costi(Q, g, A, seme) {
     const w = Q.w, h = Q.h, c = new Float32Array(w * h);
     const fiume = caselleFiume(Q), lim = [...Q.muri, ...Q.porte];
@@ -125,9 +157,11 @@
       if (!tipi.length) { info = T('Scegli almeno un oggetto.'); return; }
       const n = Math.round(g.dens * (A.x1 - A.x0) * (A.y1 - A.y0) / 100), nuovi = [];
       const lim = [...P.muri, ...P.porte], vie = api.vie(P), fiumi = vie.filter(a => a.tipo !== 'strada'), strade = vie.filter(a => a.tipo === 'strada');
+      const stanze = G.area ? new Set() : stanzeDi(P);      // su tutta la mappa le stanze si saltano; in un'area scelta no
       for (let prove = n * 40; nuovi.length < n && prove > 0; prove--) {
         const x = A.x0 + r() * (A.x1 - A.x0), y = A.y0 + r() * (A.y1 - A.y0), cx = Math.floor(x), cy = Math.floor(y);
         if (g.acqua && (ACQ(P, P.ter[cy * P.w + cx]) || api.suVia(fiumi, x, y))) continue;
+        if (stanze.has(cy * P.w + cx)) continue;
         if (api.suVia(strade, x, y)) continue;                                    // in mezzo alla strada mai
         if (lim.some(m => api.distSeg({ x, y }, m) < g.muri)) continue;
         if (nuovi.concat(g.esist ? P.ogg : []).some(o => Math.hypot(o.x - x, o.y - y) < g.dist + (EDIFC[o.t] ? Math.max(o.cw, o.ch) / 2 : 0))) continue;
@@ -393,7 +427,7 @@
       tm = setTimeout(() => {
         if (!G.aperto) return;
         Q = clona(api.P); info = '';
-        try { ({ oggetti: genOggetti, sentiero: genSentiero, villaggio: genVillaggio, dungeon: genDungeon })[G.tab](Q, rng(G.seed * 7919 + 13)); }
+        try { ({ oggetti: genOggetti, sentiero: genSentiero, villaggio: (P, r) => fuoriDalleStanze(P, () => genVillaggio(P, r)), dungeon: genDungeon })[G.tab](Q, rng(G.seed * 7919 + 13)); }
         catch (e) { info = e.message; }
         api.anteprima(Q); radice.querySelector('.mmGenInfo').textContent = info; api.ridisegna();
       }, 120);
@@ -465,7 +499,7 @@
       angoli: [() => angoli, v => { angoli = v; }], sovrapposti: [() => sovrapposti, v => { sovrapposti = v; }], dentro: [() => dentro, v => { dentro = v; }], costi: [() => costi, v => { costi = v; }],
       cammino: [() => cammino, v => { cammino = v; }], strada: [() => strada, v => { strada = v; }], rng: [() => rng, v => { rng = v; }], hash: [() => hash, v => { hash = v; }],
       rumore: [() => rumore, v => { rumore = v; }], clona: [() => clona, v => { clona = v; }], ACQ: [() => ACQ, v => { ACQ = v; }], cella: [() => cella, v => { cella = v; }], impronta: [() => impronta, v => { impronta = v; }], vesti: [() => vesti, v => { vesti = v; }],
-      chiuso: [() => chiuso, v => { chiuso = v; }], caselleFiume: [() => caselleFiume, v => { caselleFiume = v; }], genOggetti: [() => genOggetti, v => { genOggetti = v; }], genSentiero: [() => genSentiero, v => { genSentiero = v; }], genVillaggio: [() => genVillaggio, v => { genVillaggio = v; }], villaggioIn: [() => villaggioIn, v => { villaggioIn = v; }], genDungeon: [() => genDungeon, v => { genDungeon = v; }], genera: [() => genera, v => { genera = v; }],
+      chiuso: [() => chiuso, v => { chiuso = v; }], caselleFiume: [() => caselleFiume, v => { caselleFiume = v; }], stanzeDi: [() => stanzeDi, v => { stanzeDi = v; }], fuoriDalleStanze: [() => fuoriDalleStanze, v => { fuoriDalleStanze = v; }], genOggetti: [() => genOggetti, v => { genOggetti = v; }], genSentiero: [() => genSentiero, v => { genSentiero = v; }], genVillaggio: [() => genVillaggio, v => { genVillaggio = v; }], villaggioIn: [() => villaggioIn, v => { villaggioIn = v; }], genDungeon: [() => genDungeon, v => { genDungeon = v; }], genera: [() => genera, v => { genera = v; }],
       rigenera: [() => rigenera, v => { rigenera = v; }], campo: [() => campo, v => { campo = v; }], disegnaPannello: [() => disegnaPannello, v => { disegnaPannello = v; }], applica: [() => applica, v => { applica = v; }],
       chiudi: [() => chiudi, v => { chiudi = v; }], apri: [() => apri, v => { apri = v; }], area: [() => area, v => { area = v; }],
     }, G);
