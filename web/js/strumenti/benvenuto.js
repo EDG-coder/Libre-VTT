@@ -8,34 +8,53 @@
   const proposta = () => { try { return localStorage.getItem(CHIAVE); } catch { return null; } };
   const segnaProposta = v => { try { localStorage.setItem(CHIAVE, v); } catch {} };
 
+  // misure dei disegni approvati: niente sotto i 16 px, chi vede male deve leggere
   const CSS = `
-  .bvVelo { border: 0; padding: 0; background: transparent; max-width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); width: 100%; color: #e8eaf2; }
+  .bvVelo { border: 0; padding: 0; background: transparent; max-width: min(600px, calc(100vw - 20px)); max-height: calc(100vh - 16px); width: 100%; color: #e9edf5; font: 16px/1.5 Inter, system-ui, "Segoe UI", sans-serif; overflow: auto; }
+  .bvVelo#cosaFare { max-width: min(1100px, calc(100vw - 20px)); }
   .bvVelo::backdrop { background: #12151c; }
-  .bvVelo.bvSopra::backdrop { background: rgba(10, 12, 18, .8); }
-  .bvCarta { background: #1c2130; border: 1px solid #3b4460; border-radius: 18px; padding: 24px; box-sizing: border-box; max-height: calc(100vh - 24px); overflow: auto; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  .bvCarta h2 { margin: 0 0 4px; font-size: 1.5rem; }
-  .bvCarta p { margin: 0 0 12px; }
-  .bvSotto { color: #a9b0c6; }
+  .bvLogo { font-size: 36px; font-weight: 800; letter-spacing: -.02em; text-align: center; margin: 0 0 18px; }
+  .bvLogo span { color: #7c5cff; }
+  .bvCarta { background: #1c2130; border: 1px solid #3b4460; border-radius: 16px; padding: 24px 26px; box-sizing: border-box; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+  #cosaFare .bvCarta { background: none; border: 0; box-shadow: none; padding: 0 4px 4px; text-align: center; }
+  .bvCarta h2 { margin: 0 0 4px; font-size: 22px; color: #fff; }
+  #cosaFare h2 { font-size: 24px; font-weight: 400; margin-bottom: 26px; }
+  .bvCarta p { margin: 6px 0 0; }
+  .bvSotto { color: #98a2b5; font-size: 16px; }
   .bvTesta { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
-  .bvCarta button { font: inherit; color: inherit; background: #262c3f; border: 1px solid #3b4460; border-radius: 10px; padding: 8px 14px; cursor: pointer; min-height: 40px; }
+  .bvCarta button { font: inherit; color: #eef1f7; background: #262d40; border: 1px solid #3b4460; border-radius: 10px; padding: 9px 16px; cursor: pointer; font-weight: 600; }
   .bvCarta button:focus-visible, .bvCarta input:focus-visible { outline: 3px solid #a995ff; outline-offset: 2px; }
-  .bvLingue { display: flex; gap: 4px; }
-  .bvLingue button[aria-pressed="true"], .bvCarta button.bvVai { background: #7c5cff; border-color: #7c5cff; color: #fff; font-weight: 600; }
-  .bvRiga { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid #3b4460; border-radius: 12px; padding: 12px 14px; margin: 12px 0; cursor: pointer; }
-  .bvRiga small { display: block; color: #a9b0c6; }
-  .bvRiga input { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 26px; border-radius: 13px; background: #3b4460; position: relative; cursor: pointer; }
-  .bvRiga input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .bvLingue { display: flex; }
+  .bvCarta .bvLingue button { border-radius: 0; min-height: 40px; padding: 5px 12px; }
+  .bvLingue button:first-child { border-radius: 9px 0 0 9px; } .bvLingue button:last-child { border-radius: 0 9px 9px 0; }
+  .bvCarta .bvLingue button[aria-pressed="true"], .bvCarta button.bvVai { background: #7c5cff; border-color: #7c5cff; color: #fff; }
+  .bvRiga { display: flex; gap: 15px; align-items: center; border-radius: 11px; background: #222836; padding: 14px 16px; margin: 18px 0; cursor: pointer; font-size: 18px; font-weight: 600; }
+  .bvRiga small { display: block; color: #c3cad8; font-size: 16px; font-weight: 400; }
+  .bvRiga svg { flex: none; color: #a995ff; }
+  .bvRiga input { appearance: none; -webkit-appearance: none; flex: none; margin-left: auto; width: 50px; height: 28px; border-radius: 14px; background: #3b4460; position: relative; cursor: pointer; }
+  .bvRiga input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left .15s; }
   .bvRiga input:checked { background: #7c5cff; }
-  .bvRiga input:checked::after { left: 23px; }
-  .bvCarta input[type=text] { width: 100%; box-sizing: border-box; font: inherit; color: inherit; background: #12151c; border: 1px solid #3b4460; border-radius: 10px; padding: 10px 12px; margin: 4px 0; }
-  .bvCarta .bvGrande { width: 100%; margin-top: 8px; min-height: 52px; font-size: 1.1rem; }
-  .bvStrade { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
-  .bvStrade button { text-align: left; padding: 14px 16px; }
-  .bvStrade button:first-child { border: 2px solid #7c5cff; }
-  .bvStrade b { display: block; font-size: 1.1rem; }
-  .bvStrade span { display: block; color: #a9b0c6; }
-  .bvStrade em { display: block; color: #2ee6a6; font-style: normal; font-size: .9rem; margin-top: 4px; }
-  .bvErr { color: #ff9a9a; }`;
+  .bvRiga input:checked::after { left: 25px; }
+  .bvCarta label.bvDomanda { display: block; font-weight: 600; font-size: 18px; }
+  .bvCarta input[type=text] { width: 100%; box-sizing: border-box; font: inherit; font-size: 19px; color: inherit; background: #12151c; border: 1px solid #3b4460; border-radius: 10px; padding: 11px 14px; margin-top: 7px; }
+  .bvCarta .bvGrande { width: 100%; margin-top: 4px; padding: 14px; font-size: 20px; }
+  .bvStrade { display: flex; gap: 16px; text-align: left; }
+  .bvCarta .bvStrade button { flex: 1; display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: #1c2130; border-radius: 16px; padding: 22px 20px; font-weight: 400; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+  .bvCarta .bvStrade button:first-child { border: 2px solid #7c5cff; }
+  .bvStrade svg { color: #a995ff; }
+  .bvStrade b { font-size: 22px; margin-top: 10px; }
+  .bvStrade span { color: #c3cad8; font-size: 17px; margin-top: 6px; flex: 1; min-height: 80px; }
+  .bvStrade em { color: #2ee6a6; font-style: normal; font-size: 18px; font-weight: 700; margin-top: 12px; }
+  .bvCarta button.bvCasa { margin-top: 30px; font-size: 20px; padding: 14px 28px; }
+  .bvErr { color: #ff9a9a; }
+  @media (max-width: 760px) { .bvStrade { flex-direction: column; } .bvStrade span { min-height: 0; } .bvLogo { font-size: 30px; margin-bottom: 10px; } .bvCarta { padding: 18px; } .bvCarta button.bvCasa { margin-top: 18px; } }`;
+  const svg = (s, d) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICONE = {
+    voce: svg(30, '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/>'),
+    prova: svg(26, '<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 2l-5 11h10zM7 13l5 9 5-9"/>'),
+    tappe: svg(26, '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'),
+    entro: svg(26, '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6"/><path d="M16 5a3.5 3.5 0 010 6.5M18 14.5c2.2.8 3.5 2.6 3.5 5.5"/>')
+  };
   function stile() {
     if (document.getElementById('bvStile')) return;
     const s = document.createElement('style'); s.id = 'bvStile'; s.textContent = CSS; document.head.appendChild(s);
@@ -44,7 +63,7 @@
     stile();
     const d = document.createElement('dialog');
     d.id = id; d.className = 'bvVelo'; d.dataset.noi18n = '';
-    d.innerHTML = '<div class="bvCarta"></div>';
+    d.innerHTML = '<div class="bvLogo">LIBRE <span>VTT</span></div><div class="bvCarta"></div>';
     document.body.appendChild(d);
     return d;
   }
@@ -58,7 +77,7 @@
     return new Promise(fatto => {
       const I = window.LIBRE_I18N;
       const d = finestra('benvenuto');
-      const c = d.firstElementChild;
+      const c = d.querySelector('.bvCarta');
       let parlo = !!(voce() && voce().disponibile && !voce().modo) || !!(voce() && voce().modo === 'schermo');
       const scelgoVoce = !!(voce() && !voce().modo);
       let idScritto = opts.id == null ? null : opts.id, filtro = false;
@@ -87,7 +106,7 @@
         c.appendChild(testa);
         if (scelgoVoce) c.appendChild(riga(tr('Ti sto leggendo la finestra'), tr('Per spegnere la voce premi Esc.'), parlo, voceAccesa, 'bvVoce'));
         if (idScritto != null) {
-          const l = nodo('label', '', tr('Come ti chiami qui?')); l.htmlFor = 'bvId';
+          const l = nodo('label', 'bvDomanda', tr('Come ti chiami qui?')); l.htmlFor = 'bvId';
           const i = nodo('input'); i.type = 'text'; i.id = 'bvId'; i.maxLength = 24; i.value = idScritto; i.autocomplete = 'off'; i.spellcheck = false;
           i.oninput = () => { idScritto = i.value; };
           i.onkeydown = e => { if (e.key === 'Enter') comincia(); };
@@ -99,6 +118,7 @@
       }
       function riga(titolo, sotto, acceso, cambia, id) {
         const l = nodo('label', 'bvRiga'), t = nodo('span', '', titolo), i = nodo('input');
+        if (id === 'bvVoce') l.innerHTML = ICONE.voce;
         t.appendChild(nodo('small', '', sotto));
         i.type = 'checkbox'; i.id = id; i.checked = acceso; i.setAttribute('role', 'switch'); i.onchange = () => cambia(i.checked);
         l.append(t, i);
@@ -131,20 +151,21 @@
   function cosaFare(opts) {
     opts = opts || {};
     return new Promise(fatto => {
-      const d = finestra('cosaFare'); d.classList.add('bvSopra');
-      const c = d.firstElementChild;
+      const d = finestra('cosaFare');
+      const c = d.querySelector('.bvCarta');
       const scegli = k => { segnaProposta(k === 'home' ? 'no' : 'si'); d.close(); d.remove(); fatto(k); };
       c.appendChild(nodo('h2', '', opts.nome ? tr('Ciao {nome}, cosa vuoi fare?', { nome: opts.nome }) : tr('Cosa vuoi fare?')));
       const l = nodo('div', 'bvStrade');
       for (const k of opts.strade || Object.keys(STRADE)) {
         const [t, s, q] = STRADE[k];
         const b = nodo('button'); b.type = 'button'; b.dataset.strada = k;
+        b.innerHTML = ICONE[k];
         b.append(nodo('b', '', tr(t)), nodo('span', '', tr(s)), nodo('em', '', tr(q)));
         b.onclick = () => scegli(k);
         l.appendChild(b);
       }
       c.appendChild(l);
-      const via = nodo('button', 'bvVai bvGrande', tr(opts.no || 'So già come funziona: vai alla home')); via.type = 'button'; via.onclick = () => scegli('home'); c.appendChild(via);
+      const via = nodo('button', 'bvVai bvCasa', tr(opts.no || 'So già come funziona: vai alla home')); via.type = 'button'; via.onclick = () => scegli('home'); c.appendChild(via);
       d.addEventListener('cancel', e => { e.preventDefault(); scegli('home'); });
       apri(d);
       l.firstElementChild.focus();

@@ -964,7 +964,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
   // id, nome, min (stima, da misurare con persone vere), testo (due frasi), azioni [etichetta, cosa], anello (cosa cerchiare)
   const PERCORSI = {
     prova: [
-      { id: 'muovi', nome: 'Muovi Ilda', testo: 'Trascina Ilda lungo il sentiero, fino alla porta della cripta.', anello: '.photo[data-pid="tk0"]' },
+      { id: 'muovi', nome: 'Muovi Ilda', testo: 'Trascina Ilda lungo il sentiero, fino alla porta della cripta.', anello: '.photo[data-pid="tk0"]', freccia: '#luceSegni .lPorta' },
       { id: 'porta', nome: 'Apri la porta', testo: 'Clicca la porta della cripta: si apre.', anello: '#luceSegni .lPorta' },
       { id: 'dado', nome: 'Tira un dado', testo: 'Apri i Dadi dal menu a sinistra e tira un d20.', anello: '#diceToggle' }
     ],

@@ -575,6 +575,22 @@
       apri(LibreCartella.daHandle(h), true, nome);
     } catch (e) { errore(e.message); }
   };
+  // «Cosa vuoi fare?» (tappe.js): la cripta di prova sta solo in memoria, non tocca nessuna campagna
+  window.LIBRE_APRI_STRADA = async k => {
+    if (k === 'entro') { location.href = location.pathname + location.search.replace(/[?&](master|strada)(=[^&]*)?/g, '').replace(/^&/, '?'); return; }
+    if (k === 'tappe') { $('mwNuova').onclick(); $('mwNomeIn').value = tr('La mia prima sessione'); return; }
+    occupato(true); errore('');
+    try {
+      const prendi = async f => new Uint8Array(await (await LOCALE.fetchSito('condiviso/demo/' + f)).arrayBuffer());
+      const c = LibreCartella.vuota(tr('La cripta nel bosco'));
+      await c.scrivi('data/board.json', await prendi('cripta-nel-bosco.json'));
+      await c.scrivi('assets/Sfondi/La_cripta_nel_bosco.webp', await prendi('cripta-nel-bosco.webp'));
+      window.LIBRE_PROVA = true;        // per provare non si chiede il nome
+      await apri(c);
+      $('mwTavolo').click();            // è una prova: niente codice da mandare, si va dritti al tavolo
+    } catch (e) { errore(e.message); }
+    occupato(false);
+  };
   $('mwZip').onclick = () => $('mwZipFile').click();
   $('mwZipFile').onchange = async () => {
     const f = $('mwZipFile').files[0];

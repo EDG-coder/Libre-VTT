@@ -618,6 +618,8 @@
     "Tocca il tuo segnalino e trascinalo. Con le frecce in basso annulli.": "Tap your token and drag it. Undo with the arrows at the bottom.",
     "Parla e tira": "Talk and roll",
     "In chat scrivi /r 2d6+3 per tirare i dadi e /w Nome messaggio per sussurrare. Il resto è nella guida, nelle impostazioni.": "In the chat type /r 2d6+3 to roll dice and /w Name message to whisper. The rest is in the guide, in the settings.",
+    "Per ora LIBRE VTT cerca gli aggiornamenti quando lo apri. Premi «Chiedi» per essere avvisato anche a programma chiuso.": "For now LIBRE VTT looks for updates when you open it. Press “Ask” to be notified even when it is closed.",
+    "La cripta nel bosco": "The crypt in the woods",
   };
   for (const k in testi) if (!Object.prototype.hasOwnProperty.call(en, k)) en[k] = testi[k];
 })();
