@@ -530,13 +530,8 @@
       applyCss();
     } catch {} finally { busy = false; if (again) { again = false; sync(); } }
   }
-  // CSS from the master: the same cleaning the server does for this computer's plugins (server/plugins.js)
-  function cleanCss(text) {
-    return String(text)
-      .replace(/@import[^;]*;?/gi, '/* @import removed */')
-      .replace(/url\(\s*(['"]?)\s*((?:https?:|\/\/|javascript:|file:)[^)'"]*)\1\s*\)/gi, 'url("")')
-      .replace(/expression\s*\(/gi, 'removed(');
-  }
+  // CSS from the master: the same cleaning the server does for this computer's plugins (condiviso/css-pulito.js)
+  const cleanCss = t => window.CSS_PULITO.pulisci(t);
   window.LIBRE = window.LIBRE || {};
   if (new URLSearchParams(location.search).has('noplugins')) { window.LIBRE.plugins = { disabled: true }; return; }
   sync();

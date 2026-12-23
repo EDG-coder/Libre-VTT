@@ -145,7 +145,20 @@ function permsOf(rec) {
 }
 
 // ======================= Stato salvato =======================
-const readJson = (f, dflt) => { try { const t = FILE.leggiTesto(f); return t == null ? dflt : JSON.parse(t); } catch { return dflt; } };
+const ROVINATI = [];                      // i file che c'erano ma non si leggevano, messi da parte: il master lo viene a sapere
+function readJson(f, dflt) {
+  let t = null;
+  try { t = FILE.leggiTesto(f); if (t != null) return JSON.parse(t); } catch {}
+  if (t == null && !(FILE.sposta && FILE.esiste(f))) return dflt;
+  // c'è ma è illeggibile: si mette da parte prima che il primo salvataggio gli scriva sopra
+  const copia = f.replace(/\.json$/, '') + '.rovinato-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  try {
+    if (FILE.sposta) FILE.sposta(f, copia); else FILE.scriviTesto(copia, t);
+    ROVINATI.push(copia);
+    console.error(`${f} è rovinato: l'ho messo da parte come ${copia}.`);
+  } catch (e) { console.error('file rovinato', f, e.message); }
+  return dflt;
+}
 function writeJson(f, v) {
   try { FILE.scriviTesto(f, JSON.stringify(v)); } catch (e) { console.error('salvataggio', f, e.message); }
 }
@@ -285,13 +298,14 @@ async function verificaAccount(a) {
     scheduleSave();
     return { token, nuova: true };
   }
+  // il tentativo si conta prima del calcolo, che dura un po': tanti insieme non devono passare tutti
+  const n = t && Date.now() - t.da < 15 * 60e3 ? t.n + 1 : 1;
+  tentativiAccount.set(k, { n, da: n === 1 ? Date.now() : t.da });
   const impronta = await improntaAccount(chiave, rec.account.sale);
   if (crypto.timingSafeEqual(Buffer.from(impronta), Buffer.from(String(rec.account.impronta).padEnd(64, '0').slice(0, 64)))) {
     tentativiAccount.delete(k);
     return { token };
   }
-  const n = t && Date.now() - t.da < 15 * 60e3 ? t.n + 1 : 1;
-  tentativiAccount.set(k, { n, da: n === 1 ? Date.now() : t.da });
   return { errore: 'Password sbagliata.' + (n >= 3 && n < 5 ? ' Ancora ' + (5 - n) + ' tentativi, poi bisogna aspettare un quarto d\'ora.' : '') };
 }
 
@@ -318,17 +332,24 @@ const MUTATING = new Set(['board', 'token.move', 'scatta', 'token.add', 'token.d
 
 /** Rilegge il mondo da world.json (per un backup appena ripristinato) e lo rimanda a tutti: quello che c'era in memoria si butta. */
 function ricaricaMondo() {
-  clearTimeout(saveTimer); clearTimeout(pushTimer);
+  clearTimeout(saveTimer); saveTimer = 0; clearTimeout(pushTimer); pushTimer = 0;
   docBin.clear(); docSporchi.clear();
   world = Object.assign({ v: 1, active: null, publicScene: null, scenes: [], sheets: [], chat: [], music: null, suoni: null, fog: {} }, readJson('world.json', null) || {});
   conPassata(() => { for (const c of clients) pushWorld(c, true); });
 }
 
-let saveTimer = 0;
+// Si aspetta una breve pausa tra una modifica e l'altra, ma mai più di «max»: con modifiche continue (qualcuno che
+// trascina, tanti che giocano insieme) la pausa potrebbe non arrivare mai.
+const attesaEntro = (da, pausa, max) => Math.max(0, Math.min(pausa, da + max - Date.now()));
+let saveTimer = 0, saveDa = 0;
 const scriviMondo = () => { docsFlush(); writeJson('world.json', world); };
+function salvaOra() {
+  clearTimeout(saveTimer); saveTimer = 0;
+  scriviMondo(); writeJson('players.json', roster); writeJson('session.json', session);
+}
 function scheduleSave() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { scriviMondo(); writeJson('players.json', roster); writeJson('session.json', session); }, 500);
+  if (saveTimer) clearTimeout(saveTimer); else saveDa = Date.now();
+  saveTimer = setTimeout(salvaOra, attesaEntro(saveDa, 500, 4000));
 }
 
 // ======================= Clienti collegati =======================
@@ -903,8 +924,11 @@ function corsiaDi(k, tp) {
 }
 function pushWorldAll() { conPassata(() => { for (const c of clients) pushWorld(c); }); }
 
-let pushTimer = 0;
-const schedulePush = () => { clearTimeout(pushTimer); pushTimer = setTimeout(pushWorldAll, 60); };
+let pushTimer = 0, pushDa = 0;
+function schedulePush() {
+  if (pushTimer) clearTimeout(pushTimer); else pushDa = Date.now();
+  pushTimer = setTimeout(() => { pushTimer = 0; pushWorldAll(); }, attesaEntro(pushDa, 60, 200));
+}
 /** Una modifica: il mondo filtrato torna a tutti, master compreso (lui lo fonde col suo). */
 function changed() { scheduleSave(); schedulePush(); }
 
@@ -1049,6 +1073,10 @@ function iconaPulita(x) {
   return o;
 }
 const COLORE = /^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*)?\))$/i;
+// Quanto può tenere al tavolo un giocatore: larghissimo per chi gioca, ma con un tetto (il master non ne ha).
+const MAX_SCHEDE_PERSONA = 60, MAX_PESO_SCHEDE = 4 * 1024 * 1024;
+const MAX_DISEGNI_PERSONA = 1500, MAX_PESO_DISEGNI = 3 * 1024 * 1024, MAX_SEGNALINI_PERSONA = 150;   // per scena
+const pesoDi = v => { let n = 0; for (const x of v) n += JSON.stringify(x).length; return n; };
 /** I campi della scheda: un oggetto semplice, non troppo grande. */
 const MAX_CAMPI_SCHEDA = 400000;
 function campiScheda(f) {
@@ -1213,6 +1241,12 @@ function handleIntent(c, m) {
         const mis = v => Math.max(1, Math.min(MISURA_MAX - 1, Number.isFinite(+v) ? +v : 0));
         const tk = { id: newId('tk'), shape: sh, layer: c.role === 'master' && ['map', 'hidden'].includes(m.token.layer) ? m.token.layer : 'tokens',
           l: posizioneLimitata(m.token.l), t: posizioneLimitata(m.token.t), w: mis(m.token.w), h: mis(m.token.h), owner: c.role === 'master' ? null : c.token };
+        if (c.role !== 'master') {
+          const suoi = (sc.photos || []).filter(x => x.shape && x.owner === c.token);
+          if (suoi.length >= MAX_DISEGNI_PERSONA) return deny(c, m.op, 'hai già troppi disegni in questa scena: cancellane qualcuno');
+          const peso = x => (x.shape.d || '').length + (x.shape.dc || '').length + (x.shape.txt || '').length;
+          if (suoi.reduce((n, x) => n + peso(x), peso(tk)) > MAX_PESO_DISEGNI) return deny(c, m.op, 'hai già troppi disegni in questa scena: cancellane qualcuno');
+        }
         sc.photos = (sc.photos || []).concat(tk);
         changed();
         return;
@@ -1243,6 +1277,7 @@ function handleIntent(c, m) {
         if (tk.url && tk.url.startsWith('data:') && !p.uploadTokenImage) return deny(c, m.op, 'non puoi usare foto tue');
         const sh = tk.sheet && (world.sheets || []).find(s => s.id === tk.sheet);
         if (!sh || sheetVisible(c, sh) !== 'rw') return deny(c, m.op, 'puoi mettere in campo solo i tuoi personaggi');
+        if ((sc.photos || []).filter(x => !x.shape && x.owner === c.token).length >= MAX_SEGNALINI_PERSONA) return deny(c, m.op, 'hai già troppi segnalini in questa scena: togline qualcuno');
       }
       tk.id = newId('tk');
       tk.owner = c.role === 'master' ? (typeof dato.owner === 'string' && roster[dato.owner] ? dato.owner : null) : c.token;
@@ -1463,6 +1498,11 @@ function handleIntent(c, m) {
       if (!s.f) return deny(c, m.op, 'scheda troppo grande o non valida');
       if ((world.sheets || []).some(x => x.id === s.id)) return;
       s.owner = c.role === 'master' ? (typeof d.owner === 'string' && roster[d.owner] ? d.owner : null) : c.token;
+      if (c.role !== 'master') {
+        const sue = (world.sheets || []).filter(x => x.owner === c.token);
+        if (sue.length >= MAX_SCHEDE_PERSONA) return deny(c, m.op, 'hai già troppe schede: cancellane qualcuna');
+        if (pesoDi(sue) + pesoDi([s]) > MAX_PESO_SCHEDE) return deny(c, m.op, 'le tue schede pesano troppo tutte insieme');
+      }
       world.sheets = (world.sheets || []).concat(s);
       changed();
       return;
@@ -1478,6 +1518,11 @@ function handleIntent(c, m) {
       if (m.f !== undefined) {
         const f = campiScheda(m.f);
         if (!f) return deny(c, m.op, 'scheda troppo grande o non valida');
+        // un giocatore non può far crescere le sue schede oltre il totale (alleggerirle si può sempre)
+        if (c.role !== 'master' && s.owner === c.token) {
+          const prima = pesoDi([s.f]), dopo = pesoDi([f]);
+          if (dopo > prima && pesoDi((world.sheets || []).filter(x => x.owner === c.token)) - prima + dopo > MAX_PESO_SCHEDE) return deny(c, m.op, 'le tue schede pesano troppo tutte insieme');
+        }
         s.f = f;
       }
       if (m.icon !== undefined) {
@@ -2172,9 +2217,10 @@ function onMessage(c, raw) {
     if (c.role !== 'master' || c.pending || !c.token) return;
     const token = str(m.token, 64);
     if (!/^[a-f0-9]{24}$/.test(token) || token === c.token) return;
+    if (roster[token] && !roster[token].vista && roster[token].name !== 'Vista giocatore') return;   // è già il posto di qualcun altro
     const rec = recOf(token);
     if (rec.role === 'master') return;
-    rec.approved = true; rec.banned = false;
+    rec.approved = true; rec.banned = false; rec.vista = true;
     if (!rec.name) rec.name = 'Vista giocatore';
     scheduleSave(); sendPlayers();
     return;
@@ -2338,6 +2384,10 @@ function sendWelcome(c) {
   }
   logAction(c, 'ingresso', true, c.role);
   if (c.role === 'master') { const l = listaOff(); if (l.length) c.send({ t: 'offline.richieste', lista: l }); }
+  if (c.role === 'master' && ROVINATI.length) {
+    c.send({ t: 'notice', kind: 'warn', text: 'Un file della partita era rovinato: ne ho tenuto una copia nella cartella «data» della campagna. Se manca qualcosa, rimetti un backup dalle Impostazioni.' });
+    ROVINATI.length = 0;
+  }
   else if (rec.esitoOffline) { c.send({ t: 'notice', text: rec.esitoOffline, kind: 'live' }); delete rec.esitoOffline; }
   for (const a of areeAperte.values()) if (a.id !== c.id) c.send(a);   // le aree già sulla mappa
   c.pluginGate = false;
@@ -2731,6 +2781,8 @@ return {
   nuovoId: () => nextId++, attach, detach, onMessage, battito, broadcast, sendPlayers, playerList, aggiornaQualita, str, logAction,
   // il pannello
   API_PANNELLO, NON_HOST, apiPannello, statoPannello, panelPush,
-  importaImmaginiCampagna, ricaricaMondo, salvaOra: () => { clearTimeout(saveTimer); scriviMondo(); writeJson('players.json', roster); writeJson('session.json', session); }
+  importaImmaginiCampagna, ricaricaMondo, salvaOra,
+  /** Prima di spegnersi: scrive solo se c'è qualcosa in attesa. */
+  salvaSeServe: () => { if (saveTimer) salvaOra(); }
 };
 });
