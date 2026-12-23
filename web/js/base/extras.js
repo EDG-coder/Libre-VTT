@@ -917,7 +917,7 @@ function sceneRowMenu(row) {
   ];
 }
 const sideMenu = () => [
-  ...[['chat', '⟦speechBalloon⟧ Chat'], ['assets', '⟦artistPalette⟧ Assets'], ['sheets', '⟦scroll⟧ Schede'], ['settings', '⟦gear⟧ Impostazioni']].map(([k, l]) => ({ label: 'Vai a ' + l, fn: () => document.querySelector(`.tab[data-tab="${k}"]`).click() })),
+  ...[['chat', '⟦speechBalloon⟧ Chat'], ['assets', '⟦artistPalette⟧ Immagini'], ['sheets', '⟦scroll⟧ Schede'], ['settings', '⟦gear⟧ Impostazioni']].map(([k, l]) => ({ label: 'Vai a ' + l, fn: () => document.querySelector(`.tab[data-tab="${k}"]`).click() })),
   '-', { label: 'Larghezza standard del menu', fn: () => setSideW(SIDE_DEFAULT, true) }, { label: 'Chiudi il menu laterale', fn: () => sideToggle.click() }
 ];
 function contextItems(t, e) {

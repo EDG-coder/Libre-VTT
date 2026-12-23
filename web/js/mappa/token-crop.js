@@ -47,7 +47,7 @@ document.body.insertAdjacentHTML('beforeend', IC.h(`
         <section class="cGroup">
           <h4>Immagine</h4>
           <div class="cRow">
-            <button type="button" id="cropFromAssets" class="btn ghost">Dagli assets</button>
+            <button type="button" id="cropFromAssets" class="btn ghost">Dalle immagini</button>
             <label class="btn ghost" for="cropFile">Dal computer</label>
             <input id="cropFile" type="file" accept="image/*" hidden>
           </div>

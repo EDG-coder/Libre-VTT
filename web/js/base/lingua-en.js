@@ -4238,4 +4238,15 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Per l'app (o un altro tavolo virtuale): scarica il file e trascinalo sulla mappa.": "For the app (or another virtual tabletop): download the file and drag it onto the map.",
 "Scarica il file .dd2vtt": "Download the .dd2vtt file",
 "Dal map maker è arrivata la mappa «{n}». Ne faccio una scena nuova in questa campagna?": "The map «{n}» has arrived from the map maker. Shall I make a new scene from it in this campaign?",
+"Su questo computer il controllo a programma chiuso non è disponibile: LIBRE VTT cerca gli aggiornamenti quando lo apri.": "Checking while the program is closed is not available on this computer: LIBRE VTT looks for updates when you open it.",
+"Solo quando apro": "Only when I open it",
+"Li cerca quando apri LIBRE VTT, mai a programma chiuso.": "It looks for them when you open LIBRE VTT, never while it is closed.",
+"All'apertura": "On opening",
+"Immagini": "Images",
+"Nessuna immagine: caricane una nella scheda Immagini.": "No images: upload one in the Images tab.",
+"Vai a ⟦artistPalette⟧ Immagini": "Go to ⟦artistPalette⟧ Images",
+"Dalle immagini": "From images",
+"{n} tiri di iniziativa in attesa: spunta «Attivo» per metterli in fila.": "{n} initiative rolls waiting: tick «Active» to put them in order.",
+"1 tiro di iniziativa in attesa: spunta «Attivo» per metterlo in fila.": "1 initiative roll waiting: tick «Active» to put it in order.",
+"Con il clic destro su un segnalino › «Effetti e caselle» compaiono tre caselle sopra di lui. Scrivi un numero, oppure +5, -3, *2, /2 per cambiare il valore che c'era.": "Right-click a token › «Effects and fields» to show three boxes above it. Type a number, or +5, -3, *2, /2 to change the previous value."
 });
