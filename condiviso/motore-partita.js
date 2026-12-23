@@ -550,7 +550,7 @@ function lucePerGiocatore(c, sc) {
   const d = ((sc.luce && sc.luce.muri) || []).filter(w => w && w.porta && (w.disegnata || (w.segreta && w.aperta))).map(w => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, aperta: !!w.aperta && !w.chiave }));
   const disegnate = d.length ? d : undefined;
   if (!v) return { luce: sc.luce ? { on: false, porte, disegnate } : undefined, vista: undefined };
-  const out = { amb: v.amb, ricordo: v.ricordo, occhi: v.occhi.map(o => ({ x: o.x, y: o.y, scuro: o.scuro, poly: o.poly, v: o.v })), luci: v.luci };
+  const out = { amb: v.amb, ricordo: v.ricordo, occhi: v.occhi.map(o => ({ x: o.x, y: o.y, scuro: o.scuro, poly: o.poly, facce: o.facce, v: o.v })), luci: v.luci };
   if (v.ricordo === 'scuro') { const g = visti.get(v.chi); if (g) out.visto = { x: g.x, y: g.y, q: g.q, cols: g.cols, rows: g.rows, rle: LUCE.comprimi(g.d) }; }
   return { luce: { on: true, ambiente: v.amb, ricordo: v.ricordo, porte, disegnate }, vista: out };
 }

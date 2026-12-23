@@ -135,6 +135,15 @@
     }
     return [x0, y0, x1, y1];
   }
+  // poligono e «facce» dei muri (girate allo stesso modo: il canvas le unisce); «togli» = pezzi da lasciare fuori
+  const tracciaCon = (x, poly, piu) => {
+    x.beginPath();
+    for (const p of [poly, ...(piu || [])]) { for (let i = 0; i < p.length; i += 2) i ? x.lineTo(p[i], p[i + 1]) : x.moveTo(p[i], p[i + 1]); x.closePath(); }
+  };
+  const ritaglia = (x, l) => {
+    tracciaCon(x, l.poly, l.facce); x.clip();
+    for (const p of l.togli || []) { tracciaCon(x, p); x.rect(-1e6, -1e6, 2e6, 2e6); x.clip('evenodd'); }
+  };
   function disegnaLuce() {
     aggancia();
     const v = vistaOra();
@@ -190,7 +199,8 @@
     // fioca si vedeva un cono più chiaro: dove guarda un compagno). Ora per ogni punto vale la visuale più chiara:
     // ogni visuale si copia, in grigio pieno, su «somma» con «lighten» (il massimo), e alla fine si toglie il buio una volta.
     // (solo se i rettangoli di almeno due visuali si toccano: se no non c'è niente da sovrapporre)
-    const scatole = v.occhi.filter(o => Array.isArray(o.poly) && o.poly.length >= 6).map(o => scatola(o.poly));
+    const tutto = o => o.facce ? o.poly.concat(...o.facce) : o.poly;
+    const scatole = v.occhi.filter(o => Array.isArray(o.poly) && o.poly.length >= 6).map(o => scatola(tutto(o)));
     const molti = scatole.some((p, i) => scatole.some((q, j) => j > i && p[0] <= q[2] && q[0] <= p[2] && p[1] <= q[3] && q[1] <= p[3]));
     let somma = null, unione = null;
     if (molti) {
@@ -201,7 +211,7 @@
     }
     for (const o of v.occhi) {
       if (!Array.isArray(o.poly) || o.poly.length < 6) continue;
-      const q = scatola(o.poly);
+      const q = scatola(tutto(o));
       const luciQui = v.luci.filter(l => vicine(l, q));
       if (v.amb !== 'luce' && v.amb !== 'penombra') {            // al buio: solo dove c'è qualcosa che illumina
         let u = null;
@@ -221,10 +231,10 @@
       if (molti) { a.fillStyle = '#000'; a.fillRect(X0, Y0, X1 - X0, Y1 - Y0); }
       a.save(); a.beginPath(); a.rect(X0, Y0, X1 - X0, Y1 - Y0); a.clip();
       a.setTransform(...T);
-      if (v.amb === 'luce' || v.amb === 'penombra') { a.fillStyle = v.amb === 'luce' ? '#fff' : 'rgba(255,255,255,.62)'; percorso(a, o.poly); a.fill(); }
+      if (v.amb === 'luce' || v.amb === 'penombra') { a.fillStyle = v.amb === 'luce' ? '#fff' : 'rgba(255,255,255,.62)'; tracciaCon(a, o.poly, o.facce); a.fill(); }
       for (const l of luciQui) {
         const R = l.r + l.rf; if (!(R > 0)) continue;
-        a.save(); percorso(a, l.poly); a.clip();
+        a.save(); ritaglia(a, l);
         const g = a.createRadialGradient(l.x, l.y, 0, l.x, l.y, R), q = l.r / R, fine = Math.max(q, 1 - Math.min(0.5, cs * 0.6 / R));
         if (l.r > 0) { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(Math.max(0, q - 0.04), 'rgba(255,255,255,1)'); }
         else g.addColorStop(0, 'rgba(255,255,255,.62)');
@@ -244,7 +254,7 @@
         g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(0.6, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
         a.fillStyle = g; a.fillRect(o.x - r, o.y - r, r * 2, r * 2);
       }
-      a.globalCompositeOperation = 'destination-in'; a.fillStyle = '#fff'; percorso(a, o.poly); a.fill();
+      a.globalCompositeOperation = 'destination-in'; a.fillStyle = '#fff'; tracciaCon(a, o.poly, o.facce); a.fill();
       a.restore();
       if (molti) {
         const w = X1 - X0, h = Y1 - Y0;
@@ -280,7 +290,7 @@
     tinta.hidden = !colorate.length;
     for (const l of colorate) {
       const R = l.r + l.rf;
-      ct.save(); percorso(ct, l.poly); ct.clip();
+      ct.save(); ritaglia(ct, l);
       const g = ct.createRadialGradient(l.x, l.y, 0, l.x, l.y, R);
       g.addColorStop(0, l.col + 'b0'); g.addColorStop(0.7, l.col + '55'); g.addColorStop(1, l.col + '00');
       ct.fillStyle = g; ct.fillRect(l.x - R, l.y - R, R * 2, R * 2);
@@ -288,7 +298,7 @@
     }
     if (colorate.length && v.occhi.length) {
       ct.globalCompositeOperation = 'destination-in'; ct.fillStyle = '#fff'; ct.beginPath();
-      for (const o of v.occhi) for (let i = 0; i < o.poly.length; i += 2) i ? ct.lineTo(o.poly[i], o.poly[i + 1]) : ct.moveTo(o.poly[i], o.poly[i + 1]);
+      for (const o of v.occhi) for (const p of [o.poly, ...(o.facce || [])]) for (let i = 0; i < p.length; i += 2) i ? ct.lineTo(p[i], p[i + 1]) : ct.moveTo(p[i], p[i + 1]);
       ct.fill('nonzero');
     }
     // 5. fuori dalle zone segnate nella nebbia la luce dinamica non c'è (lì c'è la nebbia di sempre)
