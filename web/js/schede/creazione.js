@@ -25,6 +25,165 @@
   }
   const nomeSpecie = () => tr((D().etichette || {}).razza === 'Specie' ? 'Specie' : 'Razza');
 
+  // ---------- italiano: riassunti scritti da noi (il testo dell'SRD è in inglese) e unità in metri ----------
+  const italiano = () => { try { const x = localStorage.getItem('libre-lingua-compendio'); if (x === 'en') return false; if (x === 'it') return true; } catch {} return !(window.LIBRE_I18N && LIBRE_I18N.lingua === 'en'); };
+  const inMetri = () => italiano() || settings.unit === 'm';
+  const distanza = ft => inMetri() ? `${String(Math.round(ft * 3) / 10).replace('.', ',')} m` : `${ft} ft`;
+  const RIASSUNTI = {
+    specie: {
+      dragonborn: 'Discendenti dei draghi: soffiano fuoco, gelo, fulmine, acido o veleno e resistono a quel tipo di danno.',
+      dwarf: 'Robusti e tenaci: vedono al buio, resistono al veleno e conoscono la pietra.',
+      elf: 'Longevi e agili: vedono al buio, hanno sensi acuti e non dormono come gli altri.',
+      gnome: 'Piccoli e curiosi: vedono al buio e sono difficili da ingannare con la magia.',
+      'half-elf': 'A metà fra umani ed elfi: vedono al buio, hanno buone doti sociali e due abilità in più.',
+      'half-orc': 'Forti e resistenti: vedono al buio e spesso restano in piedi quando dovrebbero cadere.',
+      halfling: 'Piccoli, fortunati e coraggiosi: si muovono fra le gambe dei più grandi.',
+      human: 'Versatili e diffusi ovunque: un po\' meglio in tutto.',
+      'variant human': 'Umano con una dote in più: due caratteristiche, un\'abilità e un talento a scelta.',
+      tiefling: 'Con sangue infernale: vedono al buio, resistono al fuoco e hanno un po\' di magia innata.',
+      orc: 'Grandi lottatori: vedono al buio, scattano in combattimento e non cedono facilmente.',
+      goliath: 'Alti e possenti, con un dono dei giganti.'
+    },
+    classe: {
+      barbarian: 'Combatte con la furia: tanti punti ferita e colpi pesanti in mischia.',
+      bard: 'Musica e parole che diventano magia: aiuta gli altri e sa fare un po\' di tutto.',
+      cleric: 'Magia divina: cura, protegge e combatte, anche in armatura.',
+      druid: 'Magia della natura: può trasformarsi in animale.',
+      fighter: 'Esperto di armi e armature: il più semplice da giocare.',
+      monk: 'Arti marziali: veloce, colpisce a mani nude e schiva.',
+      paladin: 'Guerriero con un giuramento sacro: armatura pesante, cure e colpi potenti.',
+      ranger: 'Cacciatore e guida: arco o due armi e un po\' di magia della natura.',
+      rogue: 'Furtivo e preciso: colpi nel momento giusto, serrature e trappole.',
+      sorcerer: 'Magia nel sangue: pochi incantesimi, ma che si possono modellare.',
+      warlock: 'Magia ottenuta con un patto: pochi slot che si ricaricano spesso.',
+      wizard: 'Studioso di magia: tanti incantesimi scritti nel libro, poco robusto.'
+    },
+    background: { acolyte: 'Hai servito in un tempio: conosci i riti e la religione, e la tua fede ti dà ospitalità.' }
+  };
+  const chiaveVoce = v => String((v._nomeOrig && !italiano() ? v.nome : v.en) || v.nome || '').toLowerCase();
+  const riassunto = v => italiano() && v && !v.testoIt && RIASSUNTI[v.tipo] ? RIASSUNTI[v.tipo][chiaveVoce(v)] : '';
+
+  /** Metri o piedi di scurovisione di specie e sottospecie, presi dai loro tratti (0 = non ce l'ha). */
+  function scuroviFt(sp, so) {
+    let ft = 0;
+    for (const t of [...((sp && sp.tratti) || []), ...((so && so.tratti) || [])]) {
+      const nome = `${t.nome || ''} ${t.en || ''} ${t.it || ''}`;
+      if (!/darkvision|scurovisione/i.test(nome)) continue;
+      const m = /(\d+)\s*(?:feet|ft)/i.exec(`${t.en || ''} ${t.nome || ''} ${t.testo || ''}`), metri = /\((\d+)\s*m\)/.exec(nome);
+      ft = Math.max(ft, m ? +m[1] : metri ? Math.round(+metri[1] / 0.3) : 60);
+    }
+    return ft;
+  }
+
+  // ---------- equipaggiamento: «(a) … o (b) …», armi a scelta, nomi italiani ----------
+  const norm = t => String(t || '').toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+  const NUMERI = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, ten: 10, twenty: 20 };
+  const PAROLE = { 'holy symbol': 'Simbolo sacro', 'druidic focus': 'Focus druidico', 'arcane focus': 'Focus arcano', 'component pouch': 'Borsa per componenti', "calligrapher's supplies": 'Materiali da calligrafo', 'gaming set': 'Gioco da tavolo', "healer's kit": 'Borsa del guaritore', crowbar: 'Piede di porco', parchment: 'Pergamena', 'quarterstaff': 'bastone ferrato', orb: 'sfera', crystal: 'cristallo', 'sprig of mistletoe': 'rametto di vischio', prayers: 'preghiere', history: 'storia', parchment: 'Pergamena' };
+  // «Arcane Focus (orb)», «Book (prayers)», «Parchment (10 sheets)»: la cosa e, fra parentesi, di che tipo
+  function inItaliano(t) {
+    const m = /^(.*?)\s*\((.+)\)$/.exec(t);
+    if (!m) return PAROLE[norm(t)];
+    const v = cercaOggetto(m[1]), base = v ? v.nome : PAROLE[norm(m[1])];
+    if (!base) return undefined;
+    const f = /^(\d+) sheets?$/i.exec(m[2]);
+    return `${base} (${f ? f[1] + ' fogli' : PAROLE[norm(m[2])] || m[2]})`;
+  }
+  function cercaOggetto(en) {
+    const chiavi = [norm(en)];
+    const k = chiavi[0];
+    chiavi.push(k.replace(/s$/, ''), k.replace(/ies$/, 'y'), k.replace(/^(light|heavy|hand) crossbow(s?)$/, 'crossbow, $1'), k.replace(/^wooden /, ''), k.replace(/ (leather )?armor$/, ''), k + ' armor', k.replace(/^bolts?$/, 'crossbow bolt'), k.replace(/es$/, ''), k.replace(/^(\w+'s) clothes$/, 'clothes, $1'));
+    const tutti = voci('oggetto');
+    for (const c of chiavi) { const v = tutti.find(x => [x.en, x.nome, x.it, x._nomeOrig].some(n => n && norm(n) === c)); if (v) return v; }
+    return null;
+  }
+  // le armi fra cui scegliere: semplici o da guerra, mischia o a distanza (dalle parole della frase)
+  function filtroArma(testo) {
+    const t = norm(testo);
+    if (/musical instrument/.test(t)) return { tipo: 'strumento' };
+    if (!/\bany\b|weapon/.test(t) || !/weapon/.test(t)) return null;
+    return { tipo: 'arma', guerra: /martial/.test(t), mischia: /melee/.test(t), distanza: /ranged/.test(t) };
+  }
+  const STRUMENTI = ['Lute', 'Bagpipes', 'Drum', 'Dulcimer', 'Flute', 'Lyre', 'Horn', 'Pan Flute', 'Shawm', 'Viol'];
+  function sceltaDi(f) {
+    if (f.tipo === 'strumento') {
+      const tutti = voci('oggetto').filter(v => /strument|instrument|tools/i.test(v.sottocategoria || v.categoria || '') && STRUMENTI.some(n => [v.en, v.nome, v.it].some(x => norm(x) === norm(n))));
+      return tutti;
+    }
+    return voci('oggetto').filter(v => v.arma && v.danno && !iv(v.bonus) && /semplic|simple|guerra|martial/i.test(v.sottocategoria || '') &&
+      (/guerra|martial/i.test(v.sottocategoria) === f.guerra) && (!f.mischia || /mischia|melee/i.test(v.sottocategoria)) && (!f.distanza || /distanza|ranged/i.test(v.sottocategoria)))
+      .sort((a, b) => a.nome.localeCompare(b.nome));
+  }
+  const iv = x => parseInt(x, 10) || 0;
+  /** Un pezzo di frase («two handaxes», «1 × Pugnale», «a martial weapon») → { n, voce, nome, scegli, oro }. */
+  function pezzo(testo) {
+    let t = testo.replace(/\(if proficient\)/i, '').replace(/\(same as above\)/i, '').replace(/[.;]+$/, '').trim();
+    let n = 1;
+    const x = /^(\d+)\s*×\s*(.+)$/.exec(t);
+    if (x) { n = +x[1]; t = x[2]; }
+    else {
+      const g = /^(\d+)\s*(?:GP|gold pieces?)$/i.exec(t);
+      if (g) return { oro: +g[1] };
+      const m = /^(a|an|one|two|three|four|five|ten|twenty|\d+)\s+(.+)$/i.exec(t);
+      if (m) { n = NUMERI[m[1].toLowerCase()] || +m[1]; t = m[2]; }
+    }
+    const f = filtroArma(t);
+    if (f) return { n, scegli: f, testo: t };
+    const v = cercaOggetto(t);
+    if (!v && italiano() && /\)$/.test(t)) return { n, voce: null, nome: inItaliano(t) || t };
+    return { n, voce: v, nome: v ? v.nome : (italiano() && inItaliano(t)) || t.charAt(0).toUpperCase() + t.slice(1) };
+  }
+  function pezzi(frase) {
+    const out = [];
+    for (let p of frase.split(/,\s*(?:and\s+)?|\s+and\s+/).map(t => t.trim()).filter(Boolean)) {
+      const q = /^(?:a )?quiver of (\d+) arrows$/i.exec(p);
+      if (q) { out.push(pezzo('quiver'), pezzo(q[1] + ' arrows')); continue; }
+      out.push(pezzo(p));
+    }
+    return out;
+  }
+  /** Le righe dell'equipaggiamento: ognuna ha una o più opzioni (con più di una si sceglie). */
+  function righeEquip(testi) {
+    const righe = [];
+    for (const r of testi.filter(Boolean).join('\n').split('\n').map(t => t.trim()).filter(Boolean)) {
+      const parti = r.split(/\s*\(([a-cA-C])\)\s*/);
+      let opzioni;
+      if (parti.length > 2) {
+        opzioni = [];
+        for (let i = 2; i < parti.length; i += 2) {
+          const p = parti[i].replace(/[\s,;]*(?:\bor\b)?[\s,;]*$/i, '').trim();
+          if (p) opzioni.push(pezzi(p));
+        }
+        const veri = opzioni.filter(o => !o.every(x => x.oro));          // «(B) 90 GP» è la strada «monete»
+        if (veri.length) opzioni = veri;
+      } else opzioni = [pezzi(r)];
+      righe.push(opzioni);
+    }
+    return righe;
+  }
+  const etichettaOpzione = o => o.map(x => x.oro ? `${x.oro} ${tr('mo')}` : x.scegli ? (x.n > 1 ? x.n + ' × ' : '') + nomeScelta(x.scegli) : (x.n > 1 ? x.n + ' × ' : '') + x.nome).join(', ');
+  const nomeScelta = f => f.tipo === 'strumento' ? tr('uno strumento musicale a scelta')
+    : f.guerra ? (f.mischia ? tr('un\'arma da guerra da mischia a scelta') : tr('un\'arma da guerra a scelta')) : f.mischia ? tr('un\'arma semplice da mischia a scelta') : tr('un\'arma semplice a scelta');
+  const testiEquip = () => [classe0() && classe0().equipaggiamento, (trova('background', st.bg) || {}).equipaggiamento];
+  const scelta = (righe, i) => Math.min(st.scelte[i] || 0, righe[i].length - 1);
+  /** Quello che finisce sulla scheda: [{ n, nome, voce }] e l'oro. */
+  function equipScelto() {
+    const righe = righeEquip(testiEquip()), cose = [];
+    let oro = 0;
+    righe.forEach((op, i) => {
+      const j = scelta(righe, i);
+      op[j].forEach((x, k) => {
+        if (x.oro) { oro += x.oro; return; }
+        if (!x.scegli) { cose.push(x); return; }
+        const lista = sceltaDi(x.scegli);
+        for (let z = 0; z < x.n; z++) {
+          const v = trova('oggetto', st.armi[`${i}.${j}.${k}.${z}`]) || null;
+          cose.push({ n: 1, voce: v, nome: v ? v.nome : nomeScelta(x.scegli) });
+        }
+      });
+    });
+    return { cose, oro };
+  }
+
   // ---------- i tiri 4d6 (tieni i 3 più alti): li fa il dado del tavolo e li prendiamo dalla chat ----------
   const attesi = new Map();                               // etichetta → callback(totale)
   const primaAdd = window.addChat;
@@ -40,18 +199,20 @@
   function nuovoStato(nome) {
     return { nome: nome || tr('Personaggio'), specie: '', sotto: '', classi: [{ id: '', livello: 1, sotto: '' }], bg: '', metodo: 'standard',
       assegna: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 }, punti: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 }, tirati: [], aum: { schema: '21', a: '', b: '', c: '' },
-      spAum: [], spAb: [], spTal: '', abilita: new Set(), equip: 'pacchetto', monete: '', inc: new Set() };
+      spAum: [], spAb: [], spTal: '', abilita: new Set(), equip: 'pacchetto', scelte: {}, armi: {}, monete: '', inc: new Set(), scheda: null };
   }
   const trova = (t, id) => voci(t).find(v => v.id === id);
   const abSpecie = () => { const sp = trova('specie', st.specie); return sp && sp.abilitaScelta ? st.spAb.slice(0, sp.abilitaScelta).filter(Boolean) : []; };
   const classe0 = () => trova('classe', st.classi[0].id);
   const livTot = () => st.classi.reduce((a, c) => a + (c.id ? +c.livello || 0 : 0), 0) || 1;
   function base() {
+    if (st.metodo === 'attuali' && st.scheda) return Object.fromEntries(CAR.map(([k]) => [k, +st.scheda.f[k] || 10]));
     if (st.metodo === 'punti') return { ...st.punti };
     return { ...st.assegna };
   }
   function aumenti() {
     const out = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+    if (st.metodo === 'attuali') return out;
     if (anno2024()) {
       const a = st.aum;
       if (a.schema === '21') { if (a.a) out[a.a] += 2; if (a.b && a.b !== a.a) out[a.b] += 1; }
@@ -68,8 +229,9 @@
   }
   const finali = () => { const b = base(), a = aumenti(); return Object.fromEntries(CAR.map(([k]) => [k, Math.min(20, (+b[k] || 10) + a[k])])); };
 
-  function apri(nome) {
+  function apri(nome, scheda) {
     st = nuovoStato(nome); passo = 0;
+    if (scheda) daScheda(scheda);
     dlg = document.createElement('dialog'); dlg.className = 'compDlg creaDlg';
     document.body.appendChild(dlg);
     dlg.addEventListener('close', () => dlg.remove());
@@ -88,7 +250,7 @@
   }
   const opz = (arr, sel, vuoto) => (vuoto ? IC.h(`<option value="">${esc(vuoto)}</option>`) : '') + arr.map(v => IC.h(`<option value="${esc(v.id)}" ${v.id === sel ? 'selected' : ''}>${esc(v.nome)}${v.en && v.en !== v.nome ? ' · ' + esc(v.en) : ''}</option>`)).join('');
   const selCar = (nome, val, extra = '') => IC.h(`<select data-k="${nome}" ${extra}>${'<option value="">—</option>' + CAR.map(([k, s, n]) => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(tr(n))}</option>`).join('')}</select>`);
-  const anteprima = v => v ? IC.h(`<div class="creaInfo">${(v.testo || '').split('\n').slice(0, 3).map(r => `<p>${esc(r)}</p>`).join('')}${v.tratti ? `<p><b>${esc(tr('Tratti'))}:</b> ${esc(v.tratti.map(t => t.nome).join(', '))}</p>` : ''}</div>`) : '';
+  const anteprima = v => v ? IC.h(`<div class="creaInfo">${(riassunto(v) || (v.testo || '').split('\n').slice(0, 3).join('\n')).split('\n').map(r => `<p>${esc(r)}</p>`).join('')}${v.tratti ? `<p><b>${esc(tr('Tratti'))}:</b> ${esc(v.tratti.map(t => t.nome).join(', '))}</p>` : ''}</div>`) : '';
 
   function corpo(p) {
     if (p === 'specie') {
@@ -96,7 +258,7 @@
       return IC.h(`<label>${esc(nomeSpecie())}<select data-k="specie">${opz(voci('specie'), st.specie, tr('— scegli —'))}</select></label>
         ${sotto.length ? `<label>${esc(tr('Variante'))}<select data-k="sotto"><option value="">—</option>${sotto.map(s => `<option value="${esc(s.id)}" ${s.id === st.sotto ? 'selected' : ''}>${esc(s.nome)}</option>`).join('')}</select></label>` : ''}
         ${sp ? sceltaSpecie(sp) : ''}
-        ${sp ? `<p class="note">${esc([sp.taglia, sp.velocita ? sp.velocita + ' ft' : '', (sp.aumenti || []).map(a => CAR.find(c => c[0] === a.car)[1] + ' +' + a.bonus).join(', '), (sp.lingue || []).join(', ')].filter(Boolean).join(' · '))}</p>` + anteprima(sp) : ''}`);
+        ${sp ? `<p class="note">${esc([sp.taglia, sp.velocita ? distanza(sp.velocita) : '', scuroviFt(sp, sotto.find(x => x.id === st.sotto)) ? tr('Scurovisione {d}', { d: distanza(scuroviFt(sp, sotto.find(x => x.id === st.sotto))) }) : '', (sp.aumenti || []).map(a => CAR.find(c => c[0] === a.car)[1] + ' +' + a.bonus).join(', '), (sp.lingue || []).join(', ')].filter(Boolean).join(' · '))}</p>` + anteprima(sp) : ''}`);
     }
     if (p === 'classe') {
       return st.classi.map((c, i) => {
@@ -115,7 +277,7 @@
     }
     if (p === 'caratteristiche') {
       const b = base(), a = aumenti(), f = finali();
-      let h = IC.h(`<div class="creaMetodo">${[['standard', 'Serie standard (15, 14, 13, 12, 10, 8)'], ['punti', 'Acquisto a punti (27)'], ['tiro', 'Tira 4d6 (tieni i 3 più alti)']].map(([k, n]) => `<label class="check"><input type="radio" name="met" value="${k}" ${st.metodo === k ? 'checked' : ''}> ${esc(tr(n))}</label>`).join('')}</div>`);
+      let h = IC.h(`<div class="creaMetodo">${[...(st.scheda ? [['attuali', 'Tieni quelle della scheda']] : []), ['standard', 'Serie standard (15, 14, 13, 12, 10, 8)'], ['punti', 'Acquisto a punti (27)'], ['tiro', 'Tira 4d6 (tieni i 3 più alti)']].map(([k, n]) => `<label class="check"><input type="radio" name="met" value="${k}" ${st.metodo === k ? 'checked' : ''}> ${esc(tr(n))}</label>`).join('')}</div>`);
       if (st.metodo === 'punti') {
         const spesi = CAR.reduce((x, [k]) => x + (COSTO[st.punti[k]] ?? 99), 0);
         h += IC.h(`<p class="note">${esc(tr('Punti spesi: {n} su 27', { n: spesi }))}</p>`);
@@ -123,7 +285,8 @@
       if (st.metodo === 'tiro') h += IC.h(`<p><button type="button" class="btn ghost" data-a="tira">⟦gameDie⟧ ${esc(tr(st.tirati.length ? 'Tira di nuovo' : 'Tira le sei caratteristiche'))}</button> <span class="note">${esc(st.tirati.join(', '))}</span></p>`);
       const valori = st.metodo === 'tiro' ? st.tirati : STANDARD;
       h += '<table class="compTab creaCar"><tr><th></th><th>' + esc(tr('Base')) + '</th><th>' + esc(tr('Aumenti')) + '</th><th>' + esc(tr('Totale')) + '</th></tr>' + CAR.map(([k, s, n]) => {
-        const cella = st.metodo === 'punti'
+        const cella = st.metodo === 'attuali' ? String(b[k])
+          : st.metodo === 'punti'
           ? IC.h(`<input type="number" min="8" max="15" data-k="punti" data-c="${k}" value="${st.punti[k]}">`)
           : IC.h(`<select data-k="assegna" data-c="${k}">${valori.map((v, i) => `<option value="${v}|${i}" ${+b[k] === v ? 'selected' : ''}>${v}</option>`).join('')}</select>`);
         return IC.h(`<tr><td>${esc(tr(n))}</td><td>${cella}</td><td>${a[k] ? '+' + a[k] : ''}</td><td><b>${f[k]}</b> (${sg(mod(f[k]))})</td></tr>`);
@@ -151,8 +314,20 @@
       const cl = classe0(), bg = trova('background', st.bg);
       const gp = cl && /(\d+)\s*GP\b(?!.*\d+\s*GP)/i.exec(cl.equipaggiamento || '');
       if (!st.monete && gp) st.monete = gp[1];
+      const righe = righeEquip([cl && cl.equipaggiamento, bg && bg.equipaggiamento]);
+      const htmlRighe = righe.map((op, i) => {
+        const j = scelta(righe, i);
+        const testa = op.length > 1
+          ? `<div class="creaScelta">${op.map((o, z) => `<label class="check"><input type="radio" name="opz${i}" data-k="opz" data-i="${i}" value="${z}" ${z === j ? 'checked' : ''}> ${esc(etichettaOpzione(o))}</label>`).join('')}</div>`
+          : `<p>${esc(etichettaOpzione(op[0]))}</p>`;
+        const armi = op[j].map((x, k) => !x.scegli ? '' : Array.from({ length: x.n }, (_, z) => {
+          const id = `${i}.${j}.${k}.${z}`, lista = sceltaDi(x.scegli);
+          return lista.length ? `<label>${esc(nomeScelta(x.scegli))}<select data-k="arma" data-id="${id}">${opz(lista, st.armi[id], tr('— scegli —'))}</select></label>` : '';
+        }).join('')).join('');
+        return IC.h(testa + armi);
+      }).join('');
       return IC.h(`<label class="check"><input type="radio" name="eq" value="pacchetto" ${st.equip === 'pacchetto' ? 'checked' : ''}> ${esc(tr('L\'equipaggiamento di classe e background'))}</label>
-        <div class="creaInfo">${[cl && cl.equipaggiamento, bg && bg.equipaggiamento].filter(Boolean).map(t => `<p>${esc(t).replace(/\n/g, '<br>')}</p>`).join('')}</div>
+        <div class="creaInfo creaEquip">${htmlRighe}</div>
         <label class="check"><input type="radio" name="eq" value="monete" ${st.equip === 'monete' ? 'checked' : ''}> ${esc(tr('Le monete per comprarlo'))}</label>
         <label>${esc(tr('Monete d\'oro'))}<input type="number" min="0" data-k="monete" value="${esc(st.monete)}"></label>`);
     }
@@ -170,7 +345,10 @@
       const f = s.f;
       return IC.h(`<div class="compTab creaRiep"><div class="cvGriglia">
         ${[['Nome', s.name], [nomeSpecie(), f.race], ['Classe', f.class], ['Livello', f.level], ['Background', f.bg], ['PF', f.hpmax], ['CA (senza armatura)', 10 + mod(+f.dex || 10)], ['Iniziativa', sg(mod(+f.dex || 10))],
-          ['Caratteristiche', CAR.map(([k, x]) => `${x} ${f[k]}`).join(' · ')], ['Abilità', Object.keys(NOMI_AB).filter(k => f['kp_' + k]).map(k => NOMI_AB[k]).join(', ')],
+          ['Caratteristiche', CAR.map(([k, x]) => `${x} ${f[k]}`).join(' · ')], ['Abilità', Object.keys(NOMI_AB).filter(k => f['kp_' + k]).map(k => tr(NOMI_AB[k])).join(', ')],
+          ['Velocità', f.speed], ['Scurovisione', f.scuroV],
+          ['Equipaggiamento', st.equip === 'monete' ? (f.mo ? f.mo + ' ' + tr('mo') : '') : Object.keys(f).filter(k => /^iv\d+n$/.test(k)).map(k => f[k]).concat(f.mo ? [f.mo + ' ' + tr('mo')] : []).join(', ')],
+          ['Attacchi', Object.keys(f).filter(k => /^an\d+$/.test(k)).map(k => `${f[k]} ${f['ab' + k.slice(2)]}, ${f['ad' + k.slice(2)]}`).join(' · ')],
           ['Incantesimi', Object.keys(f).filter(k => /^sp\d_\d+$/.test(k)).length || '']].map(([a, b]) => b === '' || b == null ? '' : `<div class="cvR"><span>${esc(tr(a))}</span><b>${esc(b)}</b></div>`).join('')}
       </div></div><p class="note">${esc(tr('Dopo «Crea» resta una scheda normale: puoi cambiare tutto a mano. CA, iniziativa, CD e attacchi li calcolano le formule del sistema.'))}</p>`);
     }
@@ -244,6 +422,8 @@
     q('[data-k=aum]').forEach(e => e.onchange = () => { st.aum[e.dataset.n] = e.value; rid(); });
     q('[data-k=ab]').forEach(e => e.onchange = () => { if (e.checked) st.abilita.add(e.value); else st.abilita.delete(e.value); });
     q('input[name=eq]').forEach(e => e.onchange = () => { st.equip = e.value; });
+    q('[data-k=opz]').forEach(e => e.onchange = () => { st.scelte[e.dataset.i] = +e.value; st.equip = 'pacchetto'; rid(); });
+    q('[data-k=arma]').forEach(e => e.onchange = () => { st.armi[e.dataset.id] = e.value; st.equip = 'pacchetto'; rid(); });
     q('[data-k=monete]').forEach(e => e.oninput = () => { st.monete = e.value; });
     q('[data-k=inc]').forEach(e => e.onchange = () => { if (e.checked) st.inc.add(e.value); else st.inc.delete(e.value); rid(); });
     const ci = dlg.querySelector('[data-k=cercaInc]'); if (ci) ci.oninput = () => { const t = ci.value.toLowerCase(); q('.creaInc label').forEach(l => { l.hidden = !!t && !l.dataset.n.includes(t); }); };
@@ -268,6 +448,20 @@
     for (const l of (cl.livelli || []).slice(0, liv)) for (const p of l.privilegi || []) { const t = T(cl, p.testo); out.push(`${p.nome} (${tr('liv. {n}', { n: l.livello })})${t ? '\n' + t : ''}`); }
     return out;
   }
+  const COMP = { 'light armor': ['pa_l'], 'medium armor': ['pa_m'], 'heavy armor': ['pa_p'], 'all armor': ['pa_l', 'pa_m', 'pa_p'], shields: ['pa_s'], 'simple weapons': ['pw_s'], 'martial weapons': ['pw_g'] };
+  const ATTREZZI = { "thieves' tools": 'Arnesi da scasso', 'herbalism kit': 'Borsa da erborista' };
+  function competenze(f, lista) {
+    const armi = [], attrezzi = [];
+    for (const t of lista) {
+      if (/^Saving Throw|^Skill/.test(t)) continue;
+      const k = norm(t);
+      if (COMP[k]) { for (const c of COMP[k]) f[c] = '1'; continue; }
+      if (/tools|kit/.test(k)) { attrezzi.push(italiano() && ATTREZZI[k] ? ATTREZZI[k] : t); continue; }
+      const v = cercaOggetto(t); armi.push(v ? v.nome : t);
+    }
+    if (armi.length) { f.pw_a = '1'; f.pw_other = armi.join(', '); }
+    if (attrezzi.length) f.tools1 = attrezzi.join(', ');
+  }
   function costruisci(prova) {
     const d = D(), vuoi = Array.isArray(d.schede) ? d.schede : ['standard', 'dnd5e'];
     const tpl = vuoi.find(t => t === 'standard' || t === 'dnd5e' || t === 'generica') || vuoi[0] || 'dnd5e';
@@ -281,7 +475,9 @@
     if (cls.length) f.class = cls.length > 1 ? cls.map(c => `${c.cl.nome} ${c.livello}`).join(' / ') : cls[0].cl.nome;
     if (sp) f.race = sp.nome + (so ? ` (${so.nome})` : '');
     if (bg) f.bg = bg.nome;
-    if (sp && sp.velocita) f.speed = settings.unit === 'm' ? `${String(sp.velocita * 0.3).replace('.', ',')} m` : `${sp.velocita} ft`;
+    if (sp && sp.velocita) f.speed = distanza(sp.velocita);
+    const buio = scuroviFt(sp, so);
+    if (buio) f.scuroV = distanza(buio);
     if (sp && sp.lingue && sp.lingue.length) f.langs1 = sp.lingue.join(', ');
     // PF: al 1° livello il massimo del dado, poi la media; più Costituzione per livello
     const mc = mod(fin.con);
@@ -291,7 +487,7 @@
     if (cls.length) { f.hd = cls.map(c => 'd' + c.cl.dadoVita).join(' + '); f.hdt = String(liv); }
     for (const k of (cls[0] && cls[0].cl.ts) || []) f['sp_' + k] = '1';
     for (const k of new Set([...st.abilita, ...((bg && bg.abilita) || []), ...abSpecie()])) f['kp_' + k] = '1';
-    if (cls.length) f.prof_text1 = (cls[0].cl.competenze || []).filter(t => !/^Saving Throw|^Skill/.test(t)).join(', ');
+    if (cls.length) competenze(f, cls[0].cl.competenze || []);
     // privilegi
     const priv = [];
     for (const c of cls) {
@@ -305,21 +501,19 @@
     if (razz.length) f.racial = razz.join('\n\n');
     const talenti = [bg && bg.talento, sp && sp.talentoScelta && st.spTal].filter(Boolean);
     if (talenti.length) f.feats = talenti.join('\n');
-    // equipaggiamento
+    // equipaggiamento: oggetto per oggetto, e le armi anche negli attacchi (come trascinandole dal compendio)
     if (st.equip === 'monete') { if (st.monete) f.mo = String(+st.monete || 0); }
     else {
-      // «(A) Leather Armor, 2 Daggers, …, 19 GP; or (B) 90 GP»: il pacchetto è la scelta A, oggetto per oggetto
-      const righe = [], oro = { n: 0 };
-      for (const r of [cls[0] && cls[0].cl.equipaggiamento, bg && bg.equipaggiamento].filter(Boolean).join('\n').split('\n').map(t => t.trim()).filter(Boolean)) {
-        const a = /\(A\)\s*([^;]+?)\s*(?:;\s*or\b|$)/i.exec(r);
-        if (!a) { righe.push(r); continue; }
-        for (const x of a[1].split(/,\s*(?:and\s+)?|\s+and\s+/).map(t => t.trim()).filter(Boolean)) {
-          const g = /^(\d+)\s*GP$/i.exec(x);
-          if (g) oro.n += +g[1]; else righe.push(x);
-        }
-      }
-      righe.forEach((r, i) => { f['iv' + i + 'n'] = r; });
-      if (oro.n) f.mo = String(oro.n);
+      const { cose, oro } = equipScelto();
+      cose.forEach((c, i) => {
+        f['iv' + i + 'n'] = c.n > 1 ? `${c.n} × ${c.nome}` : c.nome;
+        // il peso delle munizioni nel compendio è già quello del mazzo (20 frecce, 20 quadrelli)
+        const mazzo = c.voce && /muniz|ammunition/i.test(`${c.voce.categoria || ''} ${c.voce.sottocategoria || ''}`) && c.n >= 10;
+        if (c.voce && c.voce.peso != null) f['iv' + i + 'w'] = String(Math.round(c.voce.peso * (mazzo ? 1 : c.n) * 0.5 * 100) / 100).replace('.', ',');
+      });
+      const fatte = new Set();
+      for (const c of cose) if (c.voce && c.voce.arma && c.voce.danno && !fatte.has(c.voce.id) && typeof window.compendioAttacco === 'function') { fatte.add(c.voce.id); window.compendioAttacco(s, c.voce); }
+      if (oro) f.mo = String(oro);
     }
     // incantesimi
     const info = incantatore();
@@ -340,13 +534,45 @@
     }
     return s;
   }
+  // una scheda già fatta: si parte da quello che c'è scritto
+  function daScheda(s) {
+    const f = s.f, uguale = (a, b) => norm(a) === norm(b);
+    st.scheda = s; st.nome = s.name;
+    const nomi = v => [v.nome, v.en, v.it, v._nomeOrig];
+    const sp = voci('specie').find(v => nomi(v).some(n => n && uguale(String(f.race || '').split(' (')[0], n)));
+    if (sp) { st.specie = sp.id; const so = (sp.sottospecie || []).find(x => String(f.race).includes(`(${x.nome})`)); if (so) st.sotto = so.id; }
+    const cl = voci('classe').find(v => nomi(v).some(n => n && uguale(f.class, n)));
+    if (cl) st.classi = [{ id: cl.id, livello: Math.max(1, Math.min(20, parseInt(f.level, 10) || 1)), sotto: '' }];
+    const bg = voci('background').find(v => nomi(v).some(n => n && uguale(f.bg, n)));
+    if (bg) st.bg = bg.id;
+    if (CAR.some(([k]) => (+f[k] || 10) !== 10)) st.metodo = 'attuali';
+  }
+  const piena = f => !!(f.class || f.race || f.bg || Object.keys(f).some(k => /^(an|iv)\d/.test(k) && String(f[k]).trim()) || CAR.some(([k]) => (+f[k] || 10) !== 10));
   function crea() {
-    const s = costruisci(false);
-    sheets.push(s); renderSheetList(); scheduleSheets();
-    if (typeof onSheetCreated === 'function') onSheetCreated(s);
+    const nuova = costruisci(false);
+    let s = st.scheda && sheets.find(x => x.id === st.scheda.id);
+    if (s) {                                              // si completa la scheda di prima: stesso id, il segnalino resta collegato
+      if (piena(s.f) && !confirm(tr('«{n}» ha già dei dati. Sostituire quelli scelti nella creazione guidata (caratteristiche, classe, equipaggiamento, attacchi…)? Il resto rimane.', { n: s.name }))) return;
+      const n = nuova.f;
+      const via = re => Object.keys(s.f).forEach(k => { if (re.test(k)) delete s.f[k]; });
+      if (n.class) { via(/^(kp|sp)_|^pa_|^pw_|^prof_text1$/); }
+      if (Object.keys(n).some(k => /^iv\d+n$/.test(k)) || n.mo) via(/^(iv|an|ab|ad)\d/);
+      for (const [k, v] of Object.entries(n)) if (v !== '' && v != null) s.f[k] = v;
+      const w = wins.get(s.id);
+      if (w) closeWin(w);
+      renderSheetList(); scheduleSheets(); updateTokenBars(); scheduleBoardSave();
+    } else {
+      s = nuova; sheets.push(s); renderSheetList(); scheduleSheets();
+      if (typeof onSheetCreated === 'function') onSheetCreated(s);
+    }
     dlg.close();
     openSheet(s.id);
   }
+  window.creaCompleta = id => {
+    const s = sheets.find(x => x.id === id); if (!s) return;
+    if (typeof COMPENDIO !== 'undefined' && !COMPENDIO.pronto && window.ricaricaCompendio) return ricaricaCompendio().then(() => apri(s.name, s));
+    apri(s.name, s);
+  };
 
   // ---------- «Crea passo passo» nella finestra «Nuova scheda» ----------
   const btns = document.querySelector('#sheetForm .dialogBtns');

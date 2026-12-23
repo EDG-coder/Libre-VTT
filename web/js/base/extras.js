@@ -826,6 +826,22 @@ function setPublicScene(id) {
   sendToPlayers('scene', id ? sceneSummary(scenes.find(s => s.id === id)) : null);
   renderSceneUI(); scheduleBoardSave();
 }
+// «Mostra ai giocatori» da un'immagine: una scena cinematografica con quello sfondo (la stessa di prima, se c'è già)
+async function mostraImmagine(a) {
+  captureScene();
+  const url = rifImmagine(a.url);
+  let sc = scenes.find(s => s.type === 'cinematic' && s.bg && (s.bg.url === url || (a.id != null && s.bg.aid === a.id)));
+  if (!sc) {
+    const anim = a.anim === undefined ? await SFONDO_ANIM.tipoDaUrl(a.url, a.name) : a.anim;
+    const bg = await loadBg(a.url, a.id, anim);
+    if (!bg) { setStatus('⟦crossMark⟧ ' + tr('Non riesco a leggere questa immagine.')); return; }
+    sc = newScene(String(a.name).replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 40) || tr('Immagine'), 'cinematic');
+    sc.bg = { x: bg.x, y: bg.y, w: bg.w, h: bg.h, url, aid: a.id, anim: anim || undefined };
+    sc.board = { x: bg.x, y: bg.y, w: bg.w, h: bg.h };
+    scenes.push(sc);
+  }
+  setPublicScene(sc.id);
+}
 const badge = mk('button', '', ''); badge.id = 'publicBadge'; badge.type = 'button';
 $('dock').appendChild(badge);
 badge.addEventListener('click', () => { const p = getPublicScene(); if (p && p !== cur) switchScene(p.id); });

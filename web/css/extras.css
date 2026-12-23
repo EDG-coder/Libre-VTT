@@ -1564,3 +1564,5 @@ html:not(.ui-tel) body.menu-open #sceneName { min-width: 0; }
 .bkAvviso { border: 1px solid #c0392b; border-radius: 8px; padding: 6px 8px; }
 .bkAvviso .btn { margin-top: 4px; }
 #tastiStrSeg button { padding-inline: 4px; }
+.creaInfo.creaEquip { max-height: none; }
+.creaScelta { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }

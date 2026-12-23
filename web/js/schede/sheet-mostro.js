@@ -77,7 +77,7 @@
         ${riga('Classe Armatura', esc(m.ca) + (m.caNota ? ` (${esc(pc(m.caNota))})` : ''))}
         ${riga('Punti Ferita', pf)}
         ${testoRiga('Velocità', pc(m.velocita))}
-        ${riga('Iniziativa', '<button type="button" class="mzClick" data-r="init" title="' + esc(tr('Tira l\'iniziativa')) + '"><span data-c="init"></span></button>')}
+        ${riga('Iniziativa', '<button type="button" class="mzClick" data-r="init" title="' + esc(tr('Tira l\'iniziativa')) + '"><span data-c="init"></span> ' + IC.h('⟦gameDie⟧') + '</button>')}
         <hr class="mzBar">
         <div class="mzCar">${caratt}</div>
         <hr class="mzBar">
@@ -88,7 +88,7 @@
         ${riga('Bonus di competenza', esc(sg(+m.competenza || 0)))}
         ${tratti ? '<hr class="mzBar">' + tratti : ''}
       </div>
-      <div class="mzDx">${sezioni}</div>
+      <div class="mzDx"><p class="note mzAiuto">${IC.h('⟦gameDie⟧')} ${esc(tr('Le scritte sottolineate si cliccano: il nome di un attacco tira per colpire.'))}</p>${sezioni}</div>
     </div></div>`;
   }
 
