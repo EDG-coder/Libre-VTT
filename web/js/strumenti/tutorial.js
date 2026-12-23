@@ -268,7 +268,11 @@
   function togliAiuto() { if (aiuto) aiuto.remove(); if (invito) invito.remove(); aiuto = invito = null; }
   function vistaDavanti() {
     let ultima = null;                                  // VIEWS va dal generale al particolare: vince l'ultima a schermo
-    for (const v of VIEWS) { const el = v.id !== 'v.board' && find(v.when); if (el) ultima = { v, el }; }
+    const mp = mountPoint();                            // con una finestra modale aperta conta solo quello che c'è dentro
+    for (const v of VIEWS) {
+      const el = v.id !== 'rete' && find(v.when);      // la mappa e l'avviso di rete non sono finestre
+      if (el && (mp === document.body || mp.contains(el) || el.contains(mp))) ultima = { v, el };
+    }
     return ultima;
   }
   function checkViews() {
@@ -285,7 +289,9 @@
     aiuto.setAttribute('aria-label', aiuto.title);
     const mp = mountPoint();
     if (aiuto.parentNode !== mp) mp.appendChild(aiuto);
-    const x = Math.max(2, Math.min(innerWidth - 30, r.left - 13)), y = Math.max(2, Math.min(innerHeight - 30, r.top - 13));
+    // il pannello di destra ha le linguette proprio nell'angolo: il «?» gli sta accanto, fuori
+    const fuori = r.left > 40 && r.right >= innerWidth - 2 ? 36 : 13;
+    const x = Math.max(2, Math.min(innerWidth - 30, r.left - fuori)), y = Math.max(2, Math.min(innerHeight - 30, fuori === 36 ? r.top + 18 : r.top - 13));
     aiuto.style.left = x + 'px'; aiuto.style.top = y + 'px';
     if (!invito && !leggi().invitato) {
       scrivi({ invitato: true });
@@ -302,7 +308,7 @@
   }
   // Le impostazioni sono lunghissime: niente giro completo, solo la sezione aperta (o l'inizio, se non ce n'è).
   function breve(v) {
-    if (v.id !== 'v.imp') return v.steps;
+    if (v.id !== 'impostazioni') return v.steps;
     const aperta = [...document.querySelectorAll('#tab-settings .sect.open')].find(visible);
     const dentro = aperta ? v.steps.filter(s => s.el && [].concat(s.el).some(q => { const e = document.querySelector(q); return e && aperta.contains(e); })) : [];
     return dentro.length ? dentro.slice(0, 4) : v.steps.slice(0, 3);
@@ -314,7 +320,9 @@
     else
     for (const v of VIEWS) if (isVisible(v.when)) steps.push(...pendingSteps(v, true));
     if (!steps.length) steps.push(...OVERVIEW.filter(s => stepOk(s) && (!s.el || find(s.el))));
-    if (steps.length) startTour({ kind: 'view', steps });
+    // chiusa la finestra spiegata, si chiude anche la spiegazione (frame)
+    const vista = solo && VIEWS.find(v => v.id === solo);
+    if (steps.length) startTour({ kind: 'view', steps, vista });
     else notifica(ui('ui.niente'));
   }
 
@@ -376,6 +384,7 @@
   function frame() {
     if (!tour) return;
     root.classList.toggle('tutLibera', tour.kind === 'view');
+    if (tour.vista && !isVisible(tour.vista.when)) return finish(false);
     const step = tour.steps[tour.i];
     if (!step) return finish(true);
     // i dialoghi di primo avvio (lingua, ID, lettore dello schermo) hanno la precedenza: la guida aspetta che siano chiusi
