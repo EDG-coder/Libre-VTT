@@ -111,7 +111,7 @@
     "Chi **conduce** (il master) vede e cambia tutto: nebbia, luci, scene, schede di tutti. Un **giocatore** muove il proprio segnalino, tira i dadi e usa la propria scheda. Alcune cose gli sono nascoste, e il master può dargli più permessi dal pannello della sessione.": "Whoever **runs the game** (the GM) sees and changes everything: fog, lights, scenes, everyone's sheets. A **player** moves their own token, rolls dice and uses their own sheet. Some things are hidden from them, and the GM can grant more permissions from the session panel.",
     "Gruppo Partita": "Game group",
     "Il collegamento e il tuo nome al tavolo.": "The connection and your name at the table.",
-    "Gruppo Solo per te": "Just for you group",
+    "Scheda «Per me»": "«For me» tab",
     "Valgono solo per questo dispositivo: gli altri non li vedono cambiare. Aspetto, suoni, chat, strumenti.": "They apply only to this device: others do not see them change. Look, sounds, chat, tools.",
     "Gruppo Campagna": "Campaign group",
     "Valgono per tutta la campagna, in ogni scena. Di solito li cambia chi conduce.": "They apply to the whole campaign, in every scene. Usually changed by whoever runs the game.",

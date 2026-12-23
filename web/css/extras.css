@@ -89,6 +89,12 @@
 .tool.glass .trow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
 .tool.glass .tnote { margin: 0; font-size: 12px; color: #c3cad8; }
 .tool.glass input[type=range] { flex: 1; min-width: 0; }
+/* i campi delle finestre degli strumenti: stesso aspetto dei loro pulsanti (chi ne ha uno suo se lo tiene) */
+:where(.tool.glass) :where(input[type=text], input[type=number], input[type=url], input[type=search], select) {
+  box-sizing: border-box; min-width: 0; padding: 6px 8px; border-radius: 8px; font-size: 14px;
+  border: 1px solid rgba(255, 255, 255, .2); background: rgba(0, 0, 0, .3); color: inherit;
+}
+:where(.tool.glass) :where(select) option { background: var(--panel); color: var(--text); }
 .tool.glass .sw { width: 26px; height: 26px; min-width: 0; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); }
 .tool.glass .sw.active { border-color: #2ee6a6; box-shadow: 0 0 8px #2ee6a6; }
 .tool.glass input[type=color] { width: 32px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -200,7 +206,7 @@ svg.drawSvg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; over
 .sheetWin .sname:hover, .sheetWin .sname:focus { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .5); outline: 0; }
 .sheetWin .sctl { display: flex; align-items: center; gap: 8px; }
 .sheetWin .sctl button { border: 0; cursor: pointer; padding: 0; }
-.sheetWin .sx { width: 24px; height: 24px; border-radius: 6px; background: rgba(255, 255, 255, .2); color: var(--sh-on, #fff); font-size: 14px; line-height: 1; }
+.sheetWin .sx { display: inline-grid; place-items: center; padding: 0; border: 0; font-family: system-ui, sans-serif; width: 24px; height: 24px; border-radius: 6px; background: rgba(255, 255, 255, .2); color: var(--sh-on, #fff); font-size: 14px; line-height: 1; }
 .sheetWin .sx:hover { background: rgba(255, 255, 255, .4); }
 .sheetWin .sdot { width: 16px; height: 16px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
 .sheetWin .sdot:hover { background: #ff3b30; }
@@ -720,7 +726,7 @@ body.net-player #caselleSect { display: none; }
 .noteTabs button { flex: 1; padding: 6px 4px; border-radius: 0; }
 .noteTabs button:first-child { border-radius: 10px 0 0 10px; }
 .noteTabs button:last-child { border-radius: 0 10px 10px 0; }
-.noteTabs button.active { background: rgba(124, 92, 255, .5); border-color: #a58bff; }
+.tool.glass .noteTabs button.active { background: rgba(124, 92, 255, .5); border-color: #a58bff; }
 #noteBox.open { background: rgba(18, 21, 28, .92); }
 #noteTesto { width: 100%; min-height: 180px; max-height: 50vh; resize: vertical; box-sizing: border-box; margin: 6px 0 2px;
   border: 1px solid rgba(255, 255, 255, .2); border-radius: 10px; padding: 8px 10px; background: rgba(0, 0, 0, .3); color: inherit; font: inherit; font-size: 14px; line-height: 1.4; }
@@ -1114,6 +1120,10 @@ html.ui-tel #turniBarra .tbTesta span { max-width: 100%; }
 .impInfo { flex: none; align-self: flex-start; margin-left: auto; min-width: 28px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
 .impInfo[aria-expanded="true"] { color: var(--accent); }
 p.note.impNota:not(.aperta) { display: none; }
+/* la spiegazione di tutta la sezione: la sua ⓘ sta nel titolo, accanto alla freccia */
+.sect:has(> .impInfo) { position: relative; }
+.sect > .impInfo { position: absolute; top: 2px; right: 26px; min-height: 36px; }
+.sect:not(.open) > .impInfo { display: none; }
 .row:has(> .impInfo) { flex-wrap: wrap; }
 .row > .impInfo ~ *, .row:has(> .impInfo) > .seg { flex-shrink: 0; min-width: max-content; max-width: 100%; }
 
@@ -1223,7 +1233,7 @@ p.note.impNota:not(.aperta) { display: none; }
 .livH { margin: 10px 0 4px; font-size: 13px; }
 .applicaLista { display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow-y: auto; }
 .avDanni { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.avDanni .avDannoN { width: 64px; }
+.avDanni input.avDannoN { width: 64px; flex: none; }
 .avDanni .avDannoT { width: auto; }
 .avPF { font-size: 14px; margin-right: 4px; }
 
@@ -1416,6 +1426,26 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; gap:
 /* etichetta lunga + campo: il campo va sotto, largo quanto la sezione, invece di restare di pochi pixel e tagliare il testo */
 .pane .sectContent label.row:has(> #netNameIn, > #netPortIn, > #compLingua, > #scMusBrano) { flex-wrap: wrap; }
 .pane .sectContent label.row > :is(#netNameIn, #netPortIn, #compLingua, #scMusBrano) { flex-basis: 100%; }
+/* etichetta lunga + cursore o scelta: quello che non entra va a capo intero, invece di schiacciarsi */
+.pane .sectContent label.row { flex-wrap: wrap; }
+.pane .sectContent .row > input[type=range] { flex: 1 1 96px; min-width: 96px; }
+.pane .sectContent label.row > select { flex-basis: 118px; }
+.pane .sectContent .row > select:has(+ button) { flex: 1 1 60px; }
+.pane .sectContent .row > #hlOp { flex-basis: 48px; min-width: 48px; }
+.pane .sectContent .row:has(> #hlOp) { column-gap: 6px; }
+.cursoreV { display: flex; flex: 1 1 130px; min-width: 130px; align-items: center; gap: 8px; }      /* cursore e valore vanno a capo insieme */
+.cursoreV > input[type=range] { flex: 1 1 60px; min-width: 60px; }
+.valU { white-space: nowrap; }      /* il numero e la sua unità non si separano */
+.valU output { display: inline-block; }
+.pane .sectContent .row > input[type=color] { flex: none; width: 32px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pane .sectContent .row:has(> #shAccent) { column-gap: 8px; }
+.pane .sectContent .row > #shAccentReset { margin-left: auto; padding-inline: 6px; }
+.pane .sectContent .row > #shAccent { width: 26px; }
+/* le scelte con parole lunghe hanno una riga loro */
+.pane .sectContent .row > :is(#tastiStrSeg, #fogColorSeg, #controllerVelSeg) { order: 1; flex: 1 0 100%; min-width: 0; box-sizing: border-box; }
+.pane :is(#tastiStrSeg, #fogColorSeg, #controllerVelSeg) button { flex: 1 1 auto; white-space: nowrap; }
+.pane .sectContent .row > #fogColorIn { margin-left: auto; }
+.pane .sectContent label.row > #compLingua { order: 1; }
 /* Compendio: la ricerca ha la sua riga, i quattro pulsanti sono una griglia 2×2 uguale */
 #tab-comp:not(.compatto) .compCerca { flex-wrap: wrap; }
 #tab-comp:not(.compatto) .compCerca #compQ { flex: 1 1 100%; }

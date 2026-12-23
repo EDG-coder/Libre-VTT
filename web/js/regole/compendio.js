@@ -14,6 +14,7 @@
 // nelle schede o nei file da tradurre: solo nomi e numeri del gioco. Ognuno importa il suo manuale.
 (function () {
   const tr = window.tr || (s => s);
+  const pc = window.parolaCompendio || (s => s);     // le parole fisse delle voci (taglia, danni…) nella lingua scelta
   const $ = id => document.getElementById(id);
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const conduco = () => typeof isMaster !== 'function' || isMaster();
@@ -274,7 +275,7 @@
     const box = $('compFiltri'); box.replaceChildren();
     const sel = (k, nome, opz) => {
       const s = document.createElement('select'); s.dataset.k = k; s.setAttribute('aria-label', tr(nome));
-      s.append(new Option(tr(nome) + ': ' + tr('tutti'), ''), ...opz.map(o => Array.isArray(o) ? new Option(o[1], o[0]) : new Option(o, o)));
+      s.append(new Option(tr(nome) + ': ' + tr('tutti'), ''), ...opz.map(o => Array.isArray(o) ? new Option(o[1], o[0]) : new Option(pc(o), o)));
       s.value = F.extra[k] || '';
       s.addEventListener('change', () => { F.extra[k] = s.value; disegna(); });
       box.append(s);
@@ -381,11 +382,11 @@
     });
   }
   function riassunto(v) {
-    if (v.tipo === 'mostro') return `${tr('GS')} ${v.gs} · ${v.taglia || ''} ${v.tipoCreatura || ''}`.trim();
-    if (v.tipo === 'incantesimo') return (v.livello ? tr('Livello {n}', { n: v.livello }) : tr('Trucchetto')) + ' · ' + (v.scuola || '');
-    if (v.tipo === 'oggetto') return [v.categoria, v.rarita, v.costo].filter(Boolean).join(' · ');
-    if (v.tipo === 'sottoclasse') return v.classe || '';
-    if (v.tipo === 'talento') return v.categoria || '';
+    if (v.tipo === 'mostro') return `${tr('GS')} ${v.gs} · ${pc(v.taglia) || ''} ${pc(v.tipoCreatura) || ''}`.trim();
+    if (v.tipo === 'incantesimo') return (v.livello ? tr('Livello {n}', { n: v.livello }) : tr('Trucchetto')) + ' · ' + (pc(v.scuola) || '');
+    if (v.tipo === 'oggetto') return [v.categoria, v.rarita, v.costo].filter(Boolean).map(pc).join(' · ');
+    if (v.tipo === 'sottoclasse') return pc(v.classe) || '';
+    if (v.tipo === 'talento') return pc(v.categoria) || '';
     return nomeTipo(v.tipo);
   }
   const MAX = 250;
@@ -450,44 +451,44 @@
     const azioni = (titolo, arr) => arr && arr.length ? IC.h(`<h4>${esc(tr(titolo))}</h4>`) + arr.map(a => {
       let bt = '';
       if (Number.isFinite(a.colpire)) bt += tira('1d20' + (a.colpire >= 0 ? '+' : '') + a.colpire, a.nome);
-      for (const d of a.danni || []) bt += tira(d.dadi, `${a.nome}: ${d.tipo || tr('danni')}`);
-      if (a.cd) bt += IC.h(`<span class="cvCd">${esc(tr('CD {n}', { n: a.cd.valore }))}${a.cd.car ? ' ' + esc(CARN[a.cd.car] || '') : ''}</span>`);
-      return IC.h(`<div class="cvAz"><p><b><i>${esc(a.nome)}${a.uso ? ` (${esc(a.uso)})` : ''}.</i></b> ${md(a.testo).replace(/^<p>|<\/p>$/g, '')}</p>${bt ? `<div class="cvTiri">${bt}</div>` : ''}</div>`);
+      for (const d of a.danni || []) bt += tira(d.dadi, `${a.nome}: ${pc(d.tipo) || tr('danni')}`);
+      if (a.cd) bt += IC.h(`<span class="cvCd">${esc(tr('CD {n}', { n: a.cd.valore }))}${a.cd.car ? ' ' + esc(tr(CARN[a.cd.car] || '')) : ''}</span>`);
+      return IC.h(`<div class="cvAz"><p><b><i>${esc(a.nome)}${a.uso ? ` (${esc(pc(a.uso))})` : ''}.</i></b> ${md(a.testo).replace(/^<p>|<\/p>$/g, '')}</p>${bt ? `<div class="cvTiri">${bt}</div>` : ''}</div>`);
     }).join('') : '';
     switch (v.tipo) {
       case 'mostro': {
-        h += IC.h(`<p class="cvSott">${esc([v.taglia, v.tipoCreatura, v.sottotipo ? `(${v.sottotipo})` : ''].filter(Boolean).join(' '))}${v.allineamento ? ', ' + esc(v.allineamento) : ''}</p>`);
-        h += '<div class="cvGriglia">' + riga('Classe armatura', `${v.ca ?? ''}${v.caNota ? ` (${v.caNota})` : ''}`) +
-          riga('Punti ferita', v.dadiPf ? gia(IC.h(`<span>${esc(v.pf)} ${tira(v.dadiPf, tr('PF'))}</span>`)) : v.pf) + riga('Velocità', v.velocita) + riga('Grado di sfida', `${v.gs}${v.px != null ? ` (${v.px} ${tr('PE')})` : ''}`) + '</div>';
-        if (v.car) h += '<div class="cvCar">' + Object.entries(v.car).map(([k, n]) => IC.h(`<button type="button" class="cvCarB" data-tiro="1d20${mod(+n) >= 0 ? '+' : ''}${mod(+n) || 0}" data-nome="${esc(tr('Prova di {c}', { c: CARN[k] }))}"><small>${esc(CARN[k] || k)}</small><b>${esc(n)}</b><span>${esc(sg(mod(+n)))}</span></button>`)).join('') + '</div>';
+        h += IC.h(`<p class="cvSott">${esc([pc(v.taglia), pc(v.tipoCreatura), v.sottotipo ? `(${v.sottotipo})` : ''].filter(Boolean).join(' '))}${v.allineamento ? ', ' + esc(v.allineamento) : ''}</p>`);
+        h += '<div class="cvGriglia">' + riga('Classe armatura', `${v.ca ?? ''}${v.caNota ? ` (${pc(v.caNota)})` : ''}`) +
+          riga('Punti ferita', v.dadiPf ? gia(IC.h(`<span>${esc(v.pf)} ${tira(v.dadiPf, tr('PF'))}</span>`)) : v.pf) + riga('Velocità', pc(v.velocita)) + riga('Grado di sfida', `${v.gs}${v.px != null ? ` (${v.px} ${tr('PE')})` : ''}`) + '</div>';
+        if (v.car) h += '<div class="cvCar">' + Object.entries(v.car).map(([k, n]) => IC.h(`<button type="button" class="cvCarB" data-tiro="1d20${mod(+n) >= 0 ? '+' : ''}${mod(+n) || 0}" data-nome="${esc(tr('Prova di {c}', { c: tr(CARN[k]) }))}"><small>${esc(tr(CARN[k] || k))}</small><b>${esc(n)}</b><span>${esc(sg(mod(+n)))}</span></button>`)).join('') + '</div>';
         h += '<div class="cvGriglia">' +
-          riga('Tiri salvezza', v.ts ? Object.entries(v.ts).map(([k, n]) => `${CARN[k]} ${sg(n)}`).join(', ') : '') +
-          riga('Abilità', v.abilita ? Object.entries(v.abilita).map(([k, n]) => `${k} ${sg(n)}`).join(', ') : '') +
-          riga('Vulnerabilità', v.vulnerabilita) + riga('Resistenze', v.resistenze) + riga('Immunità', v.immunita) + riga('Immunità alle condizioni', v.immCondizioni) +
-          riga('Sensi', v.sensi) + riga('Linguaggi', v.lingue) + '</div>';
+          riga('Tiri salvezza', v.ts ? Object.entries(v.ts).map(([k, n]) => `${tr(CARN[k])} ${sg(n)}`).join(', ') : '') +
+          riga('Abilità', v.abilita ? Object.entries(v.abilita).map(([k, n]) => `${pc(k)} ${sg(n)}`).join(', ') : '') +
+          riga('Vulnerabilità', pc(v.vulnerabilita)) + riga('Resistenze', pc(v.resistenze)) + riga('Immunità', pc(v.immunita)) + riga('Immunità alle condizioni', pc(v.immCondizioni)) +
+          riga('Sensi', pc(v.sensi)) + riga('Linguaggi', v.lingue) + '</div>';
         h += azioni('Tratti', v.tratti) + azioni('Azioni', v.azioni) + azioni('Azioni bonus', v.azioniBonus) + azioni('Reazioni', v.reazioni) + azioni('Azioni leggendarie', v.leggendarie);
         if (v.testo) h += md(v.testo);
         break;
       }
       case 'incantesimo':
-        h += IC.h(`<p class="cvSott">${esc(v.livello ? tr('Livello {n}', { n: v.livello }) + ' · ' + (v.scuola || '') : tr('Trucchetto') + ' · ' + (v.scuola || ''))}${v.rituale ? ' · ' + esc(tr('rituale')) : ''}</p>`);
-        h += '<div class="cvGriglia">' + riga('Tempo di lancio', v.tempo) + riga('Gittata', v.gittata) + riga('Componenti', v.componenti) + riga('Durata', (v.concentrazione ? tr('Concentrazione') + ', ' : '') + (v.durata || '')) + riga('Classi', (v.classi || []).join(', ')) + '</div>';
-        if (v.danni) h += IC.h(`<div class="cvTiri">${tira(v.danni, v.nome + (v.tipoDanno ? ' (' + v.tipoDanno + ')' : ''))}</div>`);
+        h += IC.h(`<p class="cvSott">${esc(v.livello ? tr('Livello {n}', { n: v.livello }) + ' · ' + (pc(v.scuola) || '') : tr('Trucchetto') + ' · ' + (pc(v.scuola) || ''))}${v.rituale ? ' · ' + esc(tr('rituale')) : ''}</p>`);
+        h += '<div class="cvGriglia">' + riga('Tempo di lancio', v.tempo) + riga('Gittata', v.gittata) + riga('Componenti', v.componenti) + riga('Durata', (v.concentrazione ? tr('Concentrazione') + ', ' : '') + (v.durata || '')) + riga('Classi', (v.classi || []).map(pc).join(', ')) + '</div>';
+        if (v.danni) h += IC.h(`<div class="cvTiri">${tira(v.danni, v.nome + (v.tipoDanno ? ' (' + pc(v.tipoDanno) + ')' : ''))}</div>`);
         h += md(v.testo);
         if (v.superiore) h += IC.h(`<h4>${esc(tr('A livelli superiori'))}</h4>`) + md(v.superiore);
         break;
       case 'oggetto':
-        h += IC.h(`<p class="cvSott">${esc([v.categoria, v.sottocategoria, v.rarita, v.sintonia ? tr('richiede sintonia') : ''].filter(Boolean).join(' · '))}</p>`);
-        h += '<div class="cvGriglia">' + riga('Costo', v.costo) + riga('Peso', v.peso != null ? lbKg(v.peso) : '') +
-          riga('Danni', v.danno ? gia(IC.h(`<span>${tira(v.danno, v.nome)} ${esc(v.tipoDanno || '')}${v.dueMani ? ` · ${esc(tr('a due mani'))} ${esc(v.dueMani)}` : ''}</span>`)) : '') +
-          riga('Proprietà', (v.proprieta || []).join(', ')) + riga('Maestria', v.maestria) + riga('Gittata', v.gittata || v.lancio) + riga('Portata', v.portata) +
-          riga('Classe armatura', v.ca != null ? `${v.ca}${v.caDes === 'sì' ? ' + DES' : v.caDes && v.caDes.startsWith('max') ? ` + DES (${v.caDes})` : ''}` : '') +
+        h += IC.h(`<p class="cvSott">${esc([pc(v.categoria), pc(v.sottocategoria), pc(v.rarita), v.sintonia ? tr('richiede sintonia') : ''].filter(Boolean).join(' · '))}</p>`);
+        h += '<div class="cvGriglia">' + riga('Costo', pc(v.costo)) + riga('Peso', v.peso != null ? lbKg(v.peso) : '') +
+          riga('Danni', v.danno ? gia(IC.h(`<span>${tira(v.danno, v.nome)} ${esc(pc(v.tipoDanno) || '')}${v.dueMani ? ` · ${esc(tr('a due mani'))} ${esc(v.dueMani)}` : ''}</span>`)) : '') +
+          riga('Proprietà', (v.proprieta || []).map(pc).join(', ')) + riga('Maestria', pc(v.maestria)) + riga('Gittata', v.gittata || v.lancio) + riga('Portata', v.portata) +
+          riga('Classe armatura', v.ca != null ? `${v.ca}${v.caDes === 'sì' ? ' + ' + tr('DES') : v.caDes && v.caDes.startsWith('max') ? ` + ${tr('DES')} (${v.caDes})` : ''}` : '') +
           riga('Forza minima', v.forzaMin) + riga('Furtività', v.svantaggioFurtivita ? tr('svantaggio') : '') + riga('Contenuto', v.contenuto) + '</div>';
         if (v.testo) h += md(v.testo);
         break;
       case 'classe':
-        h += '<div class="cvGriglia">' + riga('Dado vita', v.dadoVita ? 'd' + v.dadoVita : '') + riga('Tiri salvezza', (v.ts || []).map(k => CARN[k]).join(', ')) +
-          riga('Caratteristica da incantatore', v.incantatore ? CARN[v.incantatore] : '') + riga('Competenze', (v.competenze || []).join(', ')) + riga('Sottoclassi', (v.sottoclassi || []).join(', ')) + '</div>';
+        h += '<div class="cvGriglia">' + riga('Dado vita', v.dadoVita ? 'd' + v.dadoVita : '') + riga('Tiri salvezza', (v.ts || []).map(k => tr(CARN[k])).join(', ')) +
+          riga('Caratteristica da incantatore', v.incantatore ? tr(CARN[v.incantatore]) : '') + riga('Competenze', (v.competenze || []).join(', ')) + riga('Sottoclassi', (v.sottoclassi || []).join(', ')) + '</div>';
         if (v.testo) h += md(v.testo);
         if (v.equipaggiamento) h += IC.h(`<h4>${esc(tr('Equipaggiamento'))}</h4>`) + md(v.equipaggiamento.split('\n').map(x => '- ' + x).join('\n'));
         if (v.livelli) {
@@ -498,24 +499,24 @@
         }
         break;
       case 'sottoclasse':
-        h += IC.h(`<p class="cvSott">${esc([v.classe, v.famiglia].filter(Boolean).join(' · '))}</p>`) + md(v.testo);
+        h += IC.h(`<p class="cvSott">${esc([v.classe, v.famiglia].filter(Boolean).map(pc).join(' · '))}</p>`) + md(v.testo);
         for (const p of v.privilegi || []) h += IC.h(`<details class="cvPriv" open><summary>${esc(p.nome)} <small>(${esc(tr('livello {n}', { n: p.livello }))})</small></summary>${md(p.testo)}</details>`);
         break;
       case 'specie':
-        h += '<div class="cvGriglia">' + riga('Taglia', v.taglia) + riga('Velocità', v.velocita ? v.velocita + ' ft' : '') +
-          riga('Aumenti', (v.aumenti || []).map(a => `${CARN[a.car]} +${a.bonus}`).join(', ')) + riga('Linguaggi', (v.lingue || []).join(', ')) + '</div>';
+        h += '<div class="cvGriglia">' + riga('Taglia', pc(v.taglia)) + riga('Velocità', v.velocita ? v.velocita + ' ft' : '') +
+          riga('Aumenti', (v.aumenti || []).map(a => `${tr(CARN[a.car])} +${a.bonus}`).join(', ')) + riga('Linguaggi', (v.lingue || []).join(', ')) + '</div>';
         if (v.testo) h += md(v.testo);
         for (const t of v.tratti || []) h += IC.h(`<details class="cvPriv" open><summary>${esc(t.nome)}</summary>${md(t.testo)}</details>`);
-        for (const s of v.sottospecie || []) h += IC.h(`<details class="cvPriv"><summary>${esc(s.nome)}${s.aumenti && s.aumenti.length ? ' · ' + esc(s.aumenti.map(a => `${CARN[a.car]} +${a.bonus}`).join(', ')) : ''}</summary>${md(s.testo || '')}${(s.tratti || []).map(t => `<p><b>${esc(t.nome)}.</b></p>${md(t.testo)}`).join('')}</details>`);
+        for (const s of v.sottospecie || []) h += IC.h(`<details class="cvPriv"><summary>${esc(s.nome)}${s.aumenti && s.aumenti.length ? ' · ' + esc(s.aumenti.map(a => `${tr(CARN[a.car])} +${a.bonus}`).join(', ')) : ''}</summary>${md(s.testo || '')}${(s.tratti || []).map(t => `<p><b>${esc(t.nome)}.</b></p>${md(t.testo)}`).join('')}</details>`);
         break;
       case 'background':
-        h += '<div class="cvGriglia">' + riga('Competenze', (v.competenze || []).join(', ')) + riga('Aumenti (una tra)', (v.caratteristiche || []).map(k => CARN[k]).join(', ')) + riga('Talento', v.talento) + '</div>';
+        h += '<div class="cvGriglia">' + riga('Competenze', (v.competenze || []).join(', ')) + riga('Aumenti (una tra)', (v.caratteristiche || []).map(k => tr(CARN[k])).join(', ')) + riga('Talento', v.talento) + '</div>';
         if (v.equipaggiamento) h += IC.h(`<h4>${esc(tr('Equipaggiamento'))}</h4>`) + md(v.equipaggiamento);
         if (v.privilegio) h += IC.h(`<h4>${esc(v.privilegio.nome)}</h4>`) + md(v.privilegio.testo);
         if (v.testo) h += md(v.testo);
         break;
       default:
-        if (v.categoria || v.prerequisiti) h += IC.h(`<p class="cvSott">${esc([v.categoria, v.prerequisiti ? tr('Prerequisito: {p}', { p: v.prerequisiti }) : ''].filter(Boolean).join(' · '))}</p>`);
+        if (v.categoria || v.prerequisiti) h += IC.h(`<p class="cvSott">${esc([pc(v.categoria), v.prerequisiti ? tr('Prerequisito: {p}', { p: v.prerequisiti }) : ''].filter(Boolean).join(' · '))}</p>`);
         h += md(v.testo);
     }
     const p = C.pacchetti.find(x => x.id === v._p);
@@ -1019,6 +1020,7 @@
     $('compImporta').hidden = !(m || C.vis.giocatoriImportano);
   }
   addEventListener('libre-compendio', pulsanti);
+  addEventListener('lingua', () => { if (C.pronto) { riempiFiltri(); disegna(); etichettaFiltri(); } });     // le parole delle voci seguono la lingua
   // si carica la prima volta che apri la scheda «Compendio» (o quando serve per @ in chat)
   document.querySelector('.tab[data-tab=comp]').addEventListener('click', () => { pulsanti(); if (!C.pronto) carica(); });
   addEventListener('libre-sistema', () => { if (C.pronto && !giocatore()) ricaricaCompendio(); });

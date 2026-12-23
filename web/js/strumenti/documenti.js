@@ -86,7 +86,7 @@
             <button type="button" data-c="apriTutto" title="Apri tutte le parti" aria-label="Apri tutto">${ICO('<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>')}</button>
           </div>
           <div class="docGruppo" role="group" aria-label="Cronologia">
-            <button type="button" data-c="undo" title="Annulla (Ctrl+Z)" aria-label="Annulla">${ICO('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}</button>
+            <button type="button" data-c="undo" title="Annulla (Ctrl+Z)" aria-label="Annulla (Ctrl+Z)">${ICO('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}</button>
             <button type="button" data-c="redo" title="Ripeti (Ctrl+Maiusc+Z)" aria-label="Ripeti">${ICO('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>')}</button>
           </div>
         </div>

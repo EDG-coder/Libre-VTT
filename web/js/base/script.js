@@ -1466,7 +1466,7 @@ function fieldHtml(d) {
   const rng = `min="${d.min}" max="${d.max}" step="${d.step}"`;
   if (d.type === 'select') return IC.h(`<label class="row">${d.label} <select data-f="${d.f}">${d.options.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>`);
   if (d.type === 'check') return IC.h(`<label class="check"><input data-f="${d.f}" type="checkbox"> ${d.label}</label>`);
-  if (d.type === 'range') return IC.h(`<label class="row">${d.label} <input data-f="${d.f}" type="range" ${rng}> <output data-o="${d.f}"></output>${d.unit || ''}</label>`);
+  if (d.type === 'range') return IC.h(`<label class="row">${d.label} <span class="cursoreV"><input data-f="${d.f}" type="range" ${rng}><span class="valU"><output data-o="${d.f}"></output>${d.unit || ''}</span></span></label>`);
   if (d.type === 'number') return IC.h(`<label class="row${d.cls ? ' ' + d.cls : ''}">${d.label} <input data-f="${d.f}" type="number" ${rng}>${d.unit || ''}</label>`);
   return IC.h(`<div class="row">${d.label} <div class="swatches">`) +
     SWATCHES.map(([c, n]) => IC.h(`<button type="button" data-color="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`)).join('') +
@@ -1634,14 +1634,14 @@ function spiegazioniDietroI(content) {
     p.dataset.info = '1';
     let prima = p.previousElementSibling;
     while (prima && prima.matches('p.note, .impInfo')) prima = prima.previousElementSibling;
-    const riga = prima && prima.matches('label.check, div.row, label.row') ? prima : null;
-    let b = riga && riga.querySelector(':scope > .impInfo');          // una ⓘ sola per comando
+    const riga = prima && prima.matches('label.check, div.row, label.row') && !prima.closest('#caselleSect') ? prima : null;
+    let b = (riga || content.closest('.sect')).querySelector(':scope > .impInfo');   // una ⓘ sola per comando; se la spiegazione è di tutta la sezione, sta nel titolo
     if (!b) {
       b = document.createElement('button');
       b.type = 'button'; b.className = 'impInfo'; b.textContent = 'ⓘ'; b.title = 'Spiegazione'; b.setAttribute('aria-label', 'Spiegazione'); b.setAttribute('aria-expanded', false);
       b.note = [];
       b.addEventListener('click', e => { e.preventDefault(); const si = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', si); b.note.forEach(n => n.classList.toggle('aperta', si)); });
-      if (riga) riga.append(b); else p.before(b);
+      if (riga) riga.append(b); else { content.closest('.sect').querySelector(':scope > .sectHead').after(b); }
     }
     b.note.push(p);
     p.classList.add('impNota');

@@ -18,6 +18,8 @@
   --accent: #6a4cf0; --btn: #6a4cf0; --btn-hover: #5a3fd6; --board-fill: #ffffff; color-scheme: light;
 }
 
+/* i comandi hanno lo stesso carattere del resto (i browser ai pulsanti e ai campi ne danno un altro) */
+:where(button, input, select, textarea) { font-family: inherit; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--page-bg, var(--bg)); transition: background-color .8s ease; font-family: system-ui, sans-serif; }
 /* Il tavolo non è una pagina da leggere: un trascinamento o un Ctrl+A non deve colorare di blu tutto
    (succedeva soprattutto nel browser, sul sito). Il testo resta selezionabile dove serve: nei campi
@@ -140,7 +142,7 @@ html.mappaSuTela #map, html.mappaSuTela #boardFill { visibility: hidden; }
 }
 .btn {
   background: var(--btn); color: #fff;
-  padding: 8px 14px; border-radius: 8px;
+  padding: 8px 14px; border-radius: 8px; border: 1px solid transparent;
   cursor: pointer; font-size: 14px;
 }
 .btn:hover { background: var(--btn-hover); }

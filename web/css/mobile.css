@@ -82,6 +82,8 @@
 .ui-touch #ctx button { padding: 12px 16px; font-size: 15px; }
 .ui-touch .tab { padding: 12px 4px; }
 .ui-touch .seg button, .ui-touch .pane .btn, .ui-touch .chip button { min-height: 40px; }
+/* anche le etichette che fanno da pulsante («Carica foto») hanno il testo al centro */
+.ui-touch .pane label.btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
 .ui-touch .sheetItem { padding: 10px 12px; }
 .ui-touch .sceneRow > button.pick { padding: 12px 10px; }
 .ui-touch .sheetWin .sx { width: 36px; height: 36px; font-size: 18px; border-radius: 10px; }
@@ -260,10 +262,19 @@ body:has(#sceneMenu:not([hidden])) #dockZone { visibility: hidden; }
 }
 /* il menu delle scene aperto sta sopra il menu degli strumenti */
 body:has(#sceneMenu:not([hidden])) #dock { z-index: 100008; }
-/* le schede del pannello laterale sul telefono: le icone strette, il nome solo su quella aperta, e non si taglia */
+/* le schede del pannello laterale sul telefono: le icone strette; quella aperta mostra il nome (senza icona), e non si taglia */
 .ui-tel .tabs { gap: 4px; }
-.ui-tel .tab:not(.active) { flex: 0 0 40px; padding-inline: 0; }
-.ui-tel .tab.active { flex: 1 1 auto; padding-inline: 8px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ui-tel .tab:not(.active) { flex: 0 0 40px; min-width: 0; padding-inline: 0; }
+.ui-tel .tab.active { flex: 1 1 auto; padding-inline: 3px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ui-tel .tab.active .ic { display: none; }
+@media (max-width: 380px) {
+  .ui-tel .tab:not(.active) { flex-basis: 34px; }
+  .ui-tel .tab.active { font-size: 13px; }
+}
+@media (max-width: 340px) {
+  .ui-tel .tab:not(.active) { flex-basis: 30px; }
+  .ui-tel .tab.active { padding-inline: 1px; font-size: 12px; }
+}
 /* le linguette delle pagine della scheda con le dita (alte 44 px): il testo al centro, non in alto */
 .ui-touch .sheetWin .stabs > button { display: inline-flex; align-items: center; justify-content: center; }
 
