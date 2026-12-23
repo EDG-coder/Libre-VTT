@@ -181,6 +181,19 @@
     return migliore;
   }
 
+  /** Dove il muro attraversa il bordo del quadrato, come «muri» lunghi zero: [x, y, x, y]. */
+  function traversate(s, x0, y0, x1, y1) {
+    const out = [], dx = s[2] - s[0], dy = s[3] - s[1];
+    for (const [d, da, a] of [[dx, s[0], x0], [dx, s[0], x1], [dy, s[1], y0], [dy, s[1], y1]]) {
+      if (!d) continue;
+      const t = (a - da) / d;
+      if (t <= 0 || t >= 1) continue;
+      const x = s[0] + dx * t, y = s[1] + dy * t;
+      if (x >= x0 - 0.01 && x <= x1 + 0.01 && y >= y0 - 0.01 && y <= y1 + 0.01) out.push([x, y, x, y]);
+    }
+    return out;
+  }
+
   /**
    * Il poligono di quello che si vede da (ox, oy): un raggio verso ogni estremo di ogni segmento
    * (e appena a destra e a sinistra), fermato dal segmento più vicino. Con «raggio» si guarda solo
@@ -200,7 +213,10 @@
     // i due raggi appena a destra e a sinistra solo se l'estremo si vede: uno nascosto dietro un altro muro
     // non cambia il contorno (con tanti muri sono quasi tutti nascosti, ed erano due terzi del lavoro)
     const estremi = new Set(), raggi = [];
-    for (const s of usati) for (let k = 0; k < 4; k += 2) {
+    // con un raggio limitato, anche i punti dove i muri escono dal quadrato valgono come estremi: senza, il
+    // contorno tagliava di sbieco un muro lungo (l'estremo lontano sta oltre il bordo e non dà un angolo)
+    const tagli = raggio > 0 ? usati.slice(0, -4).flatMap(s => traversate(s, ox - raggio, oy - raggio, ox + raggio, oy + raggio)) : [];
+    for (const s of tagli.length ? usati.concat(tagli) : usati) for (let k = 0; k < 4; k += 2) {
       const px = s[k], py = s[k + 1], chiave = px + ',' + py;
       if (estremi.has(chiave)) continue;
       estremi.add(chiave);
@@ -485,9 +501,14 @@
   // lo spessore del muro, mai oltre la sua fine, e solo nei tratti in vista). Valgono per il disegno: quali
   // segnalini e porte si vedono lo decide sempre il poligono fino alla linea di mezzo.
   const ORLO = 0.045;                                        // il contorno disegnato attorno al muro
+  const ANTA = 0.155;                                        // metà dello spessore del battente disegnato (luce.js)
   function muriSpessi(luce, cs) {
     return (luce.muri || []).filter(w => w.sp > 0 && !(w.porta && w.aperta))
-      .map(w => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, h: (w.sp / 2 + ORLO) * cs }));
+      .map(w => {
+      // di una porta disegnata dal tavolo, chiusa, si scopre solo il battente: oltre c'è il vano, che è «dietro»
+      const h = w.porta && w.disegnata ? Math.min(w.sp / 2 + ORLO, ANTA) : w.sp / 2 + ORLO;
+      return { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, h: h * cs };
+    });
   }
   const giro = q => { let a = 0; for (let i = 0, n = q.length / 2, j = n - 1; i < n; j = i++) a += q[j * 2] * q[i * 2 + 1] - q[i * 2] * q[j * 2 + 1]; return a; };
   // le facce di un poligono: «su» oltre la linea (dalla parte opposta a chi guarda), «giu» di qua (quando vale()
@@ -522,6 +543,11 @@
       }
     }
     const verso = giro(poly) < 0 ? -1 : 1;
+    // c'è un muro che da (x, y) va avanti nella direzione (ux, uy)?
+    const prosegue = (x, y, ux, uy) => muri.some(w => {
+      const px = x + ux * 3, py = y + uy * 3, ex = w.x2 - w.x1, ey = w.y2 - w.y1, t = ((px - w.x1) * ex + (py - w.y1) * ey) / (ex * ex + ey * ey);
+      return t >= 0 && t <= 1 && Math.hypot(px - w.x1 - ex * t, py - w.y1 - ey * t) < 1;
+    });
     const metti = (l, q) => {
       if (giro(q) * verso < 0) for (let i = 0, j = q.length - 2; i < j; i += 2, j -= 2) [q[i], q[i + 1], q[j], q[j + 1]] = [q[j], q[j + 1], q[i], q[i + 1]];
       (l.giu ? out.giu : out.su).push(q.map(arrot));
@@ -530,11 +556,15 @@
       const p = lati[(i + lati.length - 1) % lati.length], q = lati[i];
       if (!q.h) continue;
       metti(q, [q.x, q.y, q.x2, q.y2, q.x2 + q.dx, q.y2 + q.dy, q.x + q.dx, q.y + q.dy]);
-      // l'angolo fra due muri: il quadretto fra le due facce
+      // l'angolo fra due muri: lo spicchio fra le due facce, tondo come è disegnato il muro (quadrato dove uno
+      // dei due prosegue dritto oltre l'incrocio: lì il muro disegnato non ha l'angolo tondo)
       const den = p.ux * q.uy - p.uy * q.ux;
       if (!p.h || p.giu !== q.giu || Math.abs(den) < 0.3 || Math.hypot(p.x2 - q.x, p.y2 - q.y) > 0.5) continue;
-      const t = ((q.x + q.dx - p.x - p.dx) * q.uy - (q.y + q.dy - p.y - p.dy) * q.ux) / den;
-      metti(q, [q.x, q.y, q.x + p.dx, q.y + p.dy, p.x + p.dx + p.ux * t, p.y + p.dy + p.uy * t, q.x + q.dx, q.y + q.dy]);
+      if (prosegue(q.x, q.y, -q.ux, -q.uy) || prosegue(q.x, q.y, p.ux, p.uy)) { metti(q, [q.x, q.y, q.x + p.dx, q.y + p.dy, q.x + p.dx + q.dx, q.y + p.dy + q.dy, q.x + q.dx, q.y + q.dy]); continue; }
+      const da = Math.atan2(p.dy, p.dx), r0 = Math.hypot(p.dx, p.dy), r1 = Math.hypot(q.dx, q.dy);
+      const ampio = Math.atan2(p.dx * q.dy - p.dy * q.dx, p.dx * q.dx + p.dy * q.dy), arco = [q.x, q.y];
+      for (let k = 0; k <= 6; k++) { const g = da + ampio * k / 6, r = r0 + (r1 - r0) * k / 6; arco.push(q.x + Math.cos(g) * r, q.y + Math.sin(g) * r); }
+      metti(q, arco);
     }
     return out;
   }
