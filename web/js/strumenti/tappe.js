@@ -30,6 +30,7 @@
   #tappe .tpTempo { color: #a9b0c6; font-size: .85rem; }
   #tappe .tpAzioni { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   #tappe.tpPiccolo > :not(.tpTesta) { display: none; }
+  @media (max-width: 600px) { #tappe { max-height: 45vh; } }
   #tpAnello { position: fixed; pointer-events: none; z-index: 2147481999; border-radius: 50%; box-shadow: 0 0 0 3px #7c5cff, 0 0 0 9px rgba(124,92,255,.35); }`;
   document.head.appendChild(stile);
 
@@ -176,7 +177,7 @@
     const prima = strada === 'tappe' && typeof settings !== 'undefined' && settings.tappe;
     giro = { strada, passi, i: 0, fatte: { ...((prima && prima.fatte) || {}) }, base: {} };
     if (prima) giro.i = Math.min(passi.length - 1, Math.max(0, +prima.i || 0));
-    piccolo = innerWidth < 600;
+    piccolo = false;
     nuovaBase(); disegna(); salva();
     timer = setInterval(controlla, 600);
   }
