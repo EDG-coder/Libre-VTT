@@ -406,7 +406,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "ui.fatto": "✓ Fatto! Vai avanti quando vuoi.",
     "ui.manca": "Qui quel pulsante non c'è (dipende da come hai aperto il tavolo o dal tuo ruolo): vai pure avanti.",
     "ui.capitolo": "Parte {n} di {tot} · {p}/{t}",
-    "ui.menu.intro": "↺ Fai la guida del tavolo",
+    "ui.menu.sessione": "⟦compass⟧ Preparo una sessione (6 tappe)",
+    "ui.menu.giocatore": "⟦raisedHand⟧ I comandi di chi gioca",
     "ui.menu.qui": "⟦graduationCap⟧ Spiegami quello che ho davanti",
     "ui.menu.spegni": "⟦bellWithSlash⟧ Spegni le spiegazioni automatiche",
     "ui.menu.accendi": "⟦bell⟧ Riaccendi le spiegazioni automatiche",
@@ -895,14 +896,14 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.rete": "Lo stato della partita in rete: se sei collegato e chi c'è. Se chi conduce vede che i giocatori laggano per colpa del suo computer o della sua linea, qui compare un avviso con il consiglio.",
     "ui.menu.titolo": "Tutorial",
     "ui.tavoloBottone": "⟦graduationCap⟧ Tutorial",
-    "ui.tavoloBottone.tip": "Rifai la guida, fatti spiegare quello che hai davanti, accendi o spegni le spiegazioni",
+    "ui.tavoloBottone.tip": "Riapri il tutorial, fatti spiegare quello che hai davanti, accendi o spegni le spiegazioni",
     "ui.niente": "Qui non c'è niente di nuovo da spiegare: apri un pannello o una finestra e riprova.",
-    "ui.card": "Tutorial guidato",
-    "ui.card.sotto": "Prima volta qui? In cinque minuti ti porto tra la home e il tavolo, passo passo.",
+    "ui.card": "Cosa vuoi fare?",
+    "ui.card.sotto": "Prova subito, prepara una sessione o entra in una partita.",
     "ui.card.nuovo": "Nuovo",
     "ui.card.rifai": "Rifallo quando vuoi.",
     "ui.imp.titolo": "Tutorial",
-    "ui.imp.avvia": "⟦graduationCap⟧ Fai il tutorial",
+    "ui.imp.avvia": "⟦graduationCap⟧ Scegli cosa fare",
     "ui.imp.spiega": "Al tavolo, spiegami i pannelli e le finestre la prima volta che li apro",
     "ui.imp.dimentica": "Rispiegami tutto da capo",
     "ui.imp.nota": "Al tavolo il tutorial è anche in Impostazioni › Strumenti.",
@@ -959,5 +960,28 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.impTutorial": "Qui ritrovi questo tutorial: rifare la guida, farti spiegare quello che hai davanti, accendere o spegnere le spiegazioni automatiche.",
   };
 
-  return { HOME, RITORNO, TAVOLO, OVERVIEW, VIEWS, TESTI };
+  // ---------------- le strade di «Cosa vuoi fare?» (disegnate da tappe.js: si va avanti facendo) ----------------
+  // id, nome, min (stima, da misurare con persone vere), testo (due frasi), azioni [etichetta, cosa], anello (cosa cerchiare)
+  const PERCORSI = {
+    prova: [
+      { id: 'muovi', nome: 'Muovi Ilda', testo: 'Trascina Ilda lungo il sentiero, fino alla porta della cripta.', anello: '.photo[data-pid="tk0"]', freccia: '#luceSegni .lPorta' },
+      { id: 'porta', nome: 'Apri la porta', testo: 'Clicca la porta della cripta: si apre.', anello: '#luceSegni .lPorta' },
+      { id: 'dado', nome: 'Tira un dado', testo: 'Apri i Dadi dal menu a sinistra e tira un d20.', anello: '#diceToggle' }
+    ],
+    tappe: [
+      { id: 'mappa', nome: 'La mappa', min: 6, testo: 'Nella scheda Immagini scegli «Sfondo» e carica una mappa, oppure disegnala col map maker. Il map maker genera anche dungeon e ha arredi già pronti.', azioni: [['Apri le immagini', 'immagini'], ['Apri il map maker', 'mapmaker']] },
+      { id: 'muri', nome: 'Muri e porte', min: 5, testo: 'Clicca ogni angolo del muro e premi Invio per finirlo, poi scegli «Porta». Con la luce dinamica i giocatori non vedono oltre i muri.', azioni: [['Apri i muri', 'muri']] },
+      { id: 'personaggio', nome: 'Un personaggio', min: 8, testo: 'Crea una scheda con la creazione guidata e trascinala sulla mappa. Le armi prese dal Compendio compilano l\'attacco, il campo «Scurovisione» serve a chi vede al buio.', azioni: [['Apri le schede', 'schede']] },
+      { id: 'mostro', nome: 'Un mostro', min: 3, testo: 'Trascina un mostro dal Compendio sulla mappa, o creane uno tuo con «Nuova scheda» scegliendo Mostro. Nella sua scheda clicca iniziativa e attacchi per tirare.', azioni: [['Apri il Compendio', 'compendio']] },
+      { id: 'round', nome: 'Un round di prova', min: 5, testo: 'In Ordine dei turni spunta «Attivo», poi tira l\'iniziativa: i tiri fatti prima restano in attesa. Dopo un attacco premi «Danni» in chat.', azioni: [['Apri i turni', 'turni']] },
+      { id: 'vedono', nome: 'Cosa vedono i giocatori', min: 3, testo: 'Nel menu delle scene premi la puntina per mostrarla ai giocatori, poi controlla con l\'anteprima in Visibilità. Le porte segrete loro non le vedono; in rete puoi anche aprire la vista giocatore.', azioni: [['Apri la visibilità', 'visibilita']] }
+    ],
+    giocatore: [
+      { id: 'vista', nome: 'Guardati intorno', testo: 'Trascina col tasto destro per spostare la vista; un clic destro fermo apre le opzioni.', testoTocco: 'Trascina con un dito per spostare la vista; tieni premuto per le opzioni.' },
+      { id: 'muovere', nome: 'Muovi il tuo eroe', testo: 'Clic sinistro per scegliere e trascinare il tuo segnalino. Canc lo elimina, Ctrl+Z (⌘Z sul Mac) annulla.', testoTocco: 'Tocca il tuo segnalino e trascinalo. Con le frecce in basso annulli.' },
+      { id: 'chat', nome: 'Parla e tira', testo: 'In chat scrivi /r 2d6+3 per tirare i dadi e /w Nome messaggio per sussurrare. Il resto è nella guida, nelle impostazioni.' }
+    ]
+  };
+
+  return { HOME, RITORNO, TAVOLO, OVERVIEW, VIEWS, TESTI, PERCORSI };
 })();

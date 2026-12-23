@@ -1131,7 +1131,7 @@ const chatPaneMenu = () => [
 // Resta sempre apribile da Impostazioni › «Mostra la guida dei comandi». «Non mostrare più» è ancora accettato.
 const GUIDA_VERSIONE = 1;
 const guidaNascosta = () => { try { return +localStorage.getItem('vtt-help-nascosta') || 0; } catch { return 0; } };
-// (la guida non si apre più da sola a partita cominciata: si legge prima di entrare, vedi voce.js › LIBRE_PRIMA)
+// (la guida non si apre più da sola: i comandi stanno anche nel tutorial di chi gioca, vedi tappe.js)
 $('helpOk').addEventListener('click', () => $('helpDialog').close());
 if ($('helpMai')) $('helpMai').addEventListener('click', () => { try { localStorage.setItem('vtt-help-nascosta', String(GUIDA_VERSIONE)); } catch {} $('helpDialog').close(); });
 $('helpOpen').addEventListener('click', () => $('helpDialog').showModal());

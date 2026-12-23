@@ -525,7 +525,8 @@
     if (tour) finish(false);
     document.querySelectorAll('.tutMenu').forEach(m => m.remove());
     const items = [
-      ['ui.menu.intro', () => { scrivi({ stato: 'tavolo', passo: 0, spento: false, viaHome: false }); chiudiLato(); startIntro('tavolo'); }],
+      ['ui.menu.sessione', () => { chiudiLato(); window.LIBRE_TAPPE && window.LIBRE_TAPPE.avvia('tappe'); }],
+      ['ui.menu.giocatore', () => { chiudiLato(); window.LIBRE_TAPPE && window.LIBRE_TAPPE.avvia('giocatore'); }],
       ['ui.menu.qui', () => { chiudiLato(); setTimeout(explainNow, 250); }],
       [st.spento ? 'ui.menu.accendi' : 'ui.menu.spegni', () => { st.spento = !st.spento; notifica(ui(st.spento ? 'ui.spento' : 'ui.acceso')); if (!st.spento) checkViews(); }],
       ['ui.menu.dimentica', () => { try { sessionStorage.removeItem(SESSIONE); } catch {} scrivi({ spiegati: [] }); notifica(ui('ui.dimenticato')); setTimeout(checkViews, 300); }]
@@ -594,7 +595,7 @@
       c.querySelector('b').textContent = ui('ui.card');
       c.querySelector('.tutCardNuovo').textContent = ui('ui.card.nuovo');
       c.setAttribute('aria-label', ui('ui.card'));
-      c.addEventListener('click', iniziaHome);
+      c.addEventListener('click', () => (window.LIBRE_COSA_FARE ? window.LIBRE_COSA_FARE() : iniziaHome()));
       scelte.appendChild(c);
       aggiornaCard();
     }
@@ -609,7 +610,7 @@
       IC.rich(sez.querySelector('#tutImpAvvia'), ui('ui.imp.avvia'));
       sez.querySelector('label span').textContent = ui('ui.imp.spiega');
       sez.querySelector('.nota').textContent = ui('ui.imp.nota');
-      sez.querySelector('#tutImpAvvia').addEventListener('click', iniziaHome);
+      sez.querySelector('#tutImpAvvia').addEventListener('click', () => { document.getElementById('impostazioni')?.close(); window.LIBRE_COSA_FARE ? window.LIBRE_COSA_FARE() : iniziaHome(); });
       const cb = sez.querySelector('#tutImpSpiega');
       cb.addEventListener('change', () => { st.spento = !cb.checked; });
       document.getElementById('ingranaggio')?.addEventListener('click', () => { cb.checked = !st.spento; });
@@ -624,13 +625,6 @@
       home();
     });
     if (home.rifai) return;
-    if (QUERY.get('tut') === 'ritorno') {
-      const q = new URLSearchParams(location.search);
-      q.delete('tut');
-      try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch {}
-      setTimeout(() => startIntro('ritorno'), 900);           // la home deve prima mostrare la partita accesa
-    } else if (st.stato === 'home') setTimeout(() => startIntro('home', leggi().passo), 900);
-    else if (st.stato === 'ritorno') setTimeout(() => startIntro('ritorno', leggi().passo), 900);
   }
   // Quello che la home aggiunge all'indirizzo del tavolo (vedi urlTavolo in launcher.html).
   function param() {
@@ -655,8 +649,6 @@
     bottoneTavolo();
     addEventListener('lingua', () => { const b = document.getElementById('tutImpBtn'); if (b) { IC.rich(b, ui('ui.tavoloBottone')); b.title = IC.piano(ui('ui.tavoloBottone.tip')); } });
     setInterval(checkViews, 500);
-    // la guida parte quando il tavolo si è disegnato
-    if (st.stato === 'tavolo' && !document.documentElement.classList.contains('mm-finestra')) setTimeout(() => { if (!tour && st.stato === 'tavolo') startIntro('tavolo', leggi().passo); }, 1200);
   }
   Object.defineProperty(st, 'viaHome', { get: () => !!leggi().viaHome });
 

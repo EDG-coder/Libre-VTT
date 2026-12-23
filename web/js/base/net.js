@@ -419,14 +419,14 @@ function netHandle(m) {
       // Dopo (rientrando da una caduta) si continua come un master qualsiasi.
       if (m.world && masterRemoto() && !NET.adottato) {
         netAdotta(m.world, m.ver);
-        if (m.needName) askName('Scegli il nome con cui ti vedranno gli altri.');
+        if (m.needName && !window.LIBRE_PROVA) askName('Scegli il nome con cui ti vedranno gli altri.');
         return;
       }
       applyRole();
       if (m.world) netMondoPieno(m.world, m.ver);
       else if (m.riprendi) netRiprendi(m);       // rientrato dopo una caduta: solo quello che ci si è persi
       if (isMaster()) netPushBoard();            // da adesso il server ha il mondo del master
-      if (m.needName) askName('Scegli il nome con cui ti vedranno gli altri.');
+      if (m.needName && !window.LIBRE_PROVA) askName('Scegli il nome con cui ti vedranno gli altri.');
       return;
     }
     case 'account':                              // (dal sito) il master ti ha dato un account, o la password è stata scelta
@@ -461,7 +461,7 @@ function netHandle(m) {
       netRicordaNome(m.you.name);
       applyRole();
       if (before && before.name !== m.you.name) netSay('Adesso ti chiami «' + m.you.name + '».');
-      else netSay('I tuoi permessi sono cambiati.', 'warn');
+      else if (!window.LIBRE_PROVA) netSay('I tuoi permessi sono cambiati.', 'warn');
       if (typeof netSyncForm === 'function') netSyncForm();
       return;
     }
@@ -1004,7 +1004,7 @@ function rememberPhotos() {
 // ---------- Quello che manda il browser ----------
 // Il master manda tutto il mondo; il giocatore manda solo quello che ha cambiato.
 async function netPushBoard() {
-  if (!NET.on || !isMaster() || NET.applying || NET.pushing) return;
+  if (!NET.on || !isMaster() || NET.applying || NET.pushing || !cur) return;   // !cur: il tavolo si sta ancora aprendo
   NET.pushing = true;
   try {
     const b = boardState();

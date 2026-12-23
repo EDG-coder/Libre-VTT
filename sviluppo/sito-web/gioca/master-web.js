@@ -431,7 +431,7 @@
   const errore = t => { $('mwErr').textContent = t || ''; };
   const occupato = si => { for (const b of $('mwApri').querySelectorAll('button')) b.disabled = si; };
   // le finestre del tavolo (per esempio il benvenuto) restano chiuse finché si è qui
-  const chiudiDialoghi = () => { if (!box.hidden) document.querySelectorAll('dialog[open]:not(#primaGuida):not(#voceScelta)').forEach(d => { try { d.close(); } catch {} }); };
+  const chiudiDialoghi = () => { if (!box.hidden) document.querySelectorAll('dialog[open]:not(#benvenuto):not(#cosaFare)').forEach(d => { try { d.close(); } catch {} }); };
   new MutationObserver(chiudiDialoghi).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   const nelBrowser = !LibreCartella.disponibile() && LibreCartella.nelBrowserDisponibile();   // Xbox, telefoni, Safari…: la campagna resta nel browser
   if (!LibreCartella.disponibile()) {
@@ -575,6 +575,22 @@
       apri(LibreCartella.daHandle(h), true, nome);
     } catch (e) { errore(e.message); }
   };
+  // «Cosa vuoi fare?» (tappe.js): la cripta di prova sta solo in memoria, non tocca nessuna campagna
+  window.LIBRE_APRI_STRADA = async k => {
+    if (k === 'entro') { location.href = location.pathname + location.search.replace(/[?&](master|strada)(=[^&]*)?/g, '').replace(/^&/, '?'); return; }
+    if (k === 'tappe') { $('mwNuova').onclick(); $('mwNomeIn').value = tr('La mia prima sessione'); return; }
+    occupato(true); errore('');
+    try {
+      const prendi = async f => new Uint8Array(await (await LOCALE.fetchSito('condiviso/demo/' + f)).arrayBuffer());
+      const c = LibreCartella.vuota(tr('La cripta nel bosco'));
+      await c.scrivi('data/board.json', await prendi('cripta-nel-bosco.json'));
+      await c.scrivi('assets/Sfondi/La_cripta_nel_bosco.webp', await prendi('cripta-nel-bosco.webp'));
+      window.LIBRE_PROVA = true;        // per provare non si chiede il nome
+      await apri(c);
+      $('mwTavolo').click();            // è una prova: niente codice da mandare, si va dritti al tavolo
+    } catch (e) { errore(e.message); }
+    occupato(false);
+  };
   $('mwZip').onclick = () => $('mwZipFile').click();
   $('mwZipFile').onchange = async () => {
     const f = $('mwZipFile').files[0];
@@ -590,8 +606,6 @@
 
   // ======================= la partita =======================
   async function avvia(c) {
-    // guida e lettore dello schermo si decidono qui, prima di aprire la partita (con le finestre ben visibili sopra questa schermata)
-    if (window.LIBRE_PRIMA) await LIBRE_PRIMA.assicura();
     C = c;
     // il nome della cartella: i plugin ad accesso completo del catalogo si applicano solo dopo una conferma che lo nomini
     window.LIBRE_WEB_CARTELLA = () => C ? { nome: String(C.nome || ''), tipo: C.tipo } : null;
