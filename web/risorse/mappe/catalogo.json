@@ -270,7 +270,7 @@
      "id": "oggetto:scala-a-pioli",
      "nome": "Scala a pioli",
      "file": "oggetti/scala-a-pioli.webp",
-     "w": 1
+     "w": 0.7
     },
     {
      "id": "oggetto:pozzanghera",
@@ -697,9 +697,9 @@
     },
     {
      "id": "struttura:orto",
-     "nome": "Orto recintato",
+     "nome": "Orto",
      "file": "strutture/orto.webp",
-     "w": 4, "hw": 0.794
+     "w": 4, "hw": 0.508
     },
     {
      "id": "struttura:siepe-curata",
@@ -746,7 +746,7 @@
      "id": "luce:fiaccola-a-terra",
      "nome": "Fiaccola a terra",
      "file": "luci/fiaccola-a-terra.webp",
-     "w": 0.8
+     "w": 0.4
     },
     {
      "id": "oggetto:braciere",
@@ -758,13 +758,13 @@
      "id": "oggetto:torcia",
      "nome": "Torcia a muro",
      "file": "oggetti/torcia.webp",
-     "w": 1
+     "w": 0.4
     },
     {
      "id": "luce:lanterna",
      "nome": "Lanterna",
      "file": "luci/lanterna.webp",
-     "w": 0.8
+     "w": 0.5
     }
    ]
   },
