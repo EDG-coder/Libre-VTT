@@ -628,6 +628,8 @@
     "Al tavolo, mostra il «?» sui pannelli e sulle finestre": "At the table, show the “?” on panels and windows",
     "Spiegami quello che ho davanti": "Explain what is in front of me",
     "Vuoi capire cosa fa? Premi «?».": "Want to know what it does? Press “?”.",
+    "Per ora LIBRE VTT cerca gli aggiornamenti quando lo apri. Premi «Chiedi» per essere avvisato anche a programma chiuso.": "For now LIBRE VTT looks for updates when you open it. Press “Ask” to be notified even when it is closed.",
+    "La cripta nel bosco": "The crypt in the woods",
   };
   for (const k in testi) if (!Object.prototype.hasOwnProperty.call(en, k)) en[k] = testi[k];
 })();

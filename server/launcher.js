@@ -189,9 +189,7 @@ function idDaProporre() {
   const u = Object.values(unite()).filter(e => e && e.nomeGiocatore).sort((a, b) => (b.ultimoAccesso || 0) - (a.ultimoAccesso || 0));
   const n = u.length ? String(u[0].nomeGiocatore).normalize('NFC').replace(/\s+/g, '_').replace(NON_ID, '').slice(0, 24) : '';
   if (idUtenteValido(n)) return n;
-  // la prima volta: il nome dell'utente del computer, se va bene; se no un nome con quattro cifre
-  let so = ''; try { so = os.userInfo().username.normalize('NFC').replace(/\s+/g, '_').replace(NON_ID, '').slice(0, 24); } catch {}
-  if (idUtenteValido(so) && !/^(root|admin|administrator|user|mobile)$/i.test(so)) return so;
+  // la prima volta: un nome inventato (mai quello del computer: spesso è il nome vero, e al tavolo lo vedono tutti)
   return propostaId || (propostaId = 'eroe_' + (1000 + Math.floor(Math.random() * 9000)));
 }
 let propostaId = '';

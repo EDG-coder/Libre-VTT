@@ -780,12 +780,15 @@ $('impRelaySalva').onclick = async () => {
   carica();
 };
 
+// dalla cripta di prova: «Preparo una sessione»
+let stradaChiesta = new URLSearchParams(location.search).get('strada');
 async function carica() {
   try {
     const r = await fetch('/api/stato');
     S = await r.json();
     if (S.pref) prefDaServer(S.pref, S.finestraScala);
     benvenuto();
+    if (stradaChiesta === 'tappe') { stradaChiesta = null; window._andato = true; history.replaceState(null, '', '/'); await scegliStrada('tappe'); window._andato = false; }
     if (S.log) { $('log').replaceChildren(); S.log.forEach(logLine); }
     disegna();
   } catch {}
@@ -1341,6 +1344,7 @@ async function caricaAuto() {
 function disegnaAuto() {
   if (!AUTO || AUTO.errore) return;
   premuto($('impAggModo'), AUTO.modo);
+  const spento = !AUTO.registrato && AUTO.modo !== 'mai';      // nessuno ha ancora scelto: niente controlli a programma chiuso
   const noti = [1, 6, 24, 168];
   $('impAggFreq').value = noti.includes(AUTO.ore) ? String(AUTO.ore) : 'custom';
   $('impAggCustom').classList.toggle('hide', $('impAggFreq').value !== 'custom');
@@ -1353,7 +1357,8 @@ function disegnaAuto() {
   const nota = { mai: 'LIBRE VTT cerca gli aggiornamenti solo quando lo apri.',
     chiedi: 'Anche a LIBRE VTT chiuso arriva una notifica: cliccala per scegliere come aggiornare (subito o stanotte).',
     sempre: 'A LIBRE VTT chiuso scarica, controlla e installa da solo, senza avvisarti. Mai mentre è aperto.' }[AUTO.modo];
-  IC.rich($('impAggNota'), trA(nota) + (AUTO.modo === 'sempre' && !AUTO.firma ? ' ' + trA('⟦warning⟧ In questa versione manca ancora la chiave che controlla gli aggiornamenti: per ora ti chiede invece di installare da solo.') : ''));
+  IC.rich($('impAggNota'), spento ? trA('Per ora LIBRE VTT cerca gli aggiornamenti quando lo apri. Premi «Chiedi» per essere avvisato anche a programma chiuso.') :
+    trA(nota) + (AUTO.modo === 'sempre' && !AUTO.firma ? ' ' + trA('⟦warning⟧ In questa versione manca ancora la chiave che controlla gli aggiornamenti: per ora ti chiede invece di installare da solo.') : ''));
 }
 async function mandaAuto(m) {
   $('impAggEsito').className = 'nota';
