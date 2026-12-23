@@ -2543,7 +2543,7 @@ function assetEl(a) {
   im.draggable = false;
   const x = document.createElement('button');
   x.type = 'button'; x.className = 'del'; x.textContent = '×'; x.setAttribute('aria-label', 'Elimina ' + a.name);
-  x.addEventListener('click', () => confirm(`Eliminare «${a.name}» dagli assets?`) && act(() => store.remove(a)));
+  x.addEventListener('click', () => confirm(tr('Eliminare «{name}» dalle immagini?', { name: a.name })) && act(() => store.remove(a)));
   d.addEventListener('dragstart', e => {
     e.dataTransfer.setData('application/x-asset', JSON.stringify(a));
     e.dataTransfer.effectAllowed = 'copyMove';
@@ -2551,7 +2551,11 @@ function assetEl(a) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'bgBtn'; IC.rich(b, '⟦framedPicture⟧'); b.title = 'Usa come sfondo della scena'; b.setAttribute('aria-label', 'Usa ' + a.name + ' come sfondo');
   b.addEventListener('click', () => setBackground(a.url, a.id, { anim: a.anim, nome: a.name }));
+  const m = document.createElement('button');
+  m.type = 'button'; m.className = 'bgBtn mostraBtn'; IC.rich(m, '⟦eye⟧'); m.title = tr('Mostra ai giocatori'); m.setAttribute('aria-label', tr('Mostra ai giocatori') + ': ' + a.name);
+  m.addEventListener('click', () => mostraImmagine(a));
   d.append(im, b, x);
+  if (typeof isMaster !== 'function' || isMaster()) d.append(m);
   return d;
 }
 

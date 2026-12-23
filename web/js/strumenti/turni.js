@@ -88,11 +88,16 @@
     if (ms) timerEvid = setTimeout(() => evidenzia(null), ms);
   }
 
+  // i tiri di iniziativa arrivati a turni spenti (vedi più giù)
+  const ATTESA_MS = 15 * 60 * 1000;
+  let inAttesa = [];
+
   // ---------- il pannello ----------
   const box = mk('div', 'tool glass',
     IC.h(`<button class="tgrip" type="button" aria-label="Ordine dei turni" title="Ordine dei turni">${ICON('<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/>')}</button>
      <div class="tbody" inert>
        <div class="trow turniTesta"><b id="turniRound"></b><span class="sp"></span><label class="soloMaster"><input id="turniOn" type="checkbox"> Attivo</label></div>
+       <p class="tnote soloMaster" id="turniAttesa" role="status" hidden></p>
        <div class="turniLista"><table id="turniTab"><tbody></tbody></table></div>
        <p class="tnote" id="turniVuoto">Nessuno in fila. Aggiungi i segnalini della scena, oppure clic destro su un segnalino → «Aggiungi ai turni».</p>
        <div class="trow soloMaster"><button id="turniPrec" type="button" title="Turno precedente">⟦reverseButton⟧</button><button id="turniAvanti" type="button" class="primo">Avanti ⟦playButton⟧</button></div>
@@ -160,6 +165,9 @@
     $('turniOn').checked = !!st.on;
     box.classList.toggle('toolOn', !!st.on);
     $('turniVuoto').hidden = st.righe.length > 0;
+    const attesa = st.on ? 0 : inAttesa.filter(x => Date.now() - x.t < ATTESA_MS).length;
+    $('turniAttesa').hidden = !attesa;
+    if (attesa) $('turniAttesa').textContent = attesa === 1 ? tr('1 tiro di iniziativa in attesa: spunta «Attivo» per metterlo in fila.') : tr('{n} tiri di iniziativa in attesa: spunta «Attivo» per metterli in fila.', { n: attesa });
     const tb = $('turniTab').tBodies[0];
     // il campo che si sta usando resta quello col fuoco (e col cursore al suo posto) dopo il ridisegno
     const att = document.activeElement, fuoco = att && tb.contains(att) && att.closest('td')
@@ -270,8 +278,6 @@
   // «Ari · Iniziativa», «Ari · Initiative» (gioco in inglese), anche con «(vantaggio)» o altro dopo
   const RE_INI = /^(.*?)\s+·\s+(?:iniziativa|initiative)(?:\s*[(·:].*)?$/i;
   // i tiri arrivati prima che il master accenda i turni: si tengono 15 minuti e si mettono in fila dopo
-  const ATTESA_MS = 15 * 60 * 1000;
-  let inAttesa = [];
   function mettiInAttesa() {
     const ora = Date.now(), tieni = inAttesa.filter(x => ora - x.t < ATTESA_MS);
     inAttesa = [];
@@ -291,6 +297,7 @@
     if (!st.on) {                                   // i turni non sono ancora accesi: lo teniamo da parte
       inAttesa = inAttesa.filter(x => x.nome !== nome && Date.now() - x.t < ATTESA_MS);
       inAttesa.push({ nome, tot: Math.round(+m.total), t: Date.now() });
+      disegna();
       return;
     }
     segna(nome, Math.round(+m.total));

@@ -332,7 +332,7 @@
   <div id="impAggBlocco">
     <h3>Aggiornamenti</h3>
     <div class="seg" id="impAggModo">
-      <button type="button" data-v="mai">Mai</button><button type="button" data-v="chiedi">Chiedi</button><button type="button" data-v="sempre">Sempre</button>
+      <button type="button" data-v="mai">All'apertura</button><button type="button" data-v="chiedi">Chiedi</button><button type="button" data-v="sempre">Sempre</button>
     </div>
     <p class="nota" id="impAggNota"></p>
     <h4>Ogni quanto controllare</h4>
@@ -1365,7 +1365,7 @@ async function mandaAuto(m) {
   try {
     const r = await post('/api/aggiornamento/auto', m);
     if (r && r.errore) { IC.rich($('impAggEsito'), '⟦warning⟧ ' + trA(r.errore)); $('impAggEsito').className = 'nota err'; }
-    else { AUTO = r; disegnaAuto(); $('impAggEsito').textContent = trA('Salvato.'); $('impAggEsito').className = 'nota ok'; }
+    else { AUTO = r; disegnaAuto(); $('impAggEsito').textContent = trA(r.avviso || 'Salvato.'); $('impAggEsito').className = r.avviso ? 'nota' : 'nota ok'; }
   } catch (e) { IC.rich($('impAggEsito'), '⟦warning⟧ ' + e.message); $('impAggEsito').className = 'nota err'; }
 }
 if (NAT.disponibile) $('impAggBlocco').classList.add('hide');    // sui telefoni gli aggiornamenti li dà lo store

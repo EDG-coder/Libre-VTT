@@ -698,6 +698,20 @@
 
   // ---------- un oggetto o un incantesimo su una scheda ----------
   const iv = x => parseInt(x, 10) || 0;
+  /** Un'arma nella prima riga libera degli attacchi, con bonus per colpire e danni già calcolati. */
+  function attaccoSuScheda(s, v) {
+    const f = s.f;
+    const accurata = (v.proprieta || []).some(p => /accurata|finesse/i.test(p));
+    const distanza = /distanza|ranged/i.test((v.sottocategoria || '') + ' ' + (v.categoria || ''));
+    const md = accurata ? Math.max(abMod(s, 'str'), abMod(s, 'dex')) : distanza ? abMod(s, 'dex') : abMod(s, 'str');
+    const piu = iv(v.bonus);                              // armi +1, +2, +3: a colpire e ai danni
+    const ab = md + profB(s) + piu, mdd = md + piu;
+    let a = 0; while (a < 200 && ((f['an' + a] || '').trim() || (f['ab' + a] || '').trim() || (f['ad' + a] || '').trim())) a++;
+    f['an' + a] = v.nome; f['ab' + a] = (ab >= 0 ? '+' : '') + ab;
+    f['ad' + a] = v.danno + (mdd ? (mdd > 0 ? '+' : '') + mdd : '') + (v.tipoDanno ? ' ' + v.tipoDanno.toLowerCase() : '');
+  }
+  window.compendioAttacco = attaccoSuScheda;
+
   function aggiungiAScheda(s, v) {
     const f = s.f;
     // già nella scheda? Si chiede prima, così non nascono doppioni
@@ -709,16 +723,8 @@
     if (v.tipo === 'oggetto') {
       let i = 0; while (i < 200 && (f['iv' + i + 'n'] || '').trim()) i++;
       f['iv' + i + 'n'] = v.nome; if (v.peso != null) f['iv' + i + 'w'] = String(Math.round(v.peso * 0.5 * 100) / 100).replace('.', ',');
-      if (v.arma && v.danno) {                              // anche negli attacchi, con bonus e danni già fatti
-        const accurata = (v.proprieta || []).some(p => /accurata|finesse/i.test(p));
-        const distanza = /distanza|ranged/i.test((v.sottocategoria || '') + ' ' + (v.categoria || ''));
-        const md = accurata ? Math.max(abMod(s, 'str'), abMod(s, 'dex')) : distanza ? abMod(s, 'dex') : abMod(s, 'str');
-        const piu = iv(v.bonus);                              // armi +1, +2, +3: a colpire e ai danni
-        const ab = md + profB(s) + piu, mdd = md + piu;
-        let a = 0; while (a < 200 && ((f['an' + a] || '').trim() || (f['ab' + a] || '').trim() || (f['ad' + a] || '').trim())) a++;
-        f['an' + a] = v.nome; f['ab' + a] = (ab >= 0 ? '+' : '') + ab;
-        f['ad' + a] = v.danno + (mdd ? (mdd > 0 ? '+' : '') + mdd : '') + (v.tipoDanno ? ' ' + v.tipoDanno.toLowerCase() : '');
-      } else if (!v.arma && iv(v.bonus) && (f.ac || '').trim()) {
+      if (v.arma && v.danno) attaccoSuScheda(s, v);        // anche negli attacchi, con bonus e danni già fatti
+      else if (!v.arma && iv(v.bonus) && (f.ac || '').trim()) {
         f.ac = String(iv(f.ac) + iv(v.bonus));                // armature +1, +2, +3: alla CA
       }
     } else if (v.tipo === 'incantesimo') {
