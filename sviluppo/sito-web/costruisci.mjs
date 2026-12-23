@@ -91,11 +91,28 @@ html = html.replace('</body>', '<script src="gioca-web.js"></script>\n' +
   // e per il master che conduce dal sito (?master): il motore della partita dell'app, la cartella della campagna,
   // quello che nell'app fa il server del tavolo, e la schermata per aprire la campagna (per chi gioca non fanno niente)
   ['condiviso/node-nel-browser.js', 'condiviso/dimensioni-immagine.js', 'condiviso/manuali-voci.js', 'condiviso/motore-partita.js', 'condiviso/backup-campagna.js',
-    'cartella.js', 'tavolo-locale.js', 'master-web.js'].map(f => `<script src="${f}"></script>\n`).join('') + '</body>');
+    'cartella.js', 'tavolo-locale.js', 'mappa-consegna.js', 'master-web.js'].map(f => `<script src="${f}"></script>\n`).join('') + '</body>');
 // l'icona della scheda: anche .ico (Google e i vecchi browser) e quella per la schermata Home dell'iPhone
 html = html.replace('<link rel="icon" type="image/svg+xml" href="favicon.svg">',
   '<link rel="icon" href="../favicon.ico" sizes="32x32">\n<link rel="icon" type="image/svg+xml" href="favicon.svg">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">');
 writeFileSync(tavolo, html);
+
+// ---------- il map maker da solo (/mapmaker/) ----------
+// La pagina di web/mapmaker.html, con i suoi file presi dal tavolo (/gioca/) e senza il «non indicizzare» di lì.
+{
+  let p = readFileSync(da('web/mapmaker.html'), 'utf8');
+  const pezzi = [
+    ['<html lang="it" class="mm-finestra"', '<html lang="it" class="mm-finestra mm-pagina mm-sito"'],
+    ['<title>Map maker - LIBRE VTT</title>', `<title>Map maker gratuito per mappe da gioco di ruolo · LIBRE VTT</title>
+<meta name="description" content="Disegna mappe di battaglia e dungeon dal browser, gratis e senza account: scaricale come immagine, PDF da stampare o .dd2vtt con muri e luci.">
+<link rel="canonical" href="${URL_SITO}/mapmaker/">
+<base href="../gioca/">`],
+    ['<link rel="icon" type="image/svg+xml" href="favicon.svg">', '<link rel="icon" href="../favicon.ico" sizes="32x32">\n<link rel="icon" type="image/svg+xml" href="favicon.svg">']
+  ];
+  for (const [a, b] of pezzi) { if (!p.includes(a)) throw new Error('web/mapmaker.html: non trovo ' + a + ' (va aggiornato costruisci.mjs)'); p = p.replace(a, b); }
+  mkdirSync(join(OUT, 'mapmaker'), { recursive: true });
+  writeFileSync(join(OUT, 'mapmaker', 'index.html'), p);
+}
 
 // ---------- la pagina di presentazione ----------
 cpSync(join(RADICE, 'sviluppo/sito-web/pagina'), OUT, { recursive: true, filter: salta });
@@ -135,8 +152,9 @@ function pagina(lingua) {                       // '' (da sola) | 'it' | 'eng'
     .replace('content="immagini/bosco.webp"', `content="${URL_SITO}/immagini/bosco.webp"`);
   if (!dir) return h;
   // nelle sottocartelle i file della pagina e il tavolo stanno un livello più su
-  h = h.replace(/(\b(?:src|href|action)=")(pagina\.css|discord\.js|lingua\.js|tema\.js|pagina\.js|zoom\.js|pagina-en\.js|favicon\.ico|favicon\.svg|apple-touch-icon\.png|gioca-ora\/|plugin\/|scarica\/|privacy\/|gioca\/|immagini\/)/g, '$1../$2')
+  h = h.replace(/(\b(?:src|href|action)=")(pagina\.css|discord\.js|lingua\.js|tema\.js|pagina\.js|zoom\.js|pagina-en\.js|favicon\.ico|favicon\.svg|apple-touch-icon\.png|gioca-ora\/|mapmaker\/|plugin\/|scarica\/|privacy\/|gioca\/|immagini\/)/g, '$1../$2')
     .replace('href="./"', `href="../${dir}/"`)
+    .replaceAll('href="../mapmaker/"', `href="../mapmaker/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
     .replaceAll('href="../gioca-ora/"', `href="../gioca-ora/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
     .replaceAll('href="../plugin/"', `href="../plugin/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
     .replaceAll('href="../scarica/"', `href="../scarica/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
@@ -176,7 +194,7 @@ writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${UR
 // le pagine di presentazione (senza lingua, /it/ e /eng/); il tavolo /gioca/ è noindex
 writeFileSync(join(OUT, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  `  <url><loc>${URL_SITO}/gioca-ora/</loc></url>\n  <url><loc>${URL_SITO}/scarica/</loc></url>\n  <url><loc>${URL_SITO}/novita/</loc></url>\n  <url><loc>${URL_SITO}/privacy/</loc></url>\n  <url><loc>${URL_SITO}/plugin/</loc></url>\n  <url><loc>${URL_SITO}/plugin/invia/</loc></url>\n  <url><loc>${URL_SITO}/plugin/analizza/</loc></url>\n  <url><loc>${URL_SITO}/it/</loc></url>\n  <url><loc>${URL_SITO}/eng/</loc></url>\n</urlset>\n`);
+  `  <url><loc>${URL_SITO}/gioca-ora/</loc></url>\n  <url><loc>${URL_SITO}/mapmaker/</loc></url>\n  <url><loc>${URL_SITO}/scarica/</loc></url>\n  <url><loc>${URL_SITO}/novita/</loc></url>\n  <url><loc>${URL_SITO}/privacy/</loc></url>\n  <url><loc>${URL_SITO}/plugin/</loc></url>\n  <url><loc>${URL_SITO}/plugin/invia/</loc></url>\n  <url><loc>${URL_SITO}/plugin/analizza/</loc></url>\n  <url><loc>${URL_SITO}/it/</loc></url>\n  <url><loc>${URL_SITO}/eng/</loc></url>\n</urlset>\n`);
 // la cornice dove gira il codice dei plugin del master in sandbox: come la serve il programma (server/server.js),
 // senza rete e senza origine, con solo il suo script
 const sandboxHtml = readFileSync(da('web/plugin-sandbox.html'), 'utf8');

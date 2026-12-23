@@ -185,7 +185,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'v.note.testo', el: '#noteTesto' },
       { id: 'v.note.edit', el: '#noteEdit' }
     ] },
-    { id: 'mappe', around: '#mmRoot', when: '#mmRoot:not([hidden])', steps: [
+    { id: 'mappe', around: '#mmRoot', when: 'html:not(.mm-pagina) #mmRoot:not([hidden])', steps: [
       { id: 'v.mm', el: '#mmRoot .mmCorpo' },
       { id: 'v.mm.strumenti', el: '#mmRoot .mmStrumenti' },
       { id: 'v.mm.rilievi', el: '#mmRoot [data-strum="dislivello"]' },
@@ -197,6 +197,20 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'v.mm.salva', el: '#mmRoot .mmBarra' },
       { id: 'v.mm.applica', el: '#mmRoot .mmApplica' },
       { id: 'v.mm.copie', el: '#mmRoot .mmFile' }
+    ] },
+    // la pagina a sé del map maker (/mapmaker/ sul sito)
+    { id: 'mappe-pagina', around: '#mmRoot', when: '.mm-pagina #mmRoot:not([hidden])', steps: [
+      { id: 'v.mmp', el: '#mmRoot .mmCorpo' },
+      { id: 'v.mm.strumenti', el: '#mmRoot .mmStrumenti' },
+      { id: 'v.mm.rilievi', el: '#mmRoot [data-strum="dislivello"]' },
+      { id: 'v.mm.veloce', el: '#mmRoot [data-strum="sagoma"]' },
+      { id: 'v.mm.dungeon', el: '#mmRoot [data-strum="dungeon"]' },
+      { id: 'v.mm.pannello', el: '#mmRoot .mmPannello' },
+      { id: 'v.mm.gen', el: '#mmRoot .mmBarra' },
+      { id: 'v.mm.fx', el: '#mmRoot .mmFx' },
+      { id: 'v.mm.salva', el: '#mmRoot .mmBarra' },
+      { id: 'v.mmp.usa', el: '#mmRoot .mmApplica' },
+      { id: 'v.mmp.copie', el: '#mmRoot .mmFile' }
     ] },
     { id: 'visibilita', around: '#luceBox', when: '#luceBox.open', steps: [
       { id: 'v.vis', el: '#luceBox .tbody' },
@@ -590,6 +604,12 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.turni.svuota": "Toglie tutti dalla fila, a fine combattimento.",
     "v.mm.t": "Il map maker",
     "v.mm": "Qui disegni una mappa da zero: terreno, muri, porte, luci e oggetti. Rotella per ingrandire, tasto destro, centrale o Spazio + trascina per spostare la vista; sullo schermo touch, due dita. Con Seleziona, trascina da un punto vuoto per scegliere un'area: poi pennello e gomma agiscono su tutte le sue caselle. Un elemento messo resta scelto, con le maniglie per girarlo e ridimensionarlo (con Cmd o Ctrl ne metti più di uno). Le porte si aprono e chiudono nel tavolo con un clic. In alto scegli «Libera» per una mappa illustrata senza caselle. Tra gli oggetti, «Interni di casa» ha cucina, mobili, bagno, scale e finestre. Sopra l'elenco scegli il livello su cui disegni; «Collina» fa rilievi morbidi, da sovrapporre. Si apre dal menu delle scene, dopo averlo acceso in Impostazioni › Map maker (beta). Ogni scena ha la sua mappa: con il menu accanto al nome passi da una scena all'altra.",
+    "v.mmp.t": "Il map maker",
+    "v.mmp": "Qui disegni una mappa da zero: terreno, muri, porte, luci e oggetti, senza account e senza aprire una campagna. Rotella per ingrandire, tasto destro, centrale o Spazio + trascina per spostare la vista; sullo schermo touch, due dita. In alto scegli «Libera» per una mappa illustrata senza caselle.",
+    "v.mmp.usa.t": "Usarla in Libre VTT",
+    "v.mmp.usa": "**Usala in Libre VTT** porta la mappa nel tavolo di questo sito, dove diventa una scena con muri, porte e luci; puoi anche scaricarla per l'app. Con **?** rivedi questa guida.",
+    "v.mmp.copie.t": "Copie di sicurezza",
+    "v.mmp.copie": "La mappa viene copiata da sola in questo browser. In **File › Copie di sicurezza** ne salvi una a mano o rimetti la mappa com'era. Per non perderla, scarica anche il progetto con **Salva progetto**.",
     "v.mm.strumenti.t": "Gli strumenti",
     "v.mm.strumenti": "**Pennello**, **Rettangolo** e **Gomma** per il terreno; **Stanza** crea pavimento e muri in un colpo; **Muro** e **Porta** si trascinano da un angolo all'altro; **Luce** e **Oggetto** si mettono con un clic. **Seleziona** serve a spostare o cancellare (Canc) quello che hai messo. Con **Area** (o il tasto destro + trascina) scegli un'area e dal menu la riempi di oggetti a caso, di terreno o la svuoti. Con **Misure** trascini i bordi per ingrandirla o ridurla una casella alla volta: se riducendo taglieresti degli oggetti, si ferma prima. Gli strumenti sono in gruppi (Scegli, Terreno, Muri, Metti, Mappa): un clic sul titolo chiude o riapre il gruppo.",
     "v.mm.rilievi.t": "Scogliere e muri",
@@ -605,7 +625,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.mm.fx.t": "Effetto luci",
     "v.mm.fx": "Se lo accendi, le luci che hai messo scuriscono la mappa e la illuminano attorno a sé. L'effetto si disegna nell'immagine che esporti e non viene ricalcolato durante il gioco.",
     "v.mm.salva.t": "Salvare ed esportare",
-    "v.mm.salva": "Il lavoro si salva da solo in questo browser. Nel menu **File**: **Apri progetto** riapre un file salvato, **Salva progetto** scarica un file per modificare la mappa più tardi, **Immagine PNG** e **Mappa .dd2vtt** (con muri, porte e luci) la esportano.",
+    "v.mm.salva": "Il lavoro si salva da solo in questo browser. Nel menu **File**: **Apri progetto** riapre un file salvato, **Salva progetto** scarica un file per modificare la mappa più tardi, **Immagine PNG** (con o senza griglia) e **Mappa .dd2vtt** (con muri, porte e luci) la esportano. **Stampa in PDF** la divide in fogli A4, A3 o Letter con caselle di 2,5 cm, da usare al tavolo vero.",
     "v.mm.applica.t": "Portarla nel tavolo",
     "v.mm.applica": "**Applica alla scena** porta la mappa nel tavolo; le volte dopo aggiorna la stessa scena, lasciando segnalini, nebbia e disegni. Con **In tempo reale** si aggiorna da sola a ogni modifica. Il tasto accanto alla × apre il map maker in una finestra a parte, da tenere di fianco al tavolo. Con **?** rivedi questa guida.",
     "v.mm.copie.t": "Copie di sicurezza",

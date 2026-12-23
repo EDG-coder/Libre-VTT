@@ -6,7 +6,7 @@
 // Coordinate del progetto: in caselle (muri, porte, luci, oggetti); il terreno è una griglia w×h di numeri.
 (function () {
   const T = window.tr || (s => s);
-  const CHIAVE = 'libre-map-maker';
+  let CHIAVE = 'libre-map-maker';
   const TERRENI = [
     { id: 1, nome: 'Erba', col: '#6f9a4a' }, { id: 2, nome: 'Terra', col: '#9a7650' },
     { id: 3, nome: 'Pietra', col: '#8d8d92' }, { id: 4, nome: 'Legno', col: '#a9794a' },
@@ -1491,12 +1491,27 @@
     });
   }
   // senzaPorte: per «Apri come scena», dove le porte le disegna il tavolo (chiuse o aperte)
+  // quello che va nell'immagine (anche stampata): muri tagliati dalle porte, senza trappole né segni
+  function datiImmagine(senzaPorte) {
+    return { ...P, muri: muriTagliati(), ogg: P.ogg.filter(o => !o.segreto), porte: (senzaPorte ? P.porte.filter(m => m.segreta) : P.porte).map(m => ({ ...m, sp: Math.max(0, ...P.muri.filter(q => q.mat && distSeg({ x: (m.x1 + m.x2) / 2, y: (m.y1 + m.y2) / 2 }, q) < 0.05).map(q => q.sp)) })) };
+  }
+  // disegna la mappa su una tela qualsiasi: z pixel a casella, l'angolo in (ox, oy)
+  function disegnaPer(c, z, ox, oy, W, H) { D = datiImmagine(); disegnaMappa(c, z, ox, oy, W, H); D = P; }
+  function disegnaGriglia(c, z, ox, oy, w, h) {
+    c.save(); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = Math.max(1, z / 70); c.beginPath();
+    for (let i = 0; i <= w; i++) { c.moveTo(ox + i * z, oy); c.lineTo(ox + i * z, oy + h * z); }
+    for (let j = 0; j <= h; j++) { c.moveTo(ox, oy + j * z); c.lineTo(ox + w * z, oy + j * z); }
+    c.stroke(); c.restore();
+  }
   function immagineProgetto(senzaPorte) {
     const cella = Math.max(16, Math.min(P.cella, Math.floor(8192 / Math.max(P.w, P.h))));
     const c = document.createElement('canvas'); c.width = P.w * cella; c.height = P.h * cella;
-    D = { ...P, muri: muriTagliati(), ogg: P.ogg.filter(o => !o.segreto), porte: (senzaPorte ? P.porte.filter(m => m.segreta) : P.porte).map(m => ({ ...m, sp: Math.max(0, ...P.muri.filter(q => q.mat && distSeg({ x: (m.x1 + m.x2) / 2, y: (m.y1 + m.y2) / 2 }, q) < 0.05).map(q => q.sp)) })) }; disegnaMappa(c.getContext('2d'), cella, 0, 0, c.width, c.height); D = P;
+    D = datiImmagine(senzaPorte); disegnaMappa(c.getContext('2d'), cella, 0, 0, c.width, c.height); D = P;
     return { c, cella };
   }
+  // la griglia nell'immagine PNG: null = come nell'editor
+  let grigliaPng = null;
+  let conGriglia = () => grigliaPng === null ? !!P.griglia && !P.libera : grigliaPng;
   let scarica = (blob, nome) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   let nomeFile = () => (P.nome || 'mappa').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'mappa';
   let apri = (x, y) => ({ x, y });
@@ -1517,7 +1532,7 @@
   let fileUvtt = perScena => new File([JSON.stringify(uvtt(perScena))], nomeFile() + '.dd2vtt', { type: 'application/json' });
   function esporta(cosa) {
     try {
-      if (cosa === 'png') { immagineProgetto().c.toBlob(b => scarica(b, nomeFile() + '.png'), 'image/png'); }
+      if (cosa === 'png') { const { c, cella } = immagineProgetto(); if (conGriglia()) disegnaGriglia(c.getContext('2d'), cella, 0, 0, P.w, P.h); c.toBlob(b => scarica(b, nomeFile() + '.png'), 'image/png'); }
       else if (cosa === 'uvtt') scarica(fileUvtt(), nomeFile() + '.dd2vtt');
       else if (cosa === 'progetto') {                     // le immagini importate usate viaggiano dentro il file: si riapre ovunque
         const asset = {};
@@ -1528,6 +1543,9 @@
   }
   // ---- portare la mappa nel tavolo: la prima volta crea la scena, poi aggiorna la stessa ----
   const FINESTRA = document.documentElement.classList.contains('mm-finestra');     // siamo in mapmaker.html, staccati dal tavolo
+  // la pagina a sé (sul sito, /mapmaker/): nessun tavolo l'ha aperta
+  const SOLA = FINESTRA && !window.opener;
+  if (SOLA) CHIAVE = 'libre-map-maker-pagina';            // le sue mappe non si mescolano con quelle delle scene del tavolo
   const CHIAVE_VIVO = 'libre-map-maker-vivo';
   let vivo = (() => { try { return localStorage.getItem(CHIAVE_VIVO) === '1'; } catch { return false; } })();
   let tVivo = 0, inSospeso = false, invio = null, ancora = false, finestra = null;
@@ -1587,7 +1605,7 @@
     const r = coda.then(fai); coda = r.catch(() => { }); return r;
   }
   // ---- copie di sicurezza (vedi map-maker-copie.js): le tiene la finestra del tavolo ----
-  let copie = () => { if (!FINESTRA) return window.LibreMapCopie; try { return window.opener && !window.opener.closed ? window.opener.LibreMapCopie : null; } catch { return null; } };
+  let copie = () => { if (!FINESTRA || SOLA) return window.LibreMapCopie; try { return window.opener && !window.opener.closed ? window.opener.LibreMapCopie : null; } catch { return null; } };
   let ultimaCopia = 0, tCopie = 0, impCopie = null;
   let copia = tipo => { const c = copie(); if (!c || !P) return Promise.resolve(false); return c.crea(JSON.stringify(P), tipo).then(fatta => { if (fatta) ultimaCopia = Date.now(); return fatta; }).catch(err => { avviso(err.message); return false; }); };
   async function giroCopie() {
@@ -1610,7 +1628,7 @@
       el('button', { type: 'button', class: 'mmIcona', title: T('Elimina'), 'aria-label': T('Elimina'), onclick: async () => { try { await c.elimina(k.id); apriCopie(); } catch (err) { avviso(err.message); } } }, ico('cestino')));
     const box = el('div', { class: 'mmCopie', role: 'dialog', 'aria-label': T('Copie di sicurezza') },
       el('div', { class: 'mmCopieTesta' }, el('h4', { text: T('Copie di sicurezza') }), el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi'), 'aria-label': T('Chiudi'), onclick: chiudiBox }, ico('x'))),
-      el('p', { class: 'mmNota', text: T('Seguono i tempi dei backup della campagna (Impostazioni › Backup della campagna).') }),
+      el('p', { class: 'mmNota', text: SOLA ? T('Restano in questo browser.') : T('Seguono i tempi dei backup della campagna (Impostazioni › Backup della campagna).') }),
       el('button', { type: 'button', class: 'mmPrimario', onclick: async () => { await copia('manuale'); apriCopie(); } }, el('span', { text: T('Salva una copia adesso') })),
       el('div', { class: 'mmCopieLista' }, dati.copie.length ? dati.copie.map(riga) : el('p', { class: 'mmNota', text: T('Ancora nessuna copia.') })));
     radice.append(box);
@@ -1863,6 +1881,8 @@
       voceMenu('Copie di sicurezza', 'Le copie fatte da sole: rimetti la mappa com\'era', () => apriCopie()),
       el('hr'),
       voceMenu('Immagine PNG', 'Scarica la mappa come immagine', () => esporta('png')),
+      el('label', { class: 'mmInterr mmGrigliaPng', onclick: e => e.stopPropagation() }, el('input', { id: 'mmPngGriglia', type: 'checkbox', onchange: e => { grigliaPng = e.target.checked; } }), el('span', { text: T('Con la griglia') })),
+      voceMenu('Stampa in PDF', 'Fogli da stampare, con caselle di 2,5 cm', () => window.LibreMapStampa.apri(api)),
       voceMenu('Mappa .dd2vtt', 'Scarica la mappa con muri, porte e luci (si apre anche in altri tavoli virtuali)', () => esporta('uvtt')));
     const barra = el('div', { class: 'mmBarra' },
       el('div', { class: 'mmGruppo mmTitolo' }, ico('mappa'),
@@ -1881,13 +1901,14 @@
       el('div', { class: 'mmMolla' }),
       el('div', { class: 'mmGruppo mmFile' },
         el('div', { class: 'mmMenuBox' },
-          el('button', { type: 'button', class: 'mmFantasma mmBtFile', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': T('File'), title: T('File'), onclick: e => { e.stopPropagation(); if (menuFile.hidden) { menuFile.hidden = false; e.currentTarget.setAttribute('aria-expanded', 'true'); const v = menuFile.querySelector('.mmVoce'); if (v) v.focus(); } else chiudiMenuFile(); } }, ico('cartella'), el('span', { text: T('File') }), ico('giu')), menuFile),
+          el('button', { type: 'button', class: 'mmFantasma mmBtFile', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': T('File'), title: T('File'), onclick: e => { e.stopPropagation(); if (menuFile.hidden) { menuFile.querySelector('#mmPngGriglia').checked = conGriglia(); menuFile.hidden = false; e.currentTarget.setAttribute('aria-expanded', 'true'); const v = menuFile.querySelector('.mmVoce'); if (v) v.focus(); } else chiudiMenuFile(); } }, ico('cartella'), el('span', { text: T('File') }), ico('giu')), menuFile),
+        ...(SOLA ? [el('button', { type: 'button', class: 'mmPrimario mmApplica', title: T('Porta questa mappa in Libre VTT'), onclick: () => window.LibreMapPagina.usa(api) }, el('span', { class: 'mmLungo', text: T('Usala in Libre VTT') }), el('span', { class: 'mmCorto', text: T('Usala') }))] : [
         el('label', { class: 'mmInterr mmVivo', title: T('Ogni modifica arriva nella scena da sola, senza premere «Applica»') }, el('input', { type: 'checkbox', ...(vivo ? { checked: '' } : {}), onchange: e => { vivo = e.target.checked; try { localStorage.setItem(CHIAVE_VIVO, vivo ? '1' : '0'); } catch { } if (vivo) applica(true); else clearTimeout(tVivo); } }), el('span', { text: T('In tempo reale') })),
-        el('button', { type: 'button', class: 'mmPrimario mmApplica', title: T('Porta la mappa nella scena del tavolo (la prima volta la crea)'), onclick: () => applica() }, el('span', { class: 'mmLungo', text: T('Applica alla scena') }), el('span', { class: 'mmCorto', text: T('Applica') }))),
+        el('button', { type: 'button', class: 'mmPrimario mmApplica', title: T('Porta la mappa nella scena del tavolo (la prima volta la crea)'), onclick: () => applica() }, el('span', { class: 'mmLungo', text: T('Applica alla scena') }), el('span', { class: 'mmCorto', text: T('Applica') }))])),
       el('div', { class: 'mmGruppo mmChiudi' },
-        el('button', { type: 'button', class: 'mmIcona mmGuida', title: T('Guida del map maker'), 'aria-label': T('Guida del map maker'), onclick: () => window.LIBRE_TUTORIAL && window.LIBRE_TUTORIAL.spiega('mappe') }, ico('aiuto')),
+        el('button', { type: 'button', class: 'mmIcona mmGuida', title: T('Guida del map maker'), 'aria-label': T('Guida del map maker'), onclick: () => window.LIBRE_TUTORIAL && window.LIBRE_TUTORIAL.spiega(SOLA ? 'mappe-pagina' : 'mappe') }, ico('aiuto')),
         FINESTRA ? null : el('button', { type: 'button', class: 'mmIcona mmFinestra', title: T('Apri il map maker in una finestra a parte'), 'aria-label': T('Apri il map maker in una finestra a parte'), onclick: () => inFinestra() }, ico('finestra')),
-        el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi il map maker (il lavoro resta salvato)'), 'aria-label': T('Chiudi'), onclick: () => chiudi() }, ico('chiudi'))));
+        SOLA ? null : el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi il map maker (il lavoro resta salvato)'), 'aria-label': T('Chiudi'), onclick: () => chiudi() }, ico('chiudi'))));
     let gruppo = '';
     const sinistra = el('div', { class: 'mmStrumenti', role: 'toolbar' }, STRUMENTI.flatMap(([id, nome, aiuto]) => [GRUPPI_STRUM[id] ? titoloGruppo(gruppo = GRUPPI_STRUM[id]) : null, el('button', { type: 'button', 'data-strum': id, 'data-gr': gruppo, title: T(aiuto), onclick: () => { chiudiMenuArea(SU_AREA.includes(id)); strum = id; if (id !== 'seleziona') sel = null; aggiornaUI(); ridisegna(); if (id === 'gomma' && areaSel) applicaArea(0); } }, ico(id === 'mappa' ? 'misura' : id), el('span', { text: T(nome) }))]));
     const destra = el('div', { class: 'mmPannello' },
@@ -2174,10 +2195,11 @@
     aggiornaUI();
     adatta(); avviaCopie(); emetti('mapmaker.opened', { window: FINESTRA });
   }
-  function chiudi() { if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
+  function chiudi() { if (SOLA) return; if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
   const api = {
     T, el, OGG, EDIF, TERRENI, dipinto: t => dipinto(t), idTer: (p, v) => idTer(v, p), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
     esponi(f, opzioni) { for (const [k, v] of Object.entries(f)) funzioni['gen.' + k] = v; interni.generatori = opzioni; if (interni.pronti) interni.pronti(); },
+    disegnaPer: (c, z, ox, oy, W, H) => disegnaPer(c, z, ox, oy, W, H), disegnaGriglia: (c, z, ox, oy, w, h) => disegnaGriglia(c, z, ox, oy, w, h), nomeFile: () => nomeFile(), scarica: (b, n) => scarica(b, n), uvtt: perScena => uvtt(perScena), progetto: () => JSON.stringify(P), radice: () => radice, ico: n => ico(n),
     imposta(np) { punto(); if (P.scena) np.scena = P.scena; if (P.di) np.di = P.di; P = np; sel = null; PV = null; aggiornaUI(); ridisegna(); }, anteprima(pv) { PV = pv; ridisegna(); }, hook(h) { hook = h; }, sopra(f) { sopra = f; }, gen: null
   };
   // ---------- per i plugin: tutto il map maker si può leggere e cambiare ----------
@@ -2220,6 +2242,7 @@
     leggiSezioni: [() => leggiSezioni, v => { leggiSezioni = v; }], sezioneAperta: [() => sezioneAperta, v => { sezioneAperta = v; }], ricordaSezione: [() => ricordaSezione, v => { ricordaSezione = v; }], acceso: [() => acceso, v => { acceso = v; }],
     mostra: [() => mostra, v => { mostra = v; }],
     oltre: [() => oltre, v => { oltre = v; }],
+    datiImmagine: [() => datiImmagine, v => { datiImmagine = v; }], disegnaPer: [() => disegnaPer, v => { disegnaPer = v; }], disegnaGriglia: [() => disegnaGriglia, v => { disegnaGriglia = v; }], conGriglia: [() => conGriglia, v => { conGriglia = v; }],
     zoomMinimo: [() => zoomMinimo, v => { zoomMinimo = v; }],
     miniatura: [() => miniatura, v => { miniatura = v; }],
     unisciStrade: [() => unisciStrade, v => { unisciStrade = v; }],
