@@ -3558,6 +3558,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Porta scelta": "Selected door",
 "Con «Linea» lo spessore non conta: scegli un altro materiale.": "With “Line” the thickness has no effect: pick another material.",
 "{n} caselle": "{n} squares",
+  'Forma delle caselle': 'Shape of the squares', 'Esagoni piatti': 'Flat-top hexes', 'Esagoni a punta': 'Pointy-top hexes',
 "Aggancia alle caselle": "Snap to squares",
 "Gli oggetti si allineano alle caselle dei segnalini. Toglila per posarli dove vuoi": "Objects line up with the token squares. Turn it off to place them anywhere",
 "Con «Stile pergamena» il terreno dipinto non si vede: toglilo in Dungeon.": "With “Parchment style” painted terrain is hidden: turn it off under Dungeon.",

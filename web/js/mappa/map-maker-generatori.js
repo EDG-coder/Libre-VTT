@@ -9,6 +9,7 @@
   let clona = o => JSON.parse(JSON.stringify(o));
   let ACQ = (Q, v) => v === 6;                                                           // acqua: il colore Acqua o una texture «blocca» del catalogo
   let EDIFC = {};                                                                        // gli edifici (casa, taverna…), dal map maker
+  let terA = (Q, x, y) => Q.ter[Math.floor(y) * Q.w + Math.floor(x)], scopri = () => { };       // con la griglia esagonale: anche ciò che è dipinto a esagoni
 
   // ---- un rettangolo (casa, campo) con rotazione: angoli e sovrapposizione ----
   function angoli(o, marg) {
@@ -80,7 +81,7 @@
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x;
       let k = 1 + rumore(x, y, seme) * g.serp * 0.6;
-      if (ACQ(Q, Q.ter[i]) || fiume.has(i)) k += g.ponte ? g.pena : 1e4;
+      if (ACQ(Q, terA(Q, x + 0.5, y + 0.5)) || fiume.has(i)) k += g.ponte ? g.pena : 1e4;
       if (chiuso(lim, x + 0.5, y + 0.5)) k += 500;                              // le stanze già disegnate si aggirano
       if (x < A.x0 || x >= A.x1 || y < A.y0 || y >= A.y1) k += 1e5;
       c[i] = k;
@@ -123,7 +124,8 @@
       const x = p.x + dx, y = p.y + dy; if (x < 0 || y < 0 || x >= Q.w || y >= Q.h || Math.hypot(dx, dy) > rr + 0.01) continue;
       const i = y * Q.w + x; if (fatte.has(i) || chiuso(lim, x + 0.5, y + 0.5)) continue; fatte.add(i);
       if (fiume.has(i)) continue;
-      Q.ter[i] = ACQ(Q, Q.ter[i]) ? 4 : g.ter;                                       // sull'acqua: ponte di legno
+      Q.ter[i] = ACQ(Q, terA(Q, x + 0.5, y + 0.5)) ? 4 : g.ter;                  // sull'acqua: ponte di legno
+      scopri(Q, i);
     }
     Q.ogg = Q.ogg.filter(o => EDIFC[o.t] || !fatte.has(Math.floor(o.y) * Q.w + Math.floor(o.x)));
     // dove attraversa un fiume di «Tracciato»: un pezzo di strada disegnata, che porta con sé il ponte
@@ -140,7 +142,7 @@
   }
 
   window.LibreMapMakerGen = function (api, radice) {
-    const T = api.T, el = api.el; EDIFC = api.EDIF; if (api.eAcqua) ACQ = api.eAcqua;
+    const T = api.T, el = api.el; EDIFC = api.EDIF; if (api.eAcqua) ACQ = api.eAcqua; if (api.terA) { terA = api.terA; scopri = api.esaScopri; }
     const G = {
       aperto: false, tab: 'oggetti', seed: 7, area: null, sceglie: null, drag: null,
       ogg: { tipi: ['albero', 'cespuglio', 'roccia'], dens: 6, dist: 1.6, smin: 0.8, smax: 1.3, rot: true, acqua: true, muri: 0.8, esist: true },
@@ -160,7 +162,7 @@
       const stanze = G.area ? new Set() : stanzeDi(P);      // su tutta la mappa le stanze si saltano; in un'area scelta no
       for (let prove = n * 40; nuovi.length < n && prove > 0; prove--) {
         const x = A.x0 + r() * (A.x1 - A.x0), y = A.y0 + r() * (A.y1 - A.y0), cx = Math.floor(x), cy = Math.floor(y);
-        if (g.acqua && (ACQ(P, P.ter[cy * P.w + cx]) || api.suVia(fiumi, x, y))) continue;
+        if (g.acqua && (ACQ(P, terA(P, x, y)) || api.suVia(fiumi, x, y))) continue;
         if (stanze.has(cy * P.w + cx)) continue;
         if (api.suVia(strade, x, y)) continue;                                    // in mezzo alla strada mai
         if (lim.some(m => api.distSeg({ x, y }, m) < g.muri)) continue;
@@ -205,13 +207,13 @@
       const ter = new Array(w * h);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) ter[y * w + x] = P.ter[Math.min(P.h - 1, Math.floor(y0 + (y + 0.5) * k)) * P.w + Math.min(P.w - 1, Math.floor(x0 + (x + 0.5) * k))];
       const luci = P.luci.map(l => ({ ...l, x: (l.x - x0) / k, y: (l.y - y0) / k, r: l.r / k, orig: l }));
-      const V = { ...P, luci, w, h, ter: ter.slice(), tex: { ...P.tex }, muri: P.muri.map(linea), porte: P.porte.map(linea), ogg: P.ogg.map(o => ({ ...o, x: (o.x - x0) / k, y: (o.y - y0) / k, s: (o.s || 1) / k, orig: o })) };
+      const V = { ...P, esa: undefined, luci, w, h, ter: ter.slice(), tex: { ...P.tex }, muri: P.muri.map(linea), porte: P.porte.map(linea), ogg: P.ogg.map(o => ({ ...o, x: (o.x - x0) / k, y: (o.y - y0) / k, s: (o.s || 1) / k, orig: o })) };
       V.vie = api.vie(P).map(a => ({ ...a, x: (a.x - x0) / k, y: (a.y - y0) / k, r: a.r / k }));
       V.tracciati = (P.tracciati || []).map(q => ({ ...q, pts: q.pts.map(([x, y]) => [(x - x0) / k, (y - y0) / k]), largo: q.largo / k, orig: q }));
       villaggioIn(V, r, { x0: 0, y0: 0, x1: (A.x1 - x0) / k, y1: (A.y1 - y0) / k }, k);
       for (let y = y0; y < A.y1; y++) for (let x = x0; x < A.x1; x++) {
         const i = Math.min(h - 1, Math.floor((y + 0.5 - y0) / k)) * w + Math.min(w - 1, Math.floor((x + 0.5 - x0) / k));
-        if (V.ter[i] !== ter[i]) P.ter[y * P.w + x] = V.ter[i];
+        if (V.ter[i] !== ter[i]) { P.ter[y * P.w + x] = V.ter[i]; scopri(P, y * P.w + x); }
       }
       P.luci = V.luci.map(l => l.orig || { ...l, x: +(x0 + l.x * k).toFixed(2), y: +(y0 + l.y * k).toFixed(2), r: Math.max(1, Math.round(l.r * k)) });
       if (V.tracciati.some(q => !q.orig)) P.tracciati = V.tracciati.map(q => q.orig || { ...q, largo: Math.max(0.5, q.largo * k), pts: q.pts.map(([x, y]) => [+(x0 + x * k).toFixed(2), +(y0 + y * k).toFixed(2)]) });
@@ -274,7 +276,7 @@
       if (v.taverna && v.ab >= 20 && prova(() => candidato(6 + r() * 2, 4 + r() * 1.5, 'taverna', vicino, 0, v.ang / 2), libero, 300)) ac('taverna');
       if (v.chiesa && v.ab >= 60 && prova(() => candidato(7 + r(), 5 + r(), 'chiesa', vicino, 0.5, v.ang / 2), libero, 300)) ac('chiesa');
       if (v.mulino && v.ab >= 40) {                                                                       // sulla riva se c'è acqua, altrimenti al margine
-        const rive = []; for (let y = Math.ceil(Ai.y0) + 1; y < Ai.y1 - 1; y++) for (let x = Math.ceil(Ai.x0) + 1; x < Ai.x1 - 1; x++) if (!ACQ(P, P.ter[y * P.w + x])) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (ACQ(P, P.ter[(y + dy) * P.w + x + dx])) { rive.push([x + 0.5 - dx * 2.2, y + 0.5 - dy * 2.2]); break; }
+        const rive = []; for (let y = Math.ceil(Ai.y0) + 1; y < Ai.y1 - 1; y++) for (let x = Math.ceil(Ai.x0) + 1; x < Ai.x1 - 1; x++) if (!ACQ(P, terA(P, x + 0.5, y + 0.5))) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (ACQ(P, terA(P, x + dx + 0.5, y + dy + 0.5))) { rive.push([x + 0.5 - dx * 2.2, y + 0.5 - dy * 2.2]); break; }
         const m = prova(() => { const q = rive.length ? rive[Math.floor(r() * rive.length)] : margine(); return q && { t: 'mulino', x: +(q.x !== undefined ? q.x : q[0]).toFixed(2), y: +(q.y !== undefined ? q.y : q[1]).toFixed(2), cw: 5, ch: 5, s: 1, r: Math.round(r() * 40 - 20), col: '#8a7a5a' }; }, libero, 300); if (m) ac('mulino');
       }
       // case: lungo le strade, di misure e angoli diversi
@@ -343,7 +345,7 @@
       P.ogg = prima.filter(fuori).concat(nuovi.map(o => { const { rc, ...q } = o; return q; }));
       if (v.alberi) for (let i = 0, n = Math.round(W * H / 80); i < n; i++) {
         const x = Ai.x0 + r() * (Ai.x1 - Ai.x0), y = Ai.y0 + r() * (Ai.y1 - Ai.y0), ix = Math.floor(y) * P.w + Math.floor(x);
-        if (ACQ(P, P.ter[ix]) || bloccate.has(ix) || P.ter[ix] === 11 || lim.some(m => api.distSeg({ x, y }, m) < 1) || inStanza(x, y) || api.suVia(vie, x, y, 0.5) || ed.some(c => dentro({ ...c, cw: (c.cw || 1) + 2, ch: (c.ch || 1) + 2 }, x, y)) || P.ogg.some(o => Math.hypot(o.x - x, o.y - y) < 1.8)) continue;
+        if (ACQ(P, terA(P, x, y)) || bloccate.has(ix) || P.ter[ix] === 11 || lim.some(m => api.distSeg({ x, y }, m) < 1) || inStanza(x, y) || api.suVia(vie, x, y, 0.5) || ed.some(c => dentro({ ...c, cw: (c.cw || 1) + 2, ch: (c.ch || 1) + 2 }, x, y)) || P.ogg.some(o => Math.hypot(o.x - x, o.y - y) < 1.8)) continue;
         const pianta = { t: r() < 0.7 ? 'albero' : 'cespuglio', x: +x.toFixed(2), y: +y.toFixed(2), s: +(0.8 + r() * 0.5).toFixed(2), r: Math.round(r() * 360) };
         vesti(pianta); P.ogg.push(pianta);
       }
@@ -387,7 +389,7 @@
       for (const [i, j] of coppie) corridoio(centro(stanze[i]), centro(stanze[j]));
       // terreno: l'area diventa vuota, tranne pavimento di stanze e corridoi
       const pav = api.idTer(P, g.ter);
-      for (let y = Math.max(0, Math.floor(A.y0)); y < Math.min(H, Math.ceil(A.y1)); y++) for (let x = Math.max(0, Math.floor(A.x0)); x < Math.min(W, Math.ceil(A.x1)); x++) P.ter[y * W + x] = tipo[y * W + x] === -2 || g.stile ? 0 : pav;
+      for (let y = Math.max(0, Math.floor(A.y0)); y < Math.min(H, Math.ceil(A.y1)); y++) for (let x = Math.max(0, Math.floor(A.x0)); x < Math.min(W, Math.ceil(A.x1)); x++) { P.ter[y * W + x] = tipo[y * W + x] === -2 || g.stile ? 0 : pav; scopri(P, y * W + x); }
       // muri e porte: i lati dove il pavimento confina con il vuoto sono muri; dove una stanza incontra un corridoio, una porta
       const orizzM = new Map(), vertM = new Map(), orizzP = new Map(), vertP = new Map();           // linea → caselle lungo la linea
       const aggiungi = (m, linea, pos) => { if (!m.has(linea)) m.set(linea, []); m.get(linea).push(pos); };
@@ -499,7 +501,7 @@
     if (api.esponi) api.esponi({
       angoli: [() => angoli, v => { angoli = v; }], sovrapposti: [() => sovrapposti, v => { sovrapposti = v; }], dentro: [() => dentro, v => { dentro = v; }], costi: [() => costi, v => { costi = v; }],
       cammino: [() => cammino, v => { cammino = v; }], strada: [() => strada, v => { strada = v; }], rng: [() => rng, v => { rng = v; }], hash: [() => hash, v => { hash = v; }],
-      rumore: [() => rumore, v => { rumore = v; }], clona: [() => clona, v => { clona = v; }], ACQ: [() => ACQ, v => { ACQ = v; }], cella: [() => cella, v => { cella = v; }], impronta: [() => impronta, v => { impronta = v; }], vesti: [() => vesti, v => { vesti = v; }],
+      rumore: [() => rumore, v => { rumore = v; }], clona: [() => clona, v => { clona = v; }], ACQ: [() => ACQ, v => { ACQ = v; }], terA: [() => terA, v => { terA = v; }], scopri: [() => scopri, v => { scopri = v; }], cella: [() => cella, v => { cella = v; }], impronta: [() => impronta, v => { impronta = v; }], vesti: [() => vesti, v => { vesti = v; }],
       chiuso: [() => chiuso, v => { chiuso = v; }], caselleFiume: [() => caselleFiume, v => { caselleFiume = v; }], stanzeDi: [() => stanzeDi, v => { stanzeDi = v; }], fuoriDalleStanze: [() => fuoriDalleStanze, v => { fuoriDalleStanze = v; }], genOggetti: [() => genOggetti, v => { genOggetti = v; }], genSentiero: [() => genSentiero, v => { genSentiero = v; }], genVillaggio: [() => genVillaggio, v => { genVillaggio = v; }], villaggioIn: [() => villaggioIn, v => { villaggioIn = v; }], genDungeon: [() => genDungeon, v => { genDungeon = v; }], genera: [() => genera, v => { genera = v; }],
       rigenera: [() => rigenera, v => { rigenera = v; }], campo: [() => campo, v => { campo = v; }], disegnaPannello: [() => disegnaPannello, v => { disegnaPannello = v; }], applica: [() => applica, v => { applica = v; }],
       chiudi: [() => chiudi, v => { chiudi = v; }], apri: [() => apri, v => { apri = v; }], area: [() => area, v => { area = v; }],
