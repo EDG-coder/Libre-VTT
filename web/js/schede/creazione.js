@@ -305,9 +305,8 @@
       const fisse = new Set([...((bg && bg.abilita) || []), ...abSpecie()]);
       const sc = cl && (cl.sceltaAbilita || [])[0];
       const tra = sc && sc.tra && sc.tra.length ? sc.tra : Object.keys(NOMI_AB);
-      const scelte = [...st.abilita].filter(k => !fisse.has(k)).length;
       return IC.h(`${fisse.size ? `<p class="note">${esc(tr('Dal background: {a}', { a: [...fisse].map(k => NOMI_AB[k]).join(', ') }))}</p>` : ''}
-        <p class="note">${esc(sc ? tr('Dalla classe: scegline {n} ({s} scelte)', { n: sc.quante, s: scelte }) : tr('Scegli le abilità in cui sei competente.'))}</p>
+        <p class="note" data-conto>${esc(contoAbilita())}</p>
         <div class="creaAb">${tra.map(k => `<label class="check"><input type="checkbox" data-k="ab" value="${k}" ${st.abilita.has(k) || fisse.has(k) ? 'checked' : ''} ${fisse.has(k) ? 'disabled' : ''}> ${esc(tr(NOMI_AB[k] || k))}</label>`).join('')}</div>`);
     }
     if (p === 'equipaggiamento') {
@@ -421,13 +420,19 @@
     };
     q('input[name=sch]').forEach(e => e.onchange = () => { st.aum.schema = e.value; rid(); });
     q('[data-k=aum]').forEach(e => e.onchange = () => { st.aum[e.dataset.n] = e.value; rid(); });
-    q('[data-k=ab]').forEach(e => e.onchange = () => { if (e.checked) st.abilita.add(e.value); else st.abilita.delete(e.value); rid(); });   // il conto delle scelte si aggiorna
+    q('[data-k=ab]').forEach(e => e.onchange = () => { if (e.checked) st.abilita.add(e.value); else st.abilita.delete(e.value);
+      // si aggiorna solo il conto: ridisegnando la finestra, chi usa la tastiera perderebbe il punto in cui era
+      const conto = dlg.querySelector('[data-conto]'); if (conto) conto.textContent = contoAbilita(); });
     q('input[name=eq]').forEach(e => e.onchange = () => { st.equip = e.value; });
     q('[data-k=opz]').forEach(e => e.onchange = () => { st.scelte[e.dataset.i] = +e.value; st.equip = 'pacchetto'; rid(); });
     q('[data-k=arma]').forEach(e => e.onchange = () => { st.armi[e.dataset.id] = e.value; st.equip = 'pacchetto'; rid(); });
     q('[data-k=monete]').forEach(e => e.oninput = () => { st.monete = e.value; });
     q('[data-k=inc]').forEach(e => e.onchange = () => { if (e.checked) st.inc.add(e.value); else st.inc.delete(e.value); rid(); });
     const ci = dlg.querySelector('[data-k=cercaInc]'); if (ci) ci.oninput = () => { const t = ci.value.toLowerCase(); q('.creaInc label').forEach(l => { l.hidden = !!t && !l.dataset.n.includes(t); }); };
+  }
+  function contoAbilita() {
+    const sc = classe0() && (classe0().sceltaAbilita || [])[0], fisse = new Set([...(((trova('background', st.bg) || {}).abilita) || []), ...abSpecie()]);
+    return sc ? tr('Dalla classe: scegline {n} ({s} scelte)', { n: sc.quante, s: [...st.abilita].filter(k => !fisse.has(k)).length }) : tr('Scegli le abilità in cui sei competente.');
   }
   function verifica(p) {
     const err = t => { dlg.querySelector('#creaErr').textContent = t; return false; };
