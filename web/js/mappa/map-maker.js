@@ -57,7 +57,8 @@
   // I disegni che hanno già un'immagine dipinta non si propongono più (elenco, generatori): restano solo per le mappe salvate che li usano.
   const DIPINTI = {
     albero: 'albero:quercia', cespuglio: 'albero:cespuglio', roccia: 'roccia:roccia-grigia', tavolo: 'arredo:tavolo', sedia: 'arredo:sedia', cassa: 'oggetto:cassa', botte: 'oggetto:botte', letto: 'arredo:letto-singolo', colonna: 'oggetto:colonna', pozzo: 'oggetto:pozzo', falo: 'oggetto:falo', tappeto: 'oggetto:tappeto',
-    casa: 'edificio:casa-tegole', taverna: 'edificio:taverna', chiesa: 'edificio:chiesa', fienile: 'edificio:fienile', stalla: 'edificio:stalla', mulino: 'edificio:mulino', torre: 'edificio:torre', bancarella: 'oggetto:bancarella', fontana: 'oggetto:fontana', orto: 'struttura:orto'
+    casa: 'edificio:casa-tegole', taverna: 'edificio:taverna', chiesa: 'edificio:chiesa', fienile: 'edificio:fienile', stalla: 'edificio:stalla', mulino: 'edificio:mulino', torre: 'edificio:torre', bancarella: 'oggetto:bancarella', fontana: 'oggetto:fontana', orto: 'struttura:orto',
+    cucina: 'interno:stufa', forno: 'interno:forno', lavello: 'interno:lavello', credenza: 'interno:credenza', sgabello: 'interno:sgabello', scrivania: 'interno:scrivania', cassapanca: 'interno:cassapanca', comodino: 'interno:comodino', culla: 'interno:culla', vascaBagno: 'interno:vasca', latrina: 'interno:latrina', calderone: 'interno:calderone', vaso: 'interno:vaso', paravento: 'interno:paravento', scalaInterna: 'interno:scala', specchio: 'interno:specchio', finestra: 'interno:finestra'
   };
   let dipinto = t => catalogo.some(k => k.id === DIPINTI[t]) ? DIPINTI[t] : t;     // senza catalogo resta il disegno
   // ---- interni di una casa (disegnati dal codice, visti dall'alto) ----
@@ -856,7 +857,7 @@
     for (const m of D.muri) { c.lineWidth = z * ((m.sp || 0.13) + 0.3); c.beginPath(); c.moveTo(ox + (m.x1 + so.x * 0.38) * z, oy + (m.y1 + so.y * 0.38) * z); c.lineTo(ox + (m.x2 + so.x * 0.38) * z, oy + (m.y2 + so.y * 0.38) * z); c.stroke(); }
     c.restore();
   }
-  const SENZA_OMBRA = ['oggetto:tappeto', 'oggetto:ragnatela', 'oggetto:pozzanghera', 'oggetto:botola', 'oggetto:piastra-trappola', 'oggetto:scala-chiocciola', 'oggetto:grata'];
+  const SENZA_OMBRA = ['oggetto:tappeto', 'oggetto:ragnatela', 'oggetto:pozzanghera', 'oggetto:botola', 'oggetto:piastra-trappola', 'oggetto:scala-chiocciola', 'oggetto:grata', 'interno:finestra'];
   function ombraDiffusa(c, z, cat, k) {
     const f = D.ombre || 0; if (!f || !cat || ['Piante', 'Luci'].includes(cat.cat) || SENZA_OMBRA.includes(cat.id)) return;
     const alto = cat.cat === 'Alberi' ? 0.5 : cat.cat === 'Edifici' ? 0.4 : 0.2;
@@ -1531,7 +1532,7 @@
   }
   // il livello di un oggetto nuovo: quello scelto; se è «Basso» (di partenza) colline e finestre vanno nel loro
   let eTetto = id => ['casa', 'taverna', 'chiesa', 'fienile', 'stalla', 'mulino', 'torre'].includes(id) || String(id).startsWith('edificio:');
-  function livNuovo(id) { const n = livOra !== 1 ? livOra : eTetto(id) ? 3 : (OGG[id] || {}).liv; return n === undefined || n === 1 ? {} : { liv: n }; }
+  function livNuovo(id) { const n = livOra !== 1 ? livOra : eTetto(id) ? 3 : (OGG[id] || catalogo.find(k => k.id === id) || {}).liv; return n === undefined || n === 1 ? {} : { liv: n }; }
   function muovi(e) {
     if (cv) puntatore = inCaselle(e);
     if (dita.has(e.pointerId)) dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -2351,7 +2352,7 @@
   function riempiOggetti() {
     const box = radice.querySelector('.mmListaOgg'); box.textContent = '';
     // a gruppi: i disegnati dal codice, gli edifici, le categorie del catalogo (una categoria «Edifici» si unisce a quella) e i miei
-    const gruppi = new Map([['Disegnati', Object.entries(OGG).filter(([id]) => !INTERNI[id] && !RILIEVI[id] && dipinto(id) === id).map(([id, o]) => ({ id, nome: o.nome }))], ['Rilievi', Object.keys(RILIEVI).map(id => ({ id, nome: RILIEVI[id].nome }))], ['Interni di casa', Object.keys(INTERNI).map(id => ({ id, nome: INTERNI[id].nome }))], ['Edifici', Object.entries(EDIF).filter(([id]) => dipinto(id) === id).map(([id, o]) => ({ id, nome: o.nome }))]]);
+    const gruppi = new Map([['Disegnati', Object.entries(OGG).filter(([id]) => !INTERNI[id] && !RILIEVI[id] && dipinto(id) === id).map(([id, o]) => ({ id, nome: o.nome }))], ['Rilievi', Object.keys(RILIEVI).map(id => ({ id, nome: RILIEVI[id].nome }))], ['Interni di casa', Object.keys(INTERNI).filter(id => dipinto(id) === id).map(id => ({ id, nome: INTERNI[id].nome }))], ['Edifici', Object.entries(EDIF).filter(([id]) => dipinto(id) === id).map(([id, o]) => ({ id, nome: o.nome }))]]);
     for (const k of catalogo) { const g = k.mio ? 'Miei' : k.cat || 'Altri oggetti'; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g).push({ id: k.id, nome: k.nome, file: k.file, mio: k.mio }); }
     for (const [g, lista] of gruppi) if (!lista.length) gruppi.delete(g);
     if (gruppi.has('Miei')) { const m = gruppi.get('Miei'); gruppi.delete('Miei'); gruppi.set('Miei', m); }
@@ -2403,7 +2404,7 @@
       const r = await fetch('risorse/mappe/catalogo.json', { cache: 'no-cache' }); if (!r.ok) return;
       const j = await r.json();
       // { oggetti: [{ id, nome, file, w }] } e/o { categorie: [{ nome, oggetti: [...] }] }; file relativo a risorse/mappe/
-      const metti = (k, cat) => { if (k && k.id && k.file && !OGG[k.id] && !EDIF[k.id] && !String(k.id).startsWith('mio:') && !/^(https?:|data:|\/)/i.test(String(k.file)) && !catalogo.some(c => c.id === String(k.id))) catalogo.push({ id: String(k.id), nome: String(k.nome || k.id), file: 'risorse/mappe/' + String(k.file), w: +k.w > 0 ? +k.w : 1, cat, ...(+k.hw > 0 ? { hw: +k.hw } : {}) }); };
+      const metti = (k, cat) => { if (k && k.id && k.file && !OGG[k.id] && !EDIF[k.id] && !String(k.id).startsWith('mio:') && !/^(https?:|data:|\/)/i.test(String(k.file)) && !catalogo.some(c => c.id === String(k.id))) catalogo.push({ id: String(k.id), nome: String(k.nome || k.id), file: 'risorse/mappe/' + String(k.file), w: +k.w > 0 ? +k.w : 1, cat, ...(+k.hw > 0 ? { hw: +k.hw } : {}), ...([0, 2, 3].includes(k.liv) ? { liv: k.liv } : {}) }); };
       for (const k of Array.isArray(j.oggetti) ? j.oggetti : []) metti(k, null);
       for (const c of Array.isArray(j.categorie) ? j.categorie : []) for (const k of Array.isArray(c && c.oggetti) ? c.oggetti : []) metti(k, String(c.nome || ''));
       for (const t of Array.isArray(j.terreni) ? j.terreni : []) if (t && t.id && t.file && !/^(https?:|data:|\/)/i.test(String(t.file)) && !terreniCat.some(x => x.id === String(t.id))) terreniCat.push({ id: String(t.id), nome: String(t.nome || t.id), file: 'risorse/mappe/' + String(t.file), tipo: ['carta', 'acqua', 'interni'].includes(t.tipo) ? t.tipo : 'base', blocca: t.blocca === true, scala: Math.min(8, Math.max(1, Math.round(+t.scala) || 3)) });
