@@ -117,6 +117,66 @@
     return !!(sh && (sh.owner || (sh.f && sh.f.party)));          // anche le schede segnate «nel party»
   }
   const luceSegnalino = p => { try { return p.dataset.luce ? JSON.parse(p.dataset.luce) : null; } catch { return null; } };
+  const accesa = p => { const l = luceSegnalino(p); return !!(l && (l.r > 0 || l.rf > 0)); };
+
+  // ======================= La fiammella sul segnalino che fa luce (la vedono tutti) =======================
+  function segnoLuce(el) {
+    let s = el.querySelector(':scope > .tluce');
+    if (!accesa(el)) { if (s) s.remove(); return; }
+    if (!s) { s = document.createElement('span'); s.className = 'tluce'; IC.put(s, 'fire'); el.appendChild(s); }
+    s.title = tr('Fa luce');
+  }
+  if (typeof applyLook === 'function') {                             // le copie dei segnalini passano di qui
+    const prima = applyLook;
+    applyLook = function (el) { const r = prima.apply(this, arguments); segnoLuce(el); return r; };   // eslint-disable-line no-global-assign
+  }
+
+  // ======================= La torcia (anche di chi gioca) =======================
+  const TORCIA = { r: 4, rf: 4, col: '#ffb347' };
+  const giocatore = () => typeof netAs === 'function' && netAs() && !isMaster();
+  /** Di chi gioca: il suo segnalino, o quello di una scheda che il master gli ha affidato (come decide il server). */
+  function torciaMia(el) {
+    if (!giocatore()) return true;
+    const sc = NET.world && (NET.world.scenes || []).find(s => s.id === (cur && cur.id));
+    const p = sc && (sc.photos || []).find(x => x.id === el.dataset.pid);
+    if (!p || !NET.me) return false;
+    if (p.owner && p.owner === NET.me.token) return true;
+    const sh = p.sheet && sheets.find(s => s.id === p.sheet);
+    return !!(sh && (sh.owner === NET.me.token || sh._access === 'rw'));
+  }
+  function torcia(el, on) {
+    if (giocatore()) { intent('token.luce', { scene: cur.id, id: el.dataset.pid, on }); return; }   // lo stato torna dal server
+    if (!on) delete el.dataset.luce;
+    else if (!accesa(el)) el.dataset.luce = JSON.stringify(TORCIA);
+    segnoLuce(el);
+    cambiata();
+  }
+  window.luceDalServer = (el, v) => {
+    if (v) el.dataset.luce = JSON.stringify({ r: +v.r || 0, rf: +v.rf || 0, col: v.col }); else delete el.dataset.luce;
+    segnoLuce(el);
+    presto();
+  };
+  if (typeof openSheet === 'function') {                             // il pulsante «Torcia» in cima alla scheda
+    const prima = openSheet;
+    openSheet = function (id) {                                      // eslint-disable-line no-global-assign
+      const w = prima.apply(this, arguments);
+      const bar = w && w.querySelector(':scope > .sbody > .tiroBar');
+      if (bar && !bar.querySelector('.torciaBtn')) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'torciaBtn'; IC.rich(b, tr('⟦fire⟧ Torcia'));
+        b.title = tr('Accendi o spegni la torcia: tutti vedono una fiammella sul segnalino');
+        b.addEventListener('click', () => {
+          const miei = [...world.querySelectorAll('.photo')].filter(p => p.dataset.sheet === w.dataset.id && p.dataset.pid && p.dataset.pid !== 'pending' && torciaMia(p));
+          if (!miei.length) { if (typeof netSay === 'function') netSay(tr('Questa scheda non ha un segnalino nella scena.'), 'warn'); return; }
+          const on = !miei.some(accesa);
+          for (const p of miei) torcia(p, on);
+          if (typeof netSay === 'function') netSay(on ? tr('Torcia accesa.') : tr('Luce spenta.'));
+        });
+        bar.insertBefore(b, bar.querySelector('.livSu') || null);
+      }
+      return w;
+    };
+  }
 
   function percorso(ctx, poly) {
     ctx.beginPath();
@@ -1049,9 +1109,16 @@
     const prima = tokenMenu;
     tokenMenu = function (el) {                                      // eslint-disable-line no-global-assign
       const items = prima.apply(this, arguments);
-      if (!conduco() || el._shape || (el.dataset.layer || 'tokens') !== 'tokens') return items;
+      if (el._shape || (el.dataset.layer || 'tokens') !== 'tokens') return items;
+      if (!conduco()) {                                              // chi gioca: solo la torcia del proprio personaggio
+        if (el.dataset.pid && el.dataset.pid !== 'pending' && torciaMia(el)) {
+          const i = items.indexOf('-'), on = accesa(el);
+          items.splice(i >= 0 ? i : 0, 0, { label: on ? tr('⟦fire⟧ Spegni la torcia') : tr('⟦fire⟧ Accendi la torcia'), fn: () => torcia(el, !on) });
+        }
+        return items;
+      }
       const pc = perCasella(), u = unita(), lt = luceSegnalino(el);
-      const metti = v => { if (v) el.dataset.luce = JSON.stringify(v); else delete el.dataset.luce; cambiata(); };
+      const metti = v => { if (v) el.dataset.luce = JSON.stringify(v); else delete el.dataset.luce; segnoLuce(el); cambiata(); };
       const tipi = [['Candela', 1, 1, '#ffb347'], ['Torcia', 4, 4, '#ffb347'], ['Lanterna', 6, 6, '#ffd27a'], ['Luce (incantesimo)', 4, 4, '#ffffff']];
       const sh = el.dataset.sheet && sheets.find(s => s.id === el.dataset.sheet), scSch = C.scurovisione(sh && sh.f, settings.unit);
       const scuro = el.dataset.scuro;
@@ -1093,6 +1160,7 @@
     window.fxDaDati = function (el, p) {
       prima.apply(this, arguments);
       if (p.luce && typeof p.luce === 'object') el.dataset.luce = JSON.stringify({ r: +p.luce.r || 0, rf: +p.luce.rf || 0, col: p.luce.col }); else delete el.dataset.luce;
+      segnoLuce(el);
       if (p.party === true) el.dataset.party = '1'; else if (p.party === false) el.dataset.party = '0'; else delete el.dataset.party;
       if (p.scuro != null && Number.isFinite(+p.scuro)) el.dataset.scuro = String(+p.scuro); else delete el.dataset.scuro;
     };

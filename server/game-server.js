@@ -426,7 +426,7 @@ function versoBrowser(msg, giaInOrdine) {
 // Si apre quando il tubo è su e c'è un browser da presentare; se cade si riapre da sola.
 const STABILE = process.env.LINK_STABILE !== '0';
 let stabile = null, stabileBuf = '', stabileTimer = 0, stabileUltimo = 0, hostSaStabile = false;
-const OPS_A = new Set(['chat', 'rule', 'roll', 'roll.prov', 'token.move', 'scatta', 'luce.porta', 'chat.del', 'chat.svela']);
+const OPS_A = new Set(['chat', 'rule', 'roll', 'roll.prov', 'token.move', 'scatta', 'token.luce', 'luce.porta', 'chat.del', 'chat.svela']);
 function stabileApri() {
   if (!STABILE || viaRelay || !hostSaStabile || stabile || stabileTimer || !lastHello || !lastHello.token) return;   // (dal relay non c'è il canale stabile)
   const sock = net.connect(LINK_PORT, '127.0.0.1');

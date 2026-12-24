@@ -635,6 +635,14 @@ body.net-player #fogSect, body.net-player #scMovSect { display: none; }
 #importSheetDialog .err { color: #e5484d; }
 .sheetWin .oInfo { margin-left: 6px; padding: 0; border: 0; background: none; color: inherit; font: italic 400 .95em system-ui, sans-serif; text-transform: none; letter-spacing: 0; text-decoration: underline dotted; cursor: help; opacity: .8; }
 
+/* La fiammella sul segnalino che fa luce (luce.js): centrata sul bordo in alto a sinistra (gli effetti stanno a destra) */
+.photo > .tluce {
+  position: absolute; top: var(--fx-bordo, 14.6%); left: var(--fx-bordo, 14.6%); transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; justify-content: center;
+  width: calc(18px * var(--inv, 1)); height: calc(18px * var(--inv, 1)); border-radius: 50%; background: rgba(20, 14, 6, .85); color: #ffc247;
+  box-shadow: 0 0 0 calc(1.5px * var(--inv, 1)) #ffb347, 0 0 calc(8px * var(--inv, 1)) calc(2px * var(--inv, 1)) rgba(255, 179, 71, .7);
+}
+.photo > .tluce svg { width: calc(13px * var(--inv, 1)); height: calc(13px * var(--inv, 1)); margin: 0; }
+
 /* ======================= Effetti sui segnalini e caselle (token-fx.js) ======================= */
 .photo > .tfx {
   position: absolute; top: calc(-7px * var(--inv, 1)); right: calc(-7px * var(--inv, 1)); display: flex; flex-wrap: nowrap; justify-content: flex-end;
@@ -1002,7 +1010,7 @@ input.nonCapito { outline: 2px solid #ff6b6b; outline-offset: 0; }
 .photo.torna { transition: left .35s ease, top .35s ease; }
 #percorsoNota { position: fixed; left: 0; top: 0; z-index: 100040; pointer-events: none; padding: 3px 8px; border-radius: 8px; font: 600 12px system-ui, sans-serif; color: #fff; background: rgba(200, 40, 40, .9); white-space: nowrap; }
 #percorsoNota[hidden] { display: none; }
-.tiroBar .scattaBtn { padding: 4px 10px; font-size: 12.5px; border-radius: 8px; border: 1px solid var(--sh-line, var(--line)); background: transparent; color: inherit; cursor: pointer; }
+.tiroBar :is(.scattaBtn, .torciaBtn) { padding: 4px 10px; font-size: 12.5px; border-radius: 8px; border: 1px solid var(--sh-line, var(--line)); background: transparent; color: inherit; cursor: pointer; }
 body:not(.net-on) .soloRete { display: none !important; }
 /* ---------- Pannello «Visibilità» (nebbia + luci) ---------- */
 #luceBox { --tw: 340px; }
@@ -1484,7 +1492,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; gap:
 #diceQty, #diceTypes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 /* Barra dei tiri della scheda: stessi caratteri e stessa altezza per tutti (Avanzate era più grande), un po' più compatta */
 .tiroBar { align-items: center; gap: 6px; }
-.tiroBar > :is(.tiroSeg, .btn, .tiroCrit, .tiroNome, .scattaBtn) { min-height: 30px; box-sizing: border-box; }
+.tiroBar > :is(.tiroSeg, .btn, .tiroCrit, .tiroNome, .scattaBtn, .torciaBtn) { min-height: 30px; box-sizing: border-box; }
 .tiroBar .tiroAvanzate { font-size: 12.5px; }
 .tiroBar .tiroSeg button { padding-inline: 8px; }
 .sheetWin .mVuoto { padding: 16px 18px; }

@@ -327,7 +327,7 @@ const ID_UTENTE = idUtenteValido(ENV.LIBRE_ID_UTENTE);
 let session = Object.assign({ locked: false, approval: !DEDICATO, maxPlayers: 0, paused: false }, readJson('session.json', null) || {});
 
 // Le cose che cambiano il mondo: chi è congelato o in pausa non le può fare.
-const MUTATING = new Set(['board', 'token.move', 'scatta', 'token.add', 'token.del', 'fog.set', 'luce.dimentica', 'luce.porta', 'scene.show',
+const MUTATING = new Set(['board', 'token.move', 'scatta', 'token.luce', 'token.add', 'token.del', 'fog.set', 'luce.dimentica', 'luce.porta', 'scene.show',
   'sheet.add', 'sheet.save', 'sheet.del', 'music', 'sound', 'soundboard', 'asset.put', 'notes.save', 'notes.edit', 'doc.create', 'doc.update', 'doc.meta', 'doc.del']);
 
 /** Rilegge il mondo da world.json (per un backup appena ripristinato) e lo rimanda a tutti: quello che c'era in memoria si butta. */
@@ -1256,6 +1256,18 @@ function handleIntent(c, m) {
       if (!ph || !(p.moveAnyToken || (p.moveOwnTokens && isTheirs(c, sc, ph)))) return;
       const r = p.moveAnyToken ? { ok: true } : controllaMovimento(sc, ph, posLimitata(m.pos));
       c.send({ t: 'percorso', id: ph.id, ok: !!r.ok, perche: r.ok ? '' : r.perche, n: m.n });
+      return;
+    }
+    // la torcia: chi gioca la accende e la spegne sul proprio personaggio, senza chiedere al master.
+    // Accesa lascia la luce che il segnalino aveva già (se il master gliene ha data una), spenta toglie ogni luce.
+    case 'token.luce': {
+      const sc = findScene(m.scene) || findScene(world.active);
+      const ph = sc && (sc.photos || []).find(x => x.id === m.id);
+      if (!ph || ph.shape || (ph.layer || 'tokens') !== 'tokens') return deny(c, m.op, 'segnalino sconosciuto');
+      if (!(p.revealFog || isTheirs(c, sc, ph))) return deny(c, m.op, 'non è un tuo segnalino');
+      if (!m.on) delete ph.luce;
+      else if (!(ph.luce && (ph.luce.r > 0 || ph.luce.rf > 0))) ph.luce = { r: 4, rf: 4, col: '#ffb347' };
+      changed();
       return;
     }
     case 'token.add': {
