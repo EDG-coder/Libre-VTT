@@ -403,7 +403,9 @@
   // Ogni luce ha il suo canvas, grande quanto il suo raggio: si ridisegna solo se si muove lei (o cambia quello che ha vicino).
   const ombre = document.createElement('div'); ombre.id = 'ombreTavolo';
   const sagome = new Map();                            // file → la sua immagine
-  const sagoma = f => { let i = sagome.get(f); if (!i) { i = new Image(); i.onload = () => presto(); i.src = f; sagome.set(f, i); } return i.complete && i.naturalWidth ? i : null; };
+  // «s:…» è la forma di un'immagine importata, che sta in mm.sagome
+  const fileDi = f => f && f.startsWith('s:') ? (cur && cur.mm && cur.mm.sagome && cur.mm.sagome[f]) || null : f;
+  const sagoma = n => { const f = fileDi(n); if (!f) return null; let i = sagome.get(f); if (!i) { i = new Image(); i.onload = () => presto(); i.src = f; sagome.set(f, i); } return i.complete && i.naturalWidth ? i : null; };
   const OMBRA_FORZA = { luce: 0.22, penombra: 0.36, buio: 0.5 };
   function disegnaOmbre(v) {
     const l = luceDi(false), tutti = (cur && cur.mm && cur.mm.ombre) || (v && v.ombre);

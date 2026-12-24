@@ -2237,9 +2237,12 @@
       // le luci della mappa hanno già le loro ombre dipinte: al tavolo ne fanno di nuove solo le altre (e queste se le sposti)
       for (const l of nuova.luce.luci) l.fissa = true;
       const k = nuova.grid.size, b = nuova.board, tondo = v => Math.round(v * 10) / 10;
-      const ombre = alti.slice(0, 2000).map(o => ({ x: tondo(b.x + o.x * k), y: tondo(b.y + o.y * k), w: tondo(o.w * k), h: tondo(o.h * k), a: tondo(o.a), alt: tondo(o.alt * k), ...(o.f ? { f: o.f } : {}) }));
+      // le forme delle immagini importate si tengono una volta sola (mm.sagome): gli oggetti le indicano per nome, così
+      // ai giocatori non si rimandano a ogni mossa
+      const sagome = {}, nomeForma = f => { if (!f || !String(f).startsWith('data:')) return f; let h = 2166136261; for (let i = 0; i < f.length; i++) h = Math.imul(h ^ f.charCodeAt(i), 16777619); const n = 's:' + (h >>> 0).toString(36); sagome[n] = f; return n; };
+      const ombre = alti.slice(0, 2000).map(o => ({ x: tondo(b.x + o.x * k), y: tondo(b.y + o.y * k), w: tondo(o.w * k), h: tondo(o.h * k), a: tondo(o.a), alt: tondo(o.alt * k), ...(o.f ? { f: nomeForma(o.f) } : {}) }));
       // sc.mm: cosa ha messo il map maker (immagine, muri e luci), per cambiare solo quello la volta dopo
-      const esa = nuova.mmForma, fatti = () => ({ ...(esa ? { esa: true } : {}), img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre });
+      const esa = nuova.mmForma, fatti = () => ({ ...(esa ? { esa: true } : {}), img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre, sagome });
       if (sc && sc.bg && !sc.mm) sc = null;                // ha un'immagine sua, non del map maker: non si tocca
       if (!sc) { sc = nuova; for (let i = 1; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 28)} (${T('mappa')}${i > 1 ? ' ' + i : ''})`; sc.mm = fatti(); delete sc.mmImg; delete sc.mmForma; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
