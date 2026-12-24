@@ -265,12 +265,16 @@
   // Le spiegazioni non partono mai da sole: sulla finestra aperta c'è un «?», con un invito discreto la prima volta.
   // Il «?» sta a cavallo dell'angolo in alto a sinistra, fuori dai pulsanti della finestra, e non blocca niente altro.
   let aiuto = null, invito = null, invitoFine = 0;
-  function togliAiuto() { if (aiuto) aiuto.remove(); if (invito) invito.remove(); aiuto = invito = null; }
+  function togliAiuto() { if (aiuto) aiuto.remove(); if (invito) invito.remove(); aiuto = invito = null; fasciaPer(null); }
+  // telefono: il pannello di destra è largo quanto lo schermo, il «?» sta in una fascia sua in fondo
+  function fasciaPer(lato) { const s = document.getElementById('side'); if (s) s.classList.toggle('tutSpazio', !!lato); }
+  // barre, avvisi e selezioni non sono finestre: niente «?», restano in «Spiegami quello che ho davanti»
+  const NON_FINESTRE = new Set(['rete', 'turniBarra', 'selezione', 'pubblico', 'livelloMappa', 'livelloLuci', 'livelloNascosto', 'menuContesto']);
   function vistaDavanti() {
     let ultima = null;                                  // VIEWS va dal generale al particolare: vince l'ultima a schermo
     const mp = mountPoint();                            // con una finestra modale aperta conta solo quello che c'è dentro
     for (const v of VIEWS) {
-      const el = v.id !== 'rete' && !v.id.startsWith('mappe') && find(v.when);   // il map maker ha già il suo «?»      // la mappa e l'avviso di rete non sono finestre
+      const el = !NON_FINESTRE.has(v.id) && !v.id.startsWith('mappe') && find(v.when);   // il map maker ha già il suo «?»      // la mappa e l'avviso di rete non sono finestre
       if (el && !el.closest('#mmRoot') && (mp === document.body || mp.contains(el) || el.contains(mp))) ultima = { v, el };
     }
     return ultima;
@@ -301,7 +305,10 @@
     if (aiuto.parentNode !== mp) mp.appendChild(aiuto);
     // il pannello di destra ha le linguette proprio nell'angolo: il «?» gli sta accanto, fuori
     const fuori = r.left > 40 && r.right >= innerWidth - 2 ? 36 : 13;
-    const x = Math.max(2, Math.min(innerWidth - 30, r.left - fuori)), y = Math.max(2, Math.min(innerHeight - 30, fuori === 36 ? r.top + 18 : r.top - 13));
+    let x = Math.max(2, Math.min(innerWidth - 30, r.left - fuori)), y = Math.max(2, Math.min(innerHeight - 30, fuori === 36 ? r.top + 18 : r.top - 13));
+    const lato = f.el.closest('#side'), stretto = !!lato && lato.getBoundingClientRect().left < 40;
+    fasciaPer(stretto ? lato : null);
+    if (stretto) { x = 10; y = innerHeight - 36; }
     aiuto.style.left = x + 'px'; aiuto.style.top = y + 'px';
     if (!invito && !leggi().invitato) {
       scrivi({ invitato: true });
@@ -313,9 +320,10 @@
       if (performance.now() > invitoFine) { invito.remove(); invito = null; return; }
       if (invito.parentNode !== mp) mp.appendChild(invito);
       // sopra il «?», per non finire sotto la finestra; in cima allo schermo, di fianco
-      const sopra = y >= 40;
-      invito.style.left = Math.max(2, Math.min(innerWidth - 250, sopra ? x : x + 34)) + 'px';
-      invito.style.top = (sopra ? y - 36 : y) + 'px';
+      const sopra = y >= 70 && !stretto;
+      invito.style.left = Math.max(2, Math.min(innerWidth - invito.offsetWidth - 4, sopra ? x : x + 34)) + 'px';
+      invito.style.top = (sopra ? y - 6 : stretto ? y - 4 : y) + 'px';
+      invito.style.transform = sopra ? 'translateY(-100%)' : '';
     }
   }
   // Le impostazioni sono lunghissime: niente giro completo, solo la sezione aperta (o l'inizio, se non ce n'è).
@@ -581,8 +589,7 @@
       ['ui.menu.sessione', () => { chiudiLato(); window.LIBRE_TAPPE && window.LIBRE_TAPPE.avvia('tappe'); }],
       ['ui.menu.giocatore', () => { chiudiLato(); window.LIBRE_TAPPE && window.LIBRE_TAPPE.avvia('giocatore'); }],
       ['ui.menu.qui', () => { chiudiLato(); setTimeout(explainNow, 250); }],
-      [st.spento ? 'ui.menu.accendi' : 'ui.menu.spegni', () => { st.spento = !st.spento; notifica(ui(st.spento ? 'ui.spento' : 'ui.acceso')); if (!st.spento) checkViews(); }],
-      ['ui.menu.dimentica', () => { try { sessionStorage.removeItem(SESSIONE); } catch {} scrivi({ spiegati: [] }); notifica(ui('ui.dimenticato')); setTimeout(checkViews, 300); }]
+      [st.spento ? 'ui.menu.accendi' : 'ui.menu.spegni', () => { st.spento = !st.spento; notifica(ui(st.spento ? 'ui.spento' : 'ui.acceso')); if (!st.spento) checkViews(); }]
     ];
     const box = document.createElement('div');
     box.className = 'tutMenu';
