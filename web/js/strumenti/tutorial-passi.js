@@ -20,6 +20,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
   const SIDE = { show: '#side.open', click: '#sideToggle' };
   const TAB = t => ({ show: `#tab-${t}.active`, click: `#side .tab[data-tab="${t}"]` });
   const SCENES = { show: '#sceneMenu', click: '#sceneBtn' };
+  const DRAWER = { show: '#toolDrawer:not(.closed)', click: '#toolDrawer .dhandle' };   // sul telefono parte chiuso
   const TOOL = (box, grip) => ({ show: `${box}.open`, click: grip });
 
   // ---------------- la home: la prima parte, prima di aprire il tavolo ----------------
@@ -53,12 +54,12 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     { id: 'i.sposta', el: '#viewport', pad: 0, do: { pan: true } },
     { id: 'i.zoom', el: '#viewport', pad: 0, do: { zoom: true } },
     { id: 'i.centra', covers: ['v.zoom.centra'], el: '#zoomFit', before: [TOOL('#zoomBox', '#zoomToggle')], do: { click: '#zoomFit' } },
-    { id: 'i.menu', el: '#toolDrawer', before: [{ hide: '#zoomBox.open', click: '#zoomToggle' }], place: 'right' },
+    { id: 'i.menu', el: '#toolDrawer', before: [{ hide: '#zoomBox.open', click: '#zoomToggle' }, DRAWER], place: 'right' },
     { id: 'i.dadiApri', el: '#diceToggle', do: { visible: '#dice.open' } },
     { id: 'i.dadiTira', covers: ['v.dadi.tipi'], around: '#dice', el: '#diceTypes button:nth-child(6)', before: [TOOL('#dice', '#diceToggle')], do: { click: '#diceTypes button' } },
     { id: 'i.dadiRisultato', covers: ['v.dadi.ultimo'], around: '#dice', el: '#diceLast', before: [TOOL('#dice', '#diceToggle')] },
     { id: 'i.dadiChiudi', el: '#diceToggle', before: [TOOL('#dice', '#diceToggle')], do: { hidden: '#dice.open' } },
-    { id: 'i.segnalino', el: '#toolDrawer button[aria-label="Crea segnalino"]', need: '#toolDrawer button[aria-label="Crea segnalino"]', place: 'right', do: { visible: '#tokBox.open' } },
+    { id: 'i.segnalino', el: '#toolDrawer button[aria-label="Crea segnalino"]', before: [DRAWER], need: '#toolDrawer button[aria-label="Crea segnalino"]', place: 'right', do: { visible: '#tokBox.open' } },
     { id: 'i.segnalinoMuovi', covers: ['v.tok'], around: '#tokBox', el: '#tokBox .tbody', before: [TOOL('#tokBox', '#tokBox .tgrip')] },
     { id: 'i.segnalinoChiudi', el: '#tokBox .tgrip', before: [TOOL('#tokBox', '#tokBox .tgrip')], do: { hidden: '#tokBox.open' } },
     { id: 'i.trascina', el: '#toolDrawer', only: 'mouse', place: 'right' },
@@ -91,7 +92,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
 
   // ---------------- what «Spiegami quello che ho davanti» explains when nothing in particular is open ----------------
   const OVERVIEW = [
-    { id: 'o.menu', el: '#toolDrawer', place: 'right' },
+    { id: 'o.menu', el: '#toolDrawer', before: [DRAWER], place: 'right' },
     { id: 'o.lato', el: ['#side.open .tabs', '#sideToggle'] },
     { id: 'o.dock', el: '#dock' },
     { id: 'o.scene', el: '#sceneBtn' },
@@ -266,8 +267,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     ] },
     { id: 'compendio', around: '#side', when: '#tab-comp.active', steps: [
       { id: 'v.comp', el: '#tab-comp' },
-      { id: 'v.comp.cerca', el: '#compQ' },
-      { id: 'v.comp.tipo', el: '#compTipo' },
+      { id: 'v.comp.cerca', el: '#compQ', before: [{ show: '#compQ', click: '#compLenteBtn' }] },
+      { id: 'v.comp.tipo', el: '#compTipo', before: [{ show: '#compTipo', click: '#compFiltriBtn' }] },
       { id: 'v.comp.filtri', el: '#compFiltriBtn' },
       { id: 'v.comp.nuova', el: '#compNuova' },
       { id: 'v.comp.importa', el: '#compImporta' },
@@ -717,7 +718,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.comp.tipo.t": "Tipo",
     "v.comp.tipo": "Mostri, incantesimi, oggetti…",
     "v.comp.filtri.t": "Filtri",
-    "v.comp.filtri": "Mostra i filtri (livello, scuola, grado di sfida…) e i pulsanti qui sotto.",
+    "v.comp.filtri": "Mostra tipo, filtri (livello, scuola, grado di sfida…) e ordine dei risultati.",
     "v.comp.nuova.t": "Nuova voce",
     "v.comp.nuova": "Scrivi un tuo mostro, oggetto o incantesimo.",
     "v.comp.importa.t": "Importa",

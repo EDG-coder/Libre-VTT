@@ -327,7 +327,7 @@
     "Tipo": "Type",
     "Mostri, incantesimi, oggetti…": "Monsters, spells, items…",
     "Filtri": "Filters",
-    "Mostra i filtri (livello, scuola, grado di sfida…) e i pulsanti qui sotto.": "Shows the filters (level, school, challenge rating…) and the buttons below.",
+    "Mostra tipo, filtri (livello, scuola, grado di sfida…) e ordine dei risultati.": "Shows type, filters (level, school, challenge rating…) and result order.",
     "Nuova voce": "New entry",
     "Scrivi un tuo mostro, oggetto o incantesimo.": "Write your own monster, item or spell.",
     "Importa": "Import",

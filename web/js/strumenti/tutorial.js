@@ -255,11 +255,11 @@
   };
 
   // ---------- le spiegazioni quando compare qualcosa (solo al tavolo) ----------
+  // un passo la cui zona compare solo dopo la preparazione (scorrere, o premere una linguetta come Nebbia, Luci,
+  // Muri e Party nella visibilità) conta anche se adesso non si vede: basta che ci sia nella pagina
+  const pronto = s => (s.before || []).some(b => b.scroll || (b.show && b.click && find(b.click))) && document.querySelector([].concat(s.el)[0]);
   function pendingSteps(view, all) {
     const seen = seenSession(), told = st.spiegati;
-    // un passo la cui zona compare solo dopo la preparazione (scorrere, o premere una linguetta come Nebbia, Luci,
-    // Muri e Party nella visibilità) conta anche se adesso non si vede: basta che ci sia nella pagina
-    const pronto = s => (s.before || []).some(b => b.scroll || (b.show && b.click && find(b.click))) && document.querySelector([].concat(s.el)[0]);
     return view.steps.filter(s => s.id && stepOk(s) && (all || (!seen.has(s.id) && !told.has(s.id))) && (!s.el || find(s.el) || pronto(s)));
   }
   // Le spiegazioni non partono mai da sole: sulla finestra aperta c'è un «?», con un invito discreto la prima volta.
@@ -336,7 +336,7 @@
   function explainNow(solo) {                          // solo: l'id di una vista sola (il «?» dentro il map maker)
     if (tour) return;
     const steps = [];
-    if (solo) for (const v of VIEWS) { if (v.id === solo && isVisible(v.when)) steps.push(...breve(v).filter(s => stepOk(s) && (!s.el || find(s.el)))); }
+    if (solo) for (const v of VIEWS) { if (v.id === solo && isVisible(v.when)) steps.push(...breve(v).filter(s => stepOk(s) && (!s.el || find(s.el) || pronto(s)))); }
     else
     for (const v of VIEWS) if (isVisible(v.when)) steps.push(...pendingSteps(v, true));
     if (!steps.length) steps.push(...OVERVIEW.filter(s => stepOk(s) && (!s.el || find(s.el))));

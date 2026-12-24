@@ -124,11 +124,11 @@
       if (sx < m.l + 8 + 52 + 10 + 8) sotto = Math.min(sotto, innerHeight - m.b - 8 - (parseFloat(getComputedStyle(R).getPropertyValue('--dock-h')) || 48) - 30);
     }
     const alto = sotto - sopra - 22;                                // 22: il bordo e il padding del menu
-    const passo = k => 60 * k;                                      // casella 52 + spazio 8, in scala
-    let k = Math.min(1, (alto + 8) / (n * 60)), righe = n;
-    if (k < 32 / 52) { k = 32 / 52; righe = Math.max(1, Math.floor((alto + 8 * k) / passo(k))); }
+    // su tre colonne, con i tasti da 44 px: il menu è basso e non copre la mappa dall'alto in basso
+    const righe = Math.ceil(n / 3);
+    const k = Math.min(44 / 52, (alto + 8) / (righe * 60));
     dr.style.setProperty('--k', k.toFixed(3));
-    dr.style.setProperty('--righe', Math.ceil(n / Math.ceil(n / righe)));
+    dr.style.setProperty('--righe', righe);
     R.style.setProperty('--dr-c', Math.round((sopra + sotto) / 2) + 'px');
   }
   addEventListener('resize', () => requestAnimationFrame(dimensionaStrumenti));
@@ -155,6 +155,8 @@
 
   const toccoOra = () => R.classList.contains('ui-touch');
   const telefono = () => R.classList.contains('ui-tel');
+  // chiuso da subito, così la mappa si centra su tutto lo schermo (extras.js, afterBoardLoad)
+  if (telefono()) document.getElementById('toolDrawer')?.classList.add('closed');
 
   // ======================= Utilità =======================
   const vibra = () => { try { if (NAT.disponibile) NAT.vibra(12); else if (navigator.vibrate) navigator.vibrate(12); } catch {} };

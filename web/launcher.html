@@ -210,11 +210,14 @@
     /* sul telefono: icona a sinistra, titolo sopra e spiegazione sotto (come il Tutorial): il titolo non va più a capo */
     .card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 14px; row-gap: 2px; padding: 14px; text-align: left; }
     .card .ic { font-size: 1.9rem; grid-row: span 2; width: 2.4rem; text-align: center; }
-    .cards .card.tutCard { padding: 14px; }
     /* i pulsanti sotto l'elenco delle campagne: due colonne uguali invece di quattro larghezze diverse */
     .row:has(> #campNuova) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
     /* «Cosa vuoi fare?» ha l'icona accanto a un blocco solo: occupando due righe lasciava un vuoto sotto */
     .cards .tutCard .ic { grid-row: auto; }
+    /* sul telefono il tutorial è una riga sola: titolo ed etichetta */
+    .cards .card.tutCard { padding: 8px 14px; min-height: 44px; }
+    .cards .tutCard .ic { font-size: 1.3rem; }
+    .cards .tutCard small { display: none; }
     /* la campagna prende tutta la larghezza, i suoi pulsanti stanno in fila sotto */
     .crow { flex-direction: column; }
     .crow .cact { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; grid-auto-rows: 44px; gap: 6px; }

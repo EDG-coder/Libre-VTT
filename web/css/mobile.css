@@ -193,6 +193,13 @@ body:has(#sceneMenu:not([hidden])) #dockZone { visibility: hidden; }
 .ui-tel #sceneMenu { position: fixed; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(var(--dock-h, 48px) + 12px + env(safe-area-inset-bottom)); min-width: 0; max-height: 60vh; max-height: 60dvh; overflow-y: auto; }
 /* sopra tutta la barra, anche quando va a capo: se no i livelli coprivano «Torna alla home», l'unica uscita del master */
 
+/* telefono in verticale: scena, selezione e livelli stanno su una riga sola */
+@media (max-width: 599px) {
+  .ui-tel #dock { gap: 4px; padding: 2px 0; left: calc(4px + env(safe-area-inset-left)); right: calc(4px + env(safe-area-inset-right)); }
+  .ui-tel #sceneBtn { max-width: 27vw; padding: 0 8px; }
+  .ui-touch.ui-tel #layerSwitch button { padding: 0 5px; font-size: 11.5px; min-width: 40px; }
+}
+
 /* le schede dei personaggi e le finestre della chat: a tutto schermo */
 .ui-tel .sheetWin:not(.icon):not(.min) {
   left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important;
@@ -247,23 +254,29 @@ body:has(#sceneMenu:not([hidden])) #dockZone { visibility: hidden; }
 .pane .row input[type=text], .pane .row input[type=number], .pane .row select { flex: 1 1 60px; min-width: 0; width: auto; }
 .pane .seg button { min-width: 0; white-space: normal; line-height: 1.15; }
 
-/* Compendio sul telefono: filtri e pulsanti stanno dietro «Filtri ▾», così l'elenco dei risultati
-   ha quasi tutto lo spazio (in verticale ne occupavano mezzo schermo, in orizzontale quasi tutto) */
-#compFiltriBtn { display: none; }
-.ui-tel #compFiltriBtn { display: inline-flex; flex: none; align-items: center; padding: 6px 10px; }
+/* Compendio sul telefono: in alto una fila di icone (lente, imbuto, ＋, importa, Open5e, pacchetti);
+   la lente apre la ricerca, l'imbuto tipo, filtri e ordine: l'elenco ha quasi tutto lo spazio */
+#compFiltriBtn, .compIcone { display: none; }
+.ui-tel .compIcone { display: flex; gap: 6px; }
+.ui-tel .compIcone .btn { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; min-width: 0; padding: 0; height: 44px; font-size: 0; }
+.ui-tel .compIcone .btn[hidden] { display: none; }
+.ui-tel .compIcone svg { width: 22px; height: 22px; margin: 0; }
+.ui-tel .compIcone .btn[aria-expanded="true"] { border-color: #3db8ff; color: #3db8ff; }
+.ui-tel #compNuova::before { content: "＋"; font-size: 22px; line-height: 1; }
+.ui-tel .compIcone #compFiltriBtn { display: inline-flex; position: relative; animation: none; }
+.ui-tel #compFiltriBtn::before { content: ""; width: 22px; height: 22px; background: currentColor;
+  -webkit-mask: var(--imbuto) center / contain no-repeat; mask: var(--imbuto) center / contain no-repeat;
+  --imbuto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18l-7 8v6l-4-2v-4z'/%3E%3C/svg%3E"); }
+.ui-tel #compFiltriBtn .compNF { position: absolute; top: 3px; right: 4px; }
+.ui-tel #tab-comp .compCerca { display: flex; flex-direction: column; padding: 0; border: 0; }
+.ui-tel #tab-comp:not(.cercaAperta):not(.filtriAperti) .compCerca { display: none; }
+.ui-tel #tab-comp:not(.cercaAperta) #compQ, .ui-tel #tab-comp:not(.filtriAperti) #compTipo { display: none; }
 .ui-tel #tab-comp:not(.filtriAperti) .compPiega {
   grid-template-rows: 0fr; margin-top: -10px; opacity: 0; transform: translateY(-6px); visibility: hidden;
   transition: grid-template-rows var(--piega), margin-top var(--piega), opacity .14s ease, transform var(--piega), visibility 0s linear .28s;
 }
 @media (prefers-reduced-motion: reduce) { .ui-tel #tab-comp:not(.filtriAperti) .compPiega { transition: none; } }
-.ui-tel #tab-comp .compCerca { flex-wrap: nowrap; }
-.ui-tel #tab-comp #compStato:empty { display: none; }
-/* in verticale la ricerca ha una riga sua: accanto al tipo e a «Filtri ▾» si tagliavano entrambi */
-@media (min-height: 500px) {
-  .ui-tel #tab-comp .compCerca { flex-wrap: wrap; }
-  .ui-tel #tab-comp #compQ { flex: 1 1 100%; }
-  .ui-tel #tab-comp #compTipo { flex: 1 1 0; min-width: 0; }
-}
+.ui-tel #tab-comp .compAzioni, .ui-tel #tab-comp #compStato:empty { display: none; }
 /* il menu delle scene aperto sta sopra il menu degli strumenti */
 body:has(#sceneMenu:not([hidden])) #dock { z-index: 100008; }
 /* le schede del pannello laterale sul telefono: le icone strette; quella aperta mostra il nome (senza icona), e non si taglia */

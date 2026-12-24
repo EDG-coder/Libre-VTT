@@ -1143,7 +1143,11 @@ function afterBoardLoad() {                                      // chiamata da 
   if (!PEN_TOOLS.some(t => t[0] === settings.pen.tool)) settings.pen.tool = 'pen';
   applySheetStyle(); syncSheetForm(); syncExtraForm(); syncPen(); rulerTitle(); applyHidden(); refreshPen();
   for (const t of TOOLS) { const st = settings.tools[t.id]; if (st && st.docked === false && t.docked) floatTool(t, st.x, st.y); }
-  setDrawer(settings.drawerOpen !== false); setDock(settings.dockOpen !== false);
+  // sul telefono il menu degli strumenti parte chiuso (la mappa ha tutto lo schermo): la scelta
+  // salvata nella campagna resta quella del computer
+  if (document.documentElement.classList.contains('ui-tel')) drawer.classList.add('closed');
+  else setDrawer(settings.drawerOpen !== false);
+  setDock(settings.dockOpen !== false);
   renderSceneUI(); renderChatTabs(); renderChat();
   loadSheets().then(() => { updateTokenBars(); if (typeof parkRestore === 'function') parkRestore(); });
   if (typeof musicRestore === 'function') musicRestore();
