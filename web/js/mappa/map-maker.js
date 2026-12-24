@@ -1788,7 +1788,8 @@
       if (!sc) { sc = nuova; for (let i = 1; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 28)} (${T('mappa')}${i > 1 ? ' ' + i : ''})`; sc.mm = fatti(); delete sc.mmImg; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
       await salvaCampagna(sc.id);
-      const prima = sc.luce || nuova.luce, mio = sc.mm || { muri: [], luci: [] }, vecchia = mio.img;
+      // una scena senza luce parte da zero: con quella nuova come «prima» muri, porte e luci finivano dentro due volte
+      const prima = sc.luce || { ...nuova.luce, muri: [], luci: [] }, mio = sc.mm || { muri: [], luci: [] }, vecchia = mio.img;
       const uguali = (a, b) => ['x1', 'y1', 'x2', 'y2'].every(k => Math.abs(a[k] - b[k]) < 1);
       for (const w of nuova.luce.muri) {                   // le porte aperte o chiuse a chiave nel tavolo restano così
         const p = w.porta && (prima.muri || []).find(q => q.porta && uguali(q, w)); if (p) { w.aperta = p.aperta; if (p.chiave) w.chiave = true; }

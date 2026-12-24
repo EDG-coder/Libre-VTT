@@ -2734,6 +2734,25 @@ function applicaImpostazioni(s) {
   settings.cartelleSchede = s.cartelleSchede && typeof s.cartelleSchede === 'object' ? s.cartelleSchede : null;
   paintBorder();
 }
+/** Muri e luci ripetuti (stesso id, stesso posto): li lasciava il map maker applicato a una scena vuota. Di una
+ *  porta doppia se ne aprirebbe una sola: resta una, aperta se lo era una delle due. */
+function senzaDoppioni(luce) {
+  if (!luce) return undefined;
+  const pulisci = lista => {
+    if (!Array.isArray(lista)) return lista;
+    const visti = new Map();
+    return lista.filter(m => {
+      if (!m || !m.id) return true;
+      const k = [m.id, m.x1, m.y1, m.x2, m.y2, m.x, m.y].join(), gia = visti.get(k);
+      if (!gia) { visti.set(k, m); return true; }
+      if (m.aperta) gia.aperta = true;
+      if (m.chiave) gia.chiave = true;
+      return false;
+    });
+  };
+  return { ...luce, ...(luce.muri ? { muri: pulisci(luce.muri) } : {}), ...(luce.luci ? { luci: pulisci(luce.luci) } : {}) };
+}
+
 async function loadBoard() {
   const st = await persist.load('board');
   let first;
@@ -2753,7 +2772,7 @@ async function loadBoard() {
     scenes = st.scenes.map(sc => ({
       id: sc.id || uid(), name: sc.name || 'Scena', type: sc.type === 'cinematic' ? 'cinematic' : 'map',
       bg: sc.bg || null, grid: { ...DEFAULT_GRID, ...sc.grid }, photos: sc.photos || [], view: sc.view || null, draw: sc.draw || null,
-      luce: sc.luce || undefined, cartella: typeof sc.cartella === 'string' ? sc.cartella : undefined,
+      luce: senzaDoppioni(sc.luce), cartella: typeof sc.cartella === 'string' ? sc.cartella : undefined,
       musica: sc.musica && typeof sc.musica === 'object' ? sc.musica : undefined,
       mm: sc.mm && typeof sc.mm === 'object' ? sc.mm : undefined,     // cosa ci ha messo il map maker
       fog: sc.fog || undefined,                 // la nebbia è della campagna: senza, al salvataggio dopo sparirebbe dal file
