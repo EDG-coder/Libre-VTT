@@ -362,7 +362,7 @@
   function appoggiata(c, z, o, cat, k, disegna) {
     if (D.ombre && !o.ombra && !['Alberi', 'Piante', 'Luci'].includes(cat.cat) && !SENZA_OMBRA.includes(cat.id)) {
       if (!mobile(cat)) { c.shadowOffsetX *= 0.9; c.shadowOffsetY *= 0.9; disegna(); }
-      c.shadowColor = `rgba(25,10,0,${Math.min(0.9, D.ombre * 1.1).toFixed(2)})`; c.shadowBlur = z * 0.09 * k; c.shadowOffsetX = z * 0.015 * k; c.shadowOffsetY = z * 0.02 * k;
+      c.shadowColor = `rgba(25,10,0,${Math.min(0.9, D.ombre * 1.1).toFixed(2)})`; c.shadowBlur = z * 0.05 * k; c.shadowOffsetX = z * 0.015 * k; c.shadowOffsetY = z * 0.02 * k;
     }
     disegna();
   }
@@ -917,7 +917,7 @@
   function stendiOmbra(c, z, maschera, q, alfa) {
     const so = sole(), t = c.getTransform(), k = Math.hypot(t.a, t.b) || 1;
     q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#22140e'; q.fillRect(0, 0, maschera.width, maschera.height);
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = alfa; c.filter = `blur(${(z * k * (0.008 + 0.05 * so.morb)).toFixed(1)}px)`; c.drawImage(maschera, 0, 0); c.restore();
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = alfa; c.filter = `blur(${(z * k * (0.004 + 0.012 * so.morb)).toFixed(1)}px)`; c.drawImage(maschera, 0, 0); c.restore();
   }
   function ombreMuri(c, z, ox, oy) {
     const f = D.ombre || 0; if (!f) return;
