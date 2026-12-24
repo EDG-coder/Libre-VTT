@@ -55,7 +55,8 @@
     muovi: g => g.base.pos && posizione() && posizione() !== g.base.pos,
     porta: () => muri().some(w => w.porta && w.aperta),
     dado: g => tiri() > g.base.tiri,
-    mappa: () => typeof cur !== 'undefined' && cur && cur.bg && cur.bg.url && cur.bg.aid != null,   // lo sfondo di partenza non è un'immagine caricata
+    // un'immagine caricata (lo sfondo di partenza non lo è) oppure una mappa applicata dal map maker
+    mappa: () => (typeof scenes !== 'undefined' && scenes.some(s => s.mm)) || (typeof cur !== 'undefined' && cur && cur.bg && cur.bg.url && cur.bg.aid != null),
     muri: () => muri().some(w => !w.porta) && muri().some(w => w.porta),
     personaggio: () => conSegnalino(false),
     mostro: () => conSegnalino(true),

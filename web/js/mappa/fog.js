@@ -86,8 +86,11 @@ function fogApply() {
 
 function fogPush() {
   const f = fogOf(false);
+  // quando è cambiata: riaprendo la partita vale la più recente fra quella del file e quella del server
+  if (f) f.t = Math.max(Date.now(), (+f.t || 0) + 1);
   if (typeof NET !== 'undefined' && NET.on && typeof intent === 'function') intent('fog.set', { scene: cur.id, fog: f });
   scheduleBoardSave();
+  if (window.anteprimaGiocatori && window.anteprimaGiocatori() && typeof luceRidisegna === 'function') luceRidisegna();
 }
 
 // ---------- Il pennello ----------
