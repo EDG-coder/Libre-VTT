@@ -56,8 +56,13 @@
     }
     return TONDO;
   }
+  // --lk: oltre questa misura le icone smettono di crescere a mappa rimpicciolita e seguono il segnalino
+  // (20 px di stato = al massimo il 28% del suo lato, cioè lato / 71)
+  const misura = el => el.style.setProperty('--lk', (Math.min(el.offsetWidth, el.offsetHeight) / 71).toFixed(3));
+  const misure = new ResizeObserver(l => l.forEach(e => misura(e.target)));
   function posaFx(el) {
     if (!eSegnalino(el)) return;               // anche senza effetti: --fx-bordo serve ad altre icone sul bordo
+    misure.observe(el);                        // anche quando lo si ridimensiona
     const k = bordo(el);
     if (k == null) return;                     // immagine non ancora arrivata: ci pensa il suo «load»
     el.style.setProperty('--fx-bordo', (50 - 50 * k).toFixed(1) + '%');                    // dal lato del riquadro al bordo
