@@ -884,7 +884,7 @@
   // gli oggetti che hanno una fiamma o una luce dentro: [nome, raggio in caselle, colore, x, y della fiamma dal centro]
   const LUCI_OGGETTI = [
     [/^luce:candela$/, 2], [/^luce:candelabro$/, 3], [/^luce:cristalli$/, 2.5, '#8fd6ff'], [/^luce:sfera/, 3, '#8fd6ff'], [/^luce:/, 4],
-    [/falo|torcia|fiaccol|lanterna/, 4], [/braciere|camino|fuoco/, 3.5], [/^interno:forno$/, 2, '#ffb45a', 0, 0.64], [/^interno:stufa$/, 1.5],
+    [/falo|torcia|fiaccol|lanterna/, 4], [/braciere|camino|fuoco/, 3.5], [/^interno:forno$/, 2, '#ffb45a', 0, 0.64], [/^interno:stufa$/, 1.5], [/^interno:tavola$/, 2],
     [/^interno:comodino$/, 2, '#ffb45a', -0.16, -0.13], [/^interno:scrivania$/, 2, '#ffb45a', 0.58, -0.22], [/^oggetto:altare$/, 2]
   ];
   let luceDi = o => LUCI_OGGETTI.find(([re]) => re.test(o.t));
