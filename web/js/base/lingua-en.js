@@ -4322,5 +4322,16 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Non è nel catalogo": "Not in the catalogue",
 "«{f}» non corrisponde al catalogo: non lo tengo": "«{f}» does not match the catalogue: not keeping it",
 "Hai disegnato una mappa? Pubblicala nel nostro Discord: un admin può includerla in un pacchetto, con il tuo nome. Pubblica solo mappe fatte da te o che hai il diritto di condividere: chi la pubblica accetta che sia distribuita con licenza CC BY 4.0.": "Drawn a map? Share it on our Discord: an admin can add it to a pack, with your name. Only share maps you made or have the right to share: by sharing it you agree that it is distributed under the CC BY 4.0 licence.",
-"Apri il Discord": "Open the Discord"
+"Apri il Discord": "Open the Discord",
+"Nessuna ombra": "No shadow",
+"Molto alto": "Very tall",
+"Punti luce sull'immagine": "Light points on the picture",
+"Fa luce": "Gives light",
+"Trascina i punti. Un clic altrove ne aggiunge un altro.": "Drag the points. Click elsewhere to add another.",
+"Clicca sull'immagine dove sta la fiamma.": "Click the picture where the flame is.",
+"Luce {n}: arriva fino a": "Light {n}: reaches",
+"Raggio della luce": "Light radius",
+"Togli questa luce": "Remove this light",
+"Toglie il punto scelto": "Removes the chosen point",
+"Altezza": "Height"
 });
