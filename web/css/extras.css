@@ -638,7 +638,7 @@ body.net-player #fogSect, body.net-player #scMovSect { display: none; }
 /* ======================= Effetti sui segnalini e caselle (token-fx.js) ======================= */
 .photo > .tfx {
   /* l'ultimo pallino è centrato sul bordo del segnalino, in alto a destra (--fx-bordo: token-fx.js) */
-  position: absolute; top: var(--fx-bordo, 14.6%); right: var(--fx-bordo, 14.6%); transform: translate(calc(6.5px * var(--inv, 1)), -50%); display: flex; flex-wrap: nowrap; justify-content: flex-end;
+  position: absolute; top: var(--fx-bordo, 14.6%); right: var(--fx-bordo, 14.6%); transform: translate(calc(var(--meta, 6.5px) * var(--inv, 1)), -50%); display: flex; flex-wrap: nowrap; justify-content: flex-end;
   align-items: center; gap: calc(2px * var(--inv, 1)); pointer-events: auto; z-index: 2;
 }
 .tfxD { display: inline-block; width: 14px; height: 14px; background: var(--c); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .7); flex: none; }
@@ -649,6 +649,8 @@ body.net-player #fogSect, body.net-player #scMovSect { display: none; }
 .tfxD.triangolo { clip-path: polygon(50% 0, 100% 100%, 0 100%); box-shadow: none; }
 .tfxD.esagono { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); box-shadow: none; }
 .tfxD.stella { clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 35%); box-shadow: none; }
+.photo > .tfx .tfxS { display: block; flex: none; width: calc(20px * var(--inv, 1)); height: calc(20px * var(--inv, 1)); }
+.tfxS svg { display: block; width: 100%; height: 100%; }
 .tfxPiu { font: 700 calc(10px * var(--inv, 1)) / calc(13px * var(--inv, 1)) system-ui, sans-serif; color: #fff; background: rgba(0, 0, 0, .75);
   padding: 0 calc(3px * var(--inv, 1)); border-radius: calc(6px * var(--inv, 1)); }
 .photo > .tcross { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
@@ -684,6 +686,15 @@ body.net-player #fogSect, body.net-player #scMovSect { display: none; }
 .thX { color: #ff3b3b; font: 800 16px system-ui, sans-serif; }
 .ui-touch .thFx button { width: 44px; height: 44px; }
 .ui-touch .thCas input { width: 70px; height: 44px; }
+.thStati { display: grid; grid-template-columns: repeat(3, 124px); gap: 4px; max-height: min(200px, 34vh); overflow-y: auto; overscroll-behavior: contain; }
+.thStati button { display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 5px; border-radius: 8px; cursor: pointer; text-align: left;
+  border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); color: #dfe4ee; font: 500 11px / 1.1 system-ui, sans-serif; }
+.thStati button:hover { background: rgba(255, 255, 255, .13); }
+.thStati button[aria-pressed=true] { background: rgba(255, 255, 255, .24); border-color: #fff; color: #fff; font-weight: 700; }
+.thStati svg { width: 20px; height: 20px; flex: none; }
+.ui-touch .thStati { grid-template-columns: repeat(3, 114px); }
+.ui-touch .thStati button { height: 44px; }
+@media (max-width: 400px) { .thStati, .ui-touch .thStati { grid-template-columns: repeat(3, 112px); } .ui-touch .thFx button { width: 41px; } }
 .cDot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; }
 .cDot.g { background: #2ee66b; } .cDot.r { background: #ff4d4d; } .cDot.b { background: #3d7bff; }
 body.net-player #caselleSect { display: none; }

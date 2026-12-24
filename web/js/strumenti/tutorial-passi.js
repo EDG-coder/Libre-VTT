@@ -864,7 +864,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.pubMostra.t": "Mostra ai giocatori",
     "v.pubMostra": "Stai guardando una scena diversa da quella dei giocatori. Questo pulsante porta anche loro qui.",
     "v.sel.t": "Un segnalino selezionato",
-    "v.sel": "Il segnalino selezionato ha le **maniglie blu** per ridimensionarlo e il **pallino sopra** per ruotarlo. Con il clic destro › «Effetti e caselle» compaiono anche tre caselle per contare quello che hai scelto in Impostazioni (es. PF).",
+    "v.sel": "Il segnalino selezionato ha le **maniglie blu** per ridimensionarlo e il **pallino sopra** per ruotarlo. Con il clic destro › «Effetti e caselle» gli dai uno stato (a terra, accecato, stordito…), un pallino colorato o la X rossa, e compaiono tre caselle per contare quello che hai scelto in Impostazioni (es. PF).",
     "v.sel.comandi.t": "Comandi da tastiera",
     "v.sel.comandi": "**Frecce**: lo sposti di una casella. **Canc**: lo elimini. **Ctrl/Cmd+C** e **V**: copia e incolla. **Ctrl/Cmd+Z**: annulla. **Alt** (⌥ su Mac) col mouse sopra: lo vedi grande. **Clic destro**: tutte le opzioni (scheda, livello, turni…).",
     "v.ctx.t": "Il menu del clic destro",
