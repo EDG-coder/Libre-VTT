@@ -270,16 +270,26 @@
     let ultima = null;                                  // VIEWS va dal generale al particolare: vince l'ultima a schermo
     const mp = mountPoint();                            // con una finestra modale aperta conta solo quello che c'è dentro
     for (const v of VIEWS) {
-      const el = v.id !== 'rete' && find(v.when);      // la mappa e l'avviso di rete non sono finestre
-      if (el && (mp === document.body || mp.contains(el) || el.contains(mp))) ultima = { v, el };
+      const el = v.id !== 'rete' && !v.id.startsWith('mappe') && find(v.when);   // il map maker ha già il suo «?»      // la mappa e l'avviso di rete non sono finestre
+      if (el && !el.closest('#mmRoot') && (mp === document.body || mp.contains(el) || el.contains(mp))) ultima = { v, el };
     }
     return ultima;
+  }
+  // gli strumenti del menu a sinistra sono un pulsante con la finestra accanto: conta l'insieme dei due
+  function riquadro(el) {
+    let r = el.getBoundingClientRect();
+    if (!el.classList.contains('tool')) return r;
+    for (const f of el.querySelectorAll('.tbody')) {
+      const q = f.getBoundingClientRect();
+      if (q.width > 40) r = q;
+    }
+    return r;
   }
   function checkViews() {
     if (HOME_PAGINA || tour || st.spento || introAttiva() || document.querySelector('.plgGate, .tutMenu, #benvenuto, #cosaFare')) return togliAiuto();
     const f = vistaDavanti();
     if (!f) return togliAiuto();
-    const r = (f.el.closest('dialog, .tool, .sheetWin, .floatWin, #side') || f.el).getBoundingClientRect();
+    const r = riquadro(f.el.closest('dialog, .tool, .sheetWin, .floatWin, #side') || f.el);
     if (!aiuto) {
       aiuto = document.createElement('button');
       aiuto.type = 'button'; aiuto.id = 'tutAiuto'; aiuto.textContent = '?'; aiuto.dataset.noi18n = '';
@@ -302,8 +312,10 @@
     if (invito) {
       if (performance.now() > invitoFine) { invito.remove(); invito = null; return; }
       if (invito.parentNode !== mp) mp.appendChild(invito);
-      invito.style.left = Math.max(2, Math.min(innerWidth - 250, x + 34)) + 'px';
-      invito.style.top = y + 'px';
+      // sopra il «?», per non finire sotto la finestra; in cima allo schermo, di fianco
+      const sopra = y >= 40;
+      invito.style.left = Math.max(2, Math.min(innerWidth - 250, sopra ? x : x + 34)) + 'px';
+      invito.style.top = (sopra ? y - 36 : y) + 'px';
     }
   }
   // Le impostazioni sono lunghissime: niente giro completo, solo la sezione aperta (o l'inizio, se non ce n'è).
