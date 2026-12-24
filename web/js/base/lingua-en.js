@@ -4326,7 +4326,6 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Nessuna ombra": "No shadow",
 "Molto alto": "Very tall",
 "Punti luce sull'immagine": "Light points on the picture",
-"Fa luce": "Gives light",
 "Trascina i punti. Un clic altrove ne aggiunge un altro.": "Drag the points. Click elsewhere to add another.",
 "Clicca sull'immagine dove sta la fiamma.": "Click the picture where the flame is.",
 "Luce {n}: arriva fino a": "Light {n}: reaches",
