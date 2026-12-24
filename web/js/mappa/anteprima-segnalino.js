@@ -1,7 +1,7 @@
 // ======================= Alt tenuto premuto: il segnalino a tutto schermo =======================
 // Col mouse sopra un segnalino, tenendo premuto Alt (⌥ Option su Mac) lo si vede intero e grande
 // quanto la finestra; lasciando il tasto torna tutto com'era. Non cambia niente sulla mappa e non
-// manda niente in rete: mostra solo l'immagine che questo browser ha già (i segnalini sotto la nebbia
+// manda niente in rete: mostra solo l'immagine (con i suoi stati, scritti per esteso) che questo browser ha già (i segnalini sotto la nebbia
 // o al buio a un giocatore non arrivano proprio, quindi non si possono «spiare» così).
 (function () {
   'use strict';
@@ -48,10 +48,26 @@
     grande.alt = '';
     grande.draggable = false;
     box.append(grande);
+    const voci = typeof fxElenco === 'function' ? fxElenco(ph) : [];
+    if (ph.querySelector(':scope > .tluce')) voci.push({ nome: typeof tr === 'function' ? tr('Fa luce') : 'Fa luce', html: IC.fire });
+    if (voci.length) {
+      const riga = document.createElement('div');
+      riga.className = 'antStati';
+      riga.append(...voci.map(v => {
+        const s = document.createElement('span');
+        s.innerHTML = v.html;
+        s.append(v.nome);
+        return s;
+      }));
+      box.append(riga);
+    }
     document.body.append(box);
     aperta = box;
   }
   function chiudi() { if (aperta) { aperta.remove(); aperta = null; } }
+
+  // la stessa vista dal menu del segnalino (col telefono non c'è Alt): la chiude un tocco qualsiasi
+  window.anteprimaSegnalino = ph => { chiudi(); apri(ph); };
 
   addEventListener('keydown', e => {
     if (e.key !== 'Alt') { chiudi(); return; }                         // Alt con un altro tasto: è una scorciatoia
