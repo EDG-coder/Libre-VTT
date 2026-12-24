@@ -58,7 +58,7 @@
   const DIPINTI = {
     albero: 'albero:quercia', cespuglio: 'albero:cespuglio', roccia: 'roccia:roccia-grigia', tavolo: 'arredo:tavolo', sedia: 'arredo:sedia', cassa: 'oggetto:cassa', botte: 'oggetto:botte', letto: 'arredo:letto-singolo', colonna: 'oggetto:colonna', pozzo: 'oggetto:pozzo', falo: 'oggetto:falo', tappeto: 'oggetto:tappeto',
     casa: 'edificio:casa-tegole', taverna: 'edificio:taverna', chiesa: 'edificio:chiesa', fienile: 'edificio:fienile', stalla: 'edificio:stalla', mulino: 'edificio:mulino', torre: 'edificio:torre', bancarella: 'oggetto:bancarella', fontana: 'oggetto:fontana', orto: 'struttura:orto',
-    cucina: 'interno:stufa', forno: 'interno:forno', lavello: 'interno:lavello', credenza: 'interno:credenza', sgabello: 'interno:sgabello', scrivania: 'interno:scrivania', cassapanca: 'interno:cassapanca', comodino: 'interno:comodino', culla: 'interno:culla', vascaBagno: 'interno:vasca', latrina: 'interno:latrina', calderone: 'interno:calderone', vaso: 'interno:vaso', paravento: 'interno:paravento', scalaInterna: 'interno:scala', specchio: 'interno:specchio', finestra: 'interno:finestra'
+    cucina: 'interno:stufa', poltrona: 'interno:poltrona', divano: 'interno:divano', tavolaApparecchiata: 'interno:tavola', forno: 'interno:forno', lavello: 'interno:lavello', credenza: 'interno:credenza', sgabello: 'interno:sgabello', scrivania: 'interno:scrivania', cassapanca: 'interno:cassapanca', comodino: 'interno:comodino', culla: 'interno:culla', vascaBagno: 'interno:vasca', latrina: 'interno:latrina', calderone: 'interno:calderone', vaso: 'interno:vaso', paravento: 'interno:paravento', scalaInterna: 'interno:scala', specchio: 'interno:specchio', finestra: 'interno:finestra'
   };
   let dipinto = t => catalogo.some(k => k.id === DIPINTI[t]) ? DIPINTI[t] : t;     // senza catalogo resta il disegno
   // ---- interni di una casa (disegnati dal codice, visti dall'alto) ----
@@ -884,7 +884,7 @@
   // gli oggetti che hanno una fiamma o una luce dentro: [nome, raggio in caselle, colore, x, y della fiamma dal centro]
   const LUCI_OGGETTI = [
     [/^luce:candela$/, 2], [/^luce:candelabro$/, 3], [/^luce:cristalli$/, 2.5, '#8fd6ff'], [/^luce:sfera/, 3, '#8fd6ff'], [/^luce:/, 4],
-    [/falo|torcia|fiaccol|lanterna/, 4], [/braciere|camino|fuoco/, 3.5], [/^interno:forno$/, 2, '#ffb45a', 0, 0.45], [/^interno:stufa$/, 1.5],
+    [/falo|torcia|fiaccol|lanterna/, 4], [/braciere|camino|fuoco/, 3.5], [/^interno:forno$/, 2, '#ffb45a', 0, 0.64], [/^interno:stufa$/, 1.5],
     [/^interno:comodino$/, 2, '#ffb45a', -0.16, -0.13], [/^interno:scrivania$/, 2, '#ffb45a', 0.58, -0.22], [/^oggetto:altare$/, 2]
   ];
   let luceDi = o => LUCI_OGGETTI.find(([re]) => re.test(o.t));
@@ -1448,7 +1448,7 @@
   // Con «Aggancia alle caselle» un lato di 1 o 3 caselle sta al centro della casella, uno di 2 o 4 sull'incrocio; sedie e
   // sgabelli finiscono al centro. Tavoli e panche nascono larghi un numero intero di caselle (le mappe salvate restano come sono).
   let aggancio = true;
-  const INTERE = { 'arredo:tavolo': 2, 'arredo:tavolo-rotondo': 2, 'arredo:panca': 2, tavolaApparecchiata: 2, 'oggetto:tavolo-alchimista': 2, 'oggetto:altare': 2 };
+  const INTERE = { 'arredo:tavolo': 2, 'arredo:tavolo-rotondo': 2, 'arredo:panca': 2, tavolaApparecchiata: 2, 'interno:tavola': 2, 'oggetto:tavolo-alchimista': 2, 'oggetto:altare': 2 };
   let scalaIntera = id => { const n = INTERE[id], cat = catalogo.find(k => k.id === id), w = cat ? cat.w : (OGG[id] || {}).w; return n && w && aggancio && !P.libera ? +(n / w).toFixed(4) : 1; };
   let ingombro = o => {                                     // larghezza e altezza in caselle, con la rotazione
     let w = larghezza(o), h = w;
