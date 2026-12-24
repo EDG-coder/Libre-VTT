@@ -247,6 +247,9 @@
   function trama(c, id, z, ox, oy) {
     let t = trame.get(id);
     if (!t) {
+      if (id === 4) { t = assiDiLegno(); trame.set(id, t); }
+    }
+    if (!t) {
       const d = DIPINTA[id], L = 768; t = document.createElement('canvas'); t.width = t.height = L; const q = t.getContext('2d');
       q.fillStyle = d.base; q.fillRect(0, 0, L, L);
       const ripeti = (x, y, r, f) => { for (const dx of [-L, 0, L]) for (const dy of [-L, 0, L]) if (x + dx > -r && x + dx < L + r && y + dy > -r && y + dy < L + r) f(x + dx, y + dy); };
@@ -266,6 +269,33 @@
     }
     const p = c.createPattern(t, 'repeat'); p.setTransform(new DOMMatrix().translateSelf(ox, oy).scaleSelf(z * 8 / t.width)); return p;
   }
+  // pavimento di legno: quattro assi per casella, lunghe da una a tre caselle, ognuna col suo tono e le sue venature
+  function assiDiLegno() {
+    const L = 768, A = 24, t = document.createElement('canvas'); t.width = t.height = L; const q = t.getContext('2d');
+    const toni = ['#8d6844', '#96704a', '#87623f', '#9b7650', '#82603f'];
+    for (let r = 0; r < L / A; r++) {
+      const y = r * A, inizio = Math.floor(hash(r, 41) * L);
+      for (let x = 0, i = 0; x < L; i++) {
+        let l = Math.floor(96 + hash(r * 13 + i, 7) * 190); if (L - x - l < 96) l = L - x;
+        for (const dx of [inizio + x, inizio + x - L]) {
+          q.save(); q.translate(dx, y); q.beginPath(); q.rect(0, 0, l, A); q.clip();
+          q.fillStyle = toni[Math.floor(hash(r + 3, i * 11) * toni.length)]; q.fillRect(0, 0, l, A);
+          q.lineCap = 'round';
+          for (let v = 0; v < 4; v++) {
+            const vy = 4 + hash(r * 5 + v, i) * (A - 8), vx = hash(i + v, r) * l * 0.6, vl = l * (0.2 + 0.5 * hash(v, r + i));
+            q.strokeStyle = v % 2 ? 'rgba(255,220,170,.13)' : 'rgba(55,30,12,.2)'; q.lineWidth = 1.5;
+            q.beginPath(); q.moveTo(vx, vy); q.quadraticCurveTo(vx + vl / 2, vy + (hash(v, i) - 0.5) * 6, vx + vl, vy); q.stroke();
+          }
+          if (hash(r, i * 29) > 0.82) { q.fillStyle = 'rgba(60,35,15,.35)'; q.beginPath(); q.ellipse(l * (0.2 + 0.6 * hash(i, r * 7)), A / 2, 5, 2.6, 0, 0, 7); q.fill(); }
+          q.fillStyle = 'rgba(255,225,180,.16)'; q.fillRect(0, 1.5, l, 1.5);
+          q.fillStyle = 'rgba(45,24,10,.5)'; q.fillRect(0, 0, l, 1.5); q.fillRect(0, 0, 2, A);
+          q.restore();
+        }
+        x += l;
+      }
+    }
+    return t;
+  }
   function miniatura(id) {
     const t = document.createElement('canvas'); t.width = t.height = 96; const m = t.getContext('2d'); m.fillStyle = trama(m, id, 24, 0, 0); m.fillRect(0, 0, 96, 96); return t.toDataURL();
   }
@@ -276,7 +306,7 @@
       if (filtro && !filtro(x, y)) continue;
       const id = idDi ? idDi(x, y) : D.ter[y * w + x];
       if (id >= 100) { const t = texDi(id), im = t && immagine(t.file); if (im && im.complete && im.naturalWidth) { const k = t.scala || 3, sw = im.naturalWidth / k, sh = im.naturalHeight / k; c.drawImage(im, (x % k) * sw, (y % k) * sh, sw, sh, ox + x * z, oy + y * z, z + 0.6, z + 0.6); } else { c.fillStyle = '#8c8577'; c.fillRect(ox + x * z, oy + y * z, z + 0.6, z + 0.6); } continue; }
-      if (DIPINTA[id]) { c.fillStyle = motivi[id] || (motivi[id] = trama(c, id, z, ox, oy)); c.fillRect(ox + x * z, oy + y * z, z + 0.6, z + 0.6); continue; }
+      if (DIPINTA[id] || id === 4 && !D.libera) { c.fillStyle = motivi[id] || (motivi[id] = trama(c, id, z, ox, oy)); c.fillRect(ox + x * z, oy + y * z, z + 0.6, z + 0.6); continue; }
       const col = colTerreno(id);
       if (!col) continue;
       const px = ox + x * z, py = oy + y * z, r = hash(x, y);
@@ -284,7 +314,6 @@
       c.save(); c.lineWidth = Math.max(1, z / 28);
       if (D.libera && (id === 3 || id === 4)) { /* niente piastrelle né assi: farebbero i quadrati */ }
       else if (id === 3) { c.strokeStyle = 'rgba(40,40,50,.35)'; c.strokeRect(px + z * 0.04, py + z * 0.04, z * 0.92, z * 0.92); }
-      else if (id === 4) { c.strokeStyle = 'rgba(60,35,15,.4)'; for (let i = 1; i < 3; i++) { c.beginPath(); c.moveTo(px, py + z * i / 3); c.lineTo(px + z, py + z * i / 3); c.stroke(); } }
       else if (id === 1 || id === 8) { c.strokeStyle = id === 1 ? 'rgba(30,70,20,.5)' : 'rgba(30,45,20,.5)'; for (let i = 0; i < 4; i++) { const bx = px + hash(x + i, y * 3) * z, by = py + (0.3 + hash(x * 5, y + i) * 0.6) * z; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + z * 0.05, by - z * 0.14); c.stroke(); } }
       else if (id === 6) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(px + z * (0.25 + r * 0.4), py + z * 0.55, z * 0.18, 3.4, 6); c.stroke(); }
       else if (id === 5 || id === 2) { c.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 3; i++) c.fillRect(px + hash(x + i, y) * z * 0.9, py + hash(x, y + i * 7) * z * 0.9, Math.max(1, z / 22), Math.max(1, z / 22)); }
@@ -853,8 +882,31 @@
   }
   function ombreMuri(c, z, ox, oy) {
     const f = D.ombre || 0; if (!f) return;
-    const so = sole(); c.save(); c.lineCap = 'round'; c.filter = `blur(${(z * (0.04 + 0.3 * so.morb)).toFixed(1)}px)`; c.strokeStyle = `rgba(10,8,20,${(0.6 * f).toFixed(2)})`;
-    for (const m of D.muri) { c.lineWidth = z * ((m.sp || 0.13) + 0.3); c.beginPath(); c.moveTo(ox + (m.x1 + so.x * 0.38) * z, oy + (m.y1 + so.y * 0.38) * z); c.lineTo(ox + (m.x2 + so.x * 0.38) * z, oy + (m.y2 + so.y * 0.38) * z); c.stroke(); }
+    const so = sole(); c.save(); c.filter = `blur(${(z * (0.02 + 0.16 * so.morb)).toFixed(1)}px)`; c.fillStyle = `rgba(10,8,20,${(0.55 * f).toFixed(2)})`;
+    const giro = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    const guscio = pt => {                                   // inviluppo convesso, sempre nello stesso verso
+      pt.sort((a, b) => a.x - b.x || a.y - b.y);
+      const meta = v => { const h = []; for (const p of v) { while (h.length > 1 && giro(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+      return [...meta(pt), ...meta([...pt].reverse())];
+    };
+    c.beginPath();
+    for (const m of D.muri) {
+      const dx = m.x2 - m.x1, dy = m.y2 - m.y1, l = Math.hypot(dx, dy) || 1, r = (m.sp || 0.13) / 2, ux = dx / l * r, uy = dy / l * r, pt = [];
+      for (const [x, y] of [[m.x1 - ux - uy, m.y1 - uy + ux], [m.x1 - ux + uy, m.y1 - uy - ux], [m.x2 + ux - uy, m.y2 + uy + ux], [m.x2 + ux + uy, m.y2 + uy - ux]]) pt.push({ x, y }, { x: x + so.x * 0.42, y: y + so.y * 0.42 });
+      guscio(pt).forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](ox + p.x * z, oy + p.y * z)); c.closePath();
+    }
+    c.fill(); c.restore();
+  }
+  // forni, stufe, camini e candele accesi scaldano quello che hanno intorno, anche di giorno ([raggio, x, y] in caselle)
+  const FIAMME = { 'interno:forno': [1.7, 0, 0.55], 'interno:stufa': [1.1, 0, 0], 'interno:comodino': [0.9, -0.17, -0.14], 'interno:scrivania': [0.9, 0.58, -0.22], 'arredo:camino': [2.2, 0, 0.2] };
+  function aloni(c, z, ox, oy) {
+    c.save(); c.globalCompositeOperation = 'soft-light';
+    for (const o of D.ogg) {
+      const f = FIAMME[o.t] || (/^luce:|fuoco|falo|torcia|lanterna|braciere|camino|fiaccol/.test(o.t) && [2, 0, 0]); if (!f || nascosto(D, o)) continue;
+      const a = (o.r || 0) * Math.PI / 180, s = o.s || 1, x = ox + (o.x + (f[1] * Math.cos(a) - f[2] * Math.sin(a)) * s) * z, y = oy + (o.y + (f[1] * Math.sin(a) + f[2] * Math.cos(a)) * s) * z, R = f[0] * s * z;
+      const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(255,175,70,.6)'); g.addColorStop(0.35, 'rgba(255,155,50,.35)'); g.addColorStop(1, 'rgba(255,140,40,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.1; c.fill(); c.globalAlpha = 1; c.globalCompositeOperation = 'soft-light';
+    }
     c.restore();
   }
   const SENZA_OMBRA = ['oggetto:tappeto', 'oggetto:ragnatela', 'oggetto:pozzanghera', 'oggetto:botola', 'oggetto:piastra-trappola', 'oggetto:scala-chiocciola', 'oggetto:grata', 'interno:finestra'];
@@ -938,7 +990,7 @@
   function disegnaMappa(c, z, ox, oy, W, H) {
     c.fillStyle = '#d9cfae'; c.fillRect(ox, oy, D.w * z, D.h * z);
     const dentro = fn => { c.save(); c.beginPath(); c.rect(ox, oy, D.w * z, D.h * z); c.clip(); fn(); c.restore(); };   // niente sborda dalla mappa (i muri sì, per non dimezzare quelli sul bordo)
-    dentro(() => { if (D.dungeon) disegnaDungeon(c, z, ox, oy); else disegnaTerreno(c, z, ox, oy); disegnaTracciati(c, z, ox, oy); disegnaScogliere(c, z, ox, oy); ombreMuri(c, z, ox, oy); disegnaOggetti(c, z, ox, oy, [0, 1]); }); disegnaMuri(c, z, ox, oy); dentro(() => { disegnaOggetti(c, z, ox, oy, [2, 3]); disegnaZone(c, z, ox, oy); });
+    dentro(() => { if (D.dungeon) disegnaDungeon(c, z, ox, oy); else disegnaTerreno(c, z, ox, oy); disegnaTracciati(c, z, ox, oy); disegnaScogliere(c, z, ox, oy); ombreMuri(c, z, ox, oy); disegnaOggetti(c, z, ox, oy, [0, 1]); aloni(c, z, ox, oy); }); disegnaMuri(c, z, ox, oy); dentro(() => { disegnaOggetti(c, z, ox, oy, [2, 3]); disegnaZone(c, z, ox, oy); });
     atmosfera(c, z, ox, oy);
     effettoLuci(c, z, ox, oy, W || D.w * z, H || D.h * z);
   }
@@ -2509,7 +2561,7 @@
     eVano: [() => eVano, v => { eVano = v; }], forma: [() => forma, v => { forma = v; }], mosso: [() => mosso, v => { mosso = v; }], disegnaDungeon: [() => disegnaDungeon, v => { disegnaDungeon = v; }], dipingiDungeon: [() => dipingiDungeon, v => { dipingiDungeon = v; }], muriDalContorno: [() => muriDalContorno, v => { muriDalContorno = v; }], interpreta: [() => interpreta, v => { interpreta = v; }], arreda: [() => arreda, v => { arreda = v; }], mettiTrappola: [() => mettiTrappola, v => { mettiTrappola = v; }], inForma: [() => inForma, v => { inForma = v; }], segniSegreti: [() => segniSegreti, v => { segniSegreti = v; }], nuovoPavimento: [() => nuovoPavimento, v => { nuovoPavimento = v; }],
     sole: [() => sole, v => { sole = v; }], disegnaZone: [() => disegnaZone, v => { disegnaZone = v; }], zonaScelta: [() => zonaScelta, v => { zonaScelta = v; }], cambiaSole: [() => cambiaSole, v => { cambiaSole = v; }],
     parete: [() => parete, v => { parete = v; }], solco: [() => solco, v => { solco = v; }], trama: [() => trama, v => { trama = v; }],
-    ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ponti: [() => ponti, v => { ponti = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
+    ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ponti: [() => ponti, v => { ponti = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], aloni: [() => aloni, v => { aloni = v; }], assiDiLegno: [() => assiDiLegno, v => { assiDiLegno = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
     spostato: [() => spostato, v => { spostato = v; }], duplica: [() => duplica, v => { duplica = v; }], dallArea: [() => dallArea, v => { dallArea = v; }], copiaAppunti: [() => copiaAppunti, v => { copiaAppunti = v; }], incollaArea: [() => incollaArea, v => { incollaArea = v; }], incolla: [() => incolla, v => { incolla = v; }], duplicaArea: [() => duplicaArea, v => { duplicaArea = v; }], riempiSagoma: [() => riempiSagoma, v => { riempiSagoma = v; }], nuovoOggetto: [() => nuovoOggetto, v => { nuovoOggetto = v; }], semina: [() => semina, v => { semina = v; }], lista: [() => lista, v => { lista = v; }], chiaveSel: [() => chiaveSel, v => { chiaveSel = v; }],
     curva: [() => curva, v => { curva = v; }], disegnaScogliere: [() => disegnaScogliere, v => { disegnaScogliere = v; }], disegnaMuriSpessi: [() => disegnaMuriSpessi, v => { disegnaMuriSpessi = v; }], spessoreSotto: [() => spessoreSotto, v => { spessoreSotto = v; }], muroNuovo: [() => muroNuovo, v => { muroNuovo = v; }], scogliera: [() => scogliera, v => { scogliera = v; }], muroScelto: [() => muroScelto, v => { muroScelto = v; }], cambiaDislivello: [() => cambiaDislivello, v => { cambiaDislivello = v; }], vestiMuro: [() => vestiMuro, v => { vestiMuro = v; }], cambiaMuro: [() => cambiaMuro, v => { cambiaMuro = v; }], tuttiIMuri: [() => tuttiIMuri, v => { tuttiIMuri = v; }], riempiMuriDislivelli: [() => riempiMuriDislivelli, v => { riempiMuriDislivelli = v; }],
   };
