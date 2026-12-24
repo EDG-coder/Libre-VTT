@@ -3637,6 +3637,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Pavimenti su pergamena: stanze, poligoni, grotte e cunicoli. Il contorno e il tratteggio vengono da soli": "Floors on parchment: rooms, polygons, caves and tunnels. The outline and hatching are added for you",
 "Tramonto": "Sunset",
 "Morbidezza": "Softness",
+"Tetto sulle stanze chiuse": "Roof on closed rooms",
+"Dentro le stanze chiuse da muri e porte non arrivano né sole né luna: le ombre le fanno solo le luci": "No sun or moon inside rooms closed by walls and doors: only the lights cast shadows",
 "Lunghezza delle ombre": "Shadow length",
 "Direzione del sole": "Sun direction",
 "Intensità": "Strength",
