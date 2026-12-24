@@ -241,7 +241,7 @@ const fogBox = mk('div', 'tool glass',
      <label class="trow">Finezza <select id="fogRes"></select></label>
      <div class="trow"><button id="fogAll" type="button">Scopri tutto</button><button id="fogNone" type="button">Copri tutto</button></div>
      <div class="trow"><button id="fogFit" type="button" title="Se hai cambiato la mappa, riadatta la nebbia al rettangolo">⤢ Adatta alla mappa</button></div>
-     <p class="tnote">Per i giocatori la parte coperta è nera, e i segnalini che ci stanno sotto non gli vengono nemmeno mandati.</p>
+     <p class="tnote">Per i giocatori la parte coperta non si vede, e i segnalini che ci stanno sotto non gli vengono nemmeno mandati.</p>
    </div>`));
 fogBox.id = 'fogBox';
 document.body.appendChild(fogBox);

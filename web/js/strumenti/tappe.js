@@ -224,6 +224,22 @@
   }
   window.LIBRE_TAPPE = { avvia, chiudi };
 
+  // Trascinando un mostro o una scheda il riquadro si fa piccolo: lasciati lì sotto non finivano sulla mappa
+  // (e se poi il segnalino sta dove c'era il riquadro, resta piccolo per farlo vedere).
+  document.addEventListener('dragstart', e => {
+    const tipi = [...((e.dataTransfer && e.dataTransfer.types) || [])];
+    if (!box || piccolo || box.contains(e.target) || !tipi.some(t => /^application\/x-(voce|sheet|asset|token)$/.test(t))) return;
+    const r = box.getBoundingClientRect();
+    let sotto = false;
+    const lasciato = d => { sotto = d.clientX >= r.left && d.clientX <= r.right && d.clientY >= r.top && d.clientY <= r.bottom; };
+    const fine = () => {
+      document.removeEventListener('drop', lasciato, true); document.removeEventListener('dragend', fine, true);
+      if (!sotto && piccolo) { piccolo = false; disegna(); }
+    };
+    document.addEventListener('drop', lasciato, true); document.addEventListener('dragend', fine, true);
+    setTimeout(() => { piccolo = true; disegna(); }, 0);   // cambiare la pagina dentro «dragstart» annullerebbe il trascinamento
+  });
+
   // ---------- all'apertura ----------
   const master = () => (typeof NET !== 'undefined' && NET.on ? !!(NET.me && NET.me.role === 'master') : true);
   const prontoTavolo = () => new Promise(ok => {

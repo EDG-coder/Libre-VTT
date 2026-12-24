@@ -605,7 +605,7 @@
     "Trascina un mostro dal Compendio sulla mappa, o creane uno tuo con «Nuova scheda» scegliendo Mostro. Nella sua scheda clicca iniziativa e attacchi per tirare.": "Drag a monster from the Compendium onto the map, or create your own with “New sheet” choosing Monster. On its sheet click initiative and attacks to roll.",
     "Apri il Compendio": "Open the Compendium",
     "Un round di prova": "A test round",
-    "In Ordine dei turni spunta «Attivo», poi tira l'iniziativa: i tiri fatti prima restano in attesa. Dopo un attacco premi «Danni» in chat.": "In Turn order tick “Active”, then roll initiative: rolls made before are kept waiting. After an attack press “Damage” in the chat.",
+    "In Ordine dei turni spunta «Attivo», poi tira l'iniziativa: i tiri fatti prima restano in attesa. Dopo un attacco premi «Danni», poi togli i PF al mostro: doppio clic sul suo segnalino apre la scheda.": "In Turn order tick “Active”, then roll initiative: rolls made before are kept waiting. After an attack press “Damage”, then take the HP off the monster: double-click its token to open the sheet.",
     "Apri i turni": "Open turns",
     "Cosa vedono i giocatori": "What players see",
     "Nel menu delle scene premi la puntina per mostrarla ai giocatori, poi controlla con l'anteprima in Visibilità. Le porte segrete loro non le vedono; in rete puoi anche aprire la vista giocatore.": "In the scene menu press the pin to show it to the players, then check with the preview in Visibility. They do not see secret doors; in an online game you can also open the player view.",

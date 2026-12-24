@@ -79,10 +79,10 @@
     const f = cur && cur.fog, cella1 = (s, x, y) => { const cx = Math.floor((x - f.x) / f.cell), cy = Math.floor((y - f.y) / f.cell); return cx >= 0 && cy >= 0 && cx < f.cols && cy < f.rows && s[cy * f.cols + cx] === '1'; };
     for (const p of world.querySelectorAll('.photo')) {
       let via = false;
-      if (v && conduco() && !delParty(p)) {
+      if (conduco() && stato.anteprima && !delParty(p)) {
         const r = rectOf(p), x = r.x + r.w / 2, y = r.y + r.h / 2, liv = p.dataset.layer || 'tokens';
         if (liv === 'hidden') via = true;
-        else if (liv === 'tokens' && (!zonaAttiva(f) || cella1(f.zona, x, y))) via = !C.visibile(v, x, y);
+        else if (v && liv === 'tokens' && (!zonaAttiva(f) || cella1(f.zona, x, y))) via = !C.visibile(v, x, y);
         else via = !!(f && f.on && f.cells && !cella1(f.cells, x, y));
       }
       p.classList.toggle('fuoriVista', via);
@@ -162,7 +162,7 @@
     aggancia();
     const v = vistaOra();
     const fog = cur && cur.fog;
-    velaAnteprima(stato.anteprima ? v : null);
+    velaAnteprima(v);
     if (!v) { tela.hidden = tinta.hidden = true; ultimoDisegno = null; return; }
     const b = rectOf(board);
     if (!(b.w > 0 && b.h > 0)) { tela.hidden = tinta.hidden = true; ultimoDisegno = null; return; }

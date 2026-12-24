@@ -1779,7 +1779,7 @@
       // sc.mm: cosa ha messo il map maker (immagine, muri e luci), per cambiare solo quello la volta dopo
       const fatti = () => ({ img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id) });
       if (sc && sc.bg && !sc.mm) sc = null;                // ha un'immagine sua, non del map maker: non si tocca
-      if (!sc) { sc = nuova; sc.mm = fatti(); delete sc.mmImg; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
+      if (!sc) { sc = nuova; for (let i = 2; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 36)} ${i}`; sc.mm = fatti(); delete sc.mmImg; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
       await salvaCampagna(sc.id);
       const prima = sc.luce || nuova.luce, mio = sc.mm || { muri: [], luci: [] }, vecchia = mio.img;
