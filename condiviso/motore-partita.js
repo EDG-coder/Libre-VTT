@@ -707,7 +707,9 @@ function sceneFor(c, sc) {
     if (out.mm && out.mm.ombre) {
       const v = out.vista, ombre = v ? LUCE.oggettiInLuce(v.luci, out.mm.ombre, (x, y) => LUCE.visibile(v, x, y) && !hiddenByFog(sc, { l: x, t: y, w: 0, h: 0 })) : [];
       if (ombre.length) v.ombre = ombre;
-      out.mm = { ...out.mm, ombre: undefined };
+      // delle forme delle immagini importate, solo quelle degli oggetti che vede
+      const sagome = {}; for (const o of ombre) if (out.mm.sagome && out.mm.sagome[o.f]) sagome[o.f] = out.mm.sagome[o.f];
+      out.mm = { ...out.mm, ombre: undefined, sagome };
     }
   }
   else {

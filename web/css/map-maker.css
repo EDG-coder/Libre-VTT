@@ -142,6 +142,11 @@
 .mmMioSel[hidden] { display: none; }
 .mmMioSel label { flex: 1; }
 .mmMioSel input { width: 100%; box-sizing: border-box; }
+.mmMioOpz { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.mmMioOpz h4, .mmMioOpz .mmNota { margin: 0; }
+#mmRoot .mmPannello .mmMioOpz label.mmMioAlt { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.mmMioOpz input[type=range] { width: 100%; }
+.mmPunti { width: 100%; aspect-ratio: 1; height: auto; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; cursor: crosshair; touch-action: none; }
 #mmRoot .mmPannello label.mmPic, #mmRoot .mmGenCampi label.mmPic { flex-direction: row; align-items: center; gap: 6px; }
 
 /* telefono: due righe in alto (nome e Annulla/Ripeti; misure, generatori e file), gli strumenti in una fila, poi la mappa e le opzioni */

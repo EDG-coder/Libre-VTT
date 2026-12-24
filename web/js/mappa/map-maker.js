@@ -1001,15 +1001,23 @@
     [/^interno:comodino$/, 2, '#ffb45a', -0.16, -0.13], [/^interno:scrivania$/, 2, '#ffb45a', 0.58, -0.22], [/^oggetto:altare$/, 2]
   ];
   let luceDi = o => LUCI_OGGETTI.find(([re]) => re.test(o.t));
+  // le immagini importate: le luci le mette l'utente, in punti dell'immagine (dx e dy in frazioni della larghezza)
+  let lumiDi = o => {
+    const k = String(o.t).startsWith('mio:') && catalogo.find(c => c.id === o.t);
+    if (k && k.luci) return k.luci.map(l => [null, l.r, l.col, l.dx * k.w, l.dy * k.w]);
+    const v = luceDi(o); return v ? [v] : [];
+  };
   let eFiamma = o => /^luce:|falo|torcia|braciere|fiaccol/.test(o.t);     // sono solo fiamma: non fanno ombra
   // le luci della mappa: quelle messe a mano più quelle degli oggetti (se lì non ce n'è già una a mano)
   let fuochi = (p = D) => {
     const mie = (p.luci || []).map(l => ({ x: l.x, y: l.y, r: l.r, col: l.col })), tutte = [...mie];
     for (const o of p.ogg) {
-      const v = !o.segreto && !nascosto(p, o) && luceDi(o); if (!v) continue;
-      const [, r, col = '#ffb45a', dx = 0, dy = 0] = v, a = (o.r || 0) * Math.PI / 180, s = o.s || 1;
-      const x = +(o.x + (dx * Math.cos(a) - dy * Math.sin(a)) * s).toFixed(2), y = +(o.y + (dx * Math.sin(a) + dy * Math.cos(a)) * s).toFixed(2);
-      if (!mie.some(l => Math.hypot(l.x - x, l.y - y) < 0.75)) tutte.push({ x, y, r: +(r * s).toFixed(2), col, di: o });
+      if (o.segreto || nascosto(p, o)) continue;
+      for (const [, r, col = '#ffb45a', dx = 0, dy = 0] of lumiDi(o)) {
+        const a = (o.r || 0) * Math.PI / 180, s = o.s || 1;
+        const x = +(o.x + (dx * Math.cos(a) - dy * Math.sin(a)) * s).toFixed(2), y = +(o.y + (dx * Math.sin(a) + dy * Math.cos(a)) * s).toFixed(2);
+        if (!mie.some(l => Math.hypot(l.x - x, l.y - y) < 0.75)) tutte.push({ x, y, r: +(r * s).toFixed(2), col, di: o });
+      }
     }
     return tutte;
   };
@@ -1056,7 +1064,7 @@
     }
     const tot = luci.reduce((t, l) => t + l.w, 0), tetto = alChiuso(o.x, o.y), out = [];
     // all'aperto il sole (o la luna) fa sempre la sua ombra: di giorno un falò la schiarisce soltanto, di notte la luna sparisce dove arriva una fiamma
-    if (!tetto) out.push({ ...so, f: 1 - notte + (luceDi(o) ? 0 : notte * FORZA_LUNA * Math.max(0, 1 - tot * 6)) });
+    if (!tetto) out.push({ ...so, f: 1 - notte + (lumiDi(o).length ? 0 : notte * FORZA_LUNA * Math.max(0, 1 - tot * 6)) });
     // le fiamme fanno le loro ombre al coperto e di notte, ognuna con la sua parte di forza
     for (const l of luci) out.push({ x: l.x * l.l, y: l.y * l.l, d: l.d, p: l.p, da: l.da, morb: so.morb,
       f: ((tetto ? (1 - notte) * 0.6 : 0) + notte) * Math.min(1, l.w * 6) * Math.min(1, 0.35 + 0.9 * l.w) * Math.sqrt(l.w / tot) });
@@ -1076,7 +1084,7 @@
   function luceFiamme(q, z, ox, oy) {
     const fiamme = fuochi(); if (!fiamme.length) return null;
     const t = q.getTransform(), W = q.canvas.width, H = q.canvas.height;
-    const chiave = JSON.stringify([z, ox, oy, t.a, t.b, t.c, t.d, t.e, t.f, W, H, quantoNotte(), D.ogg, D.luci, D.muri, D.porte, D.nascosti, fiamme.map(f => [f.x, f.y, f.r]), catalogo.length, D.ogg.filter(o => { const c = catalogo.find(k => k.id === o.t); return c && immagine(c.file).complete; }).length]);
+    const chiave = JSON.stringify([mieVer, z, ox, oy, t.a, t.b, t.c, t.d, t.e, t.f, W, H, quantoNotte(), D.ogg, D.luci, D.muri, D.porte, D.nascosti, fiamme.map(f => [f.x, f.y, f.r]), catalogo.length, D.ogg.filter(o => { const c = catalogo.find(k => k.id === o.t); return c && immagine(c.file).complete; }).length]);
     if (luceTenuta.chiave === chiave) return luceTenuta.su;
     const k = 0.65 + 0.35 * quantoNotte(), su = luceTenuta.su || document.createElement('canvas'), m = (su.width = W, su.height = H, su.getContext('2d'));
     const k_ = Math.hypot(t.a, t.b) || 1;
@@ -1105,7 +1113,7 @@
   }
   // l'ombra di un oggetto: la sua sagoma trascinata da terra. «so» dice da che parte e quanto; con «so.p» parte da una fiamma
   // quanto è alto un oggetto, in caselle: decide la lunghezza della sua ombra
-  let altezza = (o, cat) => (ALTEZZE.find(([n]) => cat.id.includes(n)) || [0, { Alberi: 0.45, Edifici: 0.36, Rocce: 0.18, Strutture: 0.16 }[cat.cat] || 0.12])[1] * (o.s || 1) * 1.4;
+  let altezza = (o, cat) => cat.alt >= 0 ? cat.alt * (o.s || 1) : (ALTEZZE.find(([n]) => cat.id.includes(n)) || [0, { Alberi: 0.45, Edifici: 0.36, Rocce: 0.18, Strutture: 0.16 }[cat.cat] || 0.12])[1] * (o.s || 1) * 1.4;
   function stendiSagoma(g, z, ox, oy, o, cat, so) {
     const im = immagine(cat.file); if (!im.complete || !im.naturalWidth) return;
     const lato = cat.w * (o.s || 1) * z, alto = lato * im.naturalHeight / im.naturalWidth, h = altezza(o, cat) * z;
@@ -1145,7 +1153,7 @@
   const MOBILI = ['Interni di casa', 'Arredi', 'Oggetti'];
   const ALTEZZE = [['sgabello', 0.07], ['sedia', 0.08], ['panca', 0.08], ['letto', 0.09], ['culla', 0.09], ['vasca', 0.09], ['armadio', 0.26], ['libreria', 0.24], ['forno', 0.22], ['camino', 0.22], ['specchio', 0.2], ['paravento', 0.2], ['credenza', 0.14], ['lavello', 0.14]];
   let mobile = cat => !!cat && MOBILI.includes(cat.cat) && !SENZA_OMBRA.includes(cat.id);
-  let aTerra = (o, cat) => !!cat && !o.ombra && liv(o) <= 1 && !['Piante', 'Luci'].includes(cat.cat) && !SENZA_OMBRA.includes(cat.id) && !eFiamma(o);
+  let aTerra = (o, cat) => !!cat && !o.ombra && cat.alt !== 0 && liv(o) <= 1 && !['Piante', 'Luci'].includes(cat.cat) && !SENZA_OMBRA.includes(cat.id) && !eFiamma(o);
   // l'ombra di una fiamma non passa sotto il mobile accanto per rispuntare di là come un tassello staccato: si ferma al suo bordo
   let fermaOmbra = (o, cat, so) => {
     const h = altezza(o, cat), dx = so.x * h, dy = so.y * h, [w, a] = ingombro(o); let k = 1;
@@ -1185,7 +1193,7 @@
     const t = c.getTransform(); if (toccato || t.b || t.c) return disegna(c, z, ox, oy);
     const W = c.canvas.width, H = c.canvas.height, px = t.a * ox + t.e, py = t.d * oy + t.f;   // dove cade l'angolo della mappa
     let pronte = 0; for (const i of immagini.values()) if (i.complete) pronte++;
-    const chiave = JSON.stringify([z, t.a, t.d, W, H, pronte, catalogo.length, D.w, D.h, D.ogg, D.muri, D.porte, D.luci, D.ombre, D.sole, D.atm, D.tetto, D.nascosti]);
+    const chiave = JSON.stringify([mieVer, z, t.a, t.d, W, H, pronte, catalogo.length, D.w, D.h, D.ogg, D.muri, D.porte, D.luci, D.ombre, D.sole, D.atm, D.tetto, D.nascosti]);
     let e = tenuti[nome];
     if (!e || e.chiave !== chiave || Math.abs(px - e.px) > e.mx || Math.abs(py - e.py) > e.my) {
       const mossa = !!e && e.chiave === chiave, mx = mossa ? Math.round(W * 0.2) : 0, my = mossa ? Math.round(H * 0.2) : 0;   // il margine solo quando si sta spostando
@@ -1334,6 +1342,7 @@
     }
     segniSegreti(ctx, z, ox, oy);
     if (sopra) sopra(ctx, vista);
+    anelliLuce();
     if (sel) { evidenzia(sel); disegnaManiglie(); }
     for (const s of gruppo()) evidenzia({ k: nomeSel(s.k), i: P[s.k].indexOf(s.o) });
     if (trascina && trascina.anteprima) anteprima(trascina);
@@ -2154,10 +2163,20 @@
   }
   // gli oggetti che al tavolo possono fare ombra con le luci dei personaggi: solo quelli già dipinti nell'immagine
   // (niente trappole né livelli nascosti), in caselle
+  // le immagini importate al tavolo non ci sono: si manda solo la loro forma, piccola e nera
+  const sagomine = new Map();
+  let sagomina = cat => {
+    let u = sagomine.get(cat.file); if (u) return u;
+    const im = immagine(cat.file); if (!im.complete || !im.naturalWidth) return null;
+    const k = 64 / Math.max(im.naturalWidth, im.naturalHeight), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillRect(0, 0, c.width, c.height);
+    sagomine.set(cat.file, u = c.toDataURL('image/png')); return u;
+  };
   let oggettiAlti = () => P.ogg.map(o => {
     const cat = catalogo.find(k => k.id === o.t); if (!cat || o.segreto || nascosto(P, o) || liv(o) > 1 || !aTerra(o, cat) && !eFiamma(o)) return null;
     const im = immagine(cat.file), w = cat.w * (o.s || 1), h = w * (im.naturalWidth ? im.naturalHeight / im.naturalWidth : 1);
-    return { x: o.x, y: o.y, w, h, a: (o.r || 0) * Math.PI / 180, alt: altezza(o, cat), ...(cat.file.startsWith('data:') ? {} : { f: cat.file }) };
+    return { x: o.x, y: o.y, w, h, a: (o.r || 0) * Math.PI / 180, alt: altezza(o, cat), f: cat.file.startsWith('data:') ? sagomina(cat) || undefined : cat.file };
   }).filter(Boolean);
   let fileUvtt = perScena => new File([JSON.stringify(uvtt(perScena))], nomeFile() + '.dd2vtt', { type: 'application/json' });
   function esporta(cosa) {
@@ -2166,7 +2185,7 @@
       else if (cosa === 'uvtt') scarica(fileUvtt(), nomeFile() + '.dd2vtt');
       else if (cosa === 'progetto') {                     // le immagini importate usate viaggiano dentro il file: si riapre ovunque
         const asset = {};
-        for (const o of P.ogg) if (String(o.t).startsWith('mio:') && !asset[o.t]) { const k = catalogo.find(c => c.id === o.t); if (k) asset[o.t] = { nome: k.nome, w: k.w, src: k.file }; }
+        for (const o of P.ogg) if (String(o.t).startsWith('mio:') && !asset[o.t]) { const k = catalogo.find(c => c.id === o.t); if (k) asset[o.t] = { nome: k.nome, w: k.w, src: k.file, ...scelteMie(k) }; }
         scarica(new Blob([JSON.stringify(Object.keys(asset).length ? { ...P, asset } : P)], { type: 'application/json' }), nomeFile() + '.libre-mappa');
       }
     } catch (err) { avviso(err.message); }
@@ -2218,9 +2237,12 @@
       // le luci della mappa hanno già le loro ombre dipinte: al tavolo ne fanno di nuove solo le altre (e queste se le sposti)
       for (const l of nuova.luce.luci) l.fissa = true;
       const k = nuova.grid.size, b = nuova.board, tondo = v => Math.round(v * 10) / 10;
-      const ombre = alti.slice(0, 2000).map(o => ({ x: tondo(b.x + o.x * k), y: tondo(b.y + o.y * k), w: tondo(o.w * k), h: tondo(o.h * k), a: tondo(o.a), alt: tondo(o.alt * k), ...(o.f ? { f: o.f } : {}) }));
+      // le forme delle immagini importate si tengono una volta sola (mm.sagome): gli oggetti le indicano per nome, così
+      // ai giocatori non si rimandano a ogni mossa
+      const sagome = {}, nomeForma = f => { if (!f || !String(f).startsWith('data:')) return f; let h = 2166136261; for (let i = 0; i < f.length; i++) h = Math.imul(h ^ f.charCodeAt(i), 16777619); const n = 's:' + (h >>> 0).toString(36); sagome[n] = f; return n; };
+      const ombre = alti.slice(0, 2000).map(o => ({ x: tondo(b.x + o.x * k), y: tondo(b.y + o.y * k), w: tondo(o.w * k), h: tondo(o.h * k), a: tondo(o.a), alt: tondo(o.alt * k), ...(o.f ? { f: nomeForma(o.f) } : {}) }));
       // sc.mm: cosa ha messo il map maker (immagine, muri e luci), per cambiare solo quello la volta dopo
-      const esa = nuova.mmForma, fatti = () => ({ ...(esa ? { esa: true } : {}), img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre });
+      const esa = nuova.mmForma, fatti = () => ({ ...(esa ? { esa: true } : {}), img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre, sagome });
       if (sc && sc.bg && !sc.mm) sc = null;                // ha un'immagine sua, non del map maker: non si tocca
       if (!sc) { sc = nuova; for (let i = 1; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 28)} (${T('mappa')}${i > 1 ? ' ' + i : ''})`; sc.mm = fatti(); delete sc.mmImg; delete sc.mmForma; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
@@ -2303,7 +2325,7 @@
     try {
       const p = JSON.parse(await file.text()); if (!valido(p)) throw 0;
       const asset = p.asset && typeof p.asset === 'object' ? p.asset : {}; delete p.asset; delete p.scena; delete p.di;   // un file aperto fa una scena sua
-      for (const [id, a] of Object.entries(asset)) if (/^mio:[\w-]{1,40}$/.test(id) && a && typeof a.src === 'string' && /^data:image\/(png|webp|jpeg);base64,/.test(a.src) && a.src.length < 4e6 && !catalogo.some(k => k.id === id)) await salvaMio({ id, nome: String(a.nome || '').slice(0, 30) || T('Immagine'), w: Math.max(0.2, Math.min(30, +a.w || 1)), src: a.src });
+      for (const [id, a] of Object.entries(asset)) if (/^mio:[\w-]{1,40}$/.test(id) && a && typeof a.src === 'string' && /^data:image\/(png|webp|jpeg);base64,/.test(a.src) && a.src.length < 4e6 && !catalogo.some(k => k.id === id)) await salvaMio({ id, nome: String(a.nome || '').slice(0, 30) || T('Immagine'), w: Math.max(0.2, Math.min(30, +a.w || 1)), src: a.src, ...scelteMie(a) });
       await copia('sicurezza'); punto(); P = p; sel = null; salvaAuto(); riempiOggetti(); aggiornaUI(); ridisegna();
     }
     catch { avviso(T('Questo file non si legge: non è un progetto del map maker.')); }
@@ -2313,14 +2335,24 @@
   let togliSfondo = false, dbP = null;
   let dbApri = () => dbP || (dbP = new Promise((ok, no) => { const r = indexedDB.open('libre-map-maker', 1); r.onupgradeneeded = () => r.result.createObjectStore('miei', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
   async function dbFai(modo, fn) { const db = await dbApri(); return new Promise((ok, no) => { const t = db.transaction('miei', modo), r = fn(t.objectStore('miei')); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); }
-  let voceMia = a => ({ id: a.id, nome: a.nome, file: a.src, w: a.w, mio: true });
+  // quello che si è scelto per un'immagine: altezza (caselle, 0 = non fa ombra) e luci. Arriva anche da file di altri
+  let scelteMie = a => {
+    const num = (v, min, max) => Math.max(min, Math.min(max, +v || 0)), out = {};
+    if (Number.isFinite(a.alt) && a.alt >= 0) out.alt = num(a.alt, 0, 1.2);
+    const luci = (Array.isArray(a.luci) ? a.luci : []).slice(0, 8).filter(l => l && typeof l === 'object').map(l => ({ dx: num(l.dx, -1.5, 1.5), dy: num(l.dy, -1.5, 1.5), r: num(l.r, 0.5, 20), col: /^#[0-9a-f]{6}$/i.test(l.col) ? l.col : '#ffb45a' }));
+    if (luci.length) out.luci = luci;
+    return out;
+  };
+  let comeAsset = k => ({ id: k.id, nome: k.nome, w: k.w, src: k.file, ...scelteMie(k) });
+  let voceMia = a => ({ id: a.id, nome: a.nome, file: a.src, w: a.w, mio: true, ...scelteMie(a) });
   async function caricaMiei() {
     try { for (const a of (await dbFai('readonly', s => s.getAll())) || []) if (a && a.id && typeof a.src === 'string' && !catalogo.some(k => k.id === a.id)) catalogo.push(voceMia(a)); }
     catch { /* senza IndexedDB (navigazione privata): le immagini restano finché la pagina è aperta */ }
     if (radice) { riempiOggetti(); aggiornaUI(); } ridisegna();
   }
   async function salvaMio(a) {
-    const i = catalogo.findIndex(k => k.id === a.id); if (i >= 0) catalogo[i] = voceMia(a); else catalogo.push(voceMia(a));
+    const k = catalogo.find(c => c.id === a.id);      // resta lo stesso oggetto: il riquadro di altezza e luci lo tiene in mano
+    if (k) Object.assign(k, { nome: a.nome, w: a.w, file: a.src }); else catalogo.push(voceMia(a));   // altezza e luci sono già sull'oggetto
     try { await dbFai('readwrite', s => s.put(a)); } catch { avviso(T('Non riesco a salvare l\'immagine in questo browser: resta finché la pagina è aperta.')); }
   }
   let apriImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('img')); i.src = src; });
@@ -2362,9 +2394,88 @@
     riempiOggetti(); aggiornaUI(); ridisegna();
     avviso(n ? T('Immagini importate: {n}. Le trovi tra gli oggetti, in «Miei».', { n }) + (sfondo ? ' ' + T('In {n} lo sfondo non era di un solo colore ed è rimasto.', { n: sfondo }) : '') : T('Non sono riuscito a leggere queste immagini.'));
   }
+  // ---- altezza e luci di un'immagine importata: ogni modifica si vede subito sulla mappa ----
+  const ALT_SOLITA = 0.17;
+  let mieVer = 0, tMia = 0, mioFoglio = null, puntoSel = 0;
+  let nomeAltezza = v => T(v <= 0 ? 'Nessuna ombra' : v < 0.13 ? 'Basso' : v < 0.25 ? 'Medio' : v < 0.45 ? 'Alto' : 'Molto alto');
+  let quantaLuce = r => T('{n} caselle', { n: +r.toFixed(1) });
+  function mioCambiato(k, subito) {
+    mieVer++; ridisegna();
+    clearTimeout(tMia); tMia = setTimeout(() => { salvaMio(comeAsset(k)); salvaAuto(); }, subito ? 0 : 300);
+  }
+  // l'immagine grande con i punti luce: un clic ne aggiunge uno, si trascinano per spostarli
+  function disegnaPunti(cv_, k) {
+    const im = immagine(k.file), g = cv_.getContext('2d'), W = cv_.width, H = cv_.height;
+    g.clearRect(0, 0, W, H);
+    if (!im.complete || !im.naturalWidth) { im.addEventListener('load', () => disegnaPunti(cv_, k), { once: true }); return; }
+    const scala = Math.min(W * 0.72 / im.naturalWidth, H * 0.72 / im.naturalHeight), w = im.naturalWidth * scala, h = im.naturalHeight * scala;
+    cv_.larga = w;
+    g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    (k.luci || []).forEach((l, i) => {
+      const x = W / 2 + l.dx * w, y = H / 2 + l.dy * w, al = g.createRadialGradient(x, y, 0, x, y, 34);
+      al.addColorStop(0, l.col + 'cc'); al.addColorStop(1, l.col + '00'); g.fillStyle = al; g.beginPath(); g.arc(x, y, 34, 0, 7); g.fill();
+      g.beginPath(); g.arc(x, y, i === puntoSel ? 11 : 9, 0, 7); g.fillStyle = l.col; g.fill(); g.lineWidth = i === puntoSel ? 4 : 2; g.strokeStyle = i === puntoSel ? '#8f74ff' : '#000'; g.stroke();
+      g.fillStyle = '#000'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), x, y + 0.5);
+    });
+  }
+  function rifaiMio(k) {
+    const luci = k.luci || [], l = luci[puntoSel = Math.max(0, Math.min(puntoSel, luci.length - 1))];
+    const alt = k.alt >= 0 ? k.alt : ALT_SOLITA, scritta = el('b', { text: nomeAltezza(alt) });
+    const tela_ = el('canvas', { class: 'mmPunti', width: '320', height: '320', role: 'img', 'aria-label': T('Punti luce sull\'immagine') });
+    const dove = e => { const r = tela_.getBoundingClientRect(), x = (e.clientX - r.left) * 320 / r.width, y = (e.clientY - r.top) * 320 / r.height, w = tela_.larga || 230;
+      return { x, y, w, dx: +Math.max(-0.75, Math.min(0.75, (x - 160) / w)).toFixed(3), dy: +Math.max(-0.75, Math.min(0.75, (y - 160) / w)).toFixed(3) }; };
+    let presa = null;
+    tela_.addEventListener('pointerdown', e => {
+      e.preventDefault(); const p = dove(e), lista = k.luci || [];
+      let i = lista.findIndex(q => Math.hypot(160 + q.dx * p.w - p.x, 160 + q.dy * p.w - p.y) < 18);
+      if (i < 0) { if (lista.length >= 8) return; k.luci = [...lista, { dx: p.dx, dy: p.dy, r: lista.length ? lista[puntoSel].r : 4, col: lista.length ? lista[puntoSel].col : luceCol }]; i = k.luci.length - 1; }
+      puntoSel = i; presa = e.pointerId; try { tela_.setPointerCapture(e.pointerId); } catch { } disegnaPunti(tela_, k); mioCambiato(k);
+    });
+    tela_.addEventListener('pointermove', e => { if (presa !== e.pointerId) return; const p = dove(e); Object.assign(k.luci[puntoSel], { dx: p.dx, dy: p.dy }); disegnaPunti(tela_, k); mioCambiato(k); });
+    tela_.addEventListener('pointerup', () => { if (presa === null) return; presa = null; rifaiMio(k); });
+    tela_.addEventListener('pointercancel', () => { presa = null; });
+    const raggio_ = l && el('b', { text: quantaLuce(l.r) });
+    mioFoglio.replaceChildren(
+      el('label', { class: 'mmMioAlt' }, el('span', {}, T('Altezza') + ': ', scritta),
+        el('input', { type: 'range', min: '0', max: '1.2', step: '0.01', value: String(alt), 'aria-label': T('Altezza'), oninput: e => { k.alt = +e.target.value; scritta.textContent = nomeAltezza(k.alt); mioCambiato(k); } })),
+      el('h4', { text: T('Fa luce') }),
+      el('p', { class: 'mmNota', text: luci.length ? T('Trascina i punti. Un clic altrove ne aggiunge un altro.') : T('Clicca sull\'immagine dove sta la fiamma.') }),
+      tela_,
+      ...(l ? [
+        el('label', { class: 'mmMioAlt' }, el('span', {}, T('Luce {n}: arriva fino a', { n: puntoSel + 1 }) + ' ', raggio_),
+          el('input', { type: 'range', min: '0.5', max: '12', step: '0.5', value: String(l.r), 'aria-label': T('Raggio della luce'), oninput: e => { l.r = +e.target.value; raggio_.textContent = quantaLuce(l.r); mioCambiato(k); } })),
+        el('div', { class: 'mmRiga2' },
+          el('label', { class: 'mmPic' }, el('input', { type: 'color', value: l.col, oninput: e => { l.col = e.target.value; disegnaPunti(tela_, k); mioCambiato(k); } }), T('Colore')),
+          bottone('Togli questa luce', 'Toglie il punto scelto', () => { k.luci = luci.filter((_, i) => i !== puntoSel); if (!k.luci.length) delete k.luci; mioCambiato(k, true); rifaiMio(k); }, 'mmDan'))
+      ] : []));
+    disegnaPunti(tela_, k);
+  }
+  // il riquadro sta sotto «Oggetto scelto», o tra gli oggetti se se ne sta per posare uno importato
+  function riempiMio() {
+    const o = sel && sel.k === 'ogg' ? P.ogg[sel.i] : null, id = o ? o.t : strum === 'oggetto' ? oggId : null;
+    const k = catalogo.find(c => c.mio && c.id === id);
+    if (!k) { if (mioFoglio) { mioFoglio.remove(); mioFoglio = null; } return; }
+    if (!mioFoglio || mioFoglio.id_ !== k.id) { if (mioFoglio) mioFoglio.remove(); mioFoglio = el('div', { class: 'mmMioOpz' }); mioFoglio.id_ = k.id; puntoSel = 0; rifaiMio(k); }
+    const posto = radice.querySelector(o ? '.mmScelto' : '.mmMiei');
+    if (mioFoglio.parentNode !== posto) { if (o) posto.querySelector('h4').after(mioFoglio); else posto.append(mioFoglio); }
+  }
+  // quanta luce fanno i punti dell'immagine che si sta regolando: un cerchio per ciascuno, sulla mappa
+  function anelliLuce() {
+    if (!mioFoglio) return;
+    const { x: ox, y: oy, z } = vista;
+    ctx.save(); ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const f of fuochi(P)) {
+      if (!f.di || f.di.t !== mioFoglio.id_) continue;
+      const x = ox + f.x * z, y = oy + f.y * z;
+      ctx.setLineDash([8, 6]); ctx.lineWidth = 2; ctx.strokeStyle = f.col; ctx.beginPath(); ctx.arc(x, y, f.r * z, 0, 7); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
+      const t = quantaLuce(f.r), w = ctx.measureText(t).width + 12; ctx.fillStyle = 'rgba(20,22,30,.85)'; ctx.fillRect(x - w / 2, y - f.r * z - 10, w, 20); ctx.fillStyle = '#fff'; ctx.fillText(t, x, y - f.r * z);
+    }
+    ctx.restore();
+  }
   function larghezzaMia(v) {
     const k = catalogo.find(c => c.mio && c.id === oggId); if (!k || !(v > 0)) return;
-    k.w = Math.max(0.2, Math.min(30, Math.round(v * 10) / 10)); salvaMio({ id: k.id, nome: k.nome, w: k.w, src: k.file }); ridisegna();
+    k.w = Math.max(0.2, Math.min(30, Math.round(v * 10) / 10)); mieVer++; salvaMio(comeAsset(k)); salvaAuto(); ridisegna();
   }
   async function eliminaMio() {
     const k = catalogo.find(c => c.mio && c.id === oggId); if (!k) return;
@@ -2515,7 +2626,7 @@
     q('#mmNome').value = P.nome; q('#mmW').value = P.w; q('#mmH').value = P.h; q('#mmGriglia').checked = P.griglia; q('.mmForma').value = P.esa ? String(P.esa.rot) : ''; q('.mmForma').hidden = !!P.libera; q('#mmMorbido').checked = P.morbido !== false;
     q('.mmTerr').hidden = !['pennello', 'rettangolo', 'sagoma', 'stanza'].includes(strum); q('.mmPenn').hidden = strum !== 'pennello' && strum !== 'gomma';
     q('.mmOgg').hidden = strum !== 'oggetto';
-    riempiLivelli(); riempiMuriDislivelli();
+    riempiLivelli(); riempiMuriDislivelli(); riempiMio();
     radice.querySelectorAll('.mmAggancio').forEach(l => { l.hidden = !!P.libera; l.firstChild.checked = aggancio; });
     q('#mmFila').checked = fila.on; q('#mmFilaPasso').value = fila.passo; q('.mmFilaOpz').hidden = !fila.on;
     radice.querySelectorAll('[data-verso]').forEach(b => b.classList.toggle('attivo', b.dataset.verso === fila.verso));
@@ -2527,7 +2638,7 @@
     const atm = { tinta: '#ffb066', forza: 0, sat: 1, vign: 0, notte: 0, ...P.atm };
     radice.querySelectorAll('[data-atm]').forEach(b => { const a = { notte: 0, ...ATMOSFERE.find(x => x[0] === b.dataset.atm)[1] }; const si = Object.keys(a).every(k => a[k] === atm[k]); b.classList.toggle('attivo', si); b.setAttribute('aria-pressed', String(si)); });
     if (strum !== ultimoStrum) { ultimoStrum = strum; q('.mmPannello').scrollTop = 0; }      // 15. altro strumento: il menu torna in cima
-    radice.querySelectorAll('.mmPannello input[type=range]').forEach(mostraValore);
+    radice.querySelectorAll('.mmPannello input[type=range]').forEach(i => i.closest('.mmMioOpz') || mostraValore(i));
     aggiornaGruppi(); primaSezione();
   }
   let ultimoStrum = '';
@@ -2966,6 +3077,8 @@
     larghezzaPannello: [() => larghezzaPannello, v => { larghezzaPannello = v; }], mostraPannello: [() => mostraPannello, v => { mostraPannello = v; }], maniglionePannello: [() => maniglionePannello, v => { maniglionePannello = v; }], primaSezione: [() => primaSezione, v => { primaSezione = v; }],
     leggiNumero: [() => leggiNumero, v => { leggiNumero = v; }],
     tavolo: [() => tavolo, v => { tavolo = v; }], copie: [() => copie, v => { copie = v; }], copia: [() => copia, v => { copia = v; }], dbApri: [() => dbApri, v => { dbApri = v; }],
+    lumiDi: [() => lumiDi, v => { lumiDi = v; }], sagomina: [() => sagomina, v => { sagomina = v; }], scelteMie: [() => scelteMie, v => { scelteMie = v; }], comeAsset: [() => comeAsset, v => { comeAsset = v; }],
+    nomeAltezza: [() => nomeAltezza, v => { nomeAltezza = v; }], quantaLuce: [() => quantaLuce, v => { quantaLuce = v; }], mioCambiato: [() => mioCambiato, v => { mioCambiato = v; }], disegnaPunti: [() => disegnaPunti, v => { disegnaPunti = v; }], rifaiMio: [() => rifaiMio, v => { rifaiMio = v; }], riempiMio: [() => riempiMio, v => { riempiMio = v; }], anelliLuce: [() => anelliLuce, v => { anelliLuce = v; }],
     voceMia: [() => voceMia, v => { voceMia = v; }], apriImg: [() => apriImg, v => { apriImg = v; }], ico: [() => ico, v => { ico = v; }], bottone: [() => bottone, v => { bottone = v; }],
     leggiSezioni: [() => leggiSezioni, v => { leggiSezioni = v; }], sezioneAperta: [() => sezioneAperta, v => { sezioneAperta = v; }], ricordaSezione: [() => ricordaSezione, v => { ricordaSezione = v; }], acceso: [() => acceso, v => { acceso = v; }],
     mostra: [() => mostra, v => { mostra = v; }],
