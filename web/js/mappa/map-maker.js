@@ -328,6 +328,14 @@
     const l = Math.max(1, liv(o)), d = z * (0.06 + 0.1 * l) * k;
     c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = z * (0.12 + 0.08 * l) * k; c.shadowOffsetX = d; c.shadowOffsetY = d;
   }
+  // con le ombre accese l'oggetto si disegna due volte: l'ombra del sole, accorciata, e una stretta alla base che lo appoggia a terra
+  function appoggiata(c, z, o, cat, k, disegna) {
+    if (D.ombre && !o.ombra && !['Alberi', 'Piante', 'Luci'].includes(cat.cat) && !SENZA_OMBRA.includes(cat.id)) {
+      c.shadowOffsetX *= 0.4; c.shadowOffsetY *= 0.4; disegna();
+      c.shadowColor = `rgba(25,10,0,${Math.min(0.9, D.ombre * 1.1).toFixed(2)})`; c.shadowBlur = z * 0.09 * k; c.shadowOffsetX = z * 0.015 * k; c.shadowOffsetY = z * 0.02 * k;
+    }
+    disegna();
+  }
   function disegnaOggetti(c, z, ox, oy, livelli) {
     const t = c.getTransform(), k = Math.hypot(t.a, t.b) || 1;   // le ombre non seguono la trasformazione: vanno scalate a mano
     for (const i of inOrdine(D)) {
@@ -338,7 +346,7 @@
       if (EDIF[o.t]) { edificio(c, z, o, k); c.restore(); continue; }
       const lato = ((def ? def.w : cat ? cat.w : 1) * (o.s || 1));
       if (def) { c.scale(z * lato, z * lato); if (!o.ombra && !RILIEVI[o.t]) { c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = z * 0.12 * k; c.shadowOffsetY = z * 0.05 * k; } def.d(c, o); }
-      else if (cat) { const im = immagine(cat.file); if (im.complete && im.naturalWidth) { const hh = lato * im.naturalHeight / im.naturalWidth; c.drawImage(im, -lato * z / 2, -hh * z / 2, lato * z, hh * z); } }
+      else if (cat) { const im = immagine(cat.file); if (im.complete && im.naturalWidth) { const hh = lato * im.naturalHeight / im.naturalWidth; appoggiata(c, z, o, cat, k, () => c.drawImage(im, -lato * z / 2, -hh * z / 2, lato * z, hh * z)); } }
       c.restore();
     }
   }
@@ -2460,7 +2468,7 @@
     avanti: [() => avanti, v => { avanti = v; }], scrivi: [() => scrivi, v => { scrivi = v; }], chiaveScena: [() => chiaveScena, v => { chiaveScena = v; }], leggiScena: [() => leggiScena, v => { leggiScena = v; }], scene: [() => scene, v => { scene = v; }],
     documentoDi: [() => documentoDi, v => { documentoDi = v; }], passa: [() => passa, v => { passa = v; }], riempiScene: [() => riempiScene, v => { riempiScene = v; }], vuota: [() => vuota, v => { vuota = v; }], salvaAuto: [() => salvaAuto, v => { salvaAuto = v; }], valido: [() => valido, v => { valido = v; }],
     sfumatura: [() => sfumatura, v => { sfumatura = v; }], disegnaTerreno: [() => disegnaTerreno, v => { disegnaTerreno = v; }], terrenoACaselle: [() => terrenoACaselle, v => { terrenoACaselle = v; }], edificio: [() => edificio, v => { edificio = v; }],
-    ombraPortata: [() => ombraPortata, v => { ombraPortata = v; }], disegnaOggetti: [() => disegnaOggetti, v => { disegnaOggetti = v; }], disegnaMuri: [() => disegnaMuri, v => { disegnaMuri = v; }], effettoLuci: [() => effettoLuci, v => { effettoLuci = v; }],
+    ombraPortata: [() => ombraPortata, v => { ombraPortata = v; }], appoggiata: [() => appoggiata, v => { appoggiata = v; }], disegnaOggetti: [() => disegnaOggetti, v => { disegnaOggetti = v; }], disegnaMuri: [() => disegnaMuri, v => { disegnaMuri = v; }], effettoLuci: [() => effettoLuci, v => { effettoLuci = v; }],
     disegnaMappa: [() => disegnaMappa, v => { disegnaMappa = v; }], ridisegna: [() => ridisegna, v => { ridisegna = v; }], evidenzia: [() => evidenzia, v => { evidenzia = v; }], anteprima: [() => anteprima, v => { anteprima = v; }],
     contenuto: [() => contenuto, v => { contenuto = v; }], risolviBordi: [() => risolviBordi, v => { risolviBordi = v; }], cambiaMisura: [() => cambiaMisura, v => { cambiaMisura = v; }], latoVicino: [() => latoVicino, v => { latoVicino = v; }],
     disegnaBordi: [() => disegnaBordi, v => { disegnaBordi = v; }], chiudiMenuArea: [() => chiudiMenuArea, v => { chiudiMenuArea = v; }], gruppiSparpaglia: [() => gruppiSparpaglia, v => { gruppiSparpaglia = v; }], sparpaglia: [() => sparpaglia, v => { sparpaglia = v; }],
