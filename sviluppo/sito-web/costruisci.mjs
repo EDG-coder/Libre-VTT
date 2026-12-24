@@ -5,6 +5,7 @@
 //   node sviluppo/sito-web/costruisci.mjs [cartella]      SITO_URL=https://… per robots, sitemap e canonical
 //
 //   /             la pagina di presentazione (sviluppo/sito-web/pagina/)
+//   /pacchetti/   la libreria dei pacchetti extra (catalogo-pacchetti/): catalogo e file da scaricare
 //   /gioca/       il tavolo (web/) con accanto condiviso/, sistemi/ e gli sfondi: gira tutto nel
 //                 browser, senza programma, e salva solo in quel browser
 //   /gioca-ora/  le partite a cui ti sei unito da questo browser (riquadri con la foto) e il codice per una nuova
@@ -21,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { costruisciCatalogo } from './catalogo-plugin.mjs';
+import { costruisciPacchetti } from './catalogo-pacchetti.mjs';
 import { costruisciNovita } from './novita.mjs';
 
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -193,6 +195,7 @@ for (const d of ['it', 'eng']) { mkdirSync(join(OUT, d), { recursive: true }); w
 // (si aggiorna da solo a ogni plugin unito, senza ridistribuire il sito: workflow «Plugin del sito») e
 // plugin-base.json dice dove: la pagina Plugin, il tavolo e l'app leggono da lì; senza, usano questa copia.
 costruisciCatalogo(RADICE, versione, join(OUT, 'plugin'));
+costruisciPacchetti(RADICE, join(OUT, 'pacchetti'));
 const PLUGIN_URL = (process.env.SITO_PLUGIN_URL || '').trim().replace(/\/+$/, '');
 if (PLUGIN_URL && !/^https:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/i.test(PLUGIN_URL)) { console.error('SITO_PLUGIN_URL non valido: ' + PLUGIN_URL); process.exit(1); }
 if (PLUGIN_URL) writeFileSync(join(OUT, 'plugin-base.json'), JSON.stringify({ url: PLUGIN_URL }) + '\n');
@@ -246,6 +249,9 @@ writeFileSync(join(OUT, '_headers'), [
   '/plugin/archivio/*',
   '  Cache-Control: no-cache',
   '/plugin/zip/*',
+  '  Cache-Control: no-cache',
+  // la libreria dei pacchetti: catalogo e file sempre ricontrollati (un pacchetto aggiornato ha gli stessi nomi)
+  '/pacchetti/*',
   '  Cache-Control: no-cache',
   '/immagini/*',
   '  Cache-Control: public, max-age=86400',
