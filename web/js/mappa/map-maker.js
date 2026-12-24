@@ -362,15 +362,9 @@
   function appoggiata(c, z, o, cat, k, disegna) {
     if (D.ombre && !o.ombra && !['Alberi', 'Piante', 'Luci'].includes(cat.cat) && !SENZA_OMBRA.includes(cat.id)) {
       if (!mobile(cat)) { c.shadowOffsetX *= 0.9; c.shadowOffsetY *= 0.9; disegna(); }
+      // sotto il tetto non c'è sole: senza un'ombra d'ambiente, chi è lontano dalle fiamme sembra appoggiato sopra il disegno
+      if (alChiuso(o.x, o.y)) { const d = z * (altezza(o, cat) >= 0.15 ? 0.1 : 0.07) * k; c.shadowColor = 'rgba(20,8,0,.45)'; c.shadowBlur = z * 0.06 * k; c.shadowOffsetX = d; c.shadowOffsetY = d; disegna(); }
       c.shadowColor = `rgba(25,10,0,${Math.min(0.9, D.ombre * 1.1).toFixed(2)})`; c.shadowBlur = z * 0.05 * k; c.shadowOffsetX = z * 0.015 * k; c.shadowOffsetY = z * 0.02 * k;
-    }
-    disegna();
-  }
-  // con le ombre accese l'oggetto si disegna due volte: l'ombra del sole, accorciata, e una stretta alla base che lo appoggia a terra
-  function appoggiata(c, z, o, cat, k, disegna) {
-    if (D.ombre && !o.ombra && !['Alberi', 'Piante', 'Luci'].includes(cat.cat) && !SENZA_OMBRA.includes(cat.id)) {
-      c.shadowOffsetX *= 0.4; c.shadowOffsetY *= 0.4; disegna();
-      c.shadowColor = `rgba(25,10,0,${Math.min(0.9, D.ombre * 1.1).toFixed(2)})`; c.shadowBlur = z * 0.09 * k; c.shadowOffsetX = z * 0.015 * k; c.shadowOffsetY = z * 0.02 * k;
     }
     disegna();
   }
@@ -954,7 +948,7 @@
     if (!tetto) out.push({ ...so, f: 1 - notte + (luceDi(o) ? 0 : notte * FORZA_LUNA * Math.max(0, 1 - tot * 6)) });
     // le fiamme fanno le loro ombre al coperto e di notte, ognuna con la sua parte di forza
     for (const l of luci) out.push({ x: l.x * l.l, y: l.y * l.l, d: l.d, p: l.p, da: l.da, morb: so.morb,
-      f: ((tetto ? 1 - notte : 0) + notte * Math.min(1, l.w * 6) * Math.min(1, 0.35 + 0.9 * l.w)) * Math.sqrt(l.w / tot) });
+      f: ((tetto ? (1 - notte) * 0.6 : 0) + notte) * Math.min(1, l.w * 6) * Math.min(1, 0.35 + 0.9 * l.w) * Math.sqrt(l.w / tot) });
     return out.filter(l => l.f > 0.04);
   }
   let versoOmbra = o => ombreDi(o).reduce((a, b) => b.f > a.f ? b : a, { x: 0, y: 0, morb: sole().morb, f: 0 });   // la più forte
