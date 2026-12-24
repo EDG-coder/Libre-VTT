@@ -50,6 +50,9 @@
   const muri = () => (typeof cur !== 'undefined' && cur && cur.luce && cur.luce.muri) || [];
   const tiri = () => (typeof chat !== 'undefined' ? chat.filter(m => m && m.kind === 'roll').length : 0);
   const conSegnalino = mostro => typeof sheets !== 'undefined' && sheets.some(s => (s.tpl === 'mostro') === mostro && document.querySelector(`.photo[data-sheet="${s.id}"]`));
+  const danni = () => (typeof chat !== 'undefined' && typeof eDanno === 'function' ? chat.filter(eDanno).length : 0);
+  // i PF dei mostri: quelli della scheda e le caselle sui loro segnalini
+  const pfMostri = () => (typeof sheets === 'undefined' ? '' : sheets.filter(s => s.tpl === 'mostro').map(s => s.f.hp + ':' + [...document.querySelectorAll(`.photo[data-sheet="${s.id}"]`)].map(p => p.dataset.vals || '').join()).join(';'));
   const posizione = () => { const p = document.querySelector('.photo[data-pid="tk0"]'); return p ? p.style.left + p.style.top : ''; };
   const FATTO = {
     muovi: g => g.base.pos && posizione() && posizione() !== g.base.pos,
@@ -60,7 +63,8 @@
     muri: () => muri().some(w => !w.porta) && muri().some(w => w.porta),
     personaggio: () => conSegnalino(false),
     mostro: () => conSegnalino(true),
-    round: g => !!(stato().turni && stato().turni.on) && tiri() > g.base.tiri,
+    // turni accesi, un tiro di danni e i PF di un mostro cambiati: prima la spiegazione resta lì
+    round: g => !!(stato().turni && stato().turni.on) && danni() > g.base.danni && pfMostri() !== g.base.pf,
     vedono: () => { const a = document.getElementById('luceAnte'); return !!(a && a.checked) || !!(stato().publicScene && typeof cur !== 'undefined' && cur && stato().publicScene === cur.id); },
     vista: g => g.base.vista && vista() !== g.base.vista,
     muovere: g => g.base.miei && miei() !== g.base.miei,
@@ -92,7 +96,7 @@
       if (typeof scheduleBoardSave === 'function') scheduleBoardSave();
     }
   }
-  function nuovaBase() { giro.base = { tiri: tiri(), pos: posizione(), vista: vista(), miei: miei() }; }
+  function nuovaBase() { giro.base = { tiri: tiri(), pos: posizione(), vista: vista(), miei: miei(), danni: danni(), pf: pfMostri() }; }
   function vai(i) {
     giro.i = Math.max(0, i);
     nuovaBase(); salva(); disegna();
@@ -102,8 +106,23 @@
     for (let k = 1; k <= n; k++) { const j = (giro.i + k) % n; if (!giro.fatte[giro.passi[j].id]) return vai(j); }
     giro.finito = true; salva(); disegna();
   }
+  // Aprendo una scheda che finirebbe sotto «La tua sessione», il riquadro si fa piccolo; chiuse le schede torna.
+  // Una volta per scheda: se lo si riapre a mano, resta aperto.
+  const viste = new WeakSet();
+  let fattoPiccolo = false;
+  function scansaSchede() {
+    if (!box || giro.strada !== 'tappe') return;
+    const schede = [...document.querySelectorAll('.sheetWin')].filter(w => w.getClientRects().length);
+    const nuove = schede.filter(w => !viste.has(w));
+    nuove.forEach(w => viste.add(w));
+    if (!piccolo) {
+      const r = box.getBoundingClientRect();
+      if (nuove.some(w => { const q = w.getBoundingClientRect(); return q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top; })) { piccolo = fattoPiccolo = true; disegna(); }
+    } else if (fattoPiccolo && !schede.length) { piccolo = fattoPiccolo = false; disegna(); }
+  }
   function controlla() {
     if (!giro) return;
+    scansaSchede();
     // accanto al pannello di destra, non sopra
     const lato = document.querySelector('#side.open');
     if (box) box.style.right = (lato && innerWidth > 900 ? Math.max(12, innerWidth - lato.getBoundingClientRect().left + 12) : 12) + 'px';
@@ -165,7 +184,7 @@
     if (strada !== 'tappe' && !giro.finito) testa.appendChild(nodo('span', 'tpDove', nomeStrada));
     const meno = nodo('button', 'tpMeno', piccolo ? '▢' : '–'); meno.type = 'button';
     meno.setAttribute('aria-label', tr(piccolo ? 'Ingrandisci' : 'Riduci'));
-    meno.onclick = () => { piccolo = !piccolo; disegna(); };
+    meno.onclick = () => { piccolo = !piccolo; fattoPiccolo = false; disegna(); };
     testa.appendChild(meno);
     box.appendChild(testa);
     const azioni = nodo('div', 'tpAzioni');
@@ -200,7 +219,8 @@
     }
     bottone('Basta per ora', () => { salva(); chiudi(); });
     if (strada === 'giocatore') bottone(i === passi.length - 1 ? 'Ho capito' : 'Avanti', () => { fatte[s.id] = 1; prossima(); }, 'tpVai');
-    else bottone('Salta questa', () => { fatte[s.id] = fatte[s.id] || 0; if (i === passi.length - 1) { giro.finito = true; salva(); disegna(); } else vai(i + 1); });
+    else if (s.id === 'round') bottone('Ho capito', () => { fatte[s.id] = 1; prossima(); });
+    if (strada !== 'giocatore') bottone('Salta questa', () => { fatte[s.id] = fatte[s.id] || 0; if (i === passi.length - 1) { giro.finito = true; salva(); disegna(); } else vai(i + 1); });
     for (const [et, k] of s.azioni || []) bottone(et, () => { AZIONI[k](); }, 'tpVai');
     box.appendChild(azioni);
     disegnaAnello(s);

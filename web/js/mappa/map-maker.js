@@ -1763,7 +1763,11 @@
         if (doc === P) { scrivi(); aggiornaUI(); } else localStorage.setItem(chiaveScena(id), JSON.stringify(doc));
       }
       emetti('mapmaker.applied', { scene: id });
-      if (!daSolo && !FINESTRA) chiudi(); else avviso(T('Scena aggiornata'));
+      if (!daSolo && !FINESTRA) {
+        chiudi();
+        const s = scenes.find(x => x.id === id);
+        if (s && typeof netSay === 'function') { netSay(T('Mappa applicata alla scena «{n}».', { n: s.name })); }
+      } else avviso(T('Scena aggiornata'));
     } catch (err) { avviso(err.message); }
     invio = null;
     if (ancora) { ancora = false; if (doc === P) programmaVivo(); }
@@ -1776,11 +1780,12 @@
       const nome = String(opz.nome || 'mappa').slice(0, 40);
       const nuova = newScene(nome, 'map');
       await scenaDaUvtt(new File([testo], nome + '.dd2vtt'), nuova);
+      if (typeof reload === 'function') await reload();    // l'immagine compare subito nella scheda Immagini
       let sc = scenes.find(s => s.id === opz.scena);
       // sc.mm: cosa ha messo il map maker (immagine, muri e luci), per cambiare solo quello la volta dopo
       const fatti = () => ({ img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id) });
       if (sc && sc.bg && !sc.mm) sc = null;                // ha un'immagine sua, non del map maker: non si tocca
-      if (!sc) { sc = nuova; for (let i = 2; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 36)} ${i}`; sc.mm = fatti(); delete sc.mmImg; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
+      if (!sc) { sc = nuova; for (let i = 1; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 28)} (${T('mappa')}${i > 1 ? ' ' + i : ''})`; sc.mm = fatti(); delete sc.mmImg; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
       await salvaCampagna(sc.id);
       const prima = sc.luce || nuova.luce, mio = sc.mm || { muri: [], luci: [] }, vecchia = mio.img;
