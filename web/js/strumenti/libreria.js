@@ -77,7 +77,7 @@
       azioni.push(el('button', { type: 'button', class: 'btn ghost', text: tr('Ascolta'), onclick: e => ascolta(p, c, e.currentTarget)?.catch(err => dici(err.message)) }));
       azioni.push(c.tipo === 'effetto' ? bottone(tr('Alla soundboard'), () => aggiungiEffetto(p, c)) : bottone(tr('Alla musica'), () => aggiungiMusica(p, c)));
     }
-    return el('li', { class: 'lbVoce' }, el('span', { class: 'lbVoceNome', text: nome(c.nome) }), ...azioni);
+    return el('li', { class: 'lbVoce' }, el('span', { class: 'lbVoceNome' }, nome(c.nome), c.autore ? el('small', { text: [c.autore, c.licenza].filter(Boolean).join(' · ') }) : null), ...azioni);
   }
 
   // ---- le schede dei pacchetti ----
@@ -150,7 +150,9 @@
       el('p', { class: 'lbSotto', text: tr('Pacchetti extra da scaricare quando servono. Restano sul computer e funzionano senza internet.') }),
       el('div', { class: 'lbSchede', role: 'group', 'aria-label': tr('Tipo') }, ...TIPI.map(([t, n]) => el('button', { type: 'button', 'data-tipo': t, text: tr(n), onclick: () => { scheda = t; disegna(); } }))),
       el('p', { class: 'lbMsg', role: 'status', hidden: true }),
-      el('div', { class: 'lbLista' }));
+      el('div', { class: 'lbLista' }),
+      el('p', { class: 'lbPubblica' }, tr('Hai disegnato una mappa? Pubblicala nel nostro Discord: un admin può includerla in un pacchetto, con il tuo nome. Pubblica solo mappe fatte da te o che hai il diritto di condividere: chi la pubblica accetta che sia distribuita con licenza CC BY 4.0.'), ' ',
+        el('a', { href: 'https://discord.gg/D9fA3fjqEW', target: '_blank', rel: 'noopener noreferrer', text: tr('Apri il Discord') })));
     dlg.addEventListener('close', () => { ascolta.ferma(); messaggio = ''; });
     document.body.appendChild(dlg);
   }

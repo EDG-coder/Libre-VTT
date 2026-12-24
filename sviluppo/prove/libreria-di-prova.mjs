@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { deflateSync, crc32 } from 'node:zlib';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { costruisciPacchetti } from '../sito-web/catalogo-pacchetti.mjs';
 
 const RADICE = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -57,19 +58,21 @@ process.env.LIBRE_SITO = 'http://127.0.0.1:' + server.address().port;
 process.env.LIBRE_LIBRERIA = join(tmp, 'computer');
 
 const require = createRequire(import.meta.url);
+const { creaZipDaVoci } = require('../../server/zip.js');
 const L = require('../../server/libreria.js'), REGOLE = require('../../condiviso/pacchetti-regole.js');
 
 let s = await L.stato();
-assert.equal(s.errore, ''); assert.deepEqual(s.catalogo.map(p => p.id), ['mappe-di-partenza', 'prova-stile', 'prova-suoni']);
+assert.equal(s.errore, ''); const tutti = s.catalogo.map(p => p.id);
+for (const id of ['prova-stile', 'prova-suoni']) assert.ok(tutti.includes(id));
 for (const p of s.catalogo) await L.scarica(p.id);
-assert.equal(L.installati().length, 3);
+assert.equal(L.installati().length, tutti.length);
 assert.ok(L.file('prova-suoni', 'bip.wav') && existsSync(L.file('prova-suoni', 'bip.wav')));
 for (const rel of ['../../etc/passwd', 'pacchetto.json', 'non-c-è.wav']) assert.equal(L.file('prova-suoni', rel), null);
 
 // un file cambiato sul sito senza rifare il catalogo: non si tiene, e resta la copia di prima
 appendFileSync(join(sito, 'pacchetti/prova-suoni/bip.wav'), Buffer.from([1]));
 await assert.rejects(L.scarica('prova-suoni'));
-assert.equal(L.installati().length, 3);
+assert.equal(L.installati().length, tutti.length);
 const bip = readFileSync(join(sito, 'pacchetti/prova-suoni/bip.wav')); bip[50] ^= 1;
 writeFileSync(join(sito, 'pacchetti/prova-suoni/bip.wav'), bip.subarray(0, bip.length - 1));      // stesso peso, altro contenuto
 await assert.rejects(L.scarica('prova-suoni'), /non corrisponde/);
@@ -80,8 +83,19 @@ for (const male of [{ id: '../x' }, { licenza: '' }, { files: [{ ...buono.files[
   { files: [{ ...buono.files[0], path: 'a.svg' }] }, { contenuto: [] }, { tipo: 'plugin' }]) assert.throws(() => REGOLE.voce({ ...buono, ...male }), JSON.stringify(male));
 
 L.rimuovi('prova-stile');
-assert.deepEqual(L.installati().map(p => p.id).sort(), ['mappe-di-partenza', 'prova-suoni']);
+assert.deepEqual(L.installati().map(p => p.id).sort(), tutti.filter(id => id !== 'prova-stile').sort());
 assert.throws(() => L.rimuovi('..'));
+
+// il comando dell'admin: aggiunge una mappa con autore e licenza, e senza --accetta o con indirizzi esterni no
+const comando = join(RADICE, 'sviluppo/strumenti/pacchetti/aggiungi-mappa.mjs'), cartella = join(tmp, 'admin');
+const prova = (file, altri = []) => spawnSync(process.execPath, [comando, file, '--pacchetto', 'comunita', '--nome', 'La torre', '--autore', 'Ada', '--cartella', cartella, ...altri], { encoding: 'utf8' });
+const scena = url => { const f = join(tmp, 'x.libre-scena.zip'); creaZipDaVoci(f, [{ rel: 'scena.json', dati: () => Buffer.from(JSON.stringify({ formato: 'libre-vtt-scena', scena: { bg: { url } } })), mtime: new Date() }, { rel: 'immagini/a.png', dati: () => png(64, [1, 2, 3]), mtime: new Date() }]); return f; };
+assert.notEqual(prova(scena('zip:immagini/a.png')).status, 0);
+assert.notEqual(prova(scena('https://esempio.invalid/a.png'), ['--accetta']).status, 0);
+const fatto = prova(scena('zip:immagini/a.png'), ['--accetta']);
+assert.equal(fatto.status, 0, fatto.stderr);
+const [nuova] = costruisciPacchetti(RADICE, join(tmp, 'sito-admin'), cartella);
+assert.deepEqual([nuova.contenuto[0].autore, nuova.contenuto[0].licenza], ['Ada', 'CC BY 4.0']);
 console.log('Libreria: tutto a posto.');
 
 if (SERVI) {

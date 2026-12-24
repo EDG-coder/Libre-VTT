@@ -4289,5 +4289,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Rimuovere «{n}» dal computer? Le scene già fatte restano; modificandole nel map maker le sue texture dei terreni non ci saranno più.": "Remove «{n}» from this computer? Scenes you already made stay; if you edit them in the map maker, its terrain textures will be gone.",
 "Rimuovere «{n}» dal computer? Scene e suoni che hai già aggiunto restano nella campagna.": "Remove «{n}» from this computer? Scenes and sounds you already added stay in the campaign.",
 "Non è nel catalogo": "Not in the catalogue",
-"«{f}» non corrisponde al catalogo: non lo tengo": "«{f}» does not match the catalogue: not keeping it"
+"«{f}» non corrisponde al catalogo: non lo tengo": "«{f}» does not match the catalogue: not keeping it",
+"Hai disegnato una mappa? Pubblicala nel nostro Discord: un admin può includerla in un pacchetto, con il tuo nome. Pubblica solo mappe fatte da te o che hai il diritto di condividere: chi la pubblica accetta che sia distribuita con licenza CC BY 4.0.": "Drawn a map? Share it on our Discord: an admin can add it to a pack, with your name. Only share maps you made or have the right to share: by sharing it you agree that it is distributed under the CC BY 4.0 licence.",
+"Apri il Discord": "Open the Discord"
 });

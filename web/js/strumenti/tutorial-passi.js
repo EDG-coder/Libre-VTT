@@ -840,7 +840,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.lib.tipi.t": "Stili, mappe, suoni",
     "v.lib.tipi": "Scegli che cosa vedere. Gli stili aggiungono oggetti e terreni al map maker.",
     "v.lib.pacchetti.t": "I pacchetti",
-    "v.lib.pacchetti": "«Scarica» porta il pacchetto sul computer. Poi «Apri» mostra cosa c'è dentro: una mappa diventa una scena, un suono va nella soundboard o nella musica. «Rimuovi» libera spazio: quello che hai già aggiunto resta nella campagna.",
+    "v.lib.pacchetti": "«Scarica» porta il pacchetto sul computer. Poi «Apri» mostra cosa c'è dentro: una mappa diventa una scena, un suono va nella soundboard o nella musica. «Rimuovi» libera spazio: quello che hai già aggiunto resta nella campagna. Le tue mappe puoi pubblicarle nel Discord: il collegamento è in fondo alla finestra.",
     "v.scene.nuova.t": "Nuova scena",
     "v.scene.nuova": "Crea una scena.",
     "v.scene.home.t": "Torna alla home",

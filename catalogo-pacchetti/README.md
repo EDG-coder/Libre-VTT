@@ -17,3 +17,17 @@ avere una licenza che permetta di ridistribuirlo; niente materiale dei manuali u
 Per aggiornare un pacchetto si cambiano i file e si aumenta `versione`.
 
 Le regole sono in `condiviso/pacchetti-regole.js`; la prova è `node sviluppo/prove/libreria-di-prova.mjs`.
+
+Una voce può avere `autore` e `licenza` suoi (le mappe della comunità).
+
+## Aggiungere una mappa ricevuta sul Discord
+
+1. Chiedi all'autore il file della scena (nel tavolo: clic destro sulla scena, «Esporta scena») o il `.dd2vtt`, e la
+   conferma che la mappa è sua (o può condividerla) e che accetta la licenza CC BY 4.0.
+2. Lancia:
+
+       node sviluppo/strumenti/pacchetti/aggiungi-mappa.mjs "La torre.libre-scena.zip" \
+         --pacchetto mappe-della-comunita --nome "La torre" --nome-en "The tower" --autore "Nome dell'autore" --accetta
+
+3. Apri la mappa nel VTT e guardala (niente materiale ufficiale o altrui, niente contenuti inadatti), poi PR e
+   «Sito web».

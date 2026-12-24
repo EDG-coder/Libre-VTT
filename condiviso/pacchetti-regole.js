@@ -52,6 +52,8 @@
       const f = files.get(c.file);
       if (!f || !r.est.test(c.file) || f.bytes > r.max) no('file non valido per la voce: ' + c.file);
       const out = { tipo: c.tipo, file: c.file, nome: lingue(c.nome, 60) };
+      if (c.autore) out.autore = testo(c.autore, 80);             // chi l'ha fatta, se non è chi firma il pacchetto
+      if (c.licenza) out.licenza = testo(c.licenza, 80);
       if (c.anteprima) { if (!files.has(c.anteprima) || !IMMAGINE.test(c.anteprima)) no('anteprima non valida'); out.anteprima = c.anteprima; }
       if (c.tipo === 'oggetto') out.w = numero(c.w, 0.2, 30, 1);
       if (c.tipo === 'terreno') { out.scala = Math.round(numero(c.scala, 1, 8, 3)); out.base = c.base === 'carta' ? 'carta' : 'base'; if (c.blocca === true) out.blocca = true; }
