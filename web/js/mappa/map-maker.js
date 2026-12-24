@@ -361,7 +361,7 @@
   // con le ombre accese l'oggetto si disegna due volte: l'ombra del sole, accorciata, e una stretta alla base che lo appoggia a terra
   function appoggiata(c, z, o, cat, k, disegna) {
     if (D.ombre && !o.ombra && !['Alberi', 'Piante', 'Luci'].includes(cat.cat) && !SENZA_OMBRA.includes(cat.id)) {
-      c.shadowOffsetX *= 0.4; c.shadowOffsetY *= 0.4; disegna();
+      c.shadowOffsetX *= 0.9; c.shadowOffsetY *= 0.9; disegna();
       c.shadowColor = `rgba(25,10,0,${Math.min(0.9, D.ombre * 1.1).toFixed(2)})`; c.shadowBlur = z * 0.09 * k; c.shadowOffsetX = z * 0.015 * k; c.shadowOffsetY = z * 0.02 * k;
     }
     disegna();
@@ -882,7 +882,7 @@
   }
   function ombreMuri(c, z, ox, oy) {
     const f = D.ombre || 0; if (!f) return;
-    const so = sole(); c.save(); c.filter = `blur(${(z * (0.02 + 0.16 * so.morb)).toFixed(1)}px)`; c.fillStyle = `rgba(10,8,20,${(0.55 * f).toFixed(2)})`;
+    const so = sole(); c.save(); c.filter = `blur(${(z * (0.01 + 0.06 * so.morb)).toFixed(1)}px)`; c.fillStyle = `rgba(10,8,20,${(0.55 * f).toFixed(2)})`;
     const giro = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
     const guscio = pt => {                                   // inviluppo convesso, sempre nello stesso verso
       pt.sort((a, b) => a.x - b.x || a.y - b.y);
@@ -892,28 +892,16 @@
     c.beginPath();
     for (const m of D.muri) {
       const dx = m.x2 - m.x1, dy = m.y2 - m.y1, l = Math.hypot(dx, dy) || 1, r = (m.sp || 0.13) / 2, ux = dx / l * r, uy = dy / l * r, pt = [];
-      for (const [x, y] of [[m.x1 - ux - uy, m.y1 - uy + ux], [m.x1 - ux + uy, m.y1 - uy - ux], [m.x2 + ux - uy, m.y2 + uy + ux], [m.x2 + ux + uy, m.y2 + uy - ux]]) pt.push({ x, y }, { x: x + so.x * 0.42, y: y + so.y * 0.42 });
+      for (const [x, y] of [[m.x1 - ux - uy, m.y1 - uy + ux], [m.x1 - ux + uy, m.y1 - uy - ux], [m.x2 + ux - uy, m.y2 + uy + ux], [m.x2 + ux + uy, m.y2 + uy - ux]]) pt.push({ x, y }, { x: x + so.x * 0.7, y: y + so.y * 0.7 });
       guscio(pt).forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](ox + p.x * z, oy + p.y * z)); c.closePath();
     }
     c.fill(); c.restore();
-  }
-  // forni, stufe, camini e candele accesi scaldano quello che hanno intorno, anche di giorno ([raggio, x, y] in caselle)
-  const FIAMME = { 'interno:forno': [1.7, 0, 0.55], 'interno:stufa': [1.1, 0, 0], 'interno:comodino': [0.9, -0.17, -0.14], 'interno:scrivania': [0.9, 0.58, -0.22], 'arredo:camino': [2.2, 0, 0.2] };
-  function aloni(c, z, ox, oy) {
-    c.save(); c.globalCompositeOperation = 'soft-light';
-    for (const o of D.ogg) {
-      const f = FIAMME[o.t] || (/^luce:|fuoco|falo|torcia|lanterna|braciere|camino|fiaccol/.test(o.t) && [2, 0, 0]); if (!f || nascosto(D, o)) continue;
-      const a = (o.r || 0) * Math.PI / 180, s = o.s || 1, x = ox + (o.x + (f[1] * Math.cos(a) - f[2] * Math.sin(a)) * s) * z, y = oy + (o.y + (f[1] * Math.sin(a) + f[2] * Math.cos(a)) * s) * z, R = f[0] * s * z;
-      const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(255,175,70,.6)'); g.addColorStop(0.35, 'rgba(255,155,50,.35)'); g.addColorStop(1, 'rgba(255,140,40,0)');
-      c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.1; c.fill(); c.globalAlpha = 1; c.globalCompositeOperation = 'soft-light';
-    }
-    c.restore();
   }
   const SENZA_OMBRA = ['oggetto:tappeto', 'oggetto:ragnatela', 'oggetto:pozzanghera', 'oggetto:botola', 'oggetto:piastra-trappola', 'oggetto:scala-chiocciola', 'oggetto:grata', 'interno:finestra'];
   function ombraDiffusa(c, z, cat, k) {
     const f = D.ombre || 0; if (!f || !cat || ['Piante', 'Luci'].includes(cat.cat) || SENZA_OMBRA.includes(cat.id)) return;
     const alto = cat.cat === 'Alberi' ? 0.5 : cat.cat === 'Edifici' ? 0.4 : 0.2;
-    const so = sole(); c.shadowColor = `rgba(10,8,20,${(0.75 * f).toFixed(2)})`; c.shadowBlur = z * (0.05 + (0.15 + alto * 0.6) * so.morb) * k; c.shadowOffsetX = z * alto * 1.25 * so.x * k; c.shadowOffsetY = z * alto * 1.25 * so.y * k;
+    const so = sole(); c.shadowColor = `rgba(10,8,20,${(0.75 * f).toFixed(2)})`; c.shadowBlur = z * (0.015 + (0.04 + alto * 0.3) * so.morb) * k; c.shadowOffsetX = z * alto * 1.25 * so.x * k; c.shadowOffsetY = z * alto * 1.25 * so.y * k;
   }
   // atmosfera: saturazione, tinta di luce (calda, fredda…) e bordi scuri, senza dover accendere il buio
   function atmosfera(c, z, ox, oy) {
@@ -990,7 +978,7 @@
   function disegnaMappa(c, z, ox, oy, W, H) {
     c.fillStyle = '#d9cfae'; c.fillRect(ox, oy, D.w * z, D.h * z);
     const dentro = fn => { c.save(); c.beginPath(); c.rect(ox, oy, D.w * z, D.h * z); c.clip(); fn(); c.restore(); };   // niente sborda dalla mappa (i muri sì, per non dimezzare quelli sul bordo)
-    dentro(() => { if (D.dungeon) disegnaDungeon(c, z, ox, oy); else disegnaTerreno(c, z, ox, oy); disegnaTracciati(c, z, ox, oy); disegnaScogliere(c, z, ox, oy); ombreMuri(c, z, ox, oy); disegnaOggetti(c, z, ox, oy, [0, 1]); aloni(c, z, ox, oy); }); disegnaMuri(c, z, ox, oy); dentro(() => { disegnaOggetti(c, z, ox, oy, [2, 3]); disegnaZone(c, z, ox, oy); });
+    dentro(() => { if (D.dungeon) disegnaDungeon(c, z, ox, oy); else disegnaTerreno(c, z, ox, oy); disegnaTracciati(c, z, ox, oy); disegnaScogliere(c, z, ox, oy); ombreMuri(c, z, ox, oy); disegnaOggetti(c, z, ox, oy, [0, 1]); }); disegnaMuri(c, z, ox, oy); dentro(() => { disegnaOggetti(c, z, ox, oy, [2, 3]); disegnaZone(c, z, ox, oy); });
     atmosfera(c, z, ox, oy);
     effettoLuci(c, z, ox, oy, W || D.w * z, H || D.h * z);
   }
@@ -2561,7 +2549,7 @@
     eVano: [() => eVano, v => { eVano = v; }], forma: [() => forma, v => { forma = v; }], mosso: [() => mosso, v => { mosso = v; }], disegnaDungeon: [() => disegnaDungeon, v => { disegnaDungeon = v; }], dipingiDungeon: [() => dipingiDungeon, v => { dipingiDungeon = v; }], muriDalContorno: [() => muriDalContorno, v => { muriDalContorno = v; }], interpreta: [() => interpreta, v => { interpreta = v; }], arreda: [() => arreda, v => { arreda = v; }], mettiTrappola: [() => mettiTrappola, v => { mettiTrappola = v; }], inForma: [() => inForma, v => { inForma = v; }], segniSegreti: [() => segniSegreti, v => { segniSegreti = v; }], nuovoPavimento: [() => nuovoPavimento, v => { nuovoPavimento = v; }],
     sole: [() => sole, v => { sole = v; }], disegnaZone: [() => disegnaZone, v => { disegnaZone = v; }], zonaScelta: [() => zonaScelta, v => { zonaScelta = v; }], cambiaSole: [() => cambiaSole, v => { cambiaSole = v; }],
     parete: [() => parete, v => { parete = v; }], solco: [() => solco, v => { solco = v; }], trama: [() => trama, v => { trama = v; }],
-    ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ponti: [() => ponti, v => { ponti = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], aloni: [() => aloni, v => { aloni = v; }], assiDiLegno: [() => assiDiLegno, v => { assiDiLegno = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
+    ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ponti: [() => ponti, v => { ponti = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], assiDiLegno: [() => assiDiLegno, v => { assiDiLegno = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
     spostato: [() => spostato, v => { spostato = v; }], duplica: [() => duplica, v => { duplica = v; }], dallArea: [() => dallArea, v => { dallArea = v; }], copiaAppunti: [() => copiaAppunti, v => { copiaAppunti = v; }], incollaArea: [() => incollaArea, v => { incollaArea = v; }], incolla: [() => incolla, v => { incolla = v; }], duplicaArea: [() => duplicaArea, v => { duplicaArea = v; }], riempiSagoma: [() => riempiSagoma, v => { riempiSagoma = v; }], nuovoOggetto: [() => nuovoOggetto, v => { nuovoOggetto = v; }], semina: [() => semina, v => { semina = v; }], lista: [() => lista, v => { lista = v; }], chiaveSel: [() => chiaveSel, v => { chiaveSel = v; }],
     curva: [() => curva, v => { curva = v; }], disegnaScogliere: [() => disegnaScogliere, v => { disegnaScogliere = v; }], disegnaMuriSpessi: [() => disegnaMuriSpessi, v => { disegnaMuriSpessi = v; }], spessoreSotto: [() => spessoreSotto, v => { spessoreSotto = v; }], muroNuovo: [() => muroNuovo, v => { muroNuovo = v; }], scogliera: [() => scogliera, v => { scogliera = v; }], muroScelto: [() => muroScelto, v => { muroScelto = v; }], cambiaDislivello: [() => cambiaDislivello, v => { cambiaDislivello = v; }], vestiMuro: [() => vestiMuro, v => { vestiMuro = v; }], cambiaMuro: [() => cambiaMuro, v => { cambiaMuro = v; }], tuttiIMuri: [() => tuttiIMuri, v => { tuttiIMuri = v; }], riempiMuriDislivelli: [() => riempiMuriDislivelli, v => { riempiMuriDislivelli = v; }],
   };
