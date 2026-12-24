@@ -444,6 +444,8 @@
     "La finestra della scheda": "The sheet window",
     "Trascina la barra del titolo per spostare la finestra; l'angolo in basso a destra la ridimensiona. Puoi metterla via nella cartella delle schede del menu a sinistra.": "Drag the title bar to move the window; the bottom-right corner resizes it. You can put it away in the sheet folder of the left menu.",
     "Chiude la finestra. I dati sono già salvati.": "Closes the window. The data is already saved.",
+    "La torcia": "The torch",
+    "Accende o spegne la torcia del tuo segnalino, senza chiedere al master (anche con il clic destro sul segnalino). Chi lo vede nota una **fiammella**: il personaggio sta facendo luce.": "Lights or puts out your token's torch, without asking the GM (also by right-clicking the token). Whoever sees the token notices a small **flame**: the character is giving off light.",
     "Chi vede i tiri": "Who sees the rolls",
     "**Pubblico**, **⟦shushingFace⟧ Sussurro** (solo tu e il master) o **⟦locked⟧ Segreto** (solo il master), per i tiri fatti da questa scheda.": "**Public**, **⟦shushingFace⟧ Whisper** (only you and the GM) or **⟦locked⟧ Secret** (only the GM), for the rolls made from this sheet.",
     "Vantaggio": "Advantage",
