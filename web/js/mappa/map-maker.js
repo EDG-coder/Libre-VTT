@@ -2525,9 +2525,9 @@
   if (FINESTRA) { try { const stacca = window.opener.LIBRE.registry.addTarget(interni); addEventListener('pagehide', () => stacca()); } catch { } }
   if (FINESTRA) addEventListener('pagehide', () => { if (radice && !radice.hidden) { scrivi(); copia('chiusura'); } });
 
-  // Beta: spento di default, si accende da Impostazioni › Map maker (beta); vale per questo dispositivo.
+  // Acceso di default: si nasconde da Impostazioni › Map maker; vale per questo dispositivo ('0' = nascosto da qui).
   const CHIAVE_ON = 'libre-map-maker-attivo';
-  let acceso = () => { try { return localStorage.getItem(CHIAVE_ON) === '1'; } catch { return false; } };
+  let acceso = () => { try { return localStorage.getItem(CHIAVE_ON) !== '0'; } catch { return true; } };
   const voce = document.getElementById('sceneMapMaker');
   const ckAcceso = document.getElementById('mapMakerCk');
   let mostra = () => { if (voce) voce.hidden = !acceso(); if (!acceso() && !FINESTRA) chiudi(); };
