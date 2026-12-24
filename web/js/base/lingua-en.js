@@ -3533,7 +3533,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Con «Linea» lo spessore non conta: scegli un altro materiale.": "With “Line” the thickness has no effect: pick another material.",
 "{n} caselle": "{n} squares",
 "Aggancia alle caselle": "Snap to squares",
-"Gli oggetti si allineano alle caselle dei segnalini. Toglila per posarli dove vuoi": "Objects line up with the token squares. Turn it off to place them anywhere",
+"Vicino a una casella o a un muro gli oggetti ci si appiccicano, altrove restano dove li metti": "Near a square or a wall objects stick to it, elsewhere they stay where you put them",
 "Con «Stile pergamena» il terreno dipinto non si vede: toglilo in Dungeon.": "With “Parchment style” painted terrain is hidden: turn it off under Dungeon.",
 "Buio della notte": "Night darkness",
 "Nuova mappa": "New map",

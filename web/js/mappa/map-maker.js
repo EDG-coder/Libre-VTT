@@ -1479,14 +1479,29 @@
     else if (cat) { const im = immagine(cat.file, true); h = w * (cat.hw || (im.naturalWidth ? im.naturalHeight / im.naturalWidth : 1)); }
     return Math.round((o.r || 0) / 90) % 2 ? [h, w] : [w, h];
   };
-  function incastra(o, x = o.x, y = o.y) {
-    const lato = (v, n) => Math.max(1, Math.round(n)) % 2 ? Math.floor(v) + 0.5 : Math.round(v);
-    const si = aggancio && !P.libera, [w, h] = si ? ingombro(o) : [1, 1];
-    o.x = +(si ? lato(x, w) : x).toFixed(2); o.y = +(si ? lato(y, h) : y).toFixed(2);
+  // Lungo un asse: la posizione sulle caselle, o a filo dei muri vicini. Trascinando è «appiccicosa» (vale solo se ci si
+  // passa vicino, altrove l'oggetto resta dove lo metti); i generatori si allineano sempre. Non ruota mai niente.
+  let appiccica = (v, altro, lungo, largo, asse, morbido) => {
+    const facce = [];
+    for (const m of P.muri) {
+      const [a, b, c, d] = asse === 'x' ? [m.x1, m.x2, m.y1, m.y2] : [m.y1, m.y2, m.x1, m.x2];
+      if (Math.abs(a - b) > 0.01 || Math.min(altro + largo / 2, Math.max(c, d)) - Math.max(altro - largo / 2, Math.min(c, d)) < 0.1) continue;
+      facce.push({ muro: a, mezzo: (m.sp ? m.sp + 0.09 : 0.1) / 2 });
+    }
+    const dentro = p => facce.some(f => Math.abs(p - f.muro) < f.mezzo + lungo / 2 - 0.01);
+    const posti = facce.flatMap(f => [f.muro - f.mezzo - lungo / 2, f.muro + f.mezzo + lungo / 2]).filter(p => !dentro(p)).map(p => ({ p, presa: 0.35 }));
+    const g = Math.max(1, Math.round(lungo)) % 2 ? Math.floor(v) + 0.5 : Math.round(v);
+    if (!dentro(g)) posti.push({ p: g, presa: morbido ? 0.2 : 1 });
+    const q = posti.filter(c => Math.abs(c.p - v) <= (morbido ? c.presa : 1)).sort((a, b) => Math.abs(a.p - v) - Math.abs(b.p - v))[0];
+    return q ? q.p : v;
+  };
+  function incastra(o, x = o.x, y = o.y, morbido) {
+    if (aggancio && !P.libera) { const [w, h] = ingombro(o), nx = appiccica(x, y, w, h, 'x', morbido); y = appiccica(y, nx, h, w, 'y', morbido); x = nx; }
+    o.x = +x.toFixed(2); o.y = +y.toFixed(2);
     return o;
   }
   function spuntaAggancio() {
-    return el('label', { class: 'mmPic mmAggancio', title: T('Gli oggetti si allineano alle caselle dei segnalini. Toglila per posarli dove vuoi') },
+    return el('label', { class: 'mmPic mmAggancio', title: T('Vicino a una casella o a un muro gli oggetti ci si appiccicano, altrove restano dove li metti') },
       Object.assign(el('input', { type: 'checkbox', onchange: e => { aggancio = e.target.checked; aggiornaUI(); } }), { checked: aggancio }), T('Aggancia alle caselle'));
   }
 
@@ -1672,7 +1687,7 @@
     else if (strum === 'muro' || strum === 'porta') trascina = { tipo: strum, anteprima: true, a: v, b: v, da: p };
     else if (strum === 'luce') { punto(); giuPunto = annulla.length; P.luci.push({ x: passo(p.x, 2), y: passo(p.y, 2), r: raggio, col: luceCol }); sel = { k: 'luce', i: P.luci.length - 1 }; posato(e, p); }
     else if (strum === 'oggetto' && fila.on) { punto(); giuPunto = annulla.length; P.ogg.push(nuovoOggetto(p.x, p.y)); sel = null; trascina = { tipo: 'fila', da: p, messi: 1 }; }
-    else if (strum === 'oggetto') { punto(); giuPunto = annulla.length; P.ogg.push(incastra(nuovoOggetto(p.x, p.y))); sel = { k: 'ogg', i: P.ogg.length - 1 }; posato(e, p); }
+    else if (strum === 'oggetto') { punto(); giuPunto = annulla.length; P.ogg.push(incastra(nuovoOggetto(p.x, p.y), p.x, p.y, true)); sel = { k: 'ogg', i: P.ogg.length - 1 }; posato(e, p); }
     else if (strum === 'sagoma') { sel = null; trascina = { tipo: 'sagoma', anteprima: true, via: e.shiftKey, pts: [[+p.x.toFixed(2), +p.y.toFixed(2)]] }; }
     else if (strum === 'seleziona') {
       const colto = trova(p), k = colto && (colto.k === 'luce' ? 'luci' : colto.k);
@@ -1821,7 +1836,8 @@
     else if (trascina.tipo === 'gruppo') {
       const p = inCaselle(e), t = trascina; let dx = p.x - t.da.x, dy = p.y - t.da.y;
       if (!t.mosso) { if (Math.hypot(dx, dy) * vista.z < 4) return; punto(); t.mosso = true; }
-      if (!P.libera && piu.some(s => s.k === 'muri' || s.k === 'porte' || aggancio && s.k === 'ogg')) { dx = Math.round(dx); dy = Math.round(dy); }
+      if (!P.libera && piu.some(s => s.k === 'muri' || s.k === 'porte')) { dx = Math.round(dx); dy = Math.round(dy); }
+      else if (!P.libera && aggancio && piu.some(s => s.k === 'ogg')) { if (Math.abs(dx - Math.round(dx)) < 0.2) dx = Math.round(dx); if (Math.abs(dy - Math.round(dy)) < 0.2) dy = Math.round(dy); }
       piu.forEach((s, i) => { Object.assign(s.o, clona(t.prima[i])); trasla(s.k, s.o, dx, dy); });
     }
     else if (trascina.tipo === 'sposta' && sel && trascina.parete) {
@@ -1832,7 +1848,7 @@
     else if (trascina.tipo === 'sposta' && sel) {
       const p = inCaselle(e), dx = p.x - trascina.ultimo.x, dy = p.y - trascina.ultimo.y; trascina.ultimo = p;
       if (!trascina.mosso) { if (Math.hypot(dx, dy) * vista.z < 3) { trascina.ultimo = { x: p.x - dx, y: p.y - dy }; return; } punto(); trascina.mosso = true; }
-      if (sel.k === 'ogg') { const o = P.ogg[sel.i], g = trascina.grezzo || (trascina.grezzo = { x: o.x, y: o.y }); g.x += dx; g.y += dy; incastra(o, g.x, g.y); }
+      if (sel.k === 'ogg') { const o = P.ogg[sel.i], g = trascina.grezzo || (trascina.grezzo = { x: o.x, y: o.y }); g.x += dx; g.y += dy; incastra(o, g.x, g.y, true); }
       else if (sel.k === 'luce') { const o = P.luci[sel.i]; o.x += dx; o.y += dy; }
       else if (LINEE.includes(sel.k)) { const q = P[sel.k][sel.i]; q.pts = q.pts.map(([x, y]) => [x + dx, y + dy]); }
       else { const m = P[sel.k][sel.i]; m.x1 += dx; m.x2 += dx; m.y1 += dy; m.y2 += dy; }
@@ -2759,7 +2775,7 @@
   // Aggiungendo una funzione qui sopra va aggiunta anche qui: lo controlla sviluppo/prove/map-maker-plugin-di-prova.mjs
   let funzioni = {
     conPorteAperte: [() => conPorteAperte, v => { conPorteAperte = v; }],
-    scalaIntera: [() => scalaIntera, v => { scalaIntera = v; }], ingombro: [() => ingombro, v => { ingombro = v; }], incastra: [() => incastra, v => { incastra = v; }], spuntaAggancio: [() => spuntaAggancio, v => { spuntaAggancio = v; }],
+    appiccica: [() => appiccica, v => { appiccica = v; }], scalaIntera: [() => scalaIntera, v => { scalaIntera = v; }], ingombro: [() => ingombro, v => { ingombro = v; }], incastra: [() => incastra, v => { incastra = v; }], spuntaAggancio: [() => spuntaAggancio, v => { spuntaAggancio = v; }],
     avvisaPergamena: [() => avvisaPergamena, v => { avvisaPergamena = v; }], scegliOggetto: [() => scegliOggetto, v => { scegliOggetto = v; }],
     programma: [() => programma, v => { programma = v; }], zonaLuce: [() => zonaLuce, v => { zonaLuce = v; }], conZona: [() => conZona, v => { conZona = v; }],
     nomeSel: [() => nomeSel, v => { nomeSel = v; }], gruppo: [() => gruppo, v => { gruppo = v; }], elementoSel: [() => elementoSel, v => { elementoSel = v; }], aggiungiScelta: [() => aggiungiScelta, v => { aggiungiScelta = v; }],
