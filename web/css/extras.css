@@ -635,25 +635,38 @@ body.net-player #fogSect, body.net-player #scMovSect { display: none; }
 #importSheetDialog .err { color: #e5484d; }
 .sheetWin .oInfo { margin-left: 6px; padding: 0; border: 0; background: none; color: inherit; font: italic 400 .95em system-ui, sans-serif; text-transform: none; letter-spacing: 0; text-decoration: underline dotted; cursor: help; opacity: .8; }
 
+/* La fiammella sul segnalino che fa luce (luce.js): sul fianco sinistro, poco sotto la metà, lontana dai pallini (in alto), dal nome e dai PF (sotto) */
+.photo > .tluce {
+  position: absolute; top: 62%; left: 2%; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; justify-content: center;
+  width: calc(18px * var(--inv, 1)); height: calc(18px * var(--inv, 1)); border-radius: 50%; background: rgba(20, 14, 6, .85); color: #ffc247;
+  box-shadow: 0 0 0 calc(1.5px * var(--inv, 1)) #ffb347, 0 0 calc(8px * var(--inv, 1)) calc(2px * var(--inv, 1)) rgba(255, 179, 71, .7);
+}
+.photo > .tluce svg { width: calc(13px * var(--inv, 1)); height: calc(13px * var(--inv, 1)); margin: 0; }
+
 /* ======================= Effetti sui segnalini e caselle (token-fx.js) ======================= */
 .photo > .tfx {
+  --s: min(var(--inv, 1), var(--lk, 99));       /* piccoli, e in proporzione al segnalino (token-fx.js); in grande si vedono con Alt */
   /* l'ultimo pallino è centrato sul bordo del segnalino, in alto a destra (--fx-bordo: token-fx.js) */
-  position: absolute; top: var(--fx-bordo, 14.6%); right: var(--fx-bordo, 14.6%); transform: translate(calc(6.5px * var(--inv, 1)), -50%); display: flex; flex-wrap: nowrap; justify-content: flex-end;
-  align-items: center; gap: calc(2px * var(--inv, 1)); pointer-events: auto; z-index: 2;
+  position: absolute; top: var(--fx-bordo, 14.6%); right: var(--fx-bordo, 14.6%); transform: translate(calc(var(--meta, 4.5px) * var(--s)), -50%); display: flex; flex-wrap: nowrap; justify-content: flex-end;
+  align-items: center; gap: calc(1.5px * var(--s)); pointer-events: auto; z-index: 2;
 }
 .tfxD { display: inline-block; width: 14px; height: 14px; background: var(--c); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .7); flex: none; }
-.photo > .tfx .tfxD { width: calc(13px * var(--inv, 1)); height: calc(13px * var(--inv, 1)); box-shadow: 0 0 0 calc(1.5px * var(--inv, 1)) rgba(0, 0, 0, .75); }
+.photo > .tfx .tfxD { width: calc(9px * var(--s)); height: calc(9px * var(--s)); box-shadow: 0 0 0 calc(1px * var(--s)) rgba(0, 0, 0, .75); }
 .tfxD.cerchio { border-radius: 50%; }
 .tfxD.quadrato { border-radius: 2px; }
 .tfxD.rombo { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: none; }
 .tfxD.triangolo { clip-path: polygon(50% 0, 100% 100%, 0 100%); box-shadow: none; }
 .tfxD.esagono { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); box-shadow: none; }
 .tfxD.stella { clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 35%); box-shadow: none; }
-.tfxPiu { font: 700 calc(10px * var(--inv, 1)) / calc(13px * var(--inv, 1)) system-ui, sans-serif; color: #fff; background: rgba(0, 0, 0, .75);
-  padding: 0 calc(3px * var(--inv, 1)); border-radius: calc(6px * var(--inv, 1)); }
+.photo > .tfx .tfxS { display: block; flex: none; width: calc(14px * var(--s)); height: calc(14px * var(--s)); }
+.tfxS svg { display: block; width: 100%; height: 100%; }
+.tfxPiu { font: 700 calc(8px * var(--s)) / calc(11px * var(--s)) system-ui, sans-serif; color: #fff; background: rgba(0, 0, 0, .75);
+  padding: 0 calc(2px * var(--s)); border-radius: calc(5px * var(--s)); }
+/* la fiammella di chi fa luce è piccola e si rimpicciolisce allo stesso modo */
+.photo.photo > .tluce { scale: calc(min(var(--inv, 1), var(--lk, 99)) / var(--inv, 1) * .72); }
 .photo > .tcross { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .photo > .tcross::before, .photo > .tcross::after {
-  content: ""; position: absolute; left: 50%; top: 50%; width: var(--fx-x, 100%); height: calc(5px * var(--inv, 1)); max-height: 14%;
+  content: ""; position: absolute; left: 50%; top: 50%; width: var(--fx-x, 100%); height: calc(4px * var(--inv, 1)); max-height: 9%;
   background: #ff2a2a; border-radius: 99px; box-shadow: 0 0 0 calc(1px * var(--inv, 1)) rgba(0, 0, 0, .6);
 }
 .photo > .tcross::before { transform: translate(-50%, -50%) rotate(45deg); }
@@ -684,6 +697,15 @@ body.net-player #fogSect, body.net-player #scMovSect { display: none; }
 .thX { color: #ff3b3b; font: 800 16px system-ui, sans-serif; }
 .ui-touch .thFx button { width: 44px; height: 44px; }
 .ui-touch .thCas input { width: 70px; height: 44px; }
+.thStati { display: grid; grid-template-columns: repeat(3, 124px); gap: 4px; max-height: min(200px, 34vh); overflow-y: auto; overscroll-behavior: contain; }
+.thStati button { display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 5px; border-radius: 8px; cursor: pointer; text-align: left;
+  border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); color: #dfe4ee; font: 500 11px / 1.1 system-ui, sans-serif; }
+.thStati button:hover { background: rgba(255, 255, 255, .13); }
+.thStati button[aria-pressed=true] { background: rgba(255, 255, 255, .24); border-color: #fff; color: #fff; font-weight: 700; }
+.thStati svg { width: 20px; height: 20px; flex: none; }
+.ui-touch .thStati { grid-template-columns: repeat(3, 114px); }
+.ui-touch .thStati button { height: 44px; }
+@media (max-width: 400px) { .thStati, .ui-touch .thStati { grid-template-columns: repeat(3, 112px); } .ui-touch .thFx button { width: 41px; } }
 .cDot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; }
 .cDot.g { background: #2ee66b; } .cDot.r { background: #ff4d4d; } .cDot.b { background: #3d7bff; }
 body.net-player #caselleSect { display: none; }
@@ -1005,7 +1027,7 @@ input.nonCapito { outline: 2px solid #ff6b6b; outline-offset: 0; }
 .photo.torna { transition: left .35s ease, top .35s ease; }
 #percorsoNota { position: fixed; left: 0; top: 0; z-index: 100040; pointer-events: none; padding: 3px 8px; border-radius: 8px; font: 600 12px system-ui, sans-serif; color: #fff; background: rgba(200, 40, 40, .9); white-space: nowrap; }
 #percorsoNota[hidden] { display: none; }
-.tiroBar .scattaBtn { padding: 4px 10px; font-size: 12.5px; border-radius: 8px; border: 1px solid var(--sh-line, var(--line)); background: transparent; color: inherit; cursor: pointer; }
+.tiroBar :is(.scattaBtn, .torciaBtn) { padding: 4px 10px; font-size: 12.5px; border-radius: 8px; border: 1px solid var(--sh-line, var(--line)); background: transparent; color: inherit; cursor: pointer; }
 body:not(.net-on) .soloRete { display: none !important; }
 /* ---------- Pannello «Visibilità» (nebbia + luci) ---------- */
 #luceBox { --tw: 340px; }
@@ -1288,14 +1310,21 @@ p.note.impNota:not(.aperta) { display: none; }
 /* Alt (⌥ Option) tenuto sopra un segnalino: lo si vede intero, grande quanto la finestra */
 #anteprimaSegnalino {
   position: fixed; inset: 0; z-index: 2147483000; pointer-events: none;
-  display: flex; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
   background: rgba(8, 10, 16, .82);
 }
-#anteprimaSegnalino img {
-  width: 94vw; height: 94vh; object-fit: contain;
+#anteprimaSegnalino > img {
+  width: 94vw; flex: 1 1 0; min-height: 0; max-height: 94vh; object-fit: contain;
   filter: drop-shadow(0 6px 24px rgba(0, 0, 0, .6));
   user-select: none;
 }
+/* sotto la figura: stati e pallini in grande, col loro nome */
+#anteprimaSegnalino .antStati { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 94vw; margin-bottom: 3vh; }
+#anteprimaSegnalino .antStati > span { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 7px; border-radius: 99px;
+  background: rgba(255, 255, 255, .13); color: #fff; font: 600 16px system-ui, sans-serif; }
+#anteprimaSegnalino .antStati svg { width: 30px; height: 30px; }
+#anteprimaSegnalino .antStati .tfxD { width: 18px; height: 18px; margin: 0 4px; }
+#anteprimaSegnalino .antStati .thX { width: 30px; text-align: center; font-size: 24px; }
 
 /* ---------- Slot di talenti e abilità (slot-capacita.js) ---------- */
 .sheetWin .box.capHost { display: flex; flex-direction: column; }
@@ -1487,7 +1516,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; gap:
 #diceQty, #diceTypes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 /* Barra dei tiri della scheda: stessi caratteri e stessa altezza per tutti (Avanzate era più grande), un po' più compatta */
 .tiroBar { align-items: center; gap: 6px; }
-.tiroBar > :is(.tiroSeg, .btn, .tiroCrit, .tiroNome, .scattaBtn) { min-height: 30px; box-sizing: border-box; }
+.tiroBar > :is(.tiroSeg, .btn, .tiroCrit, .tiroNome, .scattaBtn, .torciaBtn) { min-height: 30px; box-sizing: border-box; }
 .tiroBar .tiroAvanzate { font-size: 12.5px; }
 .tiroBar .tiroSeg button { padding-inline: 8px; }
 .sheetWin .mVuoto { padding: 16px 18px; }

@@ -399,6 +399,7 @@ function tokenMenu(el) {
   const pickSheet = fn => sheets.length ? sheets.map(x => ({ label: x.name, fn: () => fn(x) })) : [{ label: 'Nessuna scheda: creane una', off: true }];
   const items = [];
   if (!el._shape) {
+    if (typeof anteprimaSegnalino === 'function' && el.querySelector(':scope > img')) items.push({ label: '⟦eye⟧ Guarda da vicino', fn: () => anteprimaSegnalino(el) });
     items.push(s ? { label: `⟦scroll⟧ Apri la scheda «${s.name}»`, fn: () => openSheet(s.id) }
       : { label: '⟦scroll⟧ Apri una scheda…', items: pickSheet(x => { linkToken(el, x.id); openSheet(x.id); }) });
     items.push({ label: '⟦link⟧ Collega a una scheda', items: pickSheet(x => linkToken(el, x.id)) });
