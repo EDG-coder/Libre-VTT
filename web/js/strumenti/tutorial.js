@@ -320,7 +320,7 @@
       if (performance.now() > invitoFine) { invito.remove(); invito = null; return; }
       if (invito.parentNode !== mp) mp.appendChild(invito);
       // sopra il «?», per non finire sotto la finestra; in cima allo schermo, di fianco
-      const sopra = y >= 70 && !stretto;
+      const sopra = !stretto && y - 6 >= invito.offsetHeight;   // ci sta per intero
       invito.style.left = Math.max(2, Math.min(innerWidth - invito.offsetWidth - 4, sopra ? x : x + 34)) + 'px';
       invito.style.top = (sopra ? y - 6 : stretto ? y - 4 : y) + 'px';
       invito.style.transform = sopra ? 'translateY(-100%)' : '';
