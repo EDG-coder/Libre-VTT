@@ -622,7 +622,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.mm.forma.t": "Quadrati o esagoni",
     "v.mm.forma": "Nel menu **Forma delle caselle**, in alto, scegli **Quadrati** o **Esagoni** (**piatti**, con un lato in alto, o **a punta**). Con gli esagoni **Pennello**, **Gomma** e **Sagoma** dipingono caselle esagonali e gli oggetti si agganciano al loro centro; stanze, rettangoli e muri restano ad angoli retti. Con **Applica** la scena arriva con la stessa griglia, allineata.",
     "v.mm.trova.t": "Cercare, ricominciare",
-    "v.mm.trova": "Con lo strumento **Oggetto** il campo **Cerca un oggetto** filtra l'elenco. Con **Aggancia alle caselle** (accesa di partenza) gli oggetti si allineano alle caselle dei segnalini: sedie al centro, tavoli su caselle intere. Toglila per posarli dove vuoi. Tetti ed edifici vanno da soli sul livello **Alto**, sopra i muri. In **File › Nuova mappa** ricominci da zero (con Annulla torni indietro).",
+    "v.mm.trova": "Con lo strumento **Oggetto** il campo **Cerca un oggetto** filtra l'elenco. Con **Aggancia alle caselle** (accesa di partenza) un oggetto che passa vicino a una casella o a un muro ci si appiccica, altrove resta dove lo metti; non viene mai ruotato. Toglila per non agganciare niente. Tetti ed edifici vanno da soli sul livello **Alto**, sopra i muri. In **File › Nuova mappa** ricominci da zero (con Annulla torni indietro).",
     "v.mmp.t": "Il map maker",
     "v.mmp": "Qui disegni una mappa da zero: terreno, muri, porte, luci e oggetti, senza account e senza aprire una campagna. Rotella per ingrandire, tasto destro, centrale o Spazio + trascina per spostare la vista; sullo schermo touch, due dita. In alto scegli «Libera» per una mappa illustrata senza caselle.",
     "v.mmp.usa.t": "Usarla in Libre VTT",
