@@ -373,7 +373,9 @@ viewport.addEventListener('drop', e => {
   tokenFromSheet(sheets.find(s => s.id === id), (e.clientX - view.x) / view.s, (e.clientY - view.y) / view.s);
 });
 viewport.addEventListener('dblclick', e => {
-  const p = e.target.closest('.photo');
+  // con il puntatore «catturato» dalla mappa il bersaglio del doppio clic è la mappa stessa: conta il punto
+  const sotto = document.elementFromPoint(e.clientX, e.clientY) || e.target;
+  const p = sotto.closest && sotto.closest('.photo');
   if (p && p.dataset.sheet && layer === 'tokens') openSheet(p.dataset.sheet);
 });
 function linkToken(el, id) {

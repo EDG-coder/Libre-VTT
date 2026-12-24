@@ -435,7 +435,8 @@ function openTextEditor(cx, cy, existing) {
 }
 function editText(el) { const r = el.getBoundingClientRect(); openTextEditor(r.left, r.top, el); }
 viewport.addEventListener('dblclick', e => {
-  const p = e.target.closest('.photo.shape');
+  const sotto = document.elementFromPoint(e.clientX, e.clientY) || e.target;   // il puntatore è «catturato» dalla mappa
+  const p = sotto.closest && sotto.closest('.photo.shape');
   if (p && p._shape.t === 'text') editText(p);
 });
 

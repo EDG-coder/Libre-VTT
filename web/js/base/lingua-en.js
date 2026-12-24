@@ -3703,6 +3703,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "I nuovi oggetti finiscono in questo livello. Il terreno sta sempre sul fondo.": "New objects go on this level. Terrain is always at the bottom.",
 "La finestra del tavolo è chiusa: riapri il map maker dal tavolo.": "The table window is closed: reopen the map maker from the table.",
 "Scena aggiornata": "Scene updated",
+"Mappa applicata alla scena «{n}».": "Map applied to the scene “{n}”.",
+"mappa": "map",
 "Qui non si possono creare scene.": "Scenes can't be created here.",
 "Ogni modifica arriva nella scena da sola, senza premere «Applica»": "Every change reaches the scene by itself, without pressing “Apply”",
 "In tempo reale": "Live",
