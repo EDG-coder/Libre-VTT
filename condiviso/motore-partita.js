@@ -701,7 +701,15 @@ function sceneFor(c, sc) {
   out.fog = fogOf(sc.id);
   // chi conduce può avere nel suo salvataggio una nebbia che qui non è ancora arrivata: non gli si dice «nessuna»
   if (p.revealFog && world.fog[sc.id] === undefined) delete out.fog;
-  if (!p.revealFog) Object.assign(out, lucePerGiocatore(c, sc));
+  if (!p.revealFog) {
+    Object.assign(out, lucePerGiocatore(c, sc));
+    // gli oggetti della mappa: ai giocatori solo quelli illuminati da una luce nuova e che vedono adesso (out.vista.ombre)
+    if (out.mm && out.mm.ombre) {
+      const v = out.vista, ombre = v ? LUCE.oggettiInLuce(v.luci, out.mm.ombre, (x, y) => LUCE.visibile(v, x, y) && !hiddenByFog(sc, { l: x, t: y, w: 0, h: 0 })) : [];
+      if (ombre.length) v.ombre = ombre;
+      out.mm = { ...out.mm, ombre: undefined };
+    }
+  }
   else {
     // a chi conduce il «già visto» del party, per l'anteprima (con la visione condivisa ce n'è uno solo)
     delete out.vistoParty;
