@@ -921,7 +921,9 @@
     if (muri.length) { for (let x = 0; x < w; x++) { entra(x); entra((h - 1) * w + x); } for (let y = 0; y < h; y++) { entra(y * w); entra(y * w + w - 1); } }
     while (coda.length) { const i = coda.pop(), x = i % w; if (x > 0) entra(i - 1); if (x < w - 1) entra(i + 1); if (i >= w) entra(i - w); if (i < w * (h - 1)) entra(i + w); }
     const righe = [];                                          // strisce al coperto, per cancellare l'ombra del sole in un colpo
-    if (muri.length) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!v[y * w + x]) { const da = x; while (x < w && !v[y * w + x]) x++; righe.push([da, y, x - da]); }
+    // anche i quadretti dei muri che hanno solo coperto intorno: sporgendo oltre la punta di un tramezzo restava un tassello d'ombra
+    const coperto = (x, y) => { if (!v[y * w + x]) return true; if (v[y * w + x] !== 1) return false; for (let j = Math.max(0, y - 1); j <= Math.min(h - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, x + 1); i++) if (v[j * w + i] === 2) return false; return true; };
+    if (muri.length) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (coperto(x, y)) { const da = x; while (x < w && coperto(x, y)) x++; righe.push([da, y, x - da]); }
     return (tetti_ = { chiave, v, w, h, righe, pieno: muri.length > 0 });
   }
   function alChiuso(x, y) { const c = tetti(), i = Math.floor(x * TETTO_PASSI), j = Math.floor(y * TETTO_PASSI); return c.pieno && i >= 0 && j >= 0 && i < c.w && j < c.h && !c.v[j * c.w + i]; }
