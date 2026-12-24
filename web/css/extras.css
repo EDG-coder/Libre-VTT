@@ -635,9 +635,9 @@ body.net-player #fogSect, body.net-player #scMovSect { display: none; }
 #importSheetDialog .err { color: #e5484d; }
 .sheetWin .oInfo { margin-left: 6px; padding: 0; border: 0; background: none; color: inherit; font: italic 400 .95em system-ui, sans-serif; text-transform: none; letter-spacing: 0; text-decoration: underline dotted; cursor: help; opacity: .8; }
 
-/* La fiammella sul segnalino che fa luce (luce.js): a metà del fianco sinistro, lontana dai pallini (in alto), dal nome e dai PF (sotto) */
+/* La fiammella sul segnalino che fa luce (luce.js): sul fianco sinistro, poco sotto la metà, lontana dai pallini (in alto), dal nome e dai PF (sotto) */
 .photo > .tluce {
-  position: absolute; top: 50%; left: 0; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; justify-content: center;
+  position: absolute; top: 62%; left: 2%; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; justify-content: center;
   width: calc(18px * var(--inv, 1)); height: calc(18px * var(--inv, 1)); border-radius: 50%; background: rgba(20, 14, 6, .85); color: #ffc247;
   box-shadow: 0 0 0 calc(1.5px * var(--inv, 1)) #ffb347, 0 0 calc(8px * var(--inv, 1)) calc(2px * var(--inv, 1)) rgba(255, 179, 71, .7);
 }
