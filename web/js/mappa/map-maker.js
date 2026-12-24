@@ -366,14 +366,6 @@
     }
     disegna();
   }
-  // con le ombre accese l'oggetto si disegna due volte: l'ombra del sole, accorciata, e una stretta alla base che lo appoggia a terra
-  function appoggiata(c, z, o, cat, k, disegna) {
-    if (D.ombre && !o.ombra && !['Alberi', 'Piante', 'Luci'].includes(cat.cat) && !SENZA_OMBRA.includes(cat.id)) {
-      c.shadowOffsetX *= 0.4; c.shadowOffsetY *= 0.4; disegna();
-      c.shadowColor = `rgba(25,10,0,${Math.min(0.9, D.ombre * 1.1).toFixed(2)})`; c.shadowBlur = z * 0.09 * k; c.shadowOffsetX = z * 0.015 * k; c.shadowOffsetY = z * 0.02 * k;
-    }
-    disegna();
-  }
   function disegnaOggetti(c, z, ox, oy, livelli) {
     const t = c.getTransform(), k = Math.hypot(t.a, t.b) || 1;   // le ombre non seguono la trasformazione: vanno scalate a mano
     for (const i of inOrdine(D)) {
