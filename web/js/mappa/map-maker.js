@@ -120,7 +120,7 @@
   let chiaveScena = id => CHIAVE + ':' + id;
   let leggiScena = id => { try { const p = JSON.parse(localStorage.getItem(chiaveScena(id)) || 'null'); return valido(p) ? p : null; } catch { return null; } };
   let scene = () => { const t = tavolo(); return t && t.scene ? t.scene() : null; };
-  let vuota = p => !['ogg', 'muri', 'porte', 'luci', 'pavimenti', 'tracciati', 'scogliere', 'zone'].some(k => (p[k] || []).length) && !p.ter.some(Boolean);
+  let vuota = p => !['ogg', 'muri', 'porte', 'luci', 'pavimenti', 'tracciati', 'scogliere', 'zone'].some(k => (p[k] || []).length) && !p.ter.some(Boolean) && !Object.keys((p.esa || {}).c || {}).length;
   function documentoDi(sc) {
     const salvata = leggiScena(sc.id);
     if (salvata) { salvata.di = sc.id; return salvata; }
@@ -165,6 +165,9 @@
     for (const q of p.zone) { q.forza = q.forza >= 0 ? Math.min(1, +q.forza) : 0.5; q.chiusa = true; }
     for (const q of p.pavimenti) { q.tipo = FORME.includes(q.tipo) ? q.tipo : 'stanza'; q.largo = Math.max(0.4, Math.min(8, +q.largo || 1)); q.chiusa = q.tipo !== 'cunicolo'; }
     p.dungeon = !!p.dungeon;
+    const es = p.esa;
+    if (es && typeof es === 'object') p.esa = { rot: es.rot === 30 ? 30 : 0, x: Number.isFinite(es.x) ? es.x : 0, y: Number.isFinite(es.y) ? es.y : 0, c: Object.fromEntries(Object.entries(es.c && typeof es.c === 'object' ? es.c : {}).filter(([k, v]) => /^-?\d+,-?\d+$/.test(k) && Number.isInteger(v) && v >= 0).slice(0, 80000)) };
+    else delete p.esa;
     p.ombre = Math.max(0, Math.min(1, +p.ombre || 0));
     const sl = p.sole && typeof p.sole === 'object' ? p.sole : {};
     p.sole = { ang: Number.isFinite(sl.ang) ? ((sl.ang % 360) + 360) % 360 : 50, lung: sl.lung >= 0 ? Math.min(3, +sl.lung) : 1, morb: sl.morb >= 0 ? Math.min(1, +sl.morb) : 0.6 };
@@ -192,6 +195,114 @@
   try { const m = JSON.parse(localStorage.getItem(CHIAVE_MURI)); if (m && m.sp >= 0.2 && m.sp <= 1) Object.assign(muro, { mat: String(m.mat), sp: +m.sp }); } catch { }
   let muroNuovo = () => muro.mat === 'linea' || !TINTE_MURO[muro.mat] ? {} : { mat: muro.mat, sp: muro.sp };
   let sel = null, trascina = null, spazio = false, dimTerr = null, areaSel = null, quantita = 1;
+
+  // ---- griglia esagonale ----
+  // P.esa = { rot: 0 | 30, x, y, c: { 'i,j': terreno } }; senza, la mappa è a quadrati. Le caselle sono le stesse del tavolo
+  // (griglia-forme.js): larghe 1 da lato a lato, con l'origine in (x, y). Il terreno di rettangoli, stanze e generatori resta
+  // in P.ter (bordi dritti, come i muri); quello dipinto a esagoni sta in c, sopra (0 = esagono cancellato).
+  const PASSO_ESA = { 0: [Math.sqrt(3), 1], 30: [1, Math.sqrt(3)] };     // ogni quanto il reticolo si ripete uguale
+  let esaMotivo = p => window.GRIGLIA_FORME.motivo({ forma: 6, rot: p.esa.rot, size: 1 }, { x: p.esa.x || 0, y: p.esa.y || 0 });
+  let esaCentro = (p, i, j, m = esaMotivo(p)) => { const c = m.celle[0].c; return { x: m.o.x + i * m.a[0] + j * m.b[0] + c[0], y: m.o.y + i * m.a[1] + j * m.b[1] + c[1] }; };
+  let esaDi = (p, x, y) => {                                // l'esagono sotto il punto: { i, j, k, x, y del centro }
+    const m = esaMotivo(p), q = window.GRIGLIA_FORME.centroCella({ forma: 6, rot: p.esa.rot, size: 1 }, m.o, x, y), c = m.celle[0].c, dx = q.x - m.o.x - c[0], dy = q.y - m.o.y - c[1];
+    const i = Math.round(m.inv[0] * dx + m.inv[1] * dy), j = Math.round(m.inv[2] * dx + m.inv[3] * dy);
+    return { i, j, k: i + ',' + j, x: q.x, y: q.y };
+  };
+  let esaIn = (p, x0, y0, x1, y1) => {                      // gli esagoni col centro nel rettangolo
+    const m = esaMotivo(p), c = m.celle[0].c, ang = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => { const dx = x - m.o.x - c[0], dy = y - m.o.y - c[1]; return [m.inv[0] * dx + m.inv[1] * dy, m.inv[2] * dx + m.inv[3] * dy]; });
+    const da = k => Math.floor(Math.min(...ang.map(a => a[k]))) - 1, a = k => Math.ceil(Math.max(...ang.map(v => v[k]))) + 1, out = [];
+    for (let i = da(0); i <= a(0); i++) for (let j = da(1); j <= a(1); j++) { const q = esaCentro(p, i, j, m); if (q.x >= x0 && q.x < x1 && q.y >= y0 && q.y < y1) out.push({ i, j, k: i + ',' + j, x: q.x, y: q.y }); }
+    return out;
+  };
+  let sottoEsa = (p, q) => q.x >= 0 && q.y >= 0 && q.x < p.w && q.y < p.h ? p.ter[Math.floor(q.y) * p.w + Math.floor(q.x)] : 0;
+  let terA = (p, x, y) => {                                 // il terreno che si vede in un punto
+    if (p.esa) { const v = p.esa.c[esaDi(p, x, y).k]; if (v !== undefined) return v; }
+    return sottoEsa(p, { x, y });
+  };
+  // dipinge un esagono (col centro q): «cancella» lascia un buco solo se sotto c'è del terreno
+  let esaMetti = (p, q, id) => { if (!id && !sottoEsa(p, q)) delete p.esa.c[q.k]; else p.esa.c[q.k] = id; };
+  // il rettangolo (rettangoli, stanze, aree) riscrive P.ter: gli esagoni dipinti lì dentro se ne vanno
+  let esaPulisci = (p, x0, y0, x1, y1) => { if (p.esa) for (const q of esaIn(p, x0, y0, x1, y1)) delete p.esa.c[q.k]; };
+  let esaScopri = (p, i) => { const x = i % p.w, y = Math.floor(i / p.w); esaPulisci(p, x, y, x + 1, y + 1); };      // per i generatori, casella per casella
+  // toglie gli esagoni rimasti fuori dalla mappa (dopo un cambio di misura)
+  let esaRitaglia = p => { if (!p.esa) return; const m = esaMotivo(p); for (const k of Object.keys(p.esa.c)) { const [i, j] = k.split(',').map(Number), q = esaCentro(p, i, j, m); if (q.x < -0.6 || q.y < -0.6 || q.x > p.w + 0.6 || q.y > p.h + 0.6) delete p.esa.c[k]; } };
+  let esaSposta = (p, dx, dy) => {                          // tutta la mappa si sposta: la griglia va con lei
+    if (!p.esa) return;
+    const [px, py] = PASSO_ESA[p.esa.rot], x = (p.esa.x || 0) + dx, y = (p.esa.y || 0) + dy, m = esaMotivo(p), c = {};
+    const nx = +(x - Math.floor(x / px) * px).toFixed(4), ny = +(y - Math.floor(y / py) * py).toFixed(4), prima = Object.entries(p.esa.c).map(([k, v]) => { const [i, j] = k.split(',').map(Number), q = esaCentro(p, i, j, m); return [q.x + dx, q.y + dy, v]; });
+    p.esa.x = nx; p.esa.y = ny;
+    for (const [qx, qy, v] of prima) c[esaDi(p, qx, qy).k] = v;
+    p.esa.c = c;
+  };
+  // Quadrati ⇄ esagoni (e fra i due versi) senza perdere il terreno dipinto
+  function cambiaForma(rot) {
+    const era = P.esa, prima = era ? JSON.parse(JSON.stringify(P)) : null;
+    if (rot === null) {
+      if (!era) return;
+      delete P.esa;
+      for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) P.ter[y * P.w + x] = terA(prima, x + 0.5, y + 0.5);
+      return;
+    }
+    P.esa = { rot, x: 0, y: 0, c: {} };
+    if (era) for (const q of esaIn(P, -0.6, -0.6, P.w + 0.6, P.h + 0.6)) { const k = esaDi(prima, q.x, q.y).k; if (prima.esa.c[k] !== undefined) P.esa.c[q.k] = prima.esa.c[k]; }
+  }
+  function esaPercorso(c, m, q, z, ox, oy, k = 1) {          // il contorno di un esagono (k: un filo più grande, per non lasciare fessure)
+    const c0 = m.celle[0].c;
+    m.celle[0].v.forEach((v, n) => c[n ? 'lineTo' : 'moveTo'](ox + (q.x + (v[0] - c0[0]) * k) * z, oy + (q.y + (v[1] - c0[1]) * k) * z));
+    c.closePath();
+  }
+  function lineeEsa(c, p, z, ox, oy, colore, spesso) {
+    const m = esaMotivo(p);
+    c.save(); c.beginPath(); c.rect(ox, oy, p.w * z, p.h * z); c.clip();
+    c.beginPath(); for (const q of esaIn(p, -1, -1, p.w + 1, p.h + 1)) esaPercorso(c, m, q, z, ox, oy);
+    c.strokeStyle = colore; c.lineWidth = spesso; c.stroke(); c.restore();
+  }
+  // il terreno dipinto a esagoni, sopra quello a caselle: stessi contorni morbidi per l'aperto, esagoni netti per i pavimenti
+  function disegnaEsagoni(c, z, ox, oy) {
+    const voci = Object.entries(D.esa.c); if (!voci.length) return;
+    const m = esaMotivo(D), per = new Map();
+    for (const [k, id] of voci) { const [i, j] = k.split(',').map(Number); if (!per.has(id)) per.set(id, []); per.get(id).push(esaCentro(D, i, j, m)); }
+    const bordi = q => [Math.max(0, Math.floor(q.x - 1)), Math.max(0, Math.floor(q.y - 1)), Math.min(D.w, Math.ceil(q.x + 1)), Math.min(D.h, Math.ceil(q.y + 1))];
+    // la grafica di sempre del terreno, ma ritagliata sugli esagoni
+    const stendiEsa = (g, id, celle) => {
+      const caselle = new Set(); let xa = D.w, ya = D.h, xb = 0, yb = 0;
+      for (const q of celle) { const [a, b, e, f] = bordi(q); for (let y = b; y < f; y++) for (let x = a; x < e; x++) caselle.add(y * D.w + x); xa = Math.min(xa, a); ya = Math.min(ya, b); xb = Math.max(xb, e); yb = Math.max(yb, f); }
+      terrenoACaselle(g, z, ox, oy, () => id, xa, ya, xb, yb, (x, y) => caselle.has(y * D.w + x));
+    };
+    const netto = id => D.morbido === false || id === 0 || aCaselle(id) || (trascina && D.esa === P.esa && ['pennello', 'rett'].includes(trascina.tipo));
+    const ordine = [...per.keys()].sort((a, b) => netto(a) - netto(b) || eSentiero(a) - eSentiero(b) || eLiquido(a) - eLiquido(b));
+    const T0 = c.getTransform(), k = Math.hypot(T0.a, T0.b) || 1, CW = c.canvas.width, CH = c.canvas.height;
+    const tela = () => { const o = document.createElement('canvas'); o.width = CW; o.height = CH; const q = o.getContext('2d'); q.setTransform(T0); return [o, q]; };
+    for (const id of ordine) {
+      const celle = per.get(id);
+      if (netto(id)) {
+        c.save(); c.beginPath(); for (const q of celle) esaPercorso(c, m, q, z, ox, oy, 1.03); c.clip();
+        if (id === 0 || id === 3) {                           // cancellato: la carta di sotto. Pietra: un lastrone per esagono
+          for (const q of celle) { c.fillStyle = id === 0 ? '#d9cfae' : sfumatura(colTerreno(3), (hash(Math.round(q.x * 7), Math.round(q.y * 7)) - 0.5) * 0.06); c.beginPath(); esaPercorso(c, m, q, z, ox, oy, 1.03); c.fill(); }
+          if (id === 3) { c.strokeStyle = 'rgba(40,40,50,.35)'; c.lineWidth = Math.max(1, z / 28); c.beginPath(); for (const q of celle) esaPercorso(c, m, q, z, ox, oy, 0.92); c.stroke(); }
+        } else stendiEsa(c, id, celle);
+        c.restore(); continue;
+      }
+      const [strato, sq] = tela(), [maschera, mq] = tela(), acqua = eLiquido(id), sfoca = f => 'blur(' + (z * k * f).toFixed(1) + 'px)';
+      stendiEsa(sq, id, celle);
+      mq.filter = sfoca(acqua ? 0.22 : 0.12); mq.fillStyle = '#000'; mq.beginPath();
+      for (const q of celle) esaPercorso(mq, m, q, z, ox, oy, acqua ? 1.1 : 1.04);
+      mq.fill(); mq.filter = 'none';
+      if (eSentiero(id)) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.32; c.filter = 'blur(' + (z * k * 0.22).toFixed(1) + 'px) brightness(0)'; c.drawImage(maschera, 0, 0); c.restore(); }
+      sq.setTransform(1, 0, 0, 1, 0, 0); sq.globalCompositeOperation = 'destination-in'; sq.drawImage(maschera, 0, 0);
+      if (acqua) velaAcqua(c, sq, maschera, id, tela, sfoca);
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(strato, 0, 0); c.restore();
+    }
+  }
+  // l'acqua: riva bagnata attorno e orlo chiaro verso il bordo
+  function velaAcqua(c, sq, maschera, id, tela, sfoca) {
+    const CW = c.canvas.width, CH = c.canvas.height;
+    const tinta = (col, f) => { const [t, q] = tela(); q.setTransform(1, 0, 0, 1, 0, 0); q.filter = sfoca(f); q.drawImage(maschera, 0, 0); q.filter = 'none'; q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, CW, CH); return t; };
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.55; c.drawImage(tinta('#4d6b52', 0.45), 0, 0); c.restore();          // riva bagnata
+    const [orlo, oq] = tela(); oq.setTransform(1, 0, 0, 1, 0, 0); oq.fillStyle = id === 8 ? '#8f9a5a' : '#9fd6cf'; oq.fillRect(0, 0, CW, CH);
+    oq.globalCompositeOperation = 'destination-out'; oq.filter = sfoca(0.5); oq.drawImage(maschera, 0, 0); oq.drawImage(maschera, 0, 0);   // resta solo vicino al bordo
+    sq.globalCompositeOperation = 'source-atop'; sq.globalAlpha = 0.6; sq.drawImage(orlo, 0, 0); sq.globalAlpha = 1;
+  }
 
   // ---- disegno ----
   let hash = (x, y) => { let h = Math.imul(x * 374761393 + y * 668265263, 1274126177); h ^= h >>> 13; return ((Math.imul(h, 1103515245) >>> 8) & 255) / 255; };
@@ -230,13 +341,7 @@
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.32; c.filter = 'blur(' + (z * k * 0.22).toFixed(1) + 'px) brightness(0)'; c.drawImage(maschera, 0, 0); c.restore();
       }
       sq.setTransform(1, 0, 0, 1, 0, 0); sq.globalCompositeOperation = 'destination-in'; sq.drawImage(maschera, 0, 0);
-      if (acqua) {
-        const tinta = (col, f) => { const [t, q] = tela(); q.setTransform(1, 0, 0, 1, 0, 0); q.filter = sfoca(f); q.drawImage(maschera, 0, 0); q.filter = 'none'; q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, CW, CH); return t; };
-        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.55; c.drawImage(tinta('#4d6b52', 0.45), 0, 0); c.restore();          // riva bagnata
-        const [orlo, oq] = tela(); oq.setTransform(1, 0, 0, 1, 0, 0); oq.fillStyle = id === 8 ? '#8f9a5a' : '#9fd6cf'; oq.fillRect(0, 0, CW, CH);
-        oq.globalCompositeOperation = 'destination-out'; oq.filter = sfoca(0.5); oq.drawImage(maschera, 0, 0); oq.drawImage(maschera, 0, 0);   // resta solo vicino al bordo
-        sq.globalCompositeOperation = 'source-atop'; sq.globalAlpha = 0.6; sq.drawImage(orlo, 0, 0); sq.globalAlpha = 1;
-      }
+      if (acqua) velaAcqua(c, sq, maschera, id, tela, sfoca);
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(strato, 0, 0); c.restore();
     }
     terrenoACaselle(c, z, ox, oy, null, x0, y0, x1, y1, (x, y) => aCaselle(D.ter[y * w + x]) && D.ter[y * w + x] !== 0);   // pavimenti a caselle sopra
@@ -312,7 +417,7 @@
       const px = ox + x * z, py = oy + y * z, r = hash(x, y);
       c.fillStyle = D.libera || id === 6 ? col : sfumatura(col, (r - 0.5) * 0.04); c.fillRect(px, py, z + 0.6, z + 0.6);
       c.save(); c.lineWidth = Math.max(1, z / 28);
-      if (D.libera && (id === 3 || id === 4)) { /* niente piastrelle né assi: farebbero i quadrati */ }
+      if (D.libera && (id === 3 || id === 4) || D.esa && id === 3) { /* niente piastrelle né assi: farebbero i quadrati */ }
       else if (id === 3) { c.strokeStyle = 'rgba(40,40,50,.35)'; c.strokeRect(px + z * 0.04, py + z * 0.04, z * 0.92, z * 0.92); }
       else if (id === 1 || id === 8) { c.strokeStyle = id === 1 ? 'rgba(30,70,20,.5)' : 'rgba(30,45,20,.5)'; for (let i = 0; i < 4; i++) { const bx = px + hash(x + i, y * 3) * z, by = py + (0.3 + hash(x * 5, y + i) * 0.6) * z; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + z * 0.05, by - z * 0.14); c.stroke(); } }
       else if (id === 6) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(px + z * (0.25 + r * 0.4), py + z * 0.55, z * 0.18, 3.4, 6); c.stroke(); }
@@ -573,7 +678,7 @@
   let daParte = null;
   function disegnaDungeon(c, z, ox, oy) {
     if (!c.canvas.width || !c.canvas.height) return;                     // finestra chiusa: niente da disegnare
-    const T0 = c.getTransform(), chiave = [c.canvas.width, c.canvas.height, T0.a, T0.e, T0.f, z, ox, oy, D.w, D.h, !!D.libera, JSON.stringify(D.pavimenti || []), D.ter.map((id, i) => eLiquido(id) ? i : '').join('')].join('|');
+    const T0 = c.getTransform(), chiave = [c.canvas.width, c.canvas.height, T0.a, T0.e, T0.f, z, ox, oy, D.w, D.h, !!D.libera, !!D.esa, JSON.stringify(D.pavimenti || []), D.ter.map((id, i) => eLiquido(id) ? i : '').join('')].join('|');
     if (!daParte || daParte.chiave !== chiave) {
       const tela = document.createElement('canvas'); tela.width = c.canvas.width; tela.height = c.canvas.height; const q = tela.getContext('2d'); q.setTransform(T0); dipingiDungeon(q, z, ox, oy); daParte = { chiave, tela };
     }
@@ -602,7 +707,7 @@
     // ombra lungo le pareti e quadretti
     const [ombra, bm] = sagome(0); riempi(bm, '#3a2c1c'); bm.globalCompositeOperation = 'destination-out'; bm.filter = `blur(${(z * 0.22 * (Math.hypot(T0.a, T0.b) || 1)).toFixed(1)}px)`; bm.fillStyle = bm.strokeStyle = '#000'; for (const q of vani) forma(bm, q, z, ox, oy, -0.02); bm.filter = 'none';
     sm.globalAlpha = 0.45; sm.save(); sm.setTransform(1, 0, 0, 1, 0, 0); sm.drawImage(ombra, 0, 0); sm.restore(); sm.globalAlpha = 1;
-    if (!D.libera) { sm.strokeStyle = 'rgba(90,70,45,.35)'; sm.lineWidth = 1; sm.beginPath(); for (let i = 0; i <= D.w; i++) { sm.moveTo(ox + i * z, oy); sm.lineTo(ox + i * z, oy + H); } for (let j = 0; j <= D.h; j++) { sm.moveTo(ox, oy + j * z); sm.lineTo(ox + W, oy + j * z); } sm.stroke(); }
+    if (!D.libera && !D.esa) { sm.strokeStyle = 'rgba(90,70,45,.35)'; sm.lineWidth = 1; sm.beginPath(); for (let i = 0; i <= D.w; i++) { sm.moveTo(ox + i * z, oy); sm.lineTo(ox + i * z, oy + H); } for (let j = 0; j <= D.h; j++) { sm.moveTo(ox, oy + j * z); sm.lineTo(ox + W, oy + j * z); } sm.stroke(); }
     incolla(suolo);
     for (const q of D.pavimenti || []) {
       if (eVano(q)) continue;
@@ -769,7 +874,7 @@
   // ponti di legno: dove una strada passa sull'acqua (terreno o fiume). Si ricalcolano a ogni disegno, quindi anche l'acqua messa dopo ha il suo ponte
   function ponti(c, z, ox, oy, tutti) {
     const linea = q => curva(q.chiusa ? q : { ...q, pts: oltre(q.pts) }), fiumi = tutti.filter(q => q.tipo !== 'strada').map(q => ({ l: linea(q), r: q.largo / 2 }));
-    const bagnato = p => (p.x >= 0 && p.y >= 0 && p.x < D.w && p.y < D.h && eLiquido(D.ter[Math.floor(p.y) * D.w + Math.floor(p.x)])) || fiumi.some(f => f.l.some(a => (a.x - p.x) ** 2 + (a.y - p.y) ** 2 < f.r * f.r));
+    const bagnato = p => (p.x >= 0 && p.y >= 0 && p.x < D.w && p.y < D.h && eLiquido(terA(D, p.x, p.y))) || fiumi.some(f => f.l.some(a => (a.x - p.x) ** 2 + (a.y - p.y) ** 2 < f.r * f.r));
     for (const q of tutti.filter(q => q.tipo === 'strada')) {
       const l = linea(q), meta = q.largo / 2 + 0.2, tratti = [];
       for (let i = 0; i < l.length; i++) {
@@ -1182,7 +1287,7 @@
   function disegnaMappa(c, z, ox, oy, W, H) {
     c.fillStyle = '#d9cfae'; c.fillRect(ox, oy, D.w * z, D.h * z);
     const dentro = fn => { c.save(); c.beginPath(); c.rect(ox, oy, D.w * z, D.h * z); c.clip(); fn(); c.restore(); };   // niente sborda dalla mappa (i muri sì, per non dimezzare quelli sul bordo)
-    dentro(() => { if (D.dungeon) disegnaDungeon(c, z, ox, oy); else disegnaTerreno(c, z, ox, oy); disegnaTracciati(c, z, ox, oy); disegnaScogliere(c, z, ox, oy); tieni('ombre', c, z, ox, oy, ombreMuri); tieni('terra', c, z, ox, oy, oggettiATerra); }); disegnaMuri(c, z, ox, oy); dentro(() => { disegnaOggetti(c, z, ox, oy, [2, 3]); disegnaZone(c, z, ox, oy); });
+    dentro(() => { if (D.dungeon) disegnaDungeon(c, z, ox, oy); else { disegnaTerreno(c, z, ox, oy); if (D.esa) disegnaEsagoni(c, z, ox, oy); } disegnaTracciati(c, z, ox, oy); disegnaScogliere(c, z, ox, oy); tieni('ombre', c, z, ox, oy, ombreMuri); tieni('terra', c, z, ox, oy, oggettiATerra); }); disegnaMuri(c, z, ox, oy); dentro(() => { disegnaOggetti(c, z, ox, oy, [2, 3]); disegnaZone(c, z, ox, oy); });
     atmosfera(c, z, ox, oy);
     effettoLuci(c, z, ox, oy, W || D.w * z, H || D.h * z);
   }
@@ -1203,7 +1308,8 @@
     D = conPorteAperte(PV || P);
     const { x: ox, y: oy, z } = vista;
     disegnaMappa(ctx, z, ox, oy, r.width, r.height);
-    if (D.griglia && !D.libera) {
+    if (D.griglia && !D.libera && D.esa) lineeEsa(ctx, D, z, ox, oy, 'rgba(0,0,0,.2)', 1);
+    else if (D.griglia && !D.libera) {
       ctx.strokeStyle = 'rgba(0,0,0,.17)'; ctx.lineWidth = 1; ctx.beginPath();
       for (let i = 0; i <= D.w; i++) { ctx.moveTo(ox + i * z + 0.5, oy); ctx.lineTo(ox + i * z + 0.5, oy + D.h * z); }
       for (let j = 0; j <= D.h; j++) { ctx.moveTo(ox, oy + j * z + 0.5); ctx.lineTo(ox + D.w * z, oy + j * z + 0.5); }
@@ -1287,7 +1393,8 @@
     for (const l of P.luci) { l.x = +(l.x - L).toFixed(2); l.y = +(l.y - T).toFixed(2); }
     for (const m of [...P.muri, ...P.porte]) { m.x1 -= L; m.x2 -= L; m.y1 -= T; m.y2 -= T; }
     for (const k of LINEE) for (const q of P[k] || []) q.pts = q.pts.map(([x, y]) => [+(x - L).toFixed(2), +(y - T).toFixed(2)]);
-    P.ter = ter; P.w = w; P.h = h; vista.x += L * vista.z; vista.y += T * vista.z; sel = null;
+    esaSposta(P, -L, -T);
+    P.ter = ter; P.w = w; P.h = h; esaRitaglia(P); vista.x += L * vista.z; vista.y += T * vista.z; sel = null;
     salvaAuto(); aggiornaUI();
     const r = cv.getBoundingClientRect(), z = vista.z;
     if (vista.x < 30 || vista.y < 30 || vista.x + w * z > r.width - 30 || vista.y + h * z > r.height - 30) adatta(); else ridisegna();   // se la mappa non entra più, torna tutta in vista
@@ -1332,7 +1439,7 @@
     for (let pr = n * 60; fatti < n && pr > 0; pr--) {
       const x = a.x0 + 0.3 + Math.random() * Math.max(0.1, w - 0.6), y = a.y0 + 0.3 + Math.random() * Math.max(0.1, h - 0.6);
       const o = { t: ids[Math.floor(Math.random() * ids.length)], x: +x.toFixed(2), y: +y.toFixed(2), s: +(0.85 + Math.random() * 0.35).toFixed(2), r: ruota ? Math.round(Math.random() * 360) : 0 };
-      if (api.eAcqua(P, P.ter[Math.floor(y) * P.w + Math.floor(x)]) || suVia(vie, x, y)) continue;
+      if (api.eAcqua(P, terA(P, x, y)) || suVia(vie, x, y)) continue;
       if (lim.some(m => distSeg(o, m) < 0.5)) continue;
       if (P.ogg.some(q => !RILIEVI[q.t] && Math.hypot(q.x - x, q.y - y) < (larghezza(q) + larghezza(o)) * 0.35 + 0.15)) continue;
       P.ogg.push(o); fatti++;
@@ -1351,9 +1458,9 @@
       el('hr'),
       el('button', { type: 'button', role: 'menuitem', onclick: () => duplicaArea() }, T('Duplica l\'area di fianco')),
       el('button', { type: 'button', role: 'menuitem', onclick: () => { copiaAppunti(); chiudiMenuArea(); } }, T('Copia l\'area'), el('small', { class: 'mmTasto', text: 'Ctrl+C' })),
-      el('button', { type: 'button', role: 'menuitem', onclick: () => azioneArea(r => { const n = idTer(terr); for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) P.ter[y * P.w + x] = n; }), text: T('Riempi col terreno scelto') }),
+      el('button', { type: 'button', role: 'menuitem', onclick: () => azioneArea(r => { const n = idTer(terr); for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) P.ter[y * P.w + x] = n; esaPulisci(P, r.x0, r.y0, r.x1, r.y1); }), text: T('Riempi col terreno scelto') }),
       el('button', { type: 'button', role: 'menuitem', onclick: () => azioneArea(r => { P.ogg = P.ogg.filter(o => !(o.x >= r.x0 && o.x < r.x1 && o.y >= r.y0 && o.y < r.y1)); }), text: T('Cancella gli oggetti nell\'area') }),
-      el('button', { type: 'button', role: 'menuitem', onclick: () => azioneArea(r => { for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) P.ter[y * P.w + x] = 0; }), text: T('Cancella il terreno nell\'area') }));
+      el('button', { type: 'button', role: 'menuitem', onclick: () => azioneArea(r => { for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) P.ter[y * P.w + x] = 0; esaPulisci(P, r.x0, r.y0, r.x1, r.y1); }), text: T('Cancella il terreno nell\'area') }));
     radice.append(m);
     const R = radice.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(ev.clientX, R.width - m.offsetWidth - 8)) + 'px'; m.style.top = Math.max(8, Math.min(ev.clientY, R.height - m.offsetHeight - 8)) + 'px';
   }
@@ -1385,7 +1492,8 @@
     const dentro = (x, y) => x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1, w = a.x1 - a.x0, h = a.y1 - a.y0, ter = [];
     for (let y = a.y0; y < a.y1; y++) for (let x = a.x0; x < a.x1; x++) { const v = P.ter[y * P.w + x]; ter.push(v >= 100 && P.tex && P.tex[v] ? 't:' + P.tex[v] : v); }
     const prendi = (k, sta) => lista(k).filter(sta).map(o => spostato(k, o, -a.x0, -a.y0));
-    return { w, h, ter, ogg: prendi('ogg', o => dentro(o.x, o.y)), luci: prendi('luci', o => dentro(o.x, o.y)), muri: prendi('muri', m => dentro(m.x1, m.y1) && dentro(m.x2, m.y2)), porte: prendi('porte', m => dentro(m.x1, m.y1) && dentro(m.x2, m.y2)), scogliere: prendi('scogliere', q => q.pts.every(t => dentro(t[0], t[1]))), tracciati: prendi('tracciati', q => q.pts.every(t => dentro(t[0], t[1]))), zone: prendi('zone', q => q.pts.every(t => dentro(t[0], t[1]))), pavimenti: prendi('pavimenti', q => q.pts.every(t => dentro(t[0], t[1]))) };
+    const esa = P.esa ? esaIn(P, a.x0, a.y0, a.x1, a.y1).filter(q => P.esa.c[q.k] !== undefined).map(q => { const v = P.esa.c[q.k]; return [q.x - a.x0, q.y - a.y0, v >= 100 && P.tex && P.tex[v] ? 't:' + P.tex[v] : v]; }) : [];
+    return { w, h, ter, esa, ogg: prendi('ogg', o => dentro(o.x, o.y)), luci: prendi('luci', o => dentro(o.x, o.y)), muri: prendi('muri', m => dentro(m.x1, m.y1) && dentro(m.x2, m.y2)), porte: prendi('porte', m => dentro(m.x1, m.y1) && dentro(m.x2, m.y2)), scogliere: prendi('scogliere', q => q.pts.every(t => dentro(t[0], t[1]))), tracciati: prendi('tracciati', q => q.pts.every(t => dentro(t[0], t[1]))), zone: prendi('zone', q => q.pts.every(t => dentro(t[0], t[1]))), pavimenti: prendi('pavimenti', q => q.pts.every(t => dentro(t[0], t[1]))) };
   }
   function copiaAppunti() {
     if (areaSel) appunti = { area: dallArea(areaSel) };
@@ -1394,7 +1502,12 @@
     avviso(T('Copiato: Ctrl+V per incollare dov\'è il puntatore')); return true;
   }
   function incollaArea(c, x0, y0) {
-    for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) { const X = x0 + x, Y = y0 + y; if (X >= 0 && Y >= 0 && X < P.w && Y < P.h) { const v = c.ter[y * c.w + x]; if (v) P.ter[Y * P.w + X] = typeof v === 'string' ? idTer(v) : v; } }
+    for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) { const X = x0 + x, Y = y0 + y; if (X >= 0 && Y >= 0 && X < P.w && Y < P.h) { const v = c.ter[y * c.w + x]; if (v) P.ter[Y * P.w + X] = typeof v === 'string' ? idTer(v) : v; esaPulisci(P, X, Y, X + 1, Y + 1); } }
+    for (const [dx, dy, v] of c.esa || []) {
+      const x = x0 + dx, y = y0 + dy, id = typeof v === 'string' ? idTer(v) : v;
+      if (x < 0 || y < 0 || x >= P.w || y >= P.h) continue;
+      if (P.esa) esaMetti(P, esaDi(P, x, y), id); else P.ter[Math.floor(y) * P.w + Math.floor(x)] = id;
+    }
     const sta = (x, y) => x >= 0 && y >= 0 && x <= P.w && y <= P.h;
     for (const k of ['ogg', 'luci', 'muri', 'porte', ...LINEE]) for (const o of c[k] || []) {
       const q = spostato(k, o, x0, y0);
@@ -1429,6 +1542,15 @@
 
   // ---- sagoma: il terreno dentro un contorno disegnato a mano libera ----
   function riempiSagoma(pts, id) {
+    if (P.esa && !P.libera) {                              // a esagoni: quelli col centro dentro il contorno
+      const xs = pts.map(t => t[0]), ys = pts.map(t => t[1]);
+      for (const q of esaIn(P, Math.max(-0.5, Math.min(...xs)), Math.max(-0.5, Math.min(...ys)), Math.min(P.w + 0.5, Math.max(...xs)), Math.min(P.h + 0.5, Math.max(...ys)))) {
+        let dentro = false;
+        pts.forEach(([x1, y1], i) => { const [x2, y2] = pts[(i + 1) % pts.length]; if (y1 <= q.y !== y2 <= q.y && q.x < x1 + (q.y - y1) / (y2 - y1) * (x2 - x1)) dentro = !dentro; });
+        if (dentro) esaMetti(P, q, id);
+      }
+      return;
+    }
     const xs = pts.map(t => t[0]), ys = pts.map(t => t[1]);
     for (let y = Math.max(0, Math.floor(Math.min(...ys))); y < Math.min(P.h, Math.ceil(Math.max(...ys))); y++) {
       const tagli = [], cy = y + 0.5;
@@ -1469,6 +1591,7 @@
   };
   function incastra(o, x = o.x, y = o.y) {
     const lato = (v, n) => Math.max(1, Math.round(n)) % 2 ? Math.floor(v) + 0.5 : Math.round(v);
+    if (aggancio && !P.libera && P.esa) { const q = esaDi(P, x, y); o.x = +q.x.toFixed(2); o.y = +q.y.toFixed(2); return o; }      // come i segnalini: al centro dell'esagono
     const si = aggancio && !P.libera, [w, h] = si ? ingombro(o) : [1, 1];
     o.x = +(si ? lato(x, w) : x).toFixed(2); o.y = +(si ? lato(y, h) : y).toFixed(2);
     return o;
@@ -1540,6 +1663,10 @@
     const griglia = !P.libera && g.some(s => s.k === 'muri' || s.k === 'porte' || aggancio && !fine && s.k === 'ogg');
     const n = griglia ? 1 : fine ? 0.1 : 0.5;
     if (!ripetuta) punto();
+    if (P.esa && !P.libera && aggancio && !fine && g.every(s => s.k === 'ogg')) {
+      for (const s of g) { const q = esaDi(P, s.o.x + dx * 0.9, s.o.y + dy * 0.9 + (dx ? 0.05 : 0)), r = dy && P.esa.rot === 30 ? esaDi(P, s.o.x + 0.05, s.o.y + dy * 0.9) : q; s.o.x = +r.x.toFixed(2); s.o.y = +r.y.toFixed(2); }
+      salvaAuto(); ridisegna(); return;
+    }
     const parete = g.length === 1 && g[0].k === 'muri' && preparaParete(g[0].o);
     if (parete) muoviParete(parete, dx * n, dy * n); else for (const s of g) trasla(s.k, s.o, dx * n, dy * n);
     salvaAuto(); ridisegna();
@@ -1593,6 +1720,17 @@
   let passo = (v, n) => P.libera ? +v.toFixed(2) : Math.round(v * n) / n;       // senza caselle non ci si aggancia alla griglia
   let vertice = p => ({ x: Math.max(0, Math.min(P.w, passo(p.x, 1))), y: Math.max(0, Math.min(P.h, passo(p.y, 1))) });
   function dipingi(p, id) {
+    if (P.esa && !P.libera) {                              // a esagoni: 1 = quello sotto il puntatore, poi un «fiore» sempre più largo
+      const n = pennelloDim, qui = esaDi(P, p.x, p.y);
+      let cx = qui.x, cy = qui.y;
+      if (n % 2 === 0) {                                   // misure pari: centrato sullo spigolo più vicino
+        const m = esaMotivo(P), c0 = m.celle[0].c;
+        [cx, cy] = m.celle[0].v.map(v => [qui.x + v[0] - c0[0], qui.y + v[1] - c0[1]]).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0];
+      }
+      const r = n % 2 ? (n - 1) / 2 + 0.05 : n / 2 - 0.4;
+      for (const q of esaIn(P, cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1)) if (Math.hypot(q.x - cx, q.y - cy) <= r && q.x > -0.5 && q.y > -0.5 && q.x < P.w + 0.5 && q.y < P.h + 0.5) esaMetti(P, q, id);
+      return;
+    }
     const x0 = Math.floor(p.x), y0 = Math.floor(p.y), n = pennelloDim, a = Math.floor((n - 1) / 2);
     const cx = x0 - a + n / 2, cy = y0 - a + n / 2;            // i pennelli grandi sono tondi
     for (let y = y0 - a; y < y0 - a + n; y++) for (let x = x0 - a; x < x0 - a + n; x++) if (x >= 0 && y >= 0 && x < P.w && y < P.h && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= n / 2) P.ter[y * P.w + x] = id;
@@ -1772,6 +1910,7 @@
   function applicaArea(id) {
     const a = areaSel; punto(); const n = id === 0 ? 0 : idTer(id);
     for (let y = a.y0; y < a.y1; y++) for (let x = a.x0; x < a.x1; x++) P.ter[y * P.w + x] = n;
+    esaPulisci(P, a.x0, a.y0, a.x1, a.y1);
     salvaAuto(); aggiornaUI(); ridisegna(); avviso(T(id === 0 ? 'Cancellate {n} caselle' : 'Terreno applicato a {n} caselle', { n: (a.x1 - a.x0) * (a.y1 - a.y0) }));
   }
   // il livello di un oggetto nuovo: quello scelto; se è «Basso» (di partenza) colline e finestre vanno nel loro
@@ -1810,7 +1949,7 @@
       const p = inCaselle(e), t = trascina; let dx = p.x - t.da.x, dy = p.y - t.da.y;
       if (!t.mosso) { if (Math.hypot(dx, dy) * vista.z < 4) return; punto(); t.mosso = true; }
       if (!P.libera && piu.some(s => s.k === 'muri' || s.k === 'porte' || aggancio && s.k === 'ogg')) { dx = Math.round(dx); dy = Math.round(dy); }
-      piu.forEach((s, i) => { Object.assign(s.o, clona(t.prima[i])); trasla(s.k, s.o, dx, dy); });
+      piu.forEach((s, i) => { Object.assign(s.o, clona(t.prima[i])); trasla(s.k, s.o, dx, dy); if (s.k === 'ogg' && P.esa && aggancio && !P.libera) incastra(s.o); });
     }
     else if (trascina.tipo === 'sposta' && sel && trascina.parete) {
       const p = inCaselle(e), dx = p.x - trascina.da.x, dy = p.y - trascina.da.y;
@@ -1840,10 +1979,10 @@
     if (t.tipo === 'bordo') { if (t.ris) cambiaMisura(t.ris.L, t.ris.R, t.ris.T, t.ris.B); aggiornaUI(); ridisegna(); return; }
     if (t.tipo === 'rett') {
       const x0 = Math.max(0, Math.min(t.a.x, t.b.x)), x1 = Math.min(P.w, Math.max(t.a.x, t.b.x)), y0 = Math.max(0, Math.min(t.a.y, t.b.y)), y1 = Math.min(P.h, Math.max(t.a.y, t.b.y));
-      punto(); const n = idTer(terr); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P.ter[y * P.w + x] = n;
+      punto(); const n = idTer(terr); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P.ter[y * P.w + x] = n; esaPulisci(P, x0, y0, x1, y1);
     } else if (t.tipo === 'stanza') {
       const x0 = Math.min(t.a.x, t.b.x), x1 = Math.max(t.a.x, t.b.x), y0 = Math.min(t.a.y, t.b.y), y1 = Math.max(t.a.y, t.b.y);
-      if (x1 > x0 && y1 > y0) { punto(); const n = idTer(terr); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P.ter[y * P.w + x] = n; P.muri.push(...[{ x1: x0, y1: y0, x2: x1, y2: y0 }, { x1: x1, y1: y0, x2: x1, y2: y1 }, { x1: x1, y1: y1, x2: x0, y2: y1 }, { x1: x0, y1: y1, x2: x0, y2: y0 }].filter(m => !coperto(m)).map(m => ({ ...m, ...muroNuovo() }))); }
+      if (x1 > x0 && y1 > y0) { punto(); const n = idTer(terr); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P.ter[y * P.w + x] = n; esaPulisci(P, x0, y0, x1, y1); P.muri.push(...[{ x1: x0, y1: y0, x2: x1, y2: y0 }, { x1: x1, y1: y0, x2: x1, y2: y1 }, { x1: x1, y1: y1, x2: x0, y2: y1 }, { x1: x0, y1: y1, x2: x0, y2: y0 }].filter(m => !coperto(m)).map(m => ({ ...m, ...muroNuovo() }))); }
     } else if (t.tipo === 'fila') salvaAuto();
     else if (t.tipo === 'sagoma') { if (t.pts.length > 2) { punto(); riempiSagoma(t.pts, t.via ? 0 : idTer(terr)); salvaAuto(); } }
     else if (t.tipo === 'dislivello' || t.tipo === 'tracciato' || t.tipo === 'ombra') {
@@ -1943,6 +2082,7 @@
   // disegna la mappa su una tela qualsiasi: z pixel a casella, l'angolo in (ox, oy)
   function disegnaPer(c, z, ox, oy, W, H) { D = datiImmagine(); disegnaMappa(c, z, ox, oy, W, H); D = P; }
   function disegnaGriglia(c, z, ox, oy, w, h) {
+    if (P.esa && !P.libera) return lineeEsa(c, P, z, ox, oy, 'rgba(0,0,0,.34)', Math.max(1, z / 60));
     c.save(); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = Math.max(1, z / 70); c.beginPath();
     for (let i = 0; i <= w; i++) { c.moveTo(ox + i * z, oy); c.lineTo(ox + i * z, oy + h * z); }
     for (let j = 0; j <= h; j++) { c.moveTo(ox, oy + j * z); c.lineTo(ox + w * z, oy + j * z); }
@@ -1974,6 +2114,7 @@
       ...(perScena ? { libre_segreti: P.ogg.filter(o => o.segreto).map(o => { const k = catalogo.find(c => c.id === o.t); if (!k) return null; const im = immagine(k.file), w = k.w * (o.s || 1); return { url: k.file, x: o.x, y: o.y, w, h: w * (im.naturalWidth ? im.naturalHeight / im.naturalWidth : 1), r: o.r || 0 }; }).filter(Boolean) } : {}),
       portals: P.porte.filter(m => perScena || !m.segreta).map(m => ({ position: apri((m.x1 + m.x2) / 2, (m.y1 + m.y2) / 2), bounds: [apri(m.x1, m.y1), apri(m.x2, m.y2)], rotation: 0, closed: !m.aperta, freestanding: false, libre_sp: spPorta(m), ...(m.segreta ? { libre_segreta: true } : perScena ? { libre_disegno: true } : {}) })),
       ...(perScena && P.libera ? { libre_senza_griglia: true } : {}),
+      ...(P.esa && !P.libera ? { libre_griglia: { forma: 6, rot: P.esa.rot, x: P.esa.x || 0, y: P.esa.y || 0 } } : {}),
       ...(perScena ? { libre_disegno_scena: true } : {}),
       lights: (P.fx.on && !P.fx.dinamiche ? [] : fuochi(P)).map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
       ...(perScena ? { libre_ombre: oggettiAlti() } : {}),
@@ -2048,9 +2189,9 @@
       const k = nuova.grid.size, b = nuova.board, tondo = v => Math.round(v * 10) / 10;
       const ombre = alti.slice(0, 2000).map(o => ({ x: tondo(b.x + o.x * k), y: tondo(b.y + o.y * k), w: tondo(o.w * k), h: tondo(o.h * k), a: tondo(o.a), alt: tondo(o.alt * k), ...(o.f ? { f: o.f } : {}) }));
       // sc.mm: cosa ha messo il map maker (immagine, muri e luci), per cambiare solo quello la volta dopo
-      const fatti = () => ({ img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre });
+      const esa = nuova.mmForma, fatti = () => ({ ...(esa ? { esa: true } : {}), img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre });
       if (sc && sc.bg && !sc.mm) sc = null;                // ha un'immagine sua, non del map maker: non si tocca
-      if (!sc) { sc = nuova; for (let i = 1; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 28)} (${T('mappa')}${i > 1 ? ' ' + i : ''})`; sc.mm = fatti(); delete sc.mmImg; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
+      if (!sc) { sc = nuova; for (let i = 1; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 28)} (${T('mappa')}${i > 1 ? ' ' + i : ''})`; sc.mm = fatti(); delete sc.mmImg; delete sc.mmForma; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
       await salvaCampagna(sc.id);
       // una scena senza luce parte da zero: con quella nuova come «prima» muri, porte e luci finivano dentro due volte
@@ -2064,7 +2205,9 @@
       // le trappole messe dal map maker si rinnovano; quelle già scoperte (spostate dal livello nascosto) restano dove sono
       const scoperte = (sc.photos || []).filter(p => (mio.foto || []).includes(p.id) && p.layer !== 'hidden'), vicine = (a, b) => Math.abs(a.l - b.l) < 2 && Math.abs(a.t - b.t) < 2;
       sc.photos = [...(sc.photos || []).filter(p => !(mio.foto || []).includes(p.id) || p.layer !== 'hidden'), ...nuova.photos.filter(p => !scoperte.some(q => vicine(p, q)))];
-      Object.assign(sc, { bg: nuova.bg, board: nuova.board, mm: fatti(), grid: { ...sc.grid, size: nuova.grid.size, show: nuova.grid.show, snap: nuova.grid.snap, ox: 0, oy: 0 } });
+      // la forma delle caselle la decide il map maker solo se la mappa è a esagoni (o lo era): se no resta quella della scena
+      const g = esa ? { forma: 6, rot: nuova.grid.rot, ox: nuova.grid.ox, oy: nuova.grid.oy } : { ...(mio.esa ? { forma: 4, rot: 0 } : {}), ox: 0, oy: 0 };
+      Object.assign(sc, { bg: nuova.bg, board: nuova.board, mm: fatti(), grid: { ...sc.grid, size: nuova.grid.size, show: nuova.grid.show, snap: nuova.grid.snap, ...g } });
       if (sc === cur || opz.mostra && !FINESTRA) await showScene(sc);
       scheduleBoardSave();
       // l'immagine di prima non serve più (se nessun'altra scena la usa): se no in tempo reale se ne ammucchierebbe una per modifica
@@ -2338,7 +2481,7 @@
     radice.querySelectorAll('[data-ogg]').forEach(b => b.classList.toggle('attivo', b.dataset.ogg === oggId));
     const q = id => radice.querySelector(id);
     riempiScene();
-    q('#mmNome').value = P.nome; q('#mmW').value = P.w; q('#mmH').value = P.h; q('#mmGriglia').checked = P.griglia; q('#mmMorbido').checked = P.morbido !== false;
+    q('#mmNome').value = P.nome; q('#mmW').value = P.w; q('#mmH').value = P.h; q('#mmGriglia').checked = P.griglia; q('.mmForma').value = P.esa ? String(P.esa.rot) : ''; q('.mmForma').hidden = !!P.libera; q('#mmMorbido').checked = P.morbido !== false;
     q('.mmTerr').hidden = !['pennello', 'rettangolo', 'sagoma', 'stanza'].includes(strum); q('.mmPenn').hidden = strum !== 'pennello' && strum !== 'gomma';
     q('.mmOgg').hidden = strum !== 'oggetto';
     riempiLivelli(); riempiMuriDislivelli();
@@ -2384,6 +2527,7 @@
         el('span', { class: 'mmPer', text: '×' }),
         el('label', { class: 'mmNum', title: T('Altezza') }, el('span', { text: T('Altezza') }), el('input', { id: 'mmH', type: 'number', min: '4', max: '200', onchange: e => ridimensiona(P.w, +e.target.value) })),
         el('div', { class: 'mmFiltri mmTipo', role: 'group', 'aria-label': T('Tipo di mappa') }, [[false, 'Caselle', 'Mappa di battaglia: griglia e caselle'], [true, 'Libera', 'Mappa illustrata, senza caselle: niente griglia, contorni morbidi, oggetti dove vuoi']].map(([v, n, t]) => el('button', { type: 'button', 'data-libera': String(v), title: T(t), onclick: () => { if (!!P.libera === v) return; punto(); if (v) P.libera = true; else delete P.libera; salvaAuto(); aggiornaUI(); ridisegna(); }, text: T(n) }))),
+        el('select', { class: 'mmForma', title: T('Forma delle caselle'), 'aria-label': T('Forma delle caselle'), onchange: e => { punto(); cambiaForma(e.target.value === '' ? null : +e.target.value); salvaAuto(); aggiornaUI(); ridisegna(); } }, [['', 'Quadrati'], ['0', 'Esagoni piatti'], ['30', 'Esagoni a punta']].map(([v, n]) => el('option', { value: v, text: T(n) }))),
         el('label', { class: 'mmInterr', title: T('Griglia') }, el('input', { id: 'mmGriglia', type: 'checkbox', onchange: e => { punto(); P.griglia = e.target.checked; salvaAuto(); ridisegna(); } }), el('span', { text: T('Griglia') }))),
       el('div', { class: 'mmGruppo mmAnnulla' },
         el('button', { id: 'mmUndo', type: 'button', class: 'mmIcona', title: T('Annulla (Ctrl+Z)'), 'aria-label': T('Annulla (Ctrl+Z)'), onclick: () => indietro() }, ico('annulla')),
@@ -2647,7 +2791,7 @@
     }
   }
   function nuovaMappa() {                                   // stessa misura e stessa scena, senza niente sopra
-    punto(); const n = nuovo(P.w, P.h); n.nome = P.nome; if (P.scena) n.scena = P.scena; if (P.di) n.di = P.di; if (P.libera) n.libera = true;
+    punto(); const n = nuovo(P.w, P.h); n.nome = P.nome; if (P.scena) n.scena = P.scena; if (P.di) n.di = P.di; if (P.libera) n.libera = true; if (P.esa) n.esa = { ...P.esa, c: {} };
     P = n; sel = null; salvaAuto(); aggiornaUI(); ridisegna();
   }
   function avvisaPergamena() { if (P.dungeon) avviso(T('Con «Stile pergamena» il terreno dipinto non si vede: toglilo in Dungeon.')); }
@@ -2661,7 +2805,7 @@
     if (w === P.w && h === P.h) return;
     punto(); const ter = new Array(w * h).fill(0);
     for (let y = 0; y < Math.min(h, P.h); y++) for (let x = 0; x < Math.min(w, P.w); x++) ter[y * w + x] = P.ter[y * P.w + x];
-    P.ter = ter; P.w = w; P.h = h; aggiornaUI(); adatta();
+    P.ter = ter; P.w = w; P.h = h; esaRitaglia(P); aggiornaUI(); adatta();
   }
   async function caricaCatalogo() {
     try {
@@ -2737,7 +2881,7 @@
   }
   function chiudi() { if (SOLA) return; if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
   const api = {
-    T, el, OGG, EDIF, TERRENI, vie: p => campioniVie(p), suVia: (v, x, y, m) => suVia(v, x, y, m), dipinto: t => dipinto(t), idTer: (p, v) => idTer(v, p), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
+    T, el, OGG, EDIF, TERRENI, vie: p => campioniVie(p), suVia: (v, x, y, m) => suVia(v, x, y, m), dipinto: t => dipinto(t), idTer: (p, v) => idTer(v, p), terA: (p, x, y) => terA(p, x, y), esaScopri: (p, i) => esaScopri(p, i), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
     esponi(f, opzioni) { for (const [k, v] of Object.entries(f)) funzioni['gen.' + k] = v; interni.generatori = opzioni; if (interni.pronti) interni.pronti(); },
     disegnaPer: (c, z, ox, oy, W, H) => disegnaPer(c, z, ox, oy, W, H), disegnaGriglia: (c, z, ox, oy, w, h) => disegnaGriglia(c, z, ox, oy, w, h), nomeFile: () => nomeFile(), scarica: (b, n) => scarica(b, n), uvtt: perScena => uvtt(perScena), progetto: () => JSON.stringify(P), radice: () => radice, ico: n => ico(n),
     imposta(np) { if (np.dungeon && np.ter.some((v, i) => v && v !== P.ter[i])) setTimeout(avvisaPergamena); punto(); if (P.scena) np.scena = P.scena; if (P.di) np.di = P.di; P = np; sel = null; PV = null; aggiornaUI(); ridisegna(); }, anteprima(pv) { PV = pv; ridisegna(); }, hook(h) { hook = h; }, sopra(f) { sopra = f; }, gen: null
@@ -2746,6 +2890,11 @@
   // funzioni: coppie [leggi, sostituisci]; il registro dei plugin le aggancia come «mapmaker.<nome>» (plugins/registry.js).
   // Aggiungendo una funzione qui sopra va aggiunta anche qui: lo controlla sviluppo/prove/map-maker-plugin-di-prova.mjs
   let funzioni = {
+    esaMotivo: [() => esaMotivo, v => { esaMotivo = v; }], esaCentro: [() => esaCentro, v => { esaCentro = v; }], esaDi: [() => esaDi, v => { esaDi = v; }], esaIn: [() => esaIn, v => { esaIn = v; }],
+    sottoEsa: [() => sottoEsa, v => { sottoEsa = v; }], terA: [() => terA, v => { terA = v; }], esaMetti: [() => esaMetti, v => { esaMetti = v; }], esaPulisci: [() => esaPulisci, v => { esaPulisci = v; }],
+    esaScopri: [() => esaScopri, v => { esaScopri = v; }], esaRitaglia: [() => esaRitaglia, v => { esaRitaglia = v; }], esaSposta: [() => esaSposta, v => { esaSposta = v; }],
+    cambiaForma: [() => cambiaForma, v => { cambiaForma = v; }], esaPercorso: [() => esaPercorso, v => { esaPercorso = v; }], lineeEsa: [() => lineeEsa, v => { lineeEsa = v; }],
+    disegnaEsagoni: [() => disegnaEsagoni, v => { disegnaEsagoni = v; }], velaAcqua: [() => velaAcqua, v => { velaAcqua = v; }],
     conPorteAperte: [() => conPorteAperte, v => { conPorteAperte = v; }],
     scalaIntera: [() => scalaIntera, v => { scalaIntera = v; }], ingombro: [() => ingombro, v => { ingombro = v; }], incastra: [() => incastra, v => { incastra = v; }], spuntaAggancio: [() => spuntaAggancio, v => { spuntaAggancio = v; }],
     avvisaPergamena: [() => avvisaPergamena, v => { avvisaPergamena = v; }], scegliOggetto: [() => scegliOggetto, v => { scegliOggetto = v; }],
