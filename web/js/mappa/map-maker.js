@@ -921,7 +921,7 @@
     sagomaMuri(q, z, ox, oy, lungo);
     const alone = (g, f, forza) => { const x = ox + f.x * z, y = oy + f.y * z, gr = g.createRadialGradient(x, y, 0, x, y, f.r * z); gr.addColorStop(0, `rgba(0,0,0,${forza})`); gr.addColorStop(0.55, `rgba(0,0,0,${forza * 0.75})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, f.r * z, 0, 7); g.fill(); };
     const luci = fuochi();
-    q.save(); q.globalCompositeOperation = 'destination-out'; for (const f of luci) alone(q, f, 0.9); q.restore();
+    q.save(); q.globalCompositeOperation = 'destination-out'; for (const f of luci) conZona(q, f, z, ox, oy, () => alone(q, f, 0.9)); q.restore();
     for (const f of luci) {
       const [t, g] = tela(q); g.fillStyle = '#000';
       for (const m of D.muri) {
@@ -1003,7 +1003,7 @@
       const T0 = c.getTransform(), velo = document.createElement('canvas'); velo.width = c.canvas.width; velo.height = c.canvas.height;
       const q = velo.getContext('2d'); q.setTransform(T0); q.fillStyle = `rgba(14,24,62,${(0.8 * a.notte).toFixed(2)})`; q.fillRect(ox, oy, W, H);
       const luci = fuochi();
-      const alone = (g, f, col0, col1) => { const x = ox + f.x * z, y = oy + f.y * z, gr = g.createRadialGradient(x, y, 0, x, y, f.r * z); gr.addColorStop(0, col0); gr.addColorStop(0.45, col1); gr.addColorStop(1, col1.slice(0, 7) + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, f.r * z, 0, 7); g.fill(); };
+      const alone = (g, f, col0, col1) => conZona(g, f, z, ox, oy, () => { const x = ox + f.x * z, y = oy + f.y * z, gr = g.createRadialGradient(x, y, 0, x, y, f.r * z); gr.addColorStop(0, col0); gr.addColorStop(0.45, col1); gr.addColorStop(1, col1.slice(0, 7) + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, f.r * z, 0, 7); g.fill(); });
       q.globalCompositeOperation = 'destination-out'; for (const f of luci) alone(q, f, '#000000e6', '#00000088');
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(velo, 0, 0); c.restore();
       // la luce scalda: l'arancio del fuoco si mescola al colore della luce, più forte vicino alla fiamma
