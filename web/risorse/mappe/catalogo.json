@@ -186,7 +186,7 @@
      "id": "oggetto:statua",
      "nome": "Statua",
      "file": "oggetti/statua.webp",
-     "w": 1
+     "w": 2
     },
     {
      "id": "oggetto:altare",
@@ -234,6 +234,12 @@
      "id": "oggetto:gabbia",
      "nome": "Gabbia di ferro",
      "file": "oggetti/gabbia.webp",
+     "w": 1
+    },
+    {
+     "id": "oggetto:grata",
+     "nome": "Grata",
+     "file": "oggetti/grata.webp",
      "w": 1
     },
     {
