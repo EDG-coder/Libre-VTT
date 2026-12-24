@@ -279,7 +279,7 @@ const soundBox = mk('div', 'tool glass',
      <div id="sbGrid" class="sbGrid"></div>
      <div id="sbEmpty" class="tnote" hidden></div>
      <div class="trow sbBtns"><button id="sbStop" type="button">⟦stopButton⟧ Ferma tutto</button></div>
-     <div class="trow sbMaster sbAdd" id="sbAddRow" hidden><button id="sbAddSound" type="button">＋ Nuovo suono</button><button id="sbAddBoard" type="button">＋ Soundboard</button></div>
+     <div class="trow sbMaster sbAdd" id="sbAddRow" hidden><button id="sbAddSound" type="button">＋ Nuovo suono</button><button id="sbAddBoard" type="button">＋ Soundboard</button><button id="sbLibreria" type="button">Libreria…</button></div>
      <div id="sbForm" class="sbForm" hidden>
        <label class="row" id="sbFFileRow">Suono <input id="sbFFile" type="file" accept="audio/*,.mp3,.ogg,.oga,.opus,.wav,.m4a,.aac,.flac"></label>
        <label class="row">Titolo <input id="sbFTitle" type="text" maxlength="40" autocomplete="off"></label>
