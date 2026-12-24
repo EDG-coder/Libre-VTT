@@ -952,13 +952,30 @@
   // arriva davvero, sempre di più avvicinandosi. Dove l'oggetto copre sia il sole sia la fiamma le due ombre si sommano
   // e lì resta scuro. Di giorno una fiamma non toglie mai tutta l'ombra del sole
   function schiarisciVicino(q, z, ox, oy) {
-    const k = 0.65 + 0.35 * quantoNotte();
-    for (const f of fuochi()) {
-      const [luce, g] = tela(q);
+    const luce = luceFiamme(q, z, ox, oy); if (!luce) return;
+    q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-out'; q.drawImage(luce, 0, 0); q.restore();
+  }
+  // dove arriva la luce delle fiamme, tutte insieme. Serve tre volte a ogni ridisegno: si calcola una volta e si tiene
+  // finché non cambia qualcosa. Ogni fiamma si disegna solo nel suo riquadro, e solo se si vede
+  let luceTenuta = { chiave: null };
+  function luceFiamme(q, z, ox, oy) {
+    const fiamme = fuochi(); if (!fiamme.length) return null;
+    const t = q.getTransform(), W = q.canvas.width, H = q.canvas.height;
+    const chiave = JSON.stringify([z, ox, oy, t.a, t.b, t.c, t.d, t.e, t.f, W, H, quantoNotte(), D.ogg, D.luci, D.muri, D.porte, D.nascosti, fiamme.map(f => [f.x, f.y, f.r]), catalogo.length, D.ogg.filter(o => { const c = catalogo.find(k => k.id === o.t); return c && immagine(c.file).complete; }).length]);
+    if (luceTenuta.chiave === chiave) return luceTenuta.su;
+    const k = 0.65 + 0.35 * quantoNotte(), su = luceTenuta.su || document.createElement('canvas'), m = (su.width = W, su.height = H, su.getContext('2d'));
+    const k_ = Math.hypot(t.a, t.b) || 1;
+    for (const f of fiamme) {
+      const cx = t.a * (ox + f.x * z) + t.c * (oy + f.y * z) + t.e, cy = t.b * (ox + f.x * z) + t.d * (oy + f.y * z) + t.f, R = Math.ceil(f.r * z * k_);
+      const x0 = Math.max(0, Math.floor(cx - R)), y0 = Math.max(0, Math.floor(cy - R)), x1 = Math.min(W, Math.ceil(cx + R)), y1 = Math.min(H, Math.ceil(cy + R));
+      if (x1 <= x0 || y1 <= y0) continue;
+      const pezzo = document.createElement('canvas'); pezzo.width = x1 - x0; pezzo.height = y1 - y0;
+      const g = pezzo.getContext('2d'); g.setTransform(t.a, t.b, t.c, t.d, t.e - x0, t.f - y0);
       conZona(g, f, z, ox, oy, () => { const x = ox + f.x * z, y = oy + f.y * z, gr = g.createRadialGradient(x, y, 0, x, y, f.r * z); gr.addColorStop(0, `rgba(0,0,0,${k})`); gr.addColorStop(0.5, `rgba(0,0,0,${k * 0.7})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, f.r * z, 0, 7); g.fill(); });
       g.globalCompositeOperation = 'destination-out'; copertiDa(g, z, ox, oy, f);
-      q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-out'; q.drawImage(luce, 0, 0); q.restore();
+      m.drawImage(pezzo, x0, y0);
     }
+    luceTenuta = { chiave, su }; return su;
   }
   // quello che gli oggetti a terra nascondono a una fiamma: le stesse sagome delle ombre che la fiamma fa di notte
   function copertiDa(g, z, ox, oy, f) {
@@ -2731,7 +2748,7 @@
     unisciStrade: [() => unisciStrade, v => { unisciStrade = v; }],
     percorso: [() => percorso, v => { percorso = v; }], puntiLinea: [() => puntiLinea, v => { puntiLinea = v; }], tiraPunto: [() => tiraPunto, v => { tiraPunto = v; }], infittisci: [() => infittisci, v => { infittisci = v; }], rovescia: [() => rovescia, v => { rovescia = v; }],
     eVano: [() => eVano, v => { eVano = v; }], forma: [() => forma, v => { forma = v; }], mosso: [() => mosso, v => { mosso = v; }], disegnaDungeon: [() => disegnaDungeon, v => { disegnaDungeon = v; }], dipingiDungeon: [() => dipingiDungeon, v => { dipingiDungeon = v; }], muriDalContorno: [() => muriDalContorno, v => { muriDalContorno = v; }], interpreta: [() => interpreta, v => { interpreta = v; }], arreda: [() => arreda, v => { arreda = v; }], mettiTrappola: [() => mettiTrappola, v => { mettiTrappola = v; }], inForma: [() => inForma, v => { inForma = v; }], segniSegreti: [() => segniSegreti, v => { segniSegreti = v; }], nuovoPavimento: [() => nuovoPavimento, v => { nuovoPavimento = v; }],
-    sole: [() => sole, v => { sole = v; }], tetti: [() => tetti, v => { tetti = v; }], alChiuso: [() => alChiuso, v => { alChiuso = v; }], schiarisciVicino: [() => schiarisciVicino, v => { schiarisciVicino = v; }], copertiDa: [() => copertiDa, v => { copertiDa = v; }], stendiSagoma: [() => stendiSagoma, v => { stendiSagoma = v; }], togliIlSole: [() => togliIlSole, v => { togliIlSole = v; }], disegnaZone: [() => disegnaZone, v => { disegnaZone = v; }], zonaScelta: [() => zonaScelta, v => { zonaScelta = v; }], cambiaSole: [() => cambiaSole, v => { cambiaSole = v; }],
+    sole: [() => sole, v => { sole = v; }], tetti: [() => tetti, v => { tetti = v; }], alChiuso: [() => alChiuso, v => { alChiuso = v; }], schiarisciVicino: [() => schiarisciVicino, v => { schiarisciVicino = v; }], luceFiamme: [() => luceFiamme, v => { luceFiamme = v; }], copertiDa: [() => copertiDa, v => { copertiDa = v; }], stendiSagoma: [() => stendiSagoma, v => { stendiSagoma = v; }], togliIlSole: [() => togliIlSole, v => { togliIlSole = v; }], disegnaZone: [() => disegnaZone, v => { disegnaZone = v; }], zonaScelta: [() => zonaScelta, v => { zonaScelta = v; }], cambiaSole: [() => cambiaSole, v => { cambiaSole = v; }],
     parete: [() => parete, v => { parete = v; }], solco: [() => solco, v => { solco = v; }], trama: [() => trama, v => { trama = v; }],
     ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ponti: [() => ponti, v => { ponti = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], tela: [() => tela, v => { tela = v; }], aTerra: [() => aTerra, v => { aTerra = v; }], caricaPacchetti: [() => caricaPacchetti, v => { caricaPacchetti = v; }], muroFra: [() => muroFra, v => { muroFra = v; }], luceDi: [() => luceDi, v => { luceDi = v; }], eFiamma: [() => eFiamma, v => { eFiamma = v; }], quantoNotte: [() => quantoNotte, v => { quantoNotte = v; }], fuochi: [() => fuochi, v => { fuochi = v; }], chiusi: [() => chiusi, v => { chiusi = v; }], ombreDi: [() => ombreDi, v => { ombreDi = v; }], versoOmbra: [() => versoOmbra, v => { versoOmbra = v; }], ombraDeiMuri: [() => ombraDeiMuri, v => { ombraDeiMuri = v; }], sagomaMuri: [() => sagomaMuri, v => { sagomaMuri = v; }], sagomaMobili: [() => sagomaMobili, v => { sagomaMobili = v; }], stendiOmbra: [() => stendiOmbra, v => { stendiOmbra = v; }], mobile: [() => mobile, v => { mobile = v; }], oggettiATerra: [() => oggettiATerra, v => { oggettiATerra = v; }], assiDiLegno: [() => assiDiLegno, v => { assiDiLegno = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
     spostato: [() => spostato, v => { spostato = v; }], duplica: [() => duplica, v => { duplica = v; }], dallArea: [() => dallArea, v => { dallArea = v; }], copiaAppunti: [() => copiaAppunti, v => { copiaAppunti = v; }], incollaArea: [() => incollaArea, v => { incollaArea = v; }], incolla: [() => incolla, v => { incolla = v; }], duplicaArea: [() => duplicaArea, v => { duplicaArea = v; }], riempiSagoma: [() => riempiSagoma, v => { riempiSagoma = v; }], nuovoOggetto: [() => nuovoOggetto, v => { nuovoOggetto = v; }], semina: [() => semina, v => { semina = v; }], lista: [() => lista, v => { lista = v; }], chiaveSel: [() => chiaveSel, v => { chiaveSel = v; }],
