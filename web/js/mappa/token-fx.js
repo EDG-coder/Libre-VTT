@@ -56,9 +56,9 @@
     }
     return TONDO;
   }
-  // --lk: oltre questa misura le icone smettono di crescere a mappa rimpicciolita e seguono il segnalino
-  // (20 px di stato = al massimo il 28% del suo lato, cioè lato / 71)
-  const misura = el => el.style.setProperty('--lk', (Math.min(el.offsetWidth, el.offsetHeight) / 71).toFixed(3));
+  // --lk: a mappa rimpicciolita le icone smettono di restare uguali sullo schermo e seguono il segnalino
+  // (14 px di stato = al massimo il 18% del suo lato, cioè lato / 78)
+  const misura = el => el.style.setProperty('--lk', (Math.min(el.offsetWidth, el.offsetHeight) / 78).toFixed(3));
   const misure = new ResizeObserver(l => l.forEach(e => misura(e.target)));
   function posaFx(el) {
     if (!eSegnalino(el)) return;               // anche senza effetti: --fx-bordo serve ad altre icone sul bordo
@@ -90,13 +90,22 @@
         box.append(piu);
       }
       // metà dell'ultimo elemento: è quello che sta centrato sul bordo
-      box.style.setProperty('--meta', box.lastElementChild.classList.contains('tfxS') ? '10px' : '6.5px');
+      box.style.setProperty('--meta', box.lastElementChild.classList.contains('tfxS') ? '7px' : '4.5px');
       box.title = fx.map(k => tr(PER_NOME.get(k)[1])).join(', ');
     } else if (box) box.remove();
     if (el.dataset.crossed) { if (!x) { x = document.createElement('div'); x.className = 'tcross'; el.appendChild(x); } }
     else if (x) x.remove();
     posaFx(el);
   }
+  // tutto quello che il segnalino ha addosso, col nome: lo mostra in grande la vista ingrandita (anteprima-segnalino.js)
+  window.fxElenco = function (el) {
+    const voci = leggiFx(el).map(k => {
+      const [, nome, col, forma] = PER_NOME.get(k);
+      return { nome, html: eStato.has(k) ? statoIcona(k) : `<i class="tfxD ${forma}" style="--c:${col}"></i>` };
+    });
+    if (el.dataset.crossed) voci.unshift({ nome: 'Fuori combattimento', html: '<b class="thX">✕</b>' });
+    return voci.map(v => ({ nome: tr(v.nome), html: v.html }));
+  };
   // dai dati salvati (o arrivati dal server) al segnalino
   window.fxDaDati = function (el, p) {
     if (p.fx) el.dataset.fx = p.fx; else delete el.dataset.fx;

@@ -2563,6 +2563,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Nome sul segnalino": "Name on token",
 "Abilità, modificatori, movimento e sensi, difese, risorse, riquadri, incantesimi": "Skills, modifiers, movement and senses, defenses, resources, boxes, spells",
 "Effetti e caselle": "Effects and fields",
+"Guarda da vicino": "Look closely",
+"Fuori combattimento": "Out of combat",
 "Accecato": "Blinded",
 "Affascinato": "Charmed",
 "Afferrato": "Grappled",
