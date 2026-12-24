@@ -934,10 +934,9 @@
   // allarga (p è il punto da cui parte, in caselle). Lontano dalle fiamme comanda il sole, o la luna, coi bordi paralleli
   function ombreDi(o) {
     const so = sole(), notte = quantoNotte(), cat = catalogo.find(k => k.id === o.t), mezzo = cat ? cat.w * (o.s || 1) / 2 : 0, luci = [];
-    const dentro = /forno|camino/.test(o.t);                   // chi ha il fuoco a terra dentro di sé fa ombra anche dalla propria bocca
     for (const f of fuochi()) {
       const dx = o.x - f.x, dy = o.y - f.y, d = Math.hypot(dx, dy), bordo = Math.max(0, d - mezzo);
-      if (d < 0.3 || bordo >= f.r || (f.di === o ? !dentro : chiusi().some(m => muroFra(f, o, m)))) continue;   // gli oggetti grandi si misurano dal bordo
+      if (f.di === o || d < 0.3 || bordo >= f.r || chiusi().some(m => muroFra(f, o, m))) continue;   // la fiamma che un oggetto ha dentro o sopra di sé non gli fa ombra; gli oggetti grandi si misurano dal bordo
       luci.push({ w: 1 - bordo / f.r, x: dx / d, y: dy / d, l: 0.8 + 0.7 * bordo / f.r, d, p: f, da: f });
     }
     const tot = luci.reduce((t, l) => t + l.w, 0);
