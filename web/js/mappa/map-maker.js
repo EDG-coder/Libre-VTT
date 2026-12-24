@@ -361,7 +361,7 @@
   // con le ombre accese l'oggetto si disegna due volte: l'ombra del sole, accorciata, e una stretta alla base che lo appoggia a terra
   function appoggiata(c, z, o, cat, k, disegna) {
     if (D.ombre && !o.ombra && !['Alberi', 'Piante', 'Luci'].includes(cat.cat) && !SENZA_OMBRA.includes(cat.id)) {
-      c.shadowOffsetX *= 0.9; c.shadowOffsetY *= 0.9; disegna();
+      if (!mobile(cat)) { c.shadowOffsetX *= 0.9; c.shadowOffsetY *= 0.9; disegna(); }
       c.shadowColor = `rgba(25,10,0,${Math.min(0.9, D.ombre * 1.1).toFixed(2)})`; c.shadowBlur = z * 0.09 * k; c.shadowOffsetX = z * 0.015 * k; c.shadowOffsetY = z * 0.02 * k;
     }
     disegna();
@@ -880,22 +880,56 @@
       c.beginPath(); l.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](ox + p.x * z, oy + p.y * z)); c.closePath(); c.fill(); c.restore();
     }
   }
-  function ombreMuri(c, z, ox, oy) {
-    const f = D.ombre || 0; if (!f) return;
-    const so = sole(); c.save(); c.filter = `blur(${(z * (0.01 + 0.06 * so.morb)).toFixed(1)}px)`; c.fillStyle = `rgba(10,8,20,${(0.55 * f).toFixed(2)})`;
+  // ombre a terra: la sagoma di muri e mobili trascinata dalla base nella direzione del sole. Si raccoglie tutto in una
+  // maschera e si tinge una volta sola, così dove due ombre si toccano non diventa più scuro
+  function tela(c) { const t = document.createElement('canvas'); t.width = c.canvas.width; t.height = c.canvas.height; const q = t.getContext('2d'); q.setTransform(c.getTransform()); return [t, q]; }
+  function sagomaMuri(q, z, ox, oy, lungo) {
+    const so = sole();
     const giro = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
     const guscio = pt => {                                   // inviluppo convesso, sempre nello stesso verso
       pt.sort((a, b) => a.x - b.x || a.y - b.y);
       const meta = v => { const h = []; for (const p of v) { while (h.length > 1 && giro(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
       return [...meta(pt), ...meta([...pt].reverse())];
     };
-    c.beginPath();
+    q.fillStyle = '#000'; q.beginPath();
     for (const m of D.muri) {
       const dx = m.x2 - m.x1, dy = m.y2 - m.y1, l = Math.hypot(dx, dy) || 1, r = (m.sp || 0.13) / 2, ux = dx / l * r, uy = dy / l * r, pt = [];
-      for (const [x, y] of [[m.x1 - ux - uy, m.y1 - uy + ux], [m.x1 - ux + uy, m.y1 - uy - ux], [m.x2 + ux - uy, m.y2 + uy + ux], [m.x2 + ux + uy, m.y2 + uy - ux]]) pt.push({ x, y }, { x: x + so.x * 0.7, y: y + so.y * 0.7 });
-      guscio(pt).forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](ox + p.x * z, oy + p.y * z)); c.closePath();
+      for (const [x, y] of [[m.x1 - ux - uy, m.y1 - uy + ux], [m.x1 - ux + uy, m.y1 - uy - ux], [m.x2 + ux - uy, m.y2 + uy + ux], [m.x2 + ux + uy, m.y2 + uy - ux]]) pt.push({ x, y }, { x: x + so.x * lungo, y: y + so.y * lungo });
+      guscio(pt).forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](ox + p.x * z, oy + p.y * z)); q.closePath();
     }
-    c.fill(); c.restore();
+    q.fill();
+  }
+  // i mobili hanno un'ombra che parte dalla base, lunga secondo quanto sono alti (in caselle)
+  const MOBILI = ['Interni di casa', 'Arredi', 'Oggetti'];
+  const ALTEZZE = [['sgabello', 0.07], ['sedia', 0.08], ['panca', 0.08], ['letto', 0.09], ['culla', 0.09], ['vasca', 0.09], ['armadio', 0.26], ['libreria', 0.24], ['forno', 0.22], ['camino', 0.22], ['specchio', 0.2], ['paravento', 0.2], ['credenza', 0.14], ['lavello', 0.14]];
+  let mobile = cat => !!cat && MOBILI.includes(cat.cat) && !SENZA_OMBRA.includes(cat.id);
+  function sagomaMobili(q, z, ox, oy) {
+    const so = sole();
+    for (const o of D.ogg) {
+      const cat = catalogo.find(k => k.id === o.t);
+      if (o.ombra || liv(o) > 1 || nascosto(D, o) || !mobile(cat)) continue;
+      const im = immagine(cat.file); if (!im.complete || !im.naturalWidth) continue;
+      const lato = cat.w * (o.s || 1) * z, alto = lato * im.naturalHeight / im.naturalWidth, h = (ALTEZZE.find(([n]) => cat.id.includes(n)) || [0, 0.12])[1] * (o.s || 1) * z * 1.4;
+      const n = Math.max(1, Math.ceil(Math.hypot(so.x, so.y) * h / 2));
+      for (let i = 1; i <= n; i++) { q.save(); q.translate(ox + o.x * z + so.x * h * i / n, oy + o.y * z + so.y * h * i / n); q.rotate((o.r || 0) * Math.PI / 180); q.drawImage(im, -lato / 2, -alto / 2, lato, alto); q.restore(); }
+    }
+  }
+  function stendiOmbra(c, z, maschera, q, alfa) {
+    const so = sole(), t = c.getTransform(), k = Math.hypot(t.a, t.b) || 1;
+    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#22140e'; q.fillRect(0, 0, maschera.width, maschera.height);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = alfa; c.filter = `blur(${(z * k * (0.008 + 0.05 * so.morb)).toFixed(1)}px)`; c.drawImage(maschera, 0, 0); c.restore();
+  }
+  function ombreMuri(c, z, ox, oy) {
+    const f = D.ombre || 0; if (!f) return;
+    const [m, q] = tela(c); sagomaMuri(q, z, ox, oy, 0.7); sagomaMobili(q, z, ox, oy); stendiOmbra(c, z, m, q, Math.min(0.8, 0.7 * f));
+  }
+  // gli oggetti a terra: l'ombra del muro cade anche sopra di loro, un po' più corta perché sono alti
+  function oggettiATerra(c, z, ox, oy) {
+    const f = D.ombre || 0; if (!f || !D.muri.length) return disegnaOggetti(c, z, ox, oy, [0, 1]);
+    const [t, q] = tela(c); disegnaOggetti(q, z, ox, oy, [0, 1]);
+    const [m, mq] = tela(c); sagomaMuri(mq, z, ox, oy, 0.45);
+    q.save(); q.globalCompositeOperation = 'source-atop'; stendiOmbra(q, z, m, mq, Math.min(0.7, 0.6 * f)); q.restore();
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(t, 0, 0); c.restore();
   }
   const SENZA_OMBRA = ['oggetto:tappeto', 'oggetto:ragnatela', 'oggetto:pozzanghera', 'oggetto:botola', 'oggetto:piastra-trappola', 'oggetto:scala-chiocciola', 'oggetto:grata', 'interno:finestra'];
   function ombraDiffusa(c, z, cat, k) {
@@ -978,7 +1012,7 @@
   function disegnaMappa(c, z, ox, oy, W, H) {
     c.fillStyle = '#d9cfae'; c.fillRect(ox, oy, D.w * z, D.h * z);
     const dentro = fn => { c.save(); c.beginPath(); c.rect(ox, oy, D.w * z, D.h * z); c.clip(); fn(); c.restore(); };   // niente sborda dalla mappa (i muri sì, per non dimezzare quelli sul bordo)
-    dentro(() => { if (D.dungeon) disegnaDungeon(c, z, ox, oy); else disegnaTerreno(c, z, ox, oy); disegnaTracciati(c, z, ox, oy); disegnaScogliere(c, z, ox, oy); ombreMuri(c, z, ox, oy); disegnaOggetti(c, z, ox, oy, [0, 1]); }); disegnaMuri(c, z, ox, oy); dentro(() => { disegnaOggetti(c, z, ox, oy, [2, 3]); disegnaZone(c, z, ox, oy); });
+    dentro(() => { if (D.dungeon) disegnaDungeon(c, z, ox, oy); else disegnaTerreno(c, z, ox, oy); disegnaTracciati(c, z, ox, oy); disegnaScogliere(c, z, ox, oy); ombreMuri(c, z, ox, oy); oggettiATerra(c, z, ox, oy); }); disegnaMuri(c, z, ox, oy); dentro(() => { disegnaOggetti(c, z, ox, oy, [2, 3]); disegnaZone(c, z, ox, oy); });
     atmosfera(c, z, ox, oy);
     effettoLuci(c, z, ox, oy, W || D.w * z, H || D.h * z);
   }
@@ -2549,7 +2583,7 @@
     eVano: [() => eVano, v => { eVano = v; }], forma: [() => forma, v => { forma = v; }], mosso: [() => mosso, v => { mosso = v; }], disegnaDungeon: [() => disegnaDungeon, v => { disegnaDungeon = v; }], dipingiDungeon: [() => dipingiDungeon, v => { dipingiDungeon = v; }], muriDalContorno: [() => muriDalContorno, v => { muriDalContorno = v; }], interpreta: [() => interpreta, v => { interpreta = v; }], arreda: [() => arreda, v => { arreda = v; }], mettiTrappola: [() => mettiTrappola, v => { mettiTrappola = v; }], inForma: [() => inForma, v => { inForma = v; }], segniSegreti: [() => segniSegreti, v => { segniSegreti = v; }], nuovoPavimento: [() => nuovoPavimento, v => { nuovoPavimento = v; }],
     sole: [() => sole, v => { sole = v; }], disegnaZone: [() => disegnaZone, v => { disegnaZone = v; }], zonaScelta: [() => zonaScelta, v => { zonaScelta = v; }], cambiaSole: [() => cambiaSole, v => { cambiaSole = v; }],
     parete: [() => parete, v => { parete = v; }], solco: [() => solco, v => { solco = v; }], trama: [() => trama, v => { trama = v; }],
-    ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ponti: [() => ponti, v => { ponti = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], assiDiLegno: [() => assiDiLegno, v => { assiDiLegno = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
+    ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ponti: [() => ponti, v => { ponti = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], tela: [() => tela, v => { tela = v; }], sagomaMuri: [() => sagomaMuri, v => { sagomaMuri = v; }], sagomaMobili: [() => sagomaMobili, v => { sagomaMobili = v; }], stendiOmbra: [() => stendiOmbra, v => { stendiOmbra = v; }], mobile: [() => mobile, v => { mobile = v; }], oggettiATerra: [() => oggettiATerra, v => { oggettiATerra = v; }], assiDiLegno: [() => assiDiLegno, v => { assiDiLegno = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
     spostato: [() => spostato, v => { spostato = v; }], duplica: [() => duplica, v => { duplica = v; }], dallArea: [() => dallArea, v => { dallArea = v; }], copiaAppunti: [() => copiaAppunti, v => { copiaAppunti = v; }], incollaArea: [() => incollaArea, v => { incollaArea = v; }], incolla: [() => incolla, v => { incolla = v; }], duplicaArea: [() => duplicaArea, v => { duplicaArea = v; }], riempiSagoma: [() => riempiSagoma, v => { riempiSagoma = v; }], nuovoOggetto: [() => nuovoOggetto, v => { nuovoOggetto = v; }], semina: [() => semina, v => { semina = v; }], lista: [() => lista, v => { lista = v; }], chiaveSel: [() => chiaveSel, v => { chiaveSel = v; }],
     curva: [() => curva, v => { curva = v; }], disegnaScogliere: [() => disegnaScogliere, v => { disegnaScogliere = v; }], disegnaMuriSpessi: [() => disegnaMuriSpessi, v => { disegnaMuriSpessi = v; }], spessoreSotto: [() => spessoreSotto, v => { spessoreSotto = v; }], muroNuovo: [() => muroNuovo, v => { muroNuovo = v; }], scogliera: [() => scogliera, v => { scogliera = v; }], muroScelto: [() => muroScelto, v => { muroScelto = v; }], cambiaDislivello: [() => cambiaDislivello, v => { cambiaDislivello = v; }], vestiMuro: [() => vestiMuro, v => { vestiMuro = v; }], cambiaMuro: [() => cambiaMuro, v => { cambiaMuro = v; }], tuttiIMuri: [() => tuttiIMuri, v => { tuttiIMuri = v; }], riempiMuriDislivelli: [() => riempiMuriDislivelli, v => { riempiMuriDislivelli = v; }],
   };
