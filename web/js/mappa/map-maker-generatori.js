@@ -187,7 +187,8 @@
     function vesti(o) {
       const id = api.dipinto(o.t), k = id !== o.t && api.catalogo.find(q => q.id === id);
       if (!k) return;
-      if (o.cw) impronta(o, k); else { o.s = +((o.s || 1) * api.OGG[o.t].w / k.w).toFixed(2); o.t = id; }
+      if (o.cw) impronta(o, k); else if (k.cat === 'Interni di casa') o.t = id;     // gli interni hanno la loro misura nel catalogo
+      else { o.s = +((o.s || 1) * api.OGG[o.t].w / k.w).toFixed(2); o.t = id; }
     }
     // ---- 3. villaggio ----
     // Strade, poi gli edifici speciali (in ordine di importanza), le case, gli orti, le fattorie, i campi, il cimitero e le mura.

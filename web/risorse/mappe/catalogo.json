@@ -73,6 +73,114 @@
    ]
   },
   {
+   "nome": "Interni di casa",
+   "oggetti": [
+    {
+     "id": "interno:stufa",
+     "nome": "Stufa da cucina",
+     "file": "interni/stufa.webp",
+     "w": 1.2
+    },
+    {
+     "id": "interno:forno",
+     "nome": "Forno",
+     "file": "interni/forno.webp",
+     "w": 1.5
+    },
+    {
+     "id": "interno:lavello",
+     "nome": "Lavello",
+     "file": "interni/lavello.webp",
+     "w": 1.6
+    },
+    {
+     "id": "interno:credenza",
+     "nome": "Credenza",
+     "file": "interni/credenza.webp",
+     "w": 2
+    },
+    {
+     "id": "interno:sgabello",
+     "nome": "Sgabello",
+     "file": "interni/sgabello.webp",
+     "w": 0.45
+    },
+    {
+     "id": "interno:scrivania",
+     "nome": "Scrivania",
+     "file": "interni/scrivania.webp",
+     "w": 1.6
+    },
+    {
+     "id": "interno:cassapanca",
+     "nome": "Cassapanca",
+     "file": "interni/cassapanca.webp",
+     "w": 1.3
+    },
+    {
+     "id": "interno:comodino",
+     "nome": "Comodino",
+     "file": "interni/comodino.webp",
+     "w": 0.7
+    },
+    {
+     "id": "interno:culla",
+     "nome": "Culla",
+     "file": "interni/culla.webp",
+     "w": 0.55
+    },
+    {
+     "id": "interno:vasca",
+     "nome": "Vasca da bagno",
+     "file": "interni/vasca.webp",
+     "w": 1.7
+    },
+    {
+     "id": "interno:latrina",
+     "nome": "Latrina",
+     "file": "interni/latrina.webp",
+     "w": 0.9
+    },
+    {
+     "id": "interno:calderone",
+     "nome": "Calderone",
+     "file": "interni/calderone.webp",
+     "w": 0.8
+    },
+    {
+     "id": "interno:vaso",
+     "nome": "Vaso con pianta",
+     "file": "interni/vaso.webp",
+     "w": 0.7
+    },
+    {
+     "id": "interno:paravento",
+     "nome": "Paravento",
+     "file": "interni/paravento.webp",
+     "w": 1.6
+    },
+    {
+     "id": "interno:scala",
+     "nome": "Scala interna",
+     "file": "interni/scala.webp",
+     "w": 2
+    },
+    {
+     "id": "interno:specchio",
+     "nome": "Specchio",
+     "file": "interni/specchio.webp",
+     "w": 1
+    },
+    {
+     "id": "interno:finestra",
+     "nome": "Finestra",
+     "file": "interni/finestra.webp",
+     "w": 1,
+     "liv": 2
+    }
+   ]
+  },
+  {
    "nome": "Arredi",
    "oggetti": [
     {
