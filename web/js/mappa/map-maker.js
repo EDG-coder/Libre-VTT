@@ -355,8 +355,8 @@
   let nascosto = (p, o) => (p.nascosti || []).includes(liv(o));
   let inOrdine = p => p.ogg.map((o, i) => i).sort((a, b) => liv(p.ogg[a]) - liv(p.ogg[b]) || a - b);   // ordine di disegno
   function ombraPortata(c, z, o, k) {                    // ombra morbida verso il basso a destra (luce da alto-sinistra), più lunga quanto più è alto
-    const l = Math.max(1, liv(o)), d = z * (0.06 + 0.1 * l) * k * 1.41, so = versoPiuForte(o);
-    c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = z * (0.12 + 0.08 * l) * k; c.shadowOffsetX = d * so.x; c.shadowOffsetY = d * so.y;
+    const l = Math.max(1, liv(o)), d = z * (0.06 + 0.1 * l) * k * 1.41, so = versoOmbra(o), m = Math.hypot(so.x, so.y) || 1;
+    c.shadowColor = `rgba(0,0,0,${(0.55 * (0.4 + 0.6 * so.f)).toFixed(2)})`; c.shadowBlur = z * (0.12 + 0.08 * l) * k; c.shadowOffsetX = d * so.x / m; c.shadowOffsetY = d * so.y / m;
   }
   // con le ombre accese l'oggetto si disegna due volte: l'ombra del sole, accorciata, e una stretta alla base che lo appoggia a terra
   function appoggiata(c, z, o, cat, k, disegna) {
@@ -904,39 +904,42 @@
     const lato = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)), c = { x: m.x1, y: m.y1 }, d = { x: m.x2, y: m.y2 };
     return lato(a, b, c) * lato(a, b, d) < 0 && lato(c, d, a) * lato(c, d, b) < 0;
   };
-  // quanto è notte, da 0 (giorno) a 1. Di giorno comanda il sole; di notte le ombre vengono dalle luci
+  // quanto è notte, da 0 (giorno) a 1
   let quantoNotte = () => Math.min(1, ((D.atm && D.atm.notte) || 0) / 0.75);
-  let forzaSole = () => 1 - 0.75 * quantoNotte();          // di notte resta solo un chiaro di luna
-  // da che parte cade l'ombra del sole: uguale per tutti (di giorno un fuoco non la sposta); chi ha una fiamma dentro di notte non la fa
-  function versoOmbra(o) {
-    const so = sole(), resta = luceDi(o) ? 1 - quantoNotte() : 1;
-    return { x: so.x * resta, y: so.y * resta, morb: so.morb };
-  }
-  // per gli oggetti sollevati, che hanno un'ombra sola: di notte si allontana dalla luce più forte che li raggiunge, se no segue il sole
-  function versoPiuForte(o) {
-    let meglio = null, w = 0;
-    if (quantoNotte() > 0.5) for (const f of fuochi()) {
-      const dx = o.x - f.x, dy = o.y - f.y, d = Math.hypot(dx, dy), v = 1 - d / f.r;
-      if (f.di === o || d < 0.3 || v <= w || [...D.muri, ...D.porte].some(m => muroFra(f, o, m))) continue;
-      w = v; meglio = { x: dx / d, y: dy / d };
+  const FORZA_LUNA = 0.45;                                  // la luna fa ombre più deboli del sole
+  let chiusi = () => [...D.muri, ...D.porte];               // muri e porte chiuse fermano la luce
+  // le ombre di un oggetto. La regola è una, di giorno e di notte: un'ombra non cade mai verso una luce vicina.
+  // Di giorno è una sola, quella del sole, che gira attorno alla luce tenendo la sua lunghezza; di notte ogni luce fa la sua,
+  // più lunga quanto più è lontana, e quella della luna resta solo dove non arriva nessuna luce
+  function ombreDi(o) {
+    const so = sole(), notte = quantoNotte(), lungo = Math.hypot(so.x, so.y), out = [];
+    const cat = catalogo.find(k => k.id === o.t), mezzo = cat ? cat.w * (o.s || 1) / 2 : 0, luci = [];   // gli oggetti grandi si misurano dal bordo
+    for (const f of fuochi()) {
+      const dx = o.x - f.x, dy = o.y - f.y, d = Math.hypot(dx, dy), bordo = Math.max(0, d - mezzo);
+      if (d < 0.3 || bordo >= f.r || (f.di !== o && chiusi().some(m => muroFra(f, o, m)))) continue;
+      luci.push({ w: 1 - bordo / f.r, x: dx / d, y: dy / d, l: 0.8 + 0.7 * bordo / f.r, da: f, sua: f.di === o });
     }
-    const so = meglio || sole(), l = Math.hypot(so.x, so.y) || 1; return { x: so.x / l, y: so.y / l };
+    if (notte < 1) {
+      let x = so.x / (lungo || 1), y = so.y / (lungo || 1);
+      for (const l of luci) { const c = 1.4 * Math.min(1, l.w * 4); x += l.x * c; y += l.y * c; }
+      const m = Math.hypot(x, y) || 1; out.push({ x: x / m * lungo, y: y / m * lungo, morb: so.morb, f: 1 - notte });
+    }
+    if (notte) {
+      const altre = luci.filter(l => !l.sua), tot = altre.reduce((t, l) => t + l.w, 0);
+      out.push({ ...so, f: luceDi(o) ? 0 : notte * FORZA_LUNA * Math.max(0, 1 - tot * 6) });
+      for (const l of altre) out.push({ x: l.x * l.l, y: l.y * l.l, morb: so.morb, da: l.da, f: notte * Math.min(1, l.w * 6) * Math.min(1, 0.35 + 0.9 * l.w) * Math.sqrt(l.w / tot) });
+    }
+    return out.filter(l => l.f > 0.04);
   }
-  // quanto una luce schiarisce (e quanto sono forti le ombre che fa): piena vicino alla fiamma, niente al bordo
-  function aloneLuce(g, f, z, ox, oy, forza) {
-    const x = ox + f.x * z, y = oy + f.y * z, gr = g.createRadialGradient(x, y, 0, x, y, f.r * z);
-    gr.addColorStop(0, `rgba(0,0,0,${forza})`); gr.addColorStop(0.55, `rgba(0,0,0,${forza * 0.75})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(x, y, f.r * z, 0, 7); g.fill();
+  let versoOmbra = o => ombreDi(o).reduce((a, b) => b.f > a.f ? b : a, { x: 0, y: 0, morb: sole().morb, f: 0 });   // la più forte
+  // l'ombra dei muri: quella del sole, o della luna, che si schiarisce dove arriva una luce. Dietro il muro la luce non arriva: lì è già buio
+  function ombraDeiMuri(q, z, ox, oy, lungo) {
+    sagomaMuri(q, z, ox, oy, lungo);
+    const notte = quantoNotte(), k = 0.85 + 0.15 * notte;
+    if (notte) { q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-in'; q.fillStyle = `rgba(0,0,0,${1 - notte * (1 - FORZA_LUNA)})`; q.fillRect(0, 0, q.canvas.width, q.canvas.height); q.restore(); }
+    const alone = f => { const x = ox + f.x * z, y = oy + f.y * z, gr = q.createRadialGradient(x, y, 0, x, y, f.r * z); gr.addColorStop(0, `rgba(0,0,0,${k})`); gr.addColorStop(0.5, `rgba(0,0,0,${k * 0.85})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = gr; q.beginPath(); q.arc(x, y, f.r * z, 0, 7); q.fill(); };
+    q.save(); q.globalCompositeOperation = 'destination-out'; for (const f of fuochi()) conZona(q, f, z, ox, oy, () => alone(f)); q.restore();
   }
-  // una fiamma schiarisce l'ombra che il sole le fa intorno: di giorno solo lì vicino, di notte fin dove arriva
-  function schiarisciVicino(q, z, ox, oy) {
-    const notte = quantoNotte();
-    q.save(); q.globalCompositeOperation = 'destination-out';
-    for (const f of fuochi()) { const l = notte ? f : { ...f, r: Math.min(2.5, f.r * 1.2) }; conZona(q, l, z, ox, oy, () => aloneLuce(q, l, z, ox, oy, 0.8 + 0.1 * notte)); }
-    q.restore();
-  }
-  // l'ombra che il sole fa ai muri, schiarita intorno alle fiamme
-  function ombraDeiMuri(q, z, ox, oy, lungo) { sagomaMuri(q, z, ox, oy, lungo); schiarisciVicino(q, z, ox, oy); }
   // ombre a terra: la sagoma di muri e mobili trascinata dalla base nella direzione del sole. Si raccoglie tutto in una
   // maschera e si tinge una volta sola, così dove due ombre si toccano non diventa più scuro
   function tela(c) { const t = document.createElement('canvas'); t.width = c.canvas.width; t.height = c.canvas.height; const q = t.getContext('2d'); q.setTransform(c.getTransform()); return [t, q]; }
@@ -949,7 +952,7 @@
       return [...meta(pt), ...meta([...pt].reverse())];
     };
     q.fillStyle = '#000'; q.beginPath();
-    for (const m of [...D.muri, ...D.porte]) {             // anche le porte chiuse, se no l'ombra si interrompe
+    for (const m of chiusi()) {
       const dx = m.x2 - m.x1, dy = m.y2 - m.y1, l = Math.hypot(dx, dy) || 1, r = (m.sp || 0.13) / 2, ux = dx / l * r, uy = dy / l * r, pt = [];
       for (const [x, y] of [[m.x1 - ux - uy, m.y1 - uy + ux], [m.x1 - ux + uy, m.y1 - uy - ux], [m.x2 + ux - uy, m.y2 + uy + ux], [m.x2 + ux + uy, m.y2 + uy - ux]]) pt.push({ x, y }, { x: x + so.x * lungo, y: y + so.y * lungo });
       guscio(pt).forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](ox + p.x * z, oy + p.y * z)); q.closePath();
@@ -961,24 +964,21 @@
   const ALTEZZE = [['sgabello', 0.07], ['sedia', 0.08], ['panca', 0.08], ['letto', 0.09], ['culla', 0.09], ['vasca', 0.09], ['armadio', 0.26], ['libreria', 0.24], ['forno', 0.22], ['camino', 0.22], ['specchio', 0.2], ['paravento', 0.2], ['credenza', 0.14], ['lavello', 0.14]];
   let mobile = cat => !!cat && MOBILI.includes(cat.cat) && !SENZA_OMBRA.includes(cat.id);
   let aTerra = (o, cat) => !!cat && !o.ombra && liv(o) <= 1 && !['Piante', 'Luci'].includes(cat.cat) && !SENZA_OMBRA.includes(cat.id) && !eFiamma(o);
-  function sagomaMobili(q, z, ox, oy, luce) {
+  function sagomaMobili(q, z, ox, oy) {
+    const strati = {};                                       // una maschera per ogni forza: dove le ombre si toccano non si sommano
     for (const o of D.ogg) {
       const cat = catalogo.find(k => k.id === o.t);
       if (nascosto(D, o) || !aTerra(o, cat)) continue;
-      let so = null, lunga = 1;
-      if (luce) {
-        const dx = o.x - luce.x, dy = o.y - luce.y, d = Math.hypot(dx, dy);
-        if (luce.di === o || d < 0.3 || d - cat.w * (o.s || 1) / 2 >= luce.r) continue;
-        so = { x: dx / d, y: dy / d }; lunga = 0.8 + 0.3 * Math.min(d, 4);      // più lontano dalla fiamma, più lunga
-      } else {                                                  // di notte chi è raggiunto da una fiamma ha solo l'ombra di quella, non anche quella della luna
-        if (quantoNotte() > 0.5 && fuochi().some(f => f.di !== o && Math.hypot(o.x - f.x, o.y - f.y) - cat.w * (o.s || 1) / 2 < f.r && !D.muri.some(m => muroFra(f, o, m)))) continue;
-        so = versoOmbra(o);
-      }
       const im = immagine(cat.file); if (!im.complete || !im.naturalWidth) continue;
-      const lato = cat.w * (o.s || 1) * z, alto = lato * im.naturalHeight / im.naturalWidth, h = (ALTEZZE.find(([n]) => cat.id.includes(n)) || [0, { Alberi: 0.45, Edifici: 0.36, Rocce: 0.18, Strutture: 0.16 }[cat.cat] || 0.12])[1] * (o.s || 1) * z * 1.4 * lunga;
-      const n = Math.max(1, Math.ceil(Math.hypot(so.x, so.y) * h / 2));
-      for (let i = 1; i <= n; i++) { q.save(); q.translate(ox + o.x * z + so.x * h * i / n, oy + o.y * z + so.y * h * i / n); q.rotate((o.r || 0) * Math.PI / 180); q.drawImage(im, -lato / 2, -alto / 2, lato, alto); q.restore(); }
+      const lato = cat.w * (o.s || 1) * z, alto = lato * im.naturalHeight / im.naturalWidth, h = (ALTEZZE.find(([n]) => cat.id.includes(n)) || [0, { Alberi: 0.45, Edifici: 0.36, Rocce: 0.18, Strutture: 0.16 }[cat.cat] || 0.12])[1] * (o.s || 1) * z * 1.4;
+      for (const so of ombreDi(o)) {
+        const forza = Math.max(1, Math.round(so.f * 6)), g = (strati[forza] = strati[forza] || tela(q))[1];
+        const n = Math.max(1, Math.ceil(Math.hypot(so.x, so.y) * h / 2));
+        const stendi = () => { for (let i = 1; i <= n; i++) { g.save(); g.translate(ox + o.x * z + so.x * h * i / n, oy + o.y * z + so.y * h * i / n); g.rotate((o.r || 0) * Math.PI / 180); g.drawImage(im, -lato / 2, -alto / 2, lato, alto); g.restore(); } };
+        if (so.da && D.muri.length) conZona(g, { ...so.da, r: so.da.r + 3 }, z, ox, oy, stendi); else stendi();   // l'ombra si ferma al muro come la luce
+      }
     }
+    for (const forza in strati) { q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = forza / 6; q.drawImage(strati[forza][0], 0, 0); q.restore(); }
   }
   function stendiOmbra(c, z, maschera, q, alfa) {
     const so = sole(), t = c.getTransform(), k = Math.hypot(t.a, t.b) || 1;
@@ -987,22 +987,14 @@
   }
   function ombreMuri(c, z, ox, oy) {
     const f = D.ombre || 0; if (!f) return;
-    const [m, q] = tela(c), notte = quantoNotte();
-    const aggiungi = (alfa, disegna) => { const [t, g] = tela(c); disegna(g); q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = alfa; q.drawImage(t, 0, 0); q.restore(); };
-    aggiungi(forzaSole(), g => { sagomaMuri(g, z, ox, oy, 0.7); sagomaMobili(g, z, ox, oy); schiarisciVicino(g, z, ox, oy); });
-    // di notte ogni luce fa le sue ombre, solo dove arriva: due fuochi, due ombre
-    if (notte) for (const l of fuochi()) aggiungi(notte, g => {
-      conZona(g, l, z, ox, oy, () => sagomaMobili(g, z, ox, oy, l));
-      g.globalCompositeOperation = 'destination-in'; aloneLuce(g, { ...l, r: l.r * 1.25 }, z, ox, oy, 1); 
-    });
-    stendiOmbra(c, z, m, q, Math.min(0.88, 0.7 * f * (1 + 0.5 * notte)));
+    const [m, q] = tela(c); ombraDeiMuri(q, z, ox, oy, 0.7); sagomaMobili(q, z, ox, oy); stendiOmbra(c, z, m, q, Math.min(0.88, 0.7 * f * (1 + 0.4 * quantoNotte())));
   }
   // gli oggetti a terra: l'ombra del muro cade anche sopra di loro, un po' più corta perché sono alti
   function oggettiATerra(c, z, ox, oy) {
     const f = D.ombre || 0; if (!f || !D.muri.length) return disegnaOggetti(c, z, ox, oy, [0, 1]);
     const [t, q] = tela(c); disegnaOggetti(q, z, ox, oy, [0, 1]);
     const [m, mq] = tela(c); ombraDeiMuri(mq, z, ox, oy, 0.45);
-    q.save(); q.globalCompositeOperation = 'source-atop'; stendiOmbra(q, z, m, mq, Math.min(0.7, 0.6 * f) * forzaSole()); q.restore();
+    q.save(); q.globalCompositeOperation = 'source-atop'; stendiOmbra(q, z, m, mq, Math.min(0.7, 0.6 * f)); q.restore();
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(t, 0, 0); c.restore();
   }
   const SENZA_OMBRA = ['oggetto:tappeto', 'oggetto:ragnatela', 'oggetto:pozzanghera', 'oggetto:botola', 'oggetto:piastra-trappola', 'oggetto:scala-chiocciola', 'oggetto:grata', 'interno:finestra'];
@@ -2693,7 +2685,7 @@
     eVano: [() => eVano, v => { eVano = v; }], forma: [() => forma, v => { forma = v; }], mosso: [() => mosso, v => { mosso = v; }], disegnaDungeon: [() => disegnaDungeon, v => { disegnaDungeon = v; }], dipingiDungeon: [() => dipingiDungeon, v => { dipingiDungeon = v; }], muriDalContorno: [() => muriDalContorno, v => { muriDalContorno = v; }], interpreta: [() => interpreta, v => { interpreta = v; }], arreda: [() => arreda, v => { arreda = v; }], mettiTrappola: [() => mettiTrappola, v => { mettiTrappola = v; }], inForma: [() => inForma, v => { inForma = v; }], segniSegreti: [() => segniSegreti, v => { segniSegreti = v; }], nuovoPavimento: [() => nuovoPavimento, v => { nuovoPavimento = v; }],
     sole: [() => sole, v => { sole = v; }], disegnaZone: [() => disegnaZone, v => { disegnaZone = v; }], zonaScelta: [() => zonaScelta, v => { zonaScelta = v; }], cambiaSole: [() => cambiaSole, v => { cambiaSole = v; }],
     parete: [() => parete, v => { parete = v; }], solco: [() => solco, v => { solco = v; }], trama: [() => trama, v => { trama = v; }],
-    ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ponti: [() => ponti, v => { ponti = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], tela: [() => tela, v => { tela = v; }], aTerra: [() => aTerra, v => { aTerra = v; }], caricaPacchetti: [() => caricaPacchetti, v => { caricaPacchetti = v; }], muroFra: [() => muroFra, v => { muroFra = v; }], luceDi: [() => luceDi, v => { luceDi = v; }], eFiamma: [() => eFiamma, v => { eFiamma = v; }], quantoNotte: [() => quantoNotte, v => { quantoNotte = v; }], fuochi: [() => fuochi, v => { fuochi = v; }], versoPiuForte: [() => versoPiuForte, v => { versoPiuForte = v; }], versoOmbra: [() => versoOmbra, v => { versoOmbra = v; }], forzaSole: [() => forzaSole, v => { forzaSole = v; }], aloneLuce: [() => aloneLuce, v => { aloneLuce = v; }], schiarisciVicino: [() => schiarisciVicino, v => { schiarisciVicino = v; }], ombraDeiMuri: [() => ombraDeiMuri, v => { ombraDeiMuri = v; }], sagomaMuri: [() => sagomaMuri, v => { sagomaMuri = v; }], sagomaMobili: [() => sagomaMobili, v => { sagomaMobili = v; }], stendiOmbra: [() => stendiOmbra, v => { stendiOmbra = v; }], mobile: [() => mobile, v => { mobile = v; }], oggettiATerra: [() => oggettiATerra, v => { oggettiATerra = v; }], assiDiLegno: [() => assiDiLegno, v => { assiDiLegno = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
+    ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ponti: [() => ponti, v => { ponti = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], tela: [() => tela, v => { tela = v; }], aTerra: [() => aTerra, v => { aTerra = v; }], caricaPacchetti: [() => caricaPacchetti, v => { caricaPacchetti = v; }], muroFra: [() => muroFra, v => { muroFra = v; }], luceDi: [() => luceDi, v => { luceDi = v; }], eFiamma: [() => eFiamma, v => { eFiamma = v; }], quantoNotte: [() => quantoNotte, v => { quantoNotte = v; }], fuochi: [() => fuochi, v => { fuochi = v; }], chiusi: [() => chiusi, v => { chiusi = v; }], ombreDi: [() => ombreDi, v => { ombreDi = v; }], versoOmbra: [() => versoOmbra, v => { versoOmbra = v; }], ombraDeiMuri: [() => ombraDeiMuri, v => { ombraDeiMuri = v; }], sagomaMuri: [() => sagomaMuri, v => { sagomaMuri = v; }], sagomaMobili: [() => sagomaMobili, v => { sagomaMobili = v; }], stendiOmbra: [() => stendiOmbra, v => { stendiOmbra = v; }], mobile: [() => mobile, v => { mobile = v; }], oggettiATerra: [() => oggettiATerra, v => { oggettiATerra = v; }], assiDiLegno: [() => assiDiLegno, v => { assiDiLegno = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
     spostato: [() => spostato, v => { spostato = v; }], duplica: [() => duplica, v => { duplica = v; }], dallArea: [() => dallArea, v => { dallArea = v; }], copiaAppunti: [() => copiaAppunti, v => { copiaAppunti = v; }], incollaArea: [() => incollaArea, v => { incollaArea = v; }], incolla: [() => incolla, v => { incolla = v; }], duplicaArea: [() => duplicaArea, v => { duplicaArea = v; }], riempiSagoma: [() => riempiSagoma, v => { riempiSagoma = v; }], nuovoOggetto: [() => nuovoOggetto, v => { nuovoOggetto = v; }], semina: [() => semina, v => { semina = v; }], lista: [() => lista, v => { lista = v; }], chiaveSel: [() => chiaveSel, v => { chiaveSel = v; }],
     curva: [() => curva, v => { curva = v; }], disegnaScogliere: [() => disegnaScogliere, v => { disegnaScogliere = v; }], disegnaMuriSpessi: [() => disegnaMuriSpessi, v => { disegnaMuriSpessi = v; }], spessoreSotto: [() => spessoreSotto, v => { spessoreSotto = v; }], muroNuovo: [() => muroNuovo, v => { muroNuovo = v; }], scogliera: [() => scogliera, v => { scogliera = v; }], muroScelto: [() => muroScelto, v => { muroScelto = v; }], cambiaDislivello: [() => cambiaDislivello, v => { cambiaDislivello = v; }], vestiMuro: [() => vestiMuro, v => { vestiMuro = v; }], cambiaMuro: [() => cambiaMuro, v => { cambiaMuro = v; }], tuttiIMuri: [() => tuttiIMuri, v => { tuttiIMuri = v; }], riempiMuriDislivelli: [() => riempiMuriDislivelli, v => { riempiMuriDislivelli = v; }],
   };
