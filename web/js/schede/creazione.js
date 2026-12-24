@@ -305,9 +305,8 @@
       const fisse = new Set([...((bg && bg.abilita) || []), ...abSpecie()]);
       const sc = cl && (cl.sceltaAbilita || [])[0];
       const tra = sc && sc.tra && sc.tra.length ? sc.tra : Object.keys(NOMI_AB);
-      const scelte = [...st.abilita].filter(k => !fisse.has(k)).length;
       return IC.h(`${fisse.size ? `<p class="note">${esc(tr('Dal background: {a}', { a: [...fisse].map(k => NOMI_AB[k]).join(', ') }))}</p>` : ''}
-        <p class="note">${esc(sc ? tr('Dalla classe: scegline {n} ({s} scelte)', { n: sc.quante, s: scelte }) : tr('Scegli le abilità in cui sei competente.'))}</p>
+        <p class="note" data-conto>${esc(contoAbilita())}</p>
         <div class="creaAb">${tra.map(k => `<label class="check"><input type="checkbox" data-k="ab" value="${k}" ${st.abilita.has(k) || fisse.has(k) ? 'checked' : ''} ${fisse.has(k) ? 'disabled' : ''}> ${esc(tr(NOMI_AB[k] || k))}</label>`).join('')}</div>`);
     }
     if (p === 'equipaggiamento') {
@@ -345,7 +344,7 @@
       const s = costruisci(true);
       const f = s.f;
       return IC.h(`<div class="compTab creaRiep"><div class="cvGriglia">
-        ${[['Nome', s.name], [nomeSpecie(), f.race], ['Classe', f.class], ['Livello', f.level], ['Background', f.bg], ['PF', f.hpmax], ['CA (senza armatura)', 10 + mod(+f.dex || 10)], ['Iniziativa', sg(mod(+f.dex || 10))],
+        ${[['Nome', s.name], [nomeSpecie(), f.race], ['Classe', f.class], ['Livello', f.level], ['Background', f.bg], ['PF', f.hpmax], [f.ar_name || f.ar_shield ? 'CA' : 'CA (senza armatura)', f.ac || 10 + mod(+f.dex || 10)], ['Iniziativa', sg(mod(+f.dex || 10))],
           ['Caratteristiche', CAR.map(([k, x]) => `${x} ${f[k]}`).join(' · ')], ['Abilità', Object.keys(NOMI_AB).filter(k => f['kp_' + k]).map(k => tr(NOMI_AB[k])).join(', ')],
           ['Velocità', f.speed], ['Scurovisione', f.scuroV],
           ['Equipaggiamento', st.equip === 'monete' ? (f.mo ? f.mo + ' ' + tr('mo') : '') : Object.keys(f).filter(k => /^iv\d+n$/.test(k)).map(k => f[k]).concat(f.mo ? [f.mo + ' ' + tr('mo')] : []).join(', ')],
@@ -421,7 +420,9 @@
     };
     q('input[name=sch]').forEach(e => e.onchange = () => { st.aum.schema = e.value; rid(); });
     q('[data-k=aum]').forEach(e => e.onchange = () => { st.aum[e.dataset.n] = e.value; rid(); });
-    q('[data-k=ab]').forEach(e => e.onchange = () => { if (e.checked) st.abilita.add(e.value); else st.abilita.delete(e.value); });
+    q('[data-k=ab]').forEach(e => e.onchange = () => { if (e.checked) st.abilita.add(e.value); else st.abilita.delete(e.value);
+      // si aggiorna solo il conto: ridisegnando la finestra, chi usa la tastiera perderebbe il punto in cui era
+      const conto = dlg.querySelector('[data-conto]'); if (conto) conto.textContent = contoAbilita(); });
     q('input[name=eq]').forEach(e => e.onchange = () => { st.equip = e.value; });
     q('[data-k=opz]').forEach(e => e.onchange = () => { st.scelte[e.dataset.i] = +e.value; st.equip = 'pacchetto'; rid(); });
     q('[data-k=arma]').forEach(e => e.onchange = () => { st.armi[e.dataset.id] = e.value; st.equip = 'pacchetto'; rid(); });
@@ -429,13 +430,17 @@
     q('[data-k=inc]').forEach(e => e.onchange = () => { if (e.checked) st.inc.add(e.value); else st.inc.delete(e.value); rid(); });
     const ci = dlg.querySelector('[data-k=cercaInc]'); if (ci) ci.oninput = () => { const t = ci.value.toLowerCase(); q('.creaInc label').forEach(l => { l.hidden = !!t && !l.dataset.n.includes(t); }); };
   }
+  function contoAbilita() {
+    const sc = classe0() && (classe0().sceltaAbilita || [])[0], fisse = new Set([...(((trova('background', st.bg) || {}).abilita) || []), ...abSpecie()]);
+    return sc ? tr('Dalla classe: scegline {n} ({s} scelte)', { n: sc.quante, s: [...st.abilita].filter(k => !fisse.has(k)).length }) : tr('Scegli le abilità in cui sei competente.');
+  }
   function verifica(p) {
     const err = t => { dlg.querySelector('#creaErr').textContent = t; return false; };
     if (p === 'caratteristiche' && st.metodo === 'punti') { const sp = CAR.reduce((x, [k]) => x + COSTO[st.punti[k]], 0); if (sp > 27) return err(tr('Hai speso {n} punti: il massimo è 27.', { n: sp })); }
     if (p === 'competenze') {
       const sc = classe0() && (classe0().sceltaAbilita || [])[0], fisse = new Set([...(((trova('background', st.bg) || {}).abilita) || []), ...abSpecie()]);
       const n = [...st.abilita].filter(k => !fisse.has(k)).length;
-      if (sc && n > sc.quante && !confirm(tr('Hai scelto {n} abilità, la classe ne dà {q}. Vai avanti lo stesso?', { n, q: sc.quante }))) return false;
+      if (sc && n !== sc.quante && !confirm(tr('Hai scelto {n} abilità, la classe ne dà {q}. Vai avanti lo stesso?', { n, q: sc.quante }))) return false;
     }
     return true;
   }
@@ -462,6 +467,20 @@
     }
     if (armi.length) { f.pw_a = '1'; f.pw_other = armi.join(', '); }
     if (attrezzi.length) f.tools1 = attrezzi.join(', ');
+  }
+  // l'armatura e lo scudo scelti si indossano: la riga «Armatura» e la CA della scheda
+  function indossa(f, pezzi, modDes) {
+    const scudo = pezzi.find(v => /shield|scud/i.test(`${v.sottocategoria || ''} ${v.en || ''} ${v.nome || ''}`));
+    const arm = pezzi.find(v => v !== scudo && +v.ca > 0);
+    const più = scudo ? +scudo.ca || 2 : 0;
+    if (scudo) f.ar_shield = '+' + più;
+    if (!arm) { if (più) f.ac = String((+f.ac || 10 + modDes) + più); return; }
+    const max = arm.caDes === 'sì' ? null : +(/\d+/.exec(arm.caDes || '') || [0])[0];
+    f.ar_name = arm.nome; f.ar_ca = String(arm.ca);
+    if (max !== null) f.ar_dexmax = String(max);
+    if (arm.forzaMin) f.ar_for = String(arm.forzaMin);
+    if (arm.svantaggioFurtivita) f.ar_dis = '1';
+    f.ac = String(+arm.ca + (max === null ? modDes : max ? Math.min(modDes, max) : 0) + più);
   }
   function costruisci(prova) {
     const d = D(), vuoi = Array.isArray(d.schede) ? d.schede : ['standard', 'dnd5e'];
@@ -515,6 +534,7 @@
       const fatte = new Set();
       for (const c of cose) if (c.voce && c.voce.arma && c.voce.danno && !fatte.has(c.voce.id) && typeof window.compendioAttacco === 'function') { fatte.add(c.voce.id); window.compendioAttacco(s, c.voce); }
       if (oro) f.mo = String(oro);
+      indossa(f, cose.map(c => c.voce).filter(v => v && v.armatura), mod(fin.dex));
     }
     // incantesimi
     const info = incantatore();

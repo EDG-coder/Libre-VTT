@@ -443,6 +443,16 @@ function sendPlayers() {
 
 function fogOf(sceneId) { return world.fog[sceneId] || null; }
 
+const NEBBIA_MAX = 4 * 1024 * 1024;
+/** La nebbia che il master ha nel suo salvataggio (preparata da solo, o prima di aprire la partita) entra nella
+ *  partita se qui non ce n'è ancora, o se è più recente. Nelle scene non resta: sta in world.fog. */
+function nebbiaDalMaster(sc) {
+  const f = sc.fog, mia = world.fog[sc.id];
+  delete sc.fog;
+  if (!f || typeof f !== 'object' || typeof f.cells !== 'string' || JSON.stringify(f).length > NEBBIA_MAX) return;
+  if (mia === undefined || (+f.t || 0) > (+(mia && mia.t) || 0)) world.fog[sc.id] = f;
+}
+
 /** true se quel punto della mappa è ancora coperto dalla nebbia */
 function hiddenByFog(sc, p) {
   const f = fogOf(sc.id);
@@ -535,6 +545,22 @@ function calcolaVista(sc, c, luce) {
   }
   return vista;
 }
+/** I punti in cui si guarda se una porta si vede: centro e un po' dentro dai due estremi, di qua e di là. */
+function puntiPorta(w) {
+  const x = (w.x1 + w.x2) / 2, y = (w.y1 + w.y2) / 2;
+  const nx = -(w.y2 - w.y1), ny = w.x2 - w.x1, L = Math.hypot(nx, ny) || 1, e = 3;
+  return [[x, y], [w.x1 + (x - w.x1) * 0.6, w.y1 + (y - w.y1) * 0.6], [w.x2 + (x - w.x2) * 0.6, w.y2 + (y - w.y2) * 0.6]]
+    .flatMap(([px, py]) => [[px + nx / L * e, py + ny / L * e], [px - nx / L * e, py - ny / L * e]]);
+}
+/** La nebbia ha scoperto almeno un lato della porta. */
+const portaScoperta = (sc, w) => puntiPorta(w).some(([x, y]) => !hiddenByFog(sc, { l: x, t: y, w: 0, h: 0 }));
+/** Quel punto il party l'ha già visto (e la scena ricorda quello che ha visto). */
+function giaVisto(v, x, y) {
+  const g = v.ricordo !== 'nero' && visti.get(v.chi);
+  if (!g) return false;
+  const cx = Math.floor((x - g.x) / g.q), cy = Math.floor((y - g.y) / g.q);
+  return cx >= 0 && cy >= 0 && cx < g.cols && cy < g.rows && !!g.d[cy * g.cols + cx];
+}
 /** Le porte che questo giocatore vede (fuori dalla nebbia e nella sua visuale): solo quelle gli arrivano, e solo quelle può aprire. */
 function porteVisibili(c, sc) {
   // le porte disegnate dal tavolo (mappe del map maker) si aprono anche a luce dinamica spenta
@@ -548,12 +574,10 @@ function porteVisibili(c, sc) {
     const x = (w.x1 + w.x2) / 2, y = (w.y1 + w.y2) / 2;
     if (permsFor(c).revealFog) return true;
     if (v && inZona(sc, x, y)) {
-      // la porta si vede se uno dei suoi punti (centro o un po' dentro dai due estremi) è visibile
-      const pts = [[x, y], [w.x1 + (x - w.x1) * 0.6, w.y1 + (y - w.y1) * 0.6], [w.x2 + (x - w.x2) * 0.6, w.y2 + (y - w.y2) * 0.6]];
-      const nx = -(w.y2 - w.y1), ny = w.x2 - w.x1, L = Math.hypot(nx, ny) || 1, e = 3;
-      return pts.some(([px, py]) => LUCE.visibile(v, px + nx / L * e, py + ny / L * e) || LUCE.visibile(v, px - nx / L * e, py - ny / L * e));
+      // la porta si vede se uno dei suoi punti è visibile
+      return puntiPorta(w).some(([px, py]) => LUCE.visibile(v, px, py));
     }
-    return !hiddenByFog(sc, { l: x, t: y, w: 0, h: 0 });
+    return portaScoperta(sc, w);
   }).map(w => ({ id: w.id, x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, aperta: w.aperta, chiave: w.chiave || undefined }));
 }
 /** Per chi non vede tutto: il segnalino è nascosto (sotto la nebbia, o al buio dove c'è la luce dinamica)? */
@@ -570,8 +594,10 @@ function nascostoA(c, sc, ph) {
 function lucePerGiocatore(c, sc) {
   const porte = porteVisibili(c, sc);
   const v = vistaDi(sc, c);
-  // le porte disegnate fanno parte della mappa: arrivano tutte (il buio e la nebbia le coprono come il resto)
-  const d = ((sc.luce && sc.luce.muri) || []).filter(w => w && w.porta && (w.disegnata || (w.segreta && w.aperta))).map(w => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, aperta: !!w.aperta && !w.chiave }));
+  // le porte disegnate fanno parte della mappa, ma sul tavolo stanno sopra la nebbia: si mandano solo quelle
+  // scoperte (o, con la luce dinamica, quelle in vista o già viste)
+  const scoperta = w => permsFor(c).revealFog || puntiPorta(w).some(([x, y]) => (v && inZona(sc, x, y) ? LUCE.visibile(v, x, y) || giaVisto(v, x, y) : !hiddenByFog(sc, { l: x, t: y, w: 0, h: 0 })));
+  const d = ((sc.luce && sc.luce.muri) || []).filter(w => w && w.porta && (w.disegnata || (w.segreta && w.aperta)) && scoperta(w)).map(w => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, aperta: !!w.aperta && !w.chiave }));
   const disegnate = d.length ? d : undefined;
   if (!v) return { luce: sc.luce ? { on: false, porte, disegnate } : undefined, vista: undefined };
   const out = { amb: v.amb, ricordo: v.ricordo, occhi: v.occhi.map(o => ({ x: o.x, y: o.y, scuro: o.scuro, poly: o.poly, facce: o.facce, v: o.v })), luci: v.luci };
@@ -673,6 +699,8 @@ function sceneFor(c, sc) {
   }).map(outUrl);
   // la nebbia va mandata comunque: al giocatore serve per dipingere il nero
   out.fog = fogOf(sc.id);
+  // chi conduce può avere nel suo salvataggio una nebbia che qui non è ancora arrivata: non gli si dice «nessuna»
+  if (p.revealFog && world.fog[sc.id] === undefined) delete out.fog;
   if (!p.revealFog) {
     Object.assign(out, lucePerGiocatore(c, sc));
     // gli oggetti della mappa: ai giocatori solo quelli illuminati da una luce nuova e che vedono adesso (out.vista.ombre)
@@ -1150,6 +1178,7 @@ function handleIntent(c, m) {
           if (!ph.owner && owners.has(ph.id)) ph.owner = owners.get(ph.id);
           return ph;
         });
+        for (const sc of world.scenes) nebbiaDalMaster(sc);
       }
       // il compendio che vedono i giocatori: l'elenco dei pacchetti (e per quelli della campagna l'hash del file)
       // (si sostituisce solo se è cambiato davvero: così il server se ne accorge al volo e non lo rimanda)
@@ -1343,7 +1372,9 @@ function handleIntent(c, m) {
       if (!p.revealFog) return deny(c, m.op, 'solo chi conduce può toccare la nebbia');
       const id = str(m.scene, 60);
       if (!findScene(id)) return deny(c, m.op, 'scena sconosciuta');
-      if (m.fog && JSON.stringify(m.fog).length > 4 * 1024 * 1024) return deny(c, m.op, 'nebbia troppo grande');
+      if (m.fog && JSON.stringify(m.fog).length > NEBBIA_MAX) return deny(c, m.op, 'nebbia troppo grande');
+      // l'ora non torna mai indietro, anche se chi scopre ha l'orologio in ritardo
+      if (m.fog) m.fog.t = Math.max(Date.now(), (+(world.fog[id] && world.fog[id].t) || 0) + 1, +m.fog.t || 0);
       world.fog[id] = m.fog || null;
       scheduleSave(); schedulePush();
       return;

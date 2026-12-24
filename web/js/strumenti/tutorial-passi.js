@@ -987,7 +987,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'muri', nome: 'Muri e porte', min: 5, testo: 'Clicca ogni angolo del muro e premi Invio per finirlo, poi scegli «Porta». Con la luce dinamica i giocatori non vedono oltre i muri.', azioni: [['Apri i muri', 'muri']] },
       { id: 'personaggio', nome: 'Un personaggio', min: 8, testo: 'Crea una scheda con la creazione guidata e trascinala sulla mappa. Le armi prese dal Compendio compilano l\'attacco, il campo «Scurovisione» serve a chi vede al buio.', azioni: [['Apri le schede', 'schede']] },
       { id: 'mostro', nome: 'Un mostro', min: 3, testo: 'Trascina un mostro dal Compendio sulla mappa, o creane uno tuo con «Nuova scheda» scegliendo Mostro. Nella sua scheda clicca iniziativa e attacchi per tirare.', azioni: [['Apri il Compendio', 'compendio']] },
-      { id: 'round', nome: 'Un round di prova', min: 5, testo: 'In Ordine dei turni spunta «Attivo», poi tira l\'iniziativa: i tiri fatti prima restano in attesa. Dopo un attacco premi «Danni» in chat.', azioni: [['Apri i turni', 'turni']] },
+      { id: 'round', nome: 'Un round di prova', min: 5, testo: 'In Ordine dei turni spunta «Attivo», poi tira l\'iniziativa: i tiri fatti prima restano in attesa. Dopo un attacco premi «Danni», poi togli i PF al mostro: doppio clic sul suo segnalino apre la scheda.', azioni: [['Apri i turni', 'turni']] },
       { id: 'vedono', nome: 'Cosa vedono i giocatori', min: 3, testo: 'Nel menu delle scene premi la puntina per mostrarla ai giocatori, poi controlla con l\'anteprima in Visibilità. Le porte segrete loro non le vedono; in rete puoi anche aprire la vista giocatore.', azioni: [['Apri la visibilità', 'visibilita']] }
     ],
     giocatore: [

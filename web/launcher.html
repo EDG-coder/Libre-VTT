@@ -1189,7 +1189,8 @@ async function scegliStrada(k) {
     let dir = null; try { dir = localStorage.getItem('libre-sessione'); } catch {}
     const lista = await fetch('/api/campagne').then(r => r.json()).then(r => r.lista || []).catch(() => []);
     if (!dir || !lista.some(c => c.path === dir && c.esiste)) {
-      const r = await post('/api/campagna/nuova', { nome: (window.tr || (x => x))('La mia prima sessione') });
+      // la campagna della guida nasce già con le regole, come dal modulo: se no la home le chiede alla riapertura
+      const r = await post('/api/campagna/nuova', { nome: (window.tr || (x => x))('La mia prima sessione'), lingua: I18N.lingua, sistema: 'dnd5e-2014' });
       if (r.errore) { mostraSolo('boxCamp'); erroreCamp(r.errore); return; }
       dir = r.path; try { localStorage.setItem('libre-sessione', dir); } catch {}
     }

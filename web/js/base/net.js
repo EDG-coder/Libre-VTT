@@ -986,7 +986,8 @@ function mergeIntoCurrent(w) {
     if (typeof applyLook === 'function') applyLook(el);
     if (typeof fxDaDati === 'function') fxDaDati(el, p);
   }
-  if (sc.fog !== undefined) cur.fog = sc.fog;
+  // la nebbia del server, se non ne abbiamo qui una più recente (preparata da soli: sta per partire con il mondo)
+  if (sc.fog !== undefined && !(cur.fog && sc.fog && (+cur.fog.t || 0) > (+sc.fog.t || 0))) cur.fog = sc.fog;
   // le porte aperte o chiuse dai giocatori
   if (sc.luce && Array.isArray(sc.luce.muri) && cur.luce && Array.isArray(cur.luce.muri)) {
     const porte = new Map(sc.luce.muri.filter(m => m.porta).map(m => [m.id, !!m.aperta]));

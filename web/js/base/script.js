@@ -2756,8 +2756,9 @@ async function loadBoard() {
       luce: sc.luce || undefined, cartella: typeof sc.cartella === 'string' ? sc.cartella : undefined,
       musica: sc.musica && typeof sc.musica === 'object' ? sc.musica : undefined,
       mm: sc.mm && typeof sc.mm === 'object' ? sc.mm : undefined,     // cosa ci ha messo il map maker
-      // per chi gioca anche la nebbia e quello che vedeva: senza, finché l'host non risponde la mappa sarebbe tutta scoperta
-      ...(daGiocatore ? { fog: sc.fog || undefined, vista: sc.vista || undefined } : {}),
+      fog: sc.fog || undefined,                 // la nebbia è della campagna: senza, al salvataggio dopo sparirebbe dal file
+      // per chi gioca anche quello che vedeva: senza, finché l'host non risponde la luce sarebbe tutta spenta
+      ...(daGiocatore ? { vista: sc.vista || undefined } : {}),
       // salvataggi precedenti: il rettangolo coincide con la mappa (o è quello di default)
       board: okRect(sc.board) ? pick(sc.board) : okRect(sc.bg) ? pick(sc.bg) : { ...DEFAULT_RECT }
     }));
@@ -2847,7 +2848,7 @@ function diceMostraGrande(m, tag) {
   if (ritardo && !m.d3Atteso) { m.d3Atteso = true; setTimeout(() => { try { diceMostraGrande(m, tag); } finally { delete m.d3Atteso; } }, ritardo); return; }
   let pop = $('dicePop');
   if (!pop) {
-    pop = document.createElement('div'); pop.id = 'dicePop'; pop.setAttribute('role', 'status');
+    pop = document.createElement('div'); pop.id = 'dicePop'; pop.setAttribute('role', 'status'); pop.setAttribute('popover', 'manual');
     pop.addEventListener('click', () => { pop.classList.remove('on'); });
     document.body.appendChild(pop);
   }
@@ -2855,6 +2856,8 @@ function diceMostraGrande(m, tag) {
   IC.rich(lab, m.label + tag + (m.cieco ? ' · ⟦locked⟧' : m.secret ? ' · ⟦shushingFace⟧' : ''));
   tot.textContent = m.doppio && m.rolls && m.rolls.length === 2 ? m.rolls.map(v => v + (m.mod || 0)).join(' · ') : m.total;
   pop.replaceChildren(lab, tot);
+  // nel livello superiore, rimostrato ogni volta: così sta davanti anche alle finestre e alle schede aperte
+  try { if (pop.matches(':popover-open')) pop.hidePopover(); pop.showPopover(); } catch {}
   pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on');
   clearTimeout(dicePopTimer);
   dicePopTimer = setTimeout(() => pop.classList.remove('on'), 4500);
