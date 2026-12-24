@@ -1123,8 +1123,8 @@
       const luci = fuochi();
       const alone = (g, f, col0, col1) => conZona(g, f, z, ox, oy, () => { const x = ox + f.x * z, y = oy + f.y * z, gr = g.createRadialGradient(x, y, 0, x, y, f.r * z); gr.addColorStop(0, col0); gr.addColorStop(0.45, col1); gr.addColorStop(1, col1.slice(0, 7) + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, f.r * z, 0, 7); g.fill(); });
       const [bordo, bq] = tela(c), k = Math.hypot(T0.a, T0.b) || 1;
-      bq.filter = `blur(${(z * k * 0.07).toFixed(1)}px)`; bq.strokeStyle = '#000'; bq.lineCap = 'round';
-      for (const m of D.muri) { bq.lineWidth = z * Math.max(0.2, (m.sp || 0) * 1.1); bq.beginPath(); bq.moveTo(ox + m.x1 * z, oy + m.y1 * z); bq.lineTo(ox + m.x2 * z, oy + m.y2 * z); bq.stroke(); }
+      bq.filter = `blur(${(z * k * 0.15).toFixed(1)}px)`; bq.strokeStyle = '#000'; bq.lineCap = 'round';
+      for (const m of D.muri) { bq.lineWidth = z * Math.max(0.2, (m.sp || 0) * 0.55); bq.beginPath(); bq.moveTo(ox + m.x1 * z, oy + m.y1 * z); bq.lineTo(ox + m.x2 * z, oy + m.y2 * z); bq.stroke(); }
       const stendi = (su, modo, alfa, disegna) => {
         const [t, g] = tela(c); disegna(g);
         g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.drawImage(bordo, 0, 0);
