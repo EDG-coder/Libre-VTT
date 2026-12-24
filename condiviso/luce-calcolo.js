@@ -34,7 +34,7 @@
         sp: w.sp > 0 && w.sp <= 2 ? num(w.sp) : undefined   // spessore disegnato, in caselle (mappe del map maker)
       })).filter(w => Math.hypot(w.x2 - w.x1, w.y2 - w.y1) > 0.5),
       luci: (Array.isArray(l.luci) ? l.luci : []).slice(0, 500).map(x => ({
-        id: s(x.id, 40), x: num(x.x), y: num(x.y), r: Math.max(0, Math.min(200, num(x.r, 4))), rf: Math.max(0, Math.min(200, num(x.rf, 4))), col: col(x.col)
+        id: s(x.id, 40), x: num(x.x), y: num(x.y), r: Math.max(0, Math.min(200, num(x.r, 4))), rf: Math.max(0, Math.min(200, num(x.rf, 4))), col: col(x.col), fissa: !!x.fissa || undefined
       })),
       passaggi: passaggiPuliti(l.passaggi)
     };
@@ -596,7 +596,8 @@
     for (const l of tutte) {
       const R = (l.r + l.rf) * cs;
       if (!(R > 0)) continue;
-      const luce1 = { r: arrot(l.r * cs), rf: arrot(l.rf * cs), col: l.col };
+      // m = luce che fa ombre nuove (di un segnalino, aggiunta al tavolo o spostata): quelle del map maker le hanno già dipinte
+      const luce1 = { r: arrot(l.r * cs), rf: arrot(l.rf * cs), col: l.col, ...(l.fissa ? {} : { m: 1 }) };
       // la luce si calcola solo se illumina qualcosa che il party vede, o se arriva a un passaggio
       // (attraverso() guarda solo i passaggi entro R): le altre, lontane, non costano niente
       const poly = utile(l.x, l.y, R) || (conPassaggi && vicinoAPassaggio(luce, l.x, l.y, R)) ? visuaSicura(l.x, l.y, segs, R + 1) : null;
@@ -612,6 +613,23 @@
       if (poly && conPassaggi) for (const q of attraverso(luce, l.x, l.y, poly, segs, R)) if (utile(q.x, q.y, R)) out.luci.push({ x: q.x, y: q.y, ...luce1, poly: q.poly });
     }
     return out;
+  }
+
+  /** Le stesse luci «nuove» (vedi vista) con il loro poligono, senza bisogno di chi guarda: per le ombre di chi conduce. */
+  function luciMobili(luce, board, cella, luciSegnalini) {
+    const segs = segmenti(luce, board), cs = cella > 0 ? cella : 50;
+    return [...(luce.luci || []).filter(l => !l.fissa), ...(luciSegnalini || [])].filter(l => l.r + l.rf > 0).map(l => (
+      { x: arrot(l.x), y: arrot(l.y), r: arrot(l.r * cs), rf: arrot(l.rf * cs), poly: visuaSicura(l.x, l.y, segs, (l.r + l.rf) * cs + 1), m: 1 }));
+  }
+
+  /** Gli oggetti che fanno ombra con le luci nuove: con «vedi», solo quelli che il party vede adesso. */
+  function oggettiInLuce(luci, ombre, vedi) {
+    const mobili = luci.filter(l => l.m);
+    return (ombre || []).filter(o => {
+      const q = Math.max(o.w, o.h) / 2;
+      if (!mobili.some(l => Math.hypot(o.x - l.x, o.y - l.y) < l.r + l.rf + q)) return false;
+      return !vedi || [[0, 0], [-q, 0], [q, 0], [0, -q], [0, q]].some(([dx, dy]) => vedi(o.x + dx, o.y + dy));
+    });
   }
 
   /** Un punto della mappa si vede? (sta nella visuale di qualcuno, ed è illuminato o c'è la scurovisione) */
@@ -799,5 +817,5 @@
     return false;
   }
 
-  return { ricampiona, latoDi, copre, coperto, apertoDi, latoLibero, leggiDistanza, percorso, salto, trasforma, attraverso, rettangoloGriglia, attraversa, pulisci, segmenti, visuale, dentro, scurovisione, vista, visibile, griglia, riempi, segnaVisto, comprimi, espandi };
+  return { ricampiona, latoDi, copre, coperto, apertoDi, latoLibero, leggiDistanza, percorso, salto, trasforma, attraverso, rettangoloGriglia, attraversa, pulisci, segmenti, luciMobili, oggettiInLuce, visuale, dentro, scurovisione, vista, visibile, griglia, riempi, segnaVisto, comprimi, espandi };
 });

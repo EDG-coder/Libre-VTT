@@ -107,7 +107,17 @@
     v.ricordo = l.ricordo;
     // il «già visto» del party: lo tiene il server, che lo manda a chi conduce (senza rete non c'è)
     if (l.ricordo === 'scuro' && l.condivisa && cur.vistoParty && cur.vistoParty.rle != null) v.visto = cur.vistoParty;
+    else if (l.ricordo === 'scuro' && l.condivisa && !(typeof NET !== 'undefined' && NET.on)) v.visto = vistoQui(b, cs, v);
     return v;
+  }
+  // Da soli il server non c'è: il «già visto» dell'anteprima lo si tiene qui, finché il tavolo resta aperto.
+  const qui = new Map();
+  function vistoQui(board, cs, v) {
+    const nuova = C.griglia(board, cs);
+    let g = qui.get(cur.id);
+    if (!g || g.x !== nuova.x || g.y !== nuova.y || g.cols !== nuova.cols || g.rows !== nuova.rows || g.q !== nuova.q) qui.set(cur.id, g = nuova);
+    C.segnaVisto(g, v);
+    return { x: g.x, y: g.y, q: g.q, cols: g.cols, rows: g.rows, rle: C.comprimi(g.d) };
   }
   function delParty(p) {
     if (p.dataset.party === '1') return true;
@@ -161,6 +171,7 @@
   function disegnaLuce() {
     aggancia();
     const v = vistaOra();
+    disegnaOmbre(v);
     const fog = cur && cur.fog;
     velaAnteprima(v);
     if (!v) { tela.hidden = tinta.hidden = true; ultimoDisegno = null; return; }
@@ -327,6 +338,74 @@
     }
     ctx.globalCompositeOperation = ct.globalCompositeOperation = 'source-over';
   }
+
+  // ======================= Le ombre degli oggetti (mappe del map maker) fatte dalle luci che si muovono =======================
+  // Ogni luce ha il suo canvas, grande quanto il suo raggio: si ridisegna solo se si muove lei (o cambia quello che ha vicino).
+  const ombre = document.createElement('div'); ombre.id = 'ombreTavolo';
+  const sagome = new Map();                            // file → la sua immagine
+  const sagoma = f => { let i = sagome.get(f); if (!i) { i = new Image(); i.onload = () => presto(); i.src = f; sagome.set(f, i); } return i.complete && i.naturalWidth ? i : null; };
+  const OMBRA_FORZA = { luce: 0.22, penombra: 0.36, buio: 0.5 };
+  function disegnaOmbre(v) {
+    const l = luceDi(false), tutti = (cur && cur.mm && cur.mm.ombre) || (v && v.ombre);
+    let luci = [], oggetti = [];
+    if (l && l.on && tutti && tutti.length) {
+      if (v) luci = v.luci.filter(x => x.m);
+      else if (conduco()) {
+        const lt = [...world.querySelectorAll('.photo[data-luce]')].filter(p => (p.dataset.layer || 'tokens') === 'tokens' && !p._shape).map(p => { const r = rectOf(p), s = luceSegnalino(p); return s && { x: r.x + r.w / 2, y: r.y + r.h / 2, r: s.r || 0, rf: s.rf || 0 }; }).filter(Boolean);
+        luci = C.luciMobili(C.pulisci(l), rectOf(board), cella(), lt);
+      }
+      // il giocatore ha già solo quelli che vede; in anteprima si filtrano allo stesso modo
+      oggetti = luci.length ? C.oggettiInLuce(luci, tutti, v && conduco() ? (x, y) => C.visibile(v, x, y) : null) : [];
+    }
+    const vecchi = new Map([...ombre.children].map(c => [c.chiave, c])), usati = new Set();
+    if (oggetti.length) {
+      if (ombre.parentNode !== world) world.prepend(ombre);
+      const forza = OMBRA_FORZA[v ? v.amb : l.ambiente] || 0.5;
+      for (const x of luci) {
+        const R = x.r + x.rf, vicini = oggetti.filter(o => Math.hypot(o.x - x.x, o.y - x.y) < R + Math.max(o.w, o.h) / 2);
+        if (!vicini.length) continue;
+        const chiave = JSON.stringify([x.x, x.y, x.r, x.rf, forza, x.poly, vicini, vicini.map(o => !o.f || !!sagoma(o.f))]);
+        let c = vecchi.get(chiave);
+        if (!c) { c = ombraDi(x, vicini, forza); c.chiave = chiave; ombre.appendChild(c); }
+        usati.add(c);
+      }
+    }
+    for (const c of [...ombre.children]) if (!usati.has(c)) c.remove();
+  }
+  /** Il canvas delle ombre di una luce: ogni oggetto proiettato lontano dalla fiamma, fin dove arriva la sua luce. */
+  function ombraDi(x, vicini, forza) {
+    const R = x.r + x.rf, k = Math.min(1, 700 / (2 * R)), lato = Math.ceil(2 * R * k), c = document.createElement('canvas');
+    c.width = c.height = lato;
+    Object.assign(c.style, { left: x.x - R + 'px', top: x.y - R + 'px', width: 2 * R + 'px', height: 2 * R + 'px', opacity: forza });
+    const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, -(x.x - R) * k, -(x.y - R) * k);
+    const posa = (o, sx, sy, s) => {
+      const im = o.f && sagoma(o.f);
+      g.save(); g.translate(sx, sy); g.scale(s, s); g.rotate(o.a || 0);
+      if (im) g.drawImage(im, -o.w / 2, -o.h / 2, o.w, o.h); else { g.beginPath(); g.ellipse(0, 0, o.w * 0.42, o.h * 0.42, 0, 0, Math.PI * 2); g.fill(); }
+      g.restore();
+    };
+    for (const o of vicini) {
+      const d = Math.hypot(o.x - x.x, o.y - x.y); if (d < Math.min(o.w, o.h) / 2) continue;     // la luce è sopra l'oggetto: niente ombra
+      // più l'oggetto è alto e lontano, più l'ombra è lunga; la sagoma si allarga partendo dalla fiamma
+      const piu = Math.min(1.2, o.alt * 2.2 / Math.max(o.alt, d) + o.alt / d), n = Math.min(60, Math.max(1, Math.ceil(piu * d * k / 2)));
+      for (let i = 1; i <= n; i++) { const s = 1 + piu * i / n; posa(o, x.x + (o.x - x.x) * s, x.y + (o.y - x.y) * s, s); }
+    }
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#140b08'; g.fillRect(x.x - R, x.y - R, 2 * R, 2 * R);
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+    for (const o of vicini) posa(o, o.x, o.y, 1);           // sopra gli oggetti no
+    g.globalCompositeOperation = 'destination-in';
+    const sf = g.createRadialGradient(x.x, x.y, 0, x.x, x.y, R);
+    sf.addColorStop(0, 'rgba(0,0,0,1)'); sf.addColorStop(0.6, 'rgba(0,0,0,.85)'); sf.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = sf; g.fillRect(x.x - R, x.y - R, 2 * R, 2 * R);
+    if (x.poly) { percorso(g, x.poly); g.fill(); }          // dietro i muri e le porte chiuse non arriva
+    return c;
+  }
+  // un segnalino con la luce si trascina: le sue ombre lo seguono (una volta per fotogramma)
+  let attOmbre = 0;
+  new MutationObserver(m => {
+    if (attOmbre || !(cur && cur.mm && cur.mm.ombre) || !m.some(x => x.target.dataset && x.target.dataset.luce)) return;
+    attOmbre = requestAnimationFrame(() => { attOmbre = 0; disegnaOmbre(vistaOra()); });
+  }).observe(world, { subtree: true, attributes: true, attributeFilter: ['style', 'data-luce'] });
 
   // ======================= Le porte disegnate (mappe del map maker): il battente, chiuso o aperto =======================
   function disegnaAnte(porte) {
@@ -585,7 +664,7 @@
       const fatto = n => { if (n) cambiata(); else if (typeof netSay === 'function') netSay(tr('È già allineato.')); };
       if (q.luce) return [{ label: '⟦triangularRuler⟧ ' + tr('Allinea la luce al centro della casella'), fn: () => {
         const c = typeof cellCenter === 'function' ? cellCenter(q.luce.x, q.luce.y) : q.luce;
-        const n = c.x !== q.luce.x || c.y !== q.luce.y; q.luce.x = c.x; q.luce.y = c.y; fatto(n);
+        const n = c.x !== q.luce.x || c.y !== q.luce.y; if (n) delete q.luce.fissa; q.luce.x = c.x; q.luce.y = c.y; fatto(n);
       } }];
       if (q.punti) return [{ label: '⟦triangularRuler⟧ ' + tr('Allinea questo estremo alla griglia'), fn: () => {
         const w = q.punti[0].w, k = q.punti[0].k;
@@ -753,7 +832,7 @@
     const g = stato.presa;
     if (!g || g.id !== e.pointerId) return;
     e.stopImmediatePropagation();
-    if (g.luce) { g.luce.x = p0.x; g.luce.y = p0.y; }
+    if (g.luce) { g.luce.x = p0.x; g.luce.y = p0.y; delete g.luce.fissa; }
     else if (g.passo) { const p = agganciaPunto(p0, e); g.passo[g.lato][g.k] = p.x; g.passo[g.lato][g.k + 1] = p.y; }
     else if (g.passaggio) {                            // un tratto del passaggio intero, dove vuoi (senza agganci; l'altro tratto resta)
       const dx = p0.x - g.da.x, dy = p0.y - g.da.y, o = g.orig;
@@ -1016,7 +1095,9 @@
   $l('luceRipeti').addEventListener('click', () => { if (typeof ripetiMappa === 'function') ripetiMappa().then(() => { disegnaSegni(); sincronizza(); }); });
   $l('luceDim').addEventListener('click', () => {
     if (!cur) return;
+    qui.delete(cur.id);
     if (typeof NET !== 'undefined' && NET.on && typeof intent === 'function') intent('luce.dimentica', { scene: cur.id });
+    else disegna();
     if (typeof netSay === 'function') netSay(tr('Il party ha dimenticato quello che aveva visto in questa scena.'));
   });
   box.querySelector('.tgrip').addEventListener('click', () => {

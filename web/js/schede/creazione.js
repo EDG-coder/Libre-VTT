@@ -495,7 +495,7 @@
     if (cls.length) f.class = cls.length > 1 ? cls.map(c => `${c.cl.nome} ${c.livello}`).join(' / ') : cls[0].cl.nome;
     if (sp) f.race = sp.nome + (so ? ` (${so.nome})` : '');
     if (bg) f.bg = bg.nome;
-    if (sp && sp.velocita) f.speed = distanza(sp.velocita);
+    f.speed = distanza((sp && sp.velocita) || 30);      // anche senza specie nelle stesse unità delle altre schede
     const buio = scuroviFt(sp, so);
     if (buio) f.scuroV = distanza(buio);
     if (sp && sp.lingue && sp.lingue.length) f.langs1 = sp.lingue.join(', ');
