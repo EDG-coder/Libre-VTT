@@ -247,18 +247,22 @@ body:has(#sceneMenu:not([hidden])) #dockZone { visibility: hidden; }
 .pane .row input[type=text], .pane .row input[type=number], .pane .row select { flex: 1 1 60px; min-width: 0; width: auto; }
 .pane .seg button { min-width: 0; white-space: normal; line-height: 1.15; }
 
-/* Compendio sul telefono in orizzontale: lo schermo è basso, filtri e pulsanti stanno dietro «Filtri ▾»
-   così l'elenco dei risultati ha quasi tutto lo spazio */
+/* Compendio sul telefono: filtri e pulsanti stanno dietro «Filtri ▾», così l'elenco dei risultati
+   ha quasi tutto lo spazio (in verticale ne occupavano mezzo schermo, in orizzontale quasi tutto) */
 #compFiltriBtn { display: none; }
-@media (max-height: 499px) {
-  .ui-tel #compFiltriBtn { display: inline-flex; flex: none; padding: 6px 10px; }
-  .ui-tel #tab-comp:not(.filtriAperti) .compPiega {
-    grid-template-rows: 0fr; margin-top: -10px; opacity: 0; transform: translateY(-6px); visibility: hidden;
-    transition: grid-template-rows var(--piega), margin-top var(--piega), opacity .14s ease, transform var(--piega), visibility 0s linear .28s;
-  }
-  @media (prefers-reduced-motion: reduce) { .ui-tel #tab-comp:not(.filtriAperti) .compPiega { transition: none; } }
-  .ui-tel #tab-comp .compCerca { flex-wrap: nowrap; }
-  .ui-tel #tab-comp #compStato:empty { display: none; }
+.ui-tel #compFiltriBtn { display: inline-flex; flex: none; align-items: center; padding: 6px 10px; }
+.ui-tel #tab-comp:not(.filtriAperti) .compPiega {
+  grid-template-rows: 0fr; margin-top: -10px; opacity: 0; transform: translateY(-6px); visibility: hidden;
+  transition: grid-template-rows var(--piega), margin-top var(--piega), opacity .14s ease, transform var(--piega), visibility 0s linear .28s;
+}
+@media (prefers-reduced-motion: reduce) { .ui-tel #tab-comp:not(.filtriAperti) .compPiega { transition: none; } }
+.ui-tel #tab-comp .compCerca { flex-wrap: nowrap; }
+.ui-tel #tab-comp #compStato:empty { display: none; }
+/* in verticale la ricerca ha una riga sua: accanto al tipo e a «Filtri ▾» si tagliavano entrambi */
+@media (min-height: 500px) {
+  .ui-tel #tab-comp .compCerca { flex-wrap: wrap; }
+  .ui-tel #tab-comp #compQ { flex: 1 1 100%; }
+  .ui-tel #tab-comp #compTipo { flex: 1 1 0; min-width: 0; }
 }
 /* il menu delle scene aperto sta sopra il menu degli strumenti */
 body:has(#sceneMenu:not([hidden])) #dock { z-index: 100008; }

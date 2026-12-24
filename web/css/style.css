@@ -65,6 +65,8 @@ html.mappaSuTela #map, html.mappaSuTela #boardFill { visibility: hidden; }
 #bgBox .mapPezzi img { position: absolute; display: block; pointer-events: none; user-select: none; }
 #grid { position: absolute; z-index: 1; display: none; pointer-events: none; }   /* posizione e misura: da script, dentro il rettangolo */
 #grid.on { display: block; }
+/* sulla schermata di benvenuto, finché non c'è un segnalino, la griglia copriva la scritta */
+#viewport:not(:has(#world > .photo)) #grid.benvenuto { display: none; }
 #world { z-index: 2; }
 /* livello "Mappa": i segnalini non si toccano, si muove lo sfondo */
 #viewport.layer-map .photo { pointer-events: none; }

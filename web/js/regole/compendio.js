@@ -979,7 +979,7 @@
   // ---------- filtri compressi mentre scorri ----------
   // Scorrendo l'elenco verso il basso, filtri, ordine e pulsanti si chiudono: resta la barra con ricerca,
   // tipo e «Filtri ▾» (che li riapre). Tornando in cima si riaprono da soli.
-  // Sul telefono in orizzontale (mobile.css) restano chiusi anche in cima, finché non tocchi «Filtri ▾».
+  // Sul telefono (mobile.css) restano chiusi anche in cima, finché non tocchi «Filtri ▾».
   const pane = $('tab-comp'), lista = $('compLista'), btnF = $('compFiltriBtn');
   let apertiA = 0;                              // dove eri quando li hai riaperti a mano
   function etichettaFiltri() {

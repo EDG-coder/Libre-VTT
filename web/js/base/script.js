@@ -415,6 +415,7 @@ function placeGrid() {
   const l = Math.max(0, x0), t = Math.max(0, y0), rr = Math.min(innerWidth, x1), bb = Math.min(innerHeight, y1);
   const visible = (!!grid.show && !grid.hideLines || gridPreview) && rr > l && bb > t;
   gridEl.classList.toggle('on', visible);
+  gridEl.classList.toggle('benvenuto', bgBox.dataset.url === DEFAULT_BG);   // vedi style.css
   const semplice = GRIGLIA_FORME.semplice(grid);
   // con le dita anche i quadrati si disegnano sul canvas (vedi grigliaQuadrati)
   const suTela = !semplice || !!TELA;
