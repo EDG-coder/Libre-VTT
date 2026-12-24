@@ -21,6 +21,47 @@
   const leggiFx = el => (el.dataset.fx || '').split(',').filter(k => PER_NOME.has(k));
   const leggiVals = el => { const v = (el.dataset.vals || '').split('|'); return [0, 1, 2].map(i => v[i] === undefined || v[i] === '' ? null : +v[i]); };
 
+  // ---------- il bordo del segnalino ----------
+  // Pallini e X stanno sul bordo di quello che si vede (tondo, quadrato, sagoma ritagliata), non sull'angolo del riquadro.
+  // Si legge la trasparenza dell'immagine lungo la diagonale verso l'alto a destra: 0 = centro, 1 = angolo del riquadro.
+  const LATO = 96, TONDO = Math.SQRT1_2;
+  const sagome = new Map();                    // immagine → trasparenze (o null se non si può leggere)
+  function sagoma(img) {
+    const url = img.currentSrc || img.src;
+    if (sagome.has(url)) return sagome.get(url);
+    let dati = null;
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = LATO;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0, LATO, LATO);
+      dati = g.getImageData(0, 0, LATO, LATO).data;
+    } catch {}
+    if (sagome.size > 300) sagome.clear();
+    sagome.set(url, dati);
+    return dati;
+  }
+  function bordo(el) {
+    const img = el.querySelector(':scope > img');
+    if (!img || !img.complete || !img.naturalWidth) return el.dataset.round ? TONDO : null;
+    const dati = sagoma(img);
+    if (!dati) return TONDO;
+    const a = (-45 - (+el.dataset.rot || 0)) * Math.PI / 180;   // l'immagine gira, i pallini no
+    const dx = Math.cos(a) * Math.SQRT2, dy = Math.sin(a) * Math.SQRT2;
+    const limite = el.dataset.round ? TONDO : 1;
+    for (let k = limite; k > 0.3; k -= 1 / LATO) {
+      const x = Math.floor((dx * k + 1) * LATO / 2), y = Math.floor((dy * k + 1) * LATO / 2);
+      if (x >= 0 && y >= 0 && x < LATO && y < LATO && dati[(y * LATO + x) * 4 + 3] > 128) return k;
+    }
+    return TONDO;
+  }
+  function posaFx(el) {
+    if (!eSegnalino(el)) return;               // anche senza effetti: --fx-bordo serve ad altre icone sul bordo
+    const k = bordo(el);
+    if (k == null) return;                     // immagine non ancora arrivata: ci pensa il suo «load»
+    el.style.setProperty('--fx-bordo', (50 - 50 * k).toFixed(1) + '%');                    // dal lato del riquadro al bordo
+    el.style.setProperty('--fx-x', Math.min(130, 100 * Math.SQRT2 * k).toFixed(1) + '%');  // lunghezza dei bracci della X
+  }
+
   // ---------- sul segnalino ----------
   function disegnaFx(el) {
     let box = el.querySelector(':scope > .tfx'), x = el.querySelector(':scope > .tcross');
@@ -43,6 +84,7 @@
     } else if (box) box.remove();
     if (el.dataset.crossed) { if (!x) { x = document.createElement('div'); x.className = 'tcross'; el.appendChild(x); } }
     else if (x) x.remove();
+    posaFx(el);
   }
   // dai dati salvati (o arrivati dal server) al segnalino
   window.fxDaDati = function (el, p) {
@@ -198,6 +240,11 @@
     window.setSelection = function (list) { const r = prima(list); aggiorna(); return r; };
   }
 
-  // i segnalini già sulla mappa (campagna caricata prima di questo file)
-  if (typeof world !== 'undefined') world.querySelectorAll('.photo').forEach(disegnaFx);
+  if (typeof world !== 'undefined') {
+    // il bordo cambia se arriva o cambia l'immagine, se il segnalino diventa tondo o se gira
+    world.addEventListener('load', e => { const el = e.target.parentElement; if (el && el.classList.contains('photo')) posaFx(el); }, true);
+    new MutationObserver(l => l.forEach(m => posaFx(m.target))).observe(world, { subtree: true, attributeFilter: ['data-round', 'data-rot'] });
+    // i segnalini già sulla mappa (campagna caricata prima di questo file)
+    world.querySelectorAll('.photo').forEach(disegnaFx);
+  }
 })();

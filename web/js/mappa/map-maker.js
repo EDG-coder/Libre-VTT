@@ -366,6 +366,14 @@
     }
     disegna();
   }
+  // con le ombre accese l'oggetto si disegna due volte: l'ombra del sole, accorciata, e una stretta alla base che lo appoggia a terra
+  function appoggiata(c, z, o, cat, k, disegna) {
+    if (D.ombre && !o.ombra && !['Alberi', 'Piante', 'Luci'].includes(cat.cat) && !SENZA_OMBRA.includes(cat.id)) {
+      c.shadowOffsetX *= 0.4; c.shadowOffsetY *= 0.4; disegna();
+      c.shadowColor = `rgba(25,10,0,${Math.min(0.9, D.ombre * 1.1).toFixed(2)})`; c.shadowBlur = z * 0.09 * k; c.shadowOffsetX = z * 0.015 * k; c.shadowOffsetY = z * 0.02 * k;
+    }
+    disegna();
+  }
   function disegnaOggetti(c, z, ox, oy, livelli) {
     const t = c.getTransform(), k = Math.hypot(t.a, t.b) || 1;   // le ombre non seguono la trasformazione: vanno scalate a mano
     for (const i of inOrdine(D)) {
@@ -2045,7 +2053,8 @@
       if (!sc) { sc = nuova; for (let i = 1; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 28)} (${T('mappa')}${i > 1 ? ' ' + i : ''})`; sc.mm = fatti(); delete sc.mmImg; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
       await salvaCampagna(sc.id);
-      const prima = sc.luce || nuova.luce, mio = sc.mm || { muri: [], luci: [] }, vecchia = mio.img;
+      // una scena senza luce parte da zero: con quella nuova come «prima» muri, porte e luci finivano dentro due volte
+      const prima = sc.luce || { ...nuova.luce, muri: [], luci: [] }, mio = sc.mm || { muri: [], luci: [] }, vecchia = mio.img;
       const uguali = (a, b) => ['x1', 'y1', 'x2', 'y2'].every(k => Math.abs(a[k] - b[k]) < 1);
       for (const w of nuova.luce.muri) {                   // le porte aperte o chiuse a chiave nel tavolo restano così
         const p = w.porta && (prima.muri || []).find(q => q.porta && uguali(q, w)); if (p) { w.aperta = p.aperta; if (p.chiave) w.chiave = true; }

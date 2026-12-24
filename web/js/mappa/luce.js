@@ -107,7 +107,17 @@
     v.ricordo = l.ricordo;
     // il «già visto» del party: lo tiene il server, che lo manda a chi conduce (senza rete non c'è)
     if (l.ricordo === 'scuro' && l.condivisa && cur.vistoParty && cur.vistoParty.rle != null) v.visto = cur.vistoParty;
+    else if (l.ricordo === 'scuro' && l.condivisa && !(typeof NET !== 'undefined' && NET.on)) v.visto = vistoQui(b, cs, v);
     return v;
+  }
+  // Da soli il server non c'è: il «già visto» dell'anteprima lo si tiene qui, finché il tavolo resta aperto.
+  const qui = new Map();
+  function vistoQui(board, cs, v) {
+    const nuova = C.griglia(board, cs);
+    let g = qui.get(cur.id);
+    if (!g || g.x !== nuova.x || g.y !== nuova.y || g.cols !== nuova.cols || g.rows !== nuova.rows || g.q !== nuova.q) qui.set(cur.id, g = nuova);
+    C.segnaVisto(g, v);
+    return { x: g.x, y: g.y, q: g.q, cols: g.cols, rows: g.rows, rle: C.comprimi(g.d) };
   }
   function delParty(p) {
     if (p.dataset.party === '1') return true;
@@ -1085,7 +1095,9 @@
   $l('luceRipeti').addEventListener('click', () => { if (typeof ripetiMappa === 'function') ripetiMappa().then(() => { disegnaSegni(); sincronizza(); }); });
   $l('luceDim').addEventListener('click', () => {
     if (!cur) return;
+    qui.delete(cur.id);
     if (typeof NET !== 'undefined' && NET.on && typeof intent === 'function') intent('luce.dimentica', { scene: cur.id });
+    else disegna();
     if (typeof netSay === 'function') netSay(tr('Il party ha dimenticato quello che aveva visto in questa scena.'));
   });
   box.querySelector('.tgrip').addEventListener('click', () => {
