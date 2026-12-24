@@ -341,6 +341,18 @@
     }).join('');
   }
 
+  /** La porta è tutta sotto la nebbia? Stessi punti del server (motore-partita.js, portaScoperta). */
+  function sottoNebbia(w) {
+    const f = cur && cur.fog;
+    if (!f || !f.on) return false;
+    const x = (w.x1 + w.x2) / 2, y = (w.y1 + w.y2) / 2, nx = -(w.y2 - w.y1), ny = w.x2 - w.x1, L = Math.hypot(nx, ny) || 1, e = 3;
+    return ![[x, y], [w.x1 + (x - w.x1) * 0.6, w.y1 + (y - w.y1) * 0.6], [w.x2 + (x - w.x2) * 0.6, w.y2 + (y - w.y2) * 0.6]]
+      .some(([px, py]) => [[px + nx / L * e, py + ny / L * e], [px - nx / L * e, py - ny / L * e]].some(([a, b]) => {
+        const cx = Math.floor((a - f.x) / f.cell), cy = Math.floor((b - f.y) / f.cell);
+        return cx >= 0 && cy >= 0 && cx < f.cols && cy < f.rows && f.cells[cy * f.cols + cx] === '1';
+      }));
+  }
+
   /** La porta si vede da quella vista? Stessi punti che prova il server (motore-partita.js, porteVisibili). */
   function portaVista(v, w) {
     const x = (w.x1 + w.x2) / 2, y = (w.y1 + w.y2) / 2, nx = -(w.y2 - w.y1), ny = w.x2 - w.x1, L = Math.hypot(nx, ny) || 1, e = 3;
@@ -359,9 +371,11 @@
     segni.classList.toggle('modifica', nelLivello);
     // le porte: chi conduce le vede tutte; un giocatore solo quelle che gli manda il server (quelle che vede)
     const vede = anteprima ? vistaLocale() : null;
-    const perGiocatori = w => !(w.segreta && !w.aperta) && (!vede || portaVista(vede, w));
+    const perGiocatori = w => !(w.segreta && !w.aperta) && (vede ? portaVista(vede, w) : sottoNebbia(w) === false);
     const porte = !io ? ((l && l.porte) || []) : !l ? [] : l.muri.filter(w => w.porta && (l.on || l.solidi || w.disegnata || w.segreta) && (!anteprima || perGiocatori(w)));
-    disegnaAnte((l && (io ? l.muri.filter(w => w.porta && (w.disegnata || (w.segreta && w.aperta))) : l.disegnate)) || []);
+    // con l'anteprima, le porte che stanno sotto la nebbia spariscono come per i giocatori (al buio le copre la luce)
+    const inAnteprima = w => !(io && stato.anteprima) || (vede ? portaVista(vede, w) || !sottoNebbia(w) : !sottoNebbia(w));
+    disegnaAnte((l && (io ? l.muri.filter(w => w.porta && (w.disegnata || (w.segreta && w.aperta)) && inAnteprima(w)) : l.disegnate)) || []);
     if (!nelLivello && !porte.length) { segni.replaceChildren(); segni.hidden = true; return; }
     segni.hidden = false;
     const s = typeof view !== 'undefined' ? view.s : 1, px = v => v / s;           // spessori costanti a schermo

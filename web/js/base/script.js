@@ -2756,8 +2756,9 @@ async function loadBoard() {
       luce: sc.luce || undefined, cartella: typeof sc.cartella === 'string' ? sc.cartella : undefined,
       musica: sc.musica && typeof sc.musica === 'object' ? sc.musica : undefined,
       mm: sc.mm && typeof sc.mm === 'object' ? sc.mm : undefined,     // cosa ci ha messo il map maker
-      // per chi gioca anche la nebbia e quello che vedeva: senza, finché l'host non risponde la mappa sarebbe tutta scoperta
-      ...(daGiocatore ? { fog: sc.fog || undefined, vista: sc.vista || undefined } : {}),
+      fog: sc.fog || undefined,                 // la nebbia è della campagna: senza, al salvataggio dopo sparirebbe dal file
+      // per chi gioca anche quello che vedeva: senza, finché l'host non risponde la luce sarebbe tutta spenta
+      ...(daGiocatore ? { vista: sc.vista || undefined } : {}),
       // salvataggi precedenti: il rettangolo coincide con la mappa (o è quello di default)
       board: okRect(sc.board) ? pick(sc.board) : okRect(sc.bg) ? pick(sc.bg) : { ...DEFAULT_RECT }
     }));
