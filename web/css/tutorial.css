@@ -89,3 +89,9 @@
 
 /* il giro delle impostazioni porta la sezione sotto l'intestazione fissa (cerca / vai a sezione) */
 #tab-settings .sect { scroll-margin-top: 130px; }
+
+/* le spiegazioni chieste col «?» non rubano i clic: il velo si vede, ma si clicca attraverso */
+#tutGuida.tutLibera .tutBlk, #tutGuida.tutLibera .tutHole { pointer-events: none; background: transparent; }
+#tutAiuto { position: fixed; z-index: 2147483600; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: #7c5cff; color: #fff; font: 700 16px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); pointer-events: auto; }
+#tutInvito { position: fixed; z-index: 2147483600; width: max-content; max-width: min(280px, calc(100vw - 8px)); box-sizing: border-box; padding: 6px 10px; border-radius: 8px; background: #1c2130; color: #e8eaf2; border: 1px solid #7c5cff; font: 16px/1.4 system-ui, sans-serif; pointer-events: none; }
+#side.tutSpazio #sideBody { box-sizing: border-box; padding-bottom: 44px; }

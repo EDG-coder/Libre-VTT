@@ -35,8 +35,8 @@
   // tavolo: { stato: 'nuovo' | 'tavolo' | 'finita' | 'saltata', passo, spento, spiegati: [] }
   const st = {
     get stato() { return leggi().stato || 'nuovo'; },
-    get spento() { const s = leggi(); return HOME_PAGINA ? s.spiega === false : s.spento !== false; },   // al tavolo: spente finché qualcuno non le accende
-    set spento(v) { scrivi(HOME_PAGINA ? { spiega: !v, mandaSpiega: true } : { spento: !!v }); },
+    get spento() { const s = leggi(); return HOME_PAGINA ? s.spiega === false : s.senzaAiuto === true; },   // il «?» nei pannelli: c'è finché non lo togli
+    set spento(v) { scrivi(HOME_PAGINA ? { spiega: !v, mandaSpiega: true } : { senzaAiuto: !!v }); },
     get spiegati() { return new Set(leggi().spiegati || []); },
     addSpiegato(id) { const s = this.spiegati; if (!s.has(id)) { s.add(id); scrivi({ spiegati: [...s] }); } }
   };
@@ -262,28 +262,87 @@
     const pronto = s => (s.before || []).some(b => b.scroll || (b.show && b.click && find(b.click))) && document.querySelector([].concat(s.el)[0]);
     return view.steps.filter(s => s.id && stepOk(s) && (all || (!seen.has(s.id) && !told.has(s.id))) && (!s.el || find(s.el) || pronto(s)));
   }
-  function checkViews() {
-    if (HOME_PAGINA || tour || st.spento || introAttiva()) return;
-    if (document.querySelector('#plgDotAsk, .plgGate, dialog.plgGate[open], .tutMenu')) return;
+  // Le spiegazioni non partono mai da sole: sulla finestra aperta c'è un «?», con un invito discreto la prima volta.
+  // Il «?» sta a cavallo dell'angolo in alto a sinistra, fuori dai pulsanti della finestra, e non blocca niente altro.
+  let aiuto = null, invito = null, invitoFine = 0;
+  function togliAiuto() { if (aiuto) aiuto.remove(); if (invito) invito.remove(); aiuto = invito = null; fasciaPer(null); }
+  // telefono: il pannello di destra è largo quanto lo schermo, il «?» sta in una fascia sua in fondo
+  function fasciaPer(lato) { const s = document.getElementById('side'); if (s) s.classList.toggle('tutSpazio', !!lato); }
+  // barre, avvisi e selezioni non sono finestre: niente «?», restano in «Spiegami quello che ho davanti»
+  const NON_FINESTRE = new Set(['rete', 'turniBarra', 'selezione', 'pubblico', 'livelloMappa', 'livelloLuci', 'livelloNascosto', 'menuContesto']);
+  function vistaDavanti() {
+    let ultima = null;                                  // VIEWS va dal generale al particolare: vince l'ultima a schermo
+    const mp = mountPoint();                            // con una finestra modale aperta conta solo quello che c'è dentro
     for (const v of VIEWS) {
-      if (!isVisible(v.when)) continue;
-      const steps = pendingSteps(v, false);
-      if (!steps.length) continue;
-      // la prima volta si comincia dal titolo della vista
-      const first = v.steps[0];
-      const list = steps[0] === first || !first || seenSession().has(first.id) ? steps : [first, ...steps];
-      startTour({ kind: 'view', steps: list });
-      return;
+      const el = !NON_FINESTRE.has(v.id) && !v.id.startsWith('mappe') && find(v.when);   // il map maker ha già il suo «?»      // la mappa e l'avviso di rete non sono finestre
+      if (el && !el.closest('#mmRoot') && (mp === document.body || mp.contains(el) || el.contains(mp))) ultima = { v, el };
     }
+    return ultima;
+  }
+  // gli strumenti del menu a sinistra sono un pulsante con la finestra accanto: conta l'insieme dei due
+  function riquadro(el) {
+    let r = el.getBoundingClientRect();
+    if (!el.classList.contains('tool')) return r;
+    for (const f of el.querySelectorAll('.tbody')) {
+      const q = f.getBoundingClientRect();
+      if (q.width > 40) r = q;
+    }
+    return r;
+  }
+  function checkViews() {
+    if (HOME_PAGINA || tour || st.spento || introAttiva() || document.querySelector('.plgGate, .tutMenu, #benvenuto, #cosaFare')) return togliAiuto();
+    const f = vistaDavanti();
+    if (!f) return togliAiuto();
+    const r = riquadro(f.el.closest('dialog, .tool, .sheetWin, .floatWin, #side') || f.el);
+    if (!aiuto) {
+      aiuto = document.createElement('button');
+      aiuto.type = 'button'; aiuto.id = 'tutAiuto'; aiuto.textContent = '?'; aiuto.dataset.noi18n = '';
+    }
+    aiuto.onclick = e => { e.stopPropagation(); togliAiuto(); explainNow(f.v.id); };
+    aiuto.title = tr('Spiegami quello che ho davanti');
+    aiuto.setAttribute('aria-label', aiuto.title);
+    const mp = mountPoint();
+    if (aiuto.parentNode !== mp) mp.appendChild(aiuto);
+    // il pannello di destra ha le linguette proprio nell'angolo: il «?» gli sta accanto, fuori
+    const fuori = r.left > 40 && r.right >= innerWidth - 2 ? 36 : 13;
+    let x = Math.max(2, Math.min(innerWidth - 30, r.left - fuori)), y = Math.max(2, Math.min(innerHeight - 30, fuori === 36 ? r.top + 18 : r.top - 13));
+    const lato = f.el.closest('#side'), stretto = !!lato && lato.getBoundingClientRect().left < 40;
+    fasciaPer(stretto ? lato : null);
+    if (stretto) { x = 10; y = innerHeight - 36; }
+    aiuto.style.left = x + 'px'; aiuto.style.top = y + 'px';
+    if (!invito && !leggi().invitato) {
+      scrivi({ invitato: true });
+      invito = document.createElement('div'); invito.id = 'tutInvito'; invito.dataset.noi18n = '';
+      invito.textContent = tr('Vuoi capire cosa fa? Premi «?».');
+      invitoFine = performance.now() + 7000;
+    }
+    if (invito) {
+      if (performance.now() > invitoFine) { invito.remove(); invito = null; return; }
+      if (invito.parentNode !== mp) mp.appendChild(invito);
+      // sopra il «?», per non finire sotto la finestra; in cima allo schermo, di fianco
+      const sopra = !stretto && y - 6 >= invito.offsetHeight;   // ci sta per intero
+      invito.style.left = Math.max(2, Math.min(innerWidth - invito.offsetWidth - 4, sopra ? x : x + 34)) + 'px';
+      invito.style.top = (sopra ? y - 6 : stretto ? y - 4 : y) + 'px';
+      invito.style.transform = sopra ? 'translateY(-100%)' : '';
+    }
+  }
+  // Le impostazioni sono lunghissime: niente giro completo, solo la sezione aperta (o l'inizio, se non ce n'è).
+  function breve(v) {
+    if (v.id !== 'impostazioni') return v.steps;
+    const aperta = [...document.querySelectorAll('#tab-settings .sect.open')].find(visible);
+    const dentro = aperta ? v.steps.filter(s => s.el && [].concat(s.el).some(q => { const e = document.querySelector(q); return e && aperta.contains(e); })) : [];
+    return dentro.length ? dentro.slice(0, 4) : v.steps.slice(0, 3);
   }
   function explainNow(solo) {                          // solo: l'id di una vista sola (il «?» dentro il map maker)
     if (tour) return;
     const steps = [];
-    if (solo) for (const v of VIEWS) { if (v.id === solo && isVisible(v.when)) steps.push(...v.steps.filter(s => stepOk(s) && (!s.el || find(s.el)))); }
+    if (solo) for (const v of VIEWS) { if (v.id === solo && isVisible(v.when)) steps.push(...breve(v).filter(s => stepOk(s) && (!s.el || find(s.el)))); }
     else
     for (const v of VIEWS) if (isVisible(v.when)) steps.push(...pendingSteps(v, true));
     if (!steps.length) steps.push(...OVERVIEW.filter(s => stepOk(s) && (!s.el || find(s.el))));
-    if (steps.length) startTour({ kind: 'view', steps });
+    // chiusa la finestra spiegata, si chiude anche la spiegazione (frame)
+    const vista = solo && VIEWS.find(v => v.id === solo);
+    if (steps.length) startTour({ kind: 'view', steps, vista });
     else notifica(ui('ui.niente'));
   }
 
@@ -344,10 +403,12 @@
   }
   function frame() {
     if (!tour) return;
+    root.classList.toggle('tutLibera', tour.kind === 'view');
+    if (tour.vista && !isVisible(tour.vista.when)) return finish(false);
     const step = tour.steps[tour.i];
     if (!step) return finish(true);
     // i dialoghi di primo avvio (lingua, ID, lettore dello schermo) hanno la precedenza: la guida aspetta che siano chiusi
-    const primo = document.querySelector('#voceScelta[open], #sceltaLingua[open], #sceltaId[open]');
+    const primo = document.querySelector('#benvenuto[open], #cosaFare[open]');
     root.style.display = primo ? 'none' : '';
     if (primo) { tour.enteredAt = performance.now(); return; }
     const mp = mountPoint();
@@ -528,8 +589,7 @@
       ['ui.menu.sessione', () => { chiudiLato(); window.LIBRE_TAPPE && window.LIBRE_TAPPE.avvia('tappe'); }],
       ['ui.menu.giocatore', () => { chiudiLato(); window.LIBRE_TAPPE && window.LIBRE_TAPPE.avvia('giocatore'); }],
       ['ui.menu.qui', () => { chiudiLato(); setTimeout(explainNow, 250); }],
-      [st.spento ? 'ui.menu.accendi' : 'ui.menu.spegni', () => { st.spento = !st.spento; notifica(ui(st.spento ? 'ui.spento' : 'ui.acceso')); if (!st.spento) checkViews(); }],
-      ['ui.menu.dimentica', () => { try { sessionStorage.removeItem(SESSIONE); } catch {} scrivi({ spiegati: [] }); notifica(ui('ui.dimenticato')); setTimeout(checkViews, 300); }]
+      [st.spento ? 'ui.menu.accendi' : 'ui.menu.spegni', () => { st.spento = !st.spento; notifica(ui(st.spento ? 'ui.spento' : 'ui.acceso')); if (!st.spento) checkViews(); }]
     ];
     const box = document.createElement('div');
     box.className = 'tutMenu';

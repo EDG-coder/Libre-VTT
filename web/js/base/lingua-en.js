@@ -2170,7 +2170,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Puntatore semplice (solo manina e freccia)": "Simple pointer (hand and arrow only)",
 "Controller": "Controller",
 "Controller (beta)": "Controller (beta)",
-"Mostra il Map maker nei menu": "Show the Map maker in the menus",
+"Mostra il Map maker nel menu delle scene (in basso)": "Show the Map maker in the scene menu (bottom)",
 "Spento, il Map maker non compare. Acceso, lo trovi nel menu delle scene. Vale per questo dispositivo.": "When off, the Map maker is hidden. When on, you find it in the scenes menu. Applies to this device.",
 "Funzione in prova (beta): può avere difetti e cambiare. Se qualcosa non va, segnalalo.": "Experimental feature (beta): it may have bugs and change. If something is wrong, report it.",
 "Usa il controller": "Use the controller",
