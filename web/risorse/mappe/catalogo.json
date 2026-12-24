@@ -76,6 +76,24 @@
    "nome": "Interni di casa",
    "oggetti": [
     {
+     "id": "interno:poltrona",
+     "nome": "Poltrona",
+     "file": "interni/poltrona.webp",
+     "w": 1
+    },
+    {
+     "id": "interno:divano",
+     "nome": "Divano",
+     "file": "interni/divano.webp",
+     "w": 2
+    },
+    {
+     "id": "interno:tavola",
+     "nome": "Tavola apparecchiata",
+     "file": "interni/tavola.webp",
+     "w": 2.2
+    },
+    {
      "id": "interno:stufa",
      "nome": "Stufa da cucina",
      "file": "interni/stufa.webp",
@@ -85,7 +103,7 @@
      "id": "interno:forno",
      "nome": "Forno",
      "file": "interni/forno.webp",
-     "w": 1.5
+     "w": 1.35
     },
     {
      "id": "interno:lavello",

@@ -3560,7 +3560,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "{n} caselle": "{n} squares",
   'Forma delle caselle': 'Shape of the squares', 'Esagoni piatti': 'Flat-top hexes', 'Esagoni a punta': 'Pointy-top hexes',
 "Aggancia alle caselle": "Snap to squares",
-"Gli oggetti si allineano alle caselle dei segnalini. Toglila per posarli dove vuoi": "Objects line up with the token squares. Turn it off to place them anywhere",
+"Vicino a una casella o a un muro gli oggetti ci si appiccicano, altrove restano dove li metti": "Near a square or a wall objects stick to it, elsewhere they stay where you put them",
 "Con «Stile pergamena» il terreno dipinto non si vede: toglilo in Dungeon.": "With “Parchment style” painted terrain is hidden: turn it off under Dungeon.",
 "Buio della notte": "Night darkness",
 "Nuova mappa": "New map",
