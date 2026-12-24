@@ -51,8 +51,12 @@
   const tiri = () => (typeof chat !== 'undefined' ? chat.filter(m => m && m.kind === 'roll').length : 0);
   const conSegnalino = mostro => typeof sheets !== 'undefined' && sheets.some(s => (s.tpl === 'mostro') === mostro && document.querySelector(`.photo[data-sheet="${s.id}"]`));
   const danni = () => (typeof chat !== 'undefined' && typeof eDanno === 'function' ? chat.filter(eDanno).length : 0);
-  // i PF dei mostri: quelli della scheda e le caselle sui loro segnalini
-  const pfMostri = () => (typeof sheets === 'undefined' ? '' : sheets.filter(s => s.tpl === 'mostro').map(s => s.f.hp + ':' + [...document.querySelectorAll(`.photo[data-sheet="${s.id}"]`)].map(p => p.dataset.vals || '').join()).join(';'));
+  // i PF dei mostri, uno per uno: quelli della scheda e le caselle sui loro segnalini
+  const pfMostri = () => new Map(typeof sheets === 'undefined' ? [] : sheets.filter(s => s.tpl === 'mostro').flatMap(s =>
+    [['s' + s.id, String(s.f.hp)], ...[...document.querySelectorAll(`.photo[data-sheet="${s.id}"]`)].map(p => ['t' + p.dataset.pid, p.dataset.vals || ''])]));
+  // cambiati rispetto a quando è iniziata la tappa; un mostro aggiunto dopo conta da quando compare
+  const pfCambiati = base => [...pfMostri()].some(([k, v]) => { if (!base.has(k)) base.set(k, v); return base.get(k) !== v; });
+  const disegnoMuri = () => muri().map(w => [w.id, w.x1, w.y1, w.x2, w.y2, !!w.porta].join()).sort().join(';');
   const posizione = () => { const p = document.querySelector('.photo[data-pid="tk0"]'); return p ? p.style.left + p.style.top : ''; };
   const FATTO = {
     muovi: g => g.base.pos && posizione() && posizione() !== g.base.pos,
@@ -60,11 +64,12 @@
     dado: g => tiri() > g.base.tiri,
     // un'immagine caricata (lo sfondo di partenza non lo è) oppure una mappa applicata dal map maker
     mappa: () => (typeof scenes !== 'undefined' && scenes.some(s => s.mm)) || (typeof cur !== 'undefined' && cur && cur.bg && cur.bg.url && cur.bg.aid != null),
-    muri: () => muri().some(w => !w.porta) && muri().some(w => w.porta),
+    // muri e una porta, e disegnati o cambiati adesso: una mappa che li ha già non salta la spiegazione
+    muri: g => muri().some(w => !w.porta) && muri().some(w => w.porta) && disegnoMuri() !== g.base.muri,
     personaggio: () => conSegnalino(false),
     mostro: () => conSegnalino(true),
     // turni accesi, un tiro di danni e i PF di un mostro cambiati: prima la spiegazione resta lì
-    round: g => !!(stato().turni && stato().turni.on) && danni() > g.base.danni && pfMostri() !== g.base.pf,
+    round: g => !!(stato().turni && stato().turni.on) && pfCambiati(g.base.pf) && danni() > g.base.danni,
     vedono: () => { const a = document.getElementById('luceAnte'); return !!(a && a.checked) || !!(stato().publicScene && typeof cur !== 'undefined' && cur && stato().publicScene === cur.id); },
     vista: g => g.base.vista && vista() !== g.base.vista,
     muovere: g => g.base.miei && miei() !== g.base.miei,
@@ -96,7 +101,7 @@
       if (typeof scheduleBoardSave === 'function') scheduleBoardSave();
     }
   }
-  function nuovaBase() { giro.base = { tiri: tiri(), pos: posizione(), vista: vista(), miei: miei(), danni: danni(), pf: pfMostri() }; }
+  function nuovaBase() { giro.base = { tiri: tiri(), pos: posizione(), vista: vista(), miei: miei(), danni: danni(), pf: pfMostri(), muri: disegnoMuri() }; }
   function vai(i) {
     giro.i = Math.max(0, i);
     nuovaBase(); salva(); disegna();
@@ -219,7 +224,7 @@
     }
     bottone('Basta per ora', () => { salva(); chiudi(); });
     if (strada === 'giocatore') bottone(i === passi.length - 1 ? 'Ho capito' : 'Avanti', () => { fatte[s.id] = 1; prossima(); }, 'tpVai');
-    else if (s.id === 'round') bottone('Ho capito', () => { fatte[s.id] = 1; prossima(); });
+    else if (s.id === 'round' || s.id === 'muri') bottone('Ho capito', () => { fatte[s.id] = 1; prossima(); });
     if (strada !== 'giocatore') bottone('Salta questa', () => { fatte[s.id] = fatte[s.id] || 0; if (i === passi.length - 1) { giro.finito = true; salva(); disegna(); } else vai(i + 1); });
     for (const [et, k] of s.azioni || []) bottone(et, () => { AZIONI[k](); }, 'tpVai');
     box.appendChild(azioni);
