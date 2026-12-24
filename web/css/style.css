@@ -610,6 +610,7 @@ html:not(.ui-tel) body.menu-open :is(#dock, #dockZone) { left: clamp(calc(var(--
   box-shadow: 0 10px 30px rgba(0, 0, 0, .5), 0 0 22px rgba(124, 92, 255, .4); cursor: pointer;
   opacity: 0; pointer-events: none; transition: transform .3s cubic-bezier(.22, .9, .3, 1.1), opacity .25s;
 }
+#dicePop[popover] { inset: auto; margin: 0; left: 50%; top: calc(14px + env(safe-area-inset-top)); overflow: visible; }
 #dicePop.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
 #dicePop span { font-size: 15px; color: #d9d2ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #dicePop b { font-size: 34px; line-height: 1; }

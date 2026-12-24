@@ -2848,7 +2848,7 @@ function diceMostraGrande(m, tag) {
   if (ritardo && !m.d3Atteso) { m.d3Atteso = true; setTimeout(() => { try { diceMostraGrande(m, tag); } finally { delete m.d3Atteso; } }, ritardo); return; }
   let pop = $('dicePop');
   if (!pop) {
-    pop = document.createElement('div'); pop.id = 'dicePop'; pop.setAttribute('role', 'status');
+    pop = document.createElement('div'); pop.id = 'dicePop'; pop.setAttribute('role', 'status'); pop.setAttribute('popover', 'manual');
     pop.addEventListener('click', () => { pop.classList.remove('on'); });
     document.body.appendChild(pop);
   }
@@ -2856,6 +2856,8 @@ function diceMostraGrande(m, tag) {
   IC.rich(lab, m.label + tag + (m.cieco ? ' · ⟦locked⟧' : m.secret ? ' · ⟦shushingFace⟧' : ''));
   tot.textContent = m.doppio && m.rolls && m.rolls.length === 2 ? m.rolls.map(v => v + (m.mod || 0)).join(' · ') : m.total;
   pop.replaceChildren(lab, tot);
+  // nel livello superiore, rimostrato ogni volta: così sta davanti anche alle finestre e alle schede aperte
+  try { if (pop.matches(':popover-open')) pop.hidePopover(); pop.showPopover(); } catch {}
   pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on');
   clearTimeout(dicePopTimer);
   dicePopTimer = setTimeout(() => pop.classList.remove('on'), 4500);
