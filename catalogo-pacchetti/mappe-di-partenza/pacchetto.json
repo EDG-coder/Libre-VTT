@@ -1,0 +1,15 @@
+{
+  "id": "mappe-di-partenza",
+  "tipo": "mappe",
+  "versione": "1",
+  "nome": { "it": "Mappe di partenza", "en": "Starter maps" },
+  "descrizione": { "it": "Tre mappe disegnate col map maker: una cripta con muri e porte, un villaggio e una radura nel bosco.", "en": "Three maps drawn with the map maker: a crypt with walls and doors, a village and a forest clearing." },
+  "autore": "LIBRE VTT",
+  "licenza": "AGPL-3.0",
+  "anteprima": "cripta.webp",
+  "contenuto": [
+    { "tipo": "mappa", "file": "cripta.libre-scena.zip", "anteprima": "cripta.webp", "nome": { "it": "Cripta dimenticata", "en": "Forgotten crypt" } },
+    { "tipo": "mappa", "file": "villaggio.libre-scena.zip", "anteprima": "villaggio.webp", "nome": { "it": "Villaggio tra i campi", "en": "Village in the fields" } },
+    { "tipo": "mappa", "file": "bosco.libre-scena.zip", "anteprima": "bosco.webp", "nome": { "it": "Radura nel bosco", "en": "Forest clearing" } }
+  ]
+}

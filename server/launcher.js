@@ -64,6 +64,8 @@ const LINK_ID_FILE = path.join(USERDIR, 'uffa-link.id');     // l'ID della sessi
 const GUEST_DIR = path.join(USERDIR, 'ospite');               // da giocatore: solo una copia locale delle immagini
 // i manuali importati dai PDF dell'utente: un catalogo privato, fuori dalle campagne (vedi manuali-privati.js)
 const MANUALI_DIR = path.join(USERDIR, 'manuali-privati');
+// i pacchetti extra scaricati (vedi libreria.js): valgono per tutte le campagne
+const LIBRERIA_DIR = path.join(USERDIR, 'libreria');
 
 // uffa-link: già pronto dentro l'app, oppure compilato nella cartella del gioco (come prima),
 // oppure compilato da noi nella cartella dell'utente quando quella del gioco non è scrivibile.
@@ -1220,7 +1222,7 @@ async function avvia(mode, id, campagna, opz = {}) {
   salvaConf();
   state.porte = { web: WEB_PORT, game: GAME_PORT, link: LINK_PORT };
 
-  run('tavolo', NODE, [path.join('server', 'server.js')], { env: { PORT: String(WEB_PORT), CAMPAIGN_DIR: CAMP, LIBRE_PREDEFINITE: PREDEFINITE, LIBRE_CAMP_HOME: CAMP_HOME, LIBRE_SEGRETO: SEGRETO, LIBRE_PLUGINS_DIR: PLUGINS_DIR, LIBRE_PLUGINS_STATE: PLUGINS_STATE, LIBRE_MANUALI: MANUALI_DIR, LIBRE_BAMBINO_FILE: BAMBINO_FILE, ...(MOBILE ? {} : { LIBRE_RICEVUTI_PIENI: '1' }) }, keep: true });
+  run('tavolo', NODE, [path.join('server', 'server.js')], { env: { PORT: String(WEB_PORT), CAMPAIGN_DIR: CAMP, LIBRE_PREDEFINITE: PREDEFINITE, LIBRE_CAMP_HOME: CAMP_HOME, LIBRE_SEGRETO: SEGRETO, LIBRE_PLUGINS_DIR: PLUGINS_DIR, LIBRE_PLUGINS_STATE: PLUGINS_STATE, LIBRE_MANUALI: MANUALI_DIR, LIBRE_LIBRERIA: LIBRERIA_DIR, LIBRE_BAMBINO_FILE: BAMBINO_FILE, ...(MOBILE ? {} : { LIBRE_RICEVUTI_PIENI: '1' }) }, keep: true });
   if (!await aspettaPorta(WEB_PORT)) return fallisci('Il tavolo non si è acceso.');
 
   if (mode !== 'solo') {

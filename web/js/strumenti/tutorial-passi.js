@@ -171,6 +171,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'v.sb.griglia', el: '#sbGrid' },
       { id: 'v.sb.ferma', el: '#sbStop' },
       { id: 'v.sb.modifica', el: '#sbEdit', need: '#sbEdit' },
+      { id: 'v.sb.libreria', el: '#sbLibreria', need: '#sbLibreria' },
       { id: 'v.sb.volume', el: '#sbVol' }
     ] },
     { id: 'aree', around: '#areaBox', when: '#areaBox.open', steps: [
@@ -319,7 +320,13 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'v.scene.cartella', el: '#sceneFolderNew' },
       { id: 'v.scene.tutte', el: '#sceneGridOpen' },
       { id: 'v.scene.nuova', el: '#sceneNew' },
+      { id: 'v.scene.libreria', el: '#sceneLibreria', need: '#sceneLibreria' },
       { id: 'v.scene.home', el: '#sceneHome' }
+    ] },
+    { id: 'libreria', around: '#libreriaDlg', when: '#libreriaDlg[open]', steps: [
+      { id: 'v.lib', el: '#libreriaDlg' },
+      { id: 'v.lib.tipi', el: '#libreriaDlg .lbSchede' },
+      { id: 'v.lib.pacchetti', el: '#libreriaDlg .lbLista' }
     ] },
     { id: 'nuovaScena', around: '#sceneForm', when: '#sceneDialog[open]', steps: [
       { id: 'v.nscena', el: '#sceneForm' },
@@ -782,6 +789,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.sb.griglia": "Un clic su un pulsante fa partire il suo suono.",
     "v.sb.ferma.t": "Ferma tutto",
     "v.sb.ferma": "Zittisce subito tutti i suoni in corso.",
+    "v.sb.libreria.t": "Suoni già pronti",
+    "v.sb.libreria": "Apre la libreria di pacchetti: scarichi i suoni e li aggiungi alla soundboard.",
     "v.sb.modifica.t": "Preparare i suoni",
     "v.sb.modifica": "Per chi conduce: la matita apre la modifica. Aggiungi un suono (titolo e immagine tuoi), cambia l'ordine, crea altre soundboard.",
     "v.sb.volume.t": "Il tuo volume",
@@ -826,6 +835,14 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.scene.cartella": "Per raggruppare le scene (es. per capitolo).",
     "v.scene.tutte.t": "Tutte le scene",
     "v.scene.tutte": "Le scene in una griglia grande, con le miniature.",
+    "v.scene.libreria.t": "La libreria di pacchetti",
+    "v.scene.libreria": "Stili, mappe pronte e suoni da scaricare quando ti servono.",
+    "v.lib.t": "Libreria di pacchetti",
+    "v.lib": "Pacchetti extra da scaricare quando servono. Restano sul computer e funzionano anche senza internet.",
+    "v.lib.tipi.t": "Stili, mappe, suoni",
+    "v.lib.tipi": "Scegli che cosa vedere. Gli stili aggiungono oggetti e terreni al map maker.",
+    "v.lib.pacchetti.t": "I pacchetti",
+    "v.lib.pacchetti": "«Scarica» porta il pacchetto sul computer. Poi «Apri» mostra cosa c'è dentro: una mappa diventa una scena, un suono va nella soundboard o nella musica. «Rimuovi» libera spazio: quello che hai già aggiunto resta nella campagna.",
     "v.scene.nuova.t": "Nuova scena",
     "v.scene.nuova": "Crea una scena.",
     "v.scene.home.t": "Torna alla home",

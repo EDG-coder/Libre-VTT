@@ -22,6 +22,7 @@ const SVG = require('../condiviso/svg-pulito.js');
 const { intestazioniPagina, segretoOk } = require('./csp.js');
 const DISCORD = require('./discord-presenza.js');
 const ORE = require('./ore-gioco.js');
+const LIBRERIA = require('./libreria.js');
 // ---------- Musica dal computer: le canzoni stanno nella cartella musica/ della campagna ----------
 const MUSICA = path.join(CAMP, 'musica');
 const MAX_MUSICA = 40 * 1024 * 1024;
@@ -705,6 +706,14 @@ function handle(req, res) {
     if (route === 'DELETE /api/suoni') return eliminaBrano(res, q, SUONI);
     if (route === 'POST /api/folders') return createFolder(res, q);
     if (route === 'DELETE /api/folders') return deleteFolder(res, q);
+    // la libreria dei pacchetti extra (stili, mappe, suoni): server/libreria.js
+    if (route === 'GET /api/libreria') return LIBRERIA.stato().then(x => json(res, 200, x), e => send(res, 500, e.message));
+    if (route === 'GET /api/libreria/installati') return json(res, 200, { installati: LIBRERIA.installati() });
+    if (route === 'GET /api/libreria/progresso') return json(res, 200, LIBRERIA.progresso());
+    if (route === 'POST /api/libreria') return LIBRERIA.scarica(q.get('id')).then(x => json(res, 201, x), e => send(res, 502, e.message));
+    if (route === 'DELETE /api/libreria') {
+      try { LIBRERIA.rimuovi(q.get('id')); return json(res, 200, { ok: true }); } catch (e) { return send(res, 400, e.message); }
+    }
     if (route === 'GET /api/discord') return json(res, 200, DISCORD.stato());
     if (route === 'POST /api/discord') {
       const parti = []; let n = 0;
@@ -804,6 +813,14 @@ function handle(req, res) {
     const n = rel.slice(8);
     if (!okBrano(n)) return send(res, 404, 'Non trovato');
     return mandaAudio(req, res, path.join(MUSICA, n), AUDIO[path.extname(n).toLowerCase()]);
+  }
+  // i file dei pacchetti extra scaricati (solo immagini, audio e scene dell'elenco del pacchetto)
+  const extra = /^\/libreria\/([a-z0-9-]+)\/(.+)$/.exec(rel);
+  if (extra) {
+    const f = LIBRERIA.file(extra[1], extra[2]);
+    if (!f) return send(res, 404, 'Non trovato');
+    const est = path.extname(f).toLowerCase();
+    return fs.readFile(f, (err, d) => err ? send(res, 404, 'Non trovato') : send(res, 200, d, MIME[est] || AUDIO[est] || 'application/octet-stream'));
   }
   // i suoni della soundboard (suoni/)
   if (rel.startsWith('/suoni/')) {

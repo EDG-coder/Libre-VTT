@@ -2404,7 +2404,32 @@
       oggId = dipinto(oggId);
       if (radice) riempiOggetti();
     } catch { /* il catalogo è facoltativo */ }
+    await caricaPacchetti();
   }
+  // gli stili scaricati dalla libreria (js/strumenti/libreria-deposito.js). Gli oggetti hanno un id «mio:…» e i
+  // dati dentro, come le immagini importate: così viaggiano nel file del progetto anche senza il pacchetto.
+  async function caricaPacchetti() {
+    const L = window.LibreLibreria; if (!L) return;
+    try {
+      const stili = (await L.installati()).filter(p => p.tipo === 'stile');
+      const oggetti = [], terreni = [], en = window.LIBRE_I18N && LIBRE_I18N.lingua === 'en';
+      for (const p of stili) for (const c of p.contenuto) {
+        const sha = (p.files.find(f => f.path === c.file) || {}).sha256; if (!sha) continue;
+        const est = c.file.split('.').pop().toLowerCase();
+        const blob = new Blob([await L.leggi(p.id, c.file)], { type: 'image/' + (est === 'jpg' ? 'jpeg' : est) });
+        const file = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+        const nome = en ? c.nome.en : c.nome.it;
+        if (c.tipo === 'oggetto') oggetti.push({ id: 'mio:pk-' + sha.slice(0, 32), nome, file, w: c.w, cat: en ? p.nome.en : p.nome.it, pacchetto: p.id });
+        else terreni.push({ id: 'pk-' + sha.slice(0, 32), nome, file, tipo: c.base, blocca: c.blocca === true, scala: c.scala, pacchetto: p.id });
+      }
+      for (let i = catalogo.length - 1; i >= 0; i--) if (catalogo[i].pacchetto) catalogo.splice(i, 1);
+      for (let i = terreniCat.length - 1; i >= 0; i--) if (terreniCat[i].pacchetto) terreniCat.splice(i, 1);
+      for (const k of oggetti) if (!catalogo.some(c => c.id === k.id)) catalogo.push(k);
+      for (const t of terreni) if (!terreniCat.some(x => x.id === t.id)) terreniCat.push(t);
+      if (radice) { riempiTerreni(); riempiOggetti(); ridisegna(); }
+    } catch (e) { console.warn('Stili della libreria non caricati', e); }
+  }
+  window.addEventListener('libreria', () => { if (avviato) caricaPacchetti(); });
   // fin dove si può rimpicciolire: le mappe grandi devono stare intere nella finestra, con un po' di margine
   let zoomMinimo = () => { const r = cv.getBoundingClientRect(); return Math.max(1, Math.min(8, 0.8 * Math.min((r.width - 40) / P.w, (r.height - 40) / P.h))); };
   function adatta() {                                      // porta tutta la mappa dentro la finestra
