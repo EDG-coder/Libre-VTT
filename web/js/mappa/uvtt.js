@@ -99,6 +99,9 @@
     if (d.libre_disegno_scena) sc.mmImg = { name: rec.name, folder: rec.folder, id: rec.id };
     sc.board = { x: bg.x, y: bg.y, w: bg.w, h: bg.h };
     sc.grid = { ...sc.grid, show: !d.libre_senza_griglia, snap: !d.libre_senza_griglia, size: Math.round(cella * 100) / 100, ox: 0, oy: 0 };
+    // mappe a esagoni del map maker: la scena arriva con la stessa griglia, allineata (l'origine è in caselle)
+    const g = d.libre_griglia;
+    if (g && g.forma === 6 && [g.rot, g.x, g.y].every(Number.isFinite)) { Object.assign(sc.grid, { forma: 6, rot: g.rot, ox: Math.round((g.x - ox) * cella * 100) / 100, oy: Math.round((g.y - oy) * cella * 100) / 100 }); sc.mmForma = true; }
     const env = d.environment || {};
     // con le luci già dipinte nella mappa (baked_lighting) la stanza non è buia
     sc.luce = { on: false, ambiente: env.baked_lighting && !luci.length ? 'luce' : 'buio', ricordo: 'scuro', muri, luci };

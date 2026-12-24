@@ -93,6 +93,7 @@ function netChiave(op, x) {
   switch (op) {
     case 'token.move': return 'mv:' + x.scene + ':' + x.id;
     case 'scatta': return 'sc:' + x.scene + ':' + x.id;
+    case 'token.luce': return 'tl:' + x.scene + ':' + x.id;
     case 'sheet.save': return 'sh:' + x.id;
     case 'board': return 'board';
     case 'music': return 'music';
@@ -967,6 +968,11 @@ function mergeIntoCurrent(w) {
     if (Math.abs(num(el, 'left') - p.l) > 0.5) el.style.left = p.l + 'px';
     if (Math.abs(num(el, 'top') - p.t) > 0.5) el.style.top = p.t + 'px';
     if (!p.shape && (+p.rot || 0) !== (+el.dataset.rot || 0)) ruotaSegnalino(el, p.rot);   // girato da un giocatore
+    // la torcia accesa o spenta da un giocatore (solo se è cambiata là: quella appena data qui resta)
+    if (!p.shape && NET.photosById.has(id) && typeof luceDalServer === 'function') {
+      const era = NET.photosById.get(id).luce, ora = JSON.stringify(p.luce || null);
+      if (era !== ora) luceDalServer(el, p.luce);
+    }
     // l'immagine cambiata da un giocatore (la sua icona nuova): la prende anche il master
     const prima = NET.photosById.get(id), img = el.querySelector('img');
     if (img && prima && prima.url !== p.url && String(p.url || '').startsWith('gs:')) {
@@ -999,7 +1005,7 @@ function mergeIntoCurrent(w) {
 function rememberPhotos() {
   NET.photosById = new Map();
   const sc = NET.world && (NET.world.scenes || []).find(s => s.id === (cur && cur.id));
-  for (const p of (sc && sc.photos) || []) NET.photosById.set(p.id, { l: p.l, t: p.t, w: p.w, h: p.h, rot: +p.rot || 0, url: p.url });
+  for (const p of (sc && sc.photos) || []) NET.photosById.set(p.id, { l: p.l, t: p.t, w: p.w, h: p.h, rot: +p.rot || 0, url: p.url, luce: JSON.stringify(p.luce || null) });
 }
 
 // ---------- Quello che manda il browser ----------

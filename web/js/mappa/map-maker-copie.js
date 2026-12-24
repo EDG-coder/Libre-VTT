@@ -47,7 +47,7 @@
     if (tipo === 'auto' || tipo === 'chiusura') {
       if (!imp.attivo || tipo === 'chiusura' && !imp.allaChiusura) return false;
     }
-    if (tipo !== 'manuale' && !['ogg', 'muri', 'porte', 'luci', 'pavimenti', 'tracciati', 'scogliere', 'zone'].some(k => (p[k] || []).length) && !(p.ter || []).some(Boolean)) return false;   // mappa vuota
+    if (tipo !== 'manuale' && !['ogg', 'muri', 'porte', 'luci', 'pavimenti', 'tracciati', 'scogliere', 'zone'].some(k => (p[k] || []).length) && !(p.ter || []).some(Boolean) && !Object.keys((p.esa || {}).c || {}).length) return false;   // mappa vuota
     const quando = Math.max(Date.now(), copie.length ? copie[0].quando + 1 : 0);
     copie.unshift({ id: quando.toString(36), quando, tipo, p });
     const contate = new Map(), conta = (c, k) => { const n = (contate.get(k + chi(c.p)) || 0) + 1; contate.set(k + chi(c.p), n); return n; };
