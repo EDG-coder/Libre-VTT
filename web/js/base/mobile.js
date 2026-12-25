@@ -27,6 +27,7 @@
   let ultimo = null;          // l'ultimo modo usato davvero: 'touch' | 'mouse'
   const desktop = () => !!(NAT.info && (NAT.info.desktop || NAT.info.dex));
 
+  let largo = 0;
   function aggiorna() {
     const info = NAT.info || {};
     const tocco = ultimo ? ultimo === 'touch' : desktop() ? false : (mqGrosso.matches && !info.mouse);
@@ -38,6 +39,16 @@
     const w = innerWidth, h = innerHeight;
     R.classList.toggle('ui-tel', w < 600 || (h < 500 && w < 1000));
     R.classList.toggle('ui-vert', h >= w);
+    // telefono o tablet tenuto in verticale: barra di scena in alto e strumenti in un cassetto in basso. In
+    // orizzontale, e sul computer anche con la finestra stretta, resta la disposizione di sempre.
+    // Scrivendo, la tastiera di Android accorcia la finestra: non vuol dire che il dispositivo è stato girato
+    const a = document.activeElement, scrive = !!a && a.matches('input, textarea, [contenteditable="true"]') && w === largo;
+    const cassetto = !desktop() && mqGrosso.matches && h >= w && w <= 1100;
+    if (!scrive && cassetto !== R.classList.contains('ui-cassetto')) {
+      R.classList.toggle('ui-cassetto', cassetto);
+      dispatchEvent(new Event('libre-disposizione'));
+    }
+    largo = w;
     if (typeof netSyncForm === 'function') netSyncForm();        // «su questo computer» / «dispositivo»
   }
   aggiorna();
@@ -87,15 +98,16 @@
       const el = c.firstElementChild;
       c.classList.toggle('spento', !c.classList.contains('hole') && !!el && getComputedStyle(el).display === 'none');
     }
-    if (!R.classList.contains('ui-tel')) {
+    if (!R.classList.contains('ui-cassetto')) {
+      const tel = R.classList.contains('ui-tel');             // telefono in orizzontale: tasti da almeno 40 px
       R.style.removeProperty('--dr-c');
       // sul computer: una sola colonna, con i tasti rimpiccioliti (fino a 28 px) se la finestra è bassa. Chi vuole
       // sceglie la dimensione dei tasti (Impostazioni › Aspetto): se non entrano tutti in una colonna vanno su più file
       dr.style.removeProperty('--k');
       const n = Math.max(1, [...sl.children].filter(c => getComputedStyle(c).display !== 'none').length);
-      let pref = 'auto'; try { pref = localStorage.getItem('libre-tasti-strumenti') || 'auto'; } catch {}
-      const alto = innerHeight - 24 - 22;                              // sopra e sotto 12 px liberi, 22 il bordo e il padding del menu
-      const MIN = 28 / 52;
+      let pref = 'auto'; if (!tel) try { pref = localStorage.getItem('libre-tasti-strumenti') || 'auto'; } catch {}
+      const alto = innerHeight - 24 - 22 - (tel ? m.t + m.b : 0);                              // sopra e sotto 12 px liberi, 22 il bordo e il padding del menu
+      const MIN = (tel ? 40 : 28) / 52;
       let k, righe = n;
       if (pref === 'auto') {
         k = Math.min(1, (alto - (n - 1) * 10) / (52 * n));
@@ -108,6 +120,7 @@
       dr.classList.toggle('scalato', k < 0.999);
       dr.style.setProperty('--k', k.toFixed(3));
       dr.style.setProperty('--righe', Math.ceil(n / Math.ceil(n / righe)));
+      R.style.setProperty('--dr-w', dr.offsetWidth + 'px');   // la barra in basso gli sta accanto (mobile.css)
       return;
     }
     // telefono: il menu è un cassetto in basso (mobile.css). La linguetta della chat a destra sta al centro
@@ -141,7 +154,7 @@
   const toccoOra = () => R.classList.contains('ui-touch');
   const telefono = () => R.classList.contains('ui-tel');
   // chiuso da subito, così la mappa si centra su tutto lo schermo (extras.js, afterBoardLoad)
-  if (telefono()) document.getElementById('toolDrawer')?.classList.add('closed');
+  if (R.classList.contains('ui-cassetto')) document.getElementById('toolDrawer')?.classList.add('closed');
 
   // ======================= Utilità =======================
   const vibra = () => { try { if (NAT.disponibile) NAT.vibra(12); else if (navigator.vibrate) navigator.vibrate(12); } catch {} };

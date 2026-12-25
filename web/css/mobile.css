@@ -10,7 +10,7 @@
 #netBar { top: calc(12px + env(safe-area-inset-top)); }
 #dock { margin-bottom: env(safe-area-inset-bottom); }
 /* sul telefono la barra di scena e livelli sta in alto: rete e turni vanno sotto di lei */
-.ui-tel #netBar, html.ui-tel #turniBarra { top: calc(var(--dock-h, 48px) + 12px + env(safe-area-inset-top)); }
+.ui-cassetto #netBar, html.ui-cassetto #turniBarra { top: calc(var(--dock-h, 48px) + 12px + env(safe-area-inset-top)); }
 /* Menu degli strumenti e linguetta della chat: lo sfondo arriva fino al bordo dello schermo e sono le icone
    a stare dentro la parte libera (prima c'era un margine: in orizzontale, col menu chiuso, ne restava
    fuori una striscia, e la linguetta della chat restava staccata dal bordo) */
@@ -32,7 +32,7 @@
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: none;
 }
 .tacca-dx.ui-touch body:not(.menu-open) #sideToggle { right: var(--sa-right, 0px); border-radius: 16px; border-right: 1px solid rgba(255, 255, 255, .18); }
-.ui-tel #sideToggle { top: var(--dr-c, 50%); }
+.ui-cassetto #sideToggle { top: var(--dr-c, 50%); }
 
 /* ======================= Con le dita ======================= */
 .ui-touch, .ui-touch body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -124,54 +124,49 @@
    iPhone/iPad (WebKit) taglierebbero i pannelli aperti, che sono «fixed». Le caselle degli strumenti
    nascosti dai permessi («spento») non occupano posto. */
 #toolDrawer .slot.spento { display: none; }
-.ui-tel #toolDrawer {
+.ui-cassetto #toolDrawer {
   top: auto; bottom: 0; left: 0; right: 0; width: auto; height: auto; transform: none; box-sizing: border-box;
   padding: 32px calc(10px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
   border-radius: 24px 24px 0 0; border: 1px solid rgba(255, 255, 255, .18); border-bottom: 0;
   -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(18, 21, 28, .96); box-shadow: 0 -8px 28px rgba(0, 0, 0, .45);
   transition: bottom .2s ease-out;
 }
-.ui-tel #toolDrawer.tirato { transition: none; }
-.ui-tel #toolDrawer .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px 4px; }
-.ui-tel #toolDrawer .slot { width: auto; height: 76px; border-radius: 16px; }
-.ui-tel #toolDrawer .slot > .tool:is(:not(.open), .finAperta) { left: calc(50% - 26px) !important; }
-.ui-tel #toolDrawer .slot::after {
+.ui-cassetto #toolDrawer.tirato { transition: none; }
+.ui-cassetto #toolDrawer .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px 4px; }
+.ui-cassetto #toolDrawer .slot { width: auto; height: 76px; border-radius: 16px; }
+.ui-cassetto #toolDrawer .slot > .tool:is(:not(.open), .finAperta) { left: calc(50% - 26px) !important; }
+.ui-cassetto #toolDrawer .slot::after {
   content: attr(data-nome); position: absolute; top: 56px; left: 0; right: 0; text-align: center; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; color: #fff; pointer-events: none;
 }
 /* chiuso: le caselle non si vedono, ma i pannelli aperti (dentro di loro) sì */
-.ui-tel #toolDrawer.closed { transform: none; padding: 0; background: none; border: 0; box-shadow: none; pointer-events: none; }
-.ui-tel #toolDrawer.closed .slots { visibility: hidden; height: 0; }
-.ui-tel #toolDrawer.closed .tool.open { visibility: visible; pointer-events: auto; }
-/* telefono in orizzontale: caselle più strette e basse, così il cassetto non sale sulla barra in alto */
-@media (max-height: 500px) {
-  .ui-tel #toolDrawer .slots { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px 4px; }
-  .ui-tel #toolDrawer .slot { height: 68px; }
-}
+.ui-cassetto #toolDrawer.closed { transform: none; padding: 0; background: none; border: 0; box-shadow: none; pointer-events: none; }
+.ui-cassetto #toolDrawer.closed .slots { visibility: hidden; height: 0; }
+.ui-cassetto #toolDrawer.closed .tool.open { visibility: visible; pointer-events: auto; }
 /* col cassetto aperto si fa da parte quello che gli finirebbe sopra: la linguetta della chat, le finestre e i
    pannelli degli strumenti, il «?» dell'aiuto e il «+» del righello. Tornano quando si richiude. */
-html.ui-tel:has(#toolDrawer:not(.closed)) :is(#sideToggle, .finW, #tutAiuto, #tutInvito, #rulerPlus),
-html.ui-tel #toolDrawer:not(.closed) .tool.open:not(.finAperta) { visibility: hidden !important; }
+html.ui-cassetto:has(#toolDrawer:not(.closed)) :is(#sideToggle, .finW, #tutAiuto, #tutInvito, #rulerPlus),
+html.ui-cassetto #toolDrawer:not(.closed) .tool.open:not(.finAperta) { visibility: hidden !important; }
 /* aperto: in cima la barretta da trascinare */
-html.ui-tel.ui-tel #toolDrawer > .dhandle {
+html.ui-cassetto.ui-cassetto #toolDrawer > .dhandle {
   left: 0; right: auto; top: 0; bottom: auto; transform: none; width: 100%; height: 32px; padding: 0; border: 0; border-radius: 24px 24px 0 0;
   background: none; -webkit-backdrop-filter: none; backdrop-filter: none; touch-action: none; display: flex; align-items: center; justify-content: center;
 }
-html.ui-tel #toolDrawer > .dhandle svg { display: none; }
-html.ui-tel.ui-tel #toolDrawer:not(.closed) > .dhandle::before { content: ""; width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .45); }
+html.ui-cassetto #toolDrawer > .dhandle svg { display: none; }
+html.ui-cassetto.ui-cassetto #toolDrawer:not(.closed) > .dhandle::before { content: ""; width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .45); }
 /* chiuso: la linguetta, larga e bassa; il nome sta sopra la barra della home dell'iPhone */
-html.ui-tel.ui-tel #toolDrawer.closed > .dhandle {
+html.ui-cassetto.ui-cassetto #toolDrawer.closed > .dhandle {
   left: 50%; top: auto; bottom: 0; transform: translateX(-50%); width: min(270px, 70vw); box-sizing: border-box; gap: 8px;
   height: max(40px, calc(env(safe-area-inset-bottom) + 12px)); padding-bottom: max(10px, calc(env(safe-area-inset-bottom) - 18px));
   border: 1px solid rgba(255, 255, 255, .2); border-bottom: 0; border-radius: 16px 16px 0 0; background: rgba(18, 21, 28, .88);
   color: #fff; font: 600 14px/1 system-ui, sans-serif; pointer-events: auto;
 }
-html.ui-tel #toolDrawer.closed > .dhandle::before { content: ""; width: 16px; height: 16px; background: currentColor;
+html.ui-cassetto #toolDrawer.closed > .dhandle::before { content: ""; width: 16px; height: 16px; background: currentColor;
   -webkit-mask: var(--griglia) center / contain no-repeat; mask: var(--griglia) center / contain no-repeat;
   --griglia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'/%3E%3C/svg%3E"); }
-html.ui-tel #toolDrawer.closed > .dhandle::after { content: attr(data-testo); }
+html.ui-cassetto #toolDrawer.closed > .dhandle::after { content: attr(data-testo); }
 /* righello o penna accesi: si vede anche a cassetto chiuso */
-html.ui-tel.ui-tel #toolDrawer.closed:has(.toolOn) > .dhandle { background: rgba(124, 92, 255, .88); }
+html.ui-cassetto.ui-cassetto #toolDrawer.closed:has(.toolOn) > .dhandle { background: rgba(124, 92, 255, .88); }
 /* col pannello laterale a tutto schermo (telefono in verticale) menu e barra in basso non coprono niente */
 .ui-tel body.menu-open #toolDrawer, .ui-tel body.menu-open #toolDrawer.closed .tool.open { visibility: hidden; }
 @media (max-width: 599px) {
@@ -186,32 +181,53 @@ html.ui-tel.ui-tel #toolDrawer.closed:has(.toolOn) > .dhandle { background: rgba
 .ui-tel body.menu-open #turniBarra { display: none; }
 /* uno strumento aperto sale dal basso, largo quanto lo schermo: solo se le finestre mobili (finestre.js) non
    ci sono (browser senza popover); con le finestre il pulsante resta nel menu e il pannello è una finestra */
-.ui-tel .tool.open:not(.finAperta), .ui-tel #dice.open:not(.finAperta), .ui-tel #toolDrawer .slot > .tool.open:not(.finAperta) {
+html:is(.ui-tel, .ui-cassetto) .tool.open:not(.finAperta), html:is(.ui-tel, .ui-cassetto) #dice.open:not(.finAperta), html:is(.ui-tel, .ui-cassetto) #toolDrawer .slot > .tool.open:not(.finAperta) {
   position: fixed !important; left: calc(8px + env(safe-area-inset-left)) !important; right: calc(8px + env(safe-area-inset-right)) !important;
-  top: auto !important; bottom: calc(max(40px, env(safe-area-inset-bottom) + 12px) + 8px) !important;
+  top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important;
   width: auto !important; height: auto !important; max-height: 72vh; max-height: 72dvh;
   overflow-y: auto; overscroll-behavior: contain; border-radius: 20px; z-index: 100020 !important;
   background: rgba(18, 21, 28, .94);
 }
-.ui-tel .tool.open:not(.finAperta) .tbody, .ui-tel #dice.open:not(.finAperta) #diceBody { width: auto !important; }
-.ui-tel .tool.glass.open { translate: none; }
-.ui-tel #zoomBox.open:not(.finAperta) { width: auto !important; height: 52px !important; }
+html:is(.ui-tel, .ui-cassetto) .tool.open:not(.finAperta) .tbody, html:is(.ui-tel, .ui-cassetto) #dice.open:not(.finAperta) #diceBody { width: auto !important; }
+html:is(.ui-tel, .ui-cassetto) .tool.glass.open { translate: none; }
+html:is(.ui-tel, .ui-cassetto) #zoomBox.open:not(.finAperta) { width: auto !important; height: 52px !important; }
+/* col cassetto in basso il pannello sta sopra la sua linguetta */
+html.ui-cassetto .tool.open:not(.finAperta), html.ui-cassetto #dice.open:not(.finAperta), html.ui-cassetto #toolDrawer .slot > .tool.open:not(.finAperta) {
+  bottom: calc(max(40px, env(safe-area-inset-bottom) + 12px) + 8px) !important;
+}
+/* telefono in orizzontale: menu a sinistra e barra in basso, come sul computer. Il menu sta al centro senza
+   «transform» (taglierebbe i pannelli aperti) e la barra gli lascia il posto quando è aperto */
+html.ui-tel:not(.ui-cassetto) #toolDrawer { top: 0; bottom: 0; margin: auto 0; transform: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(18, 21, 28, .82); }
+html.ui-tel:not(.ui-cassetto) #toolDrawer.closed { transform: translateX(-100%); }
+html.ui-tel:not(.ui-cassetto) #dock {
+  left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: 8px; transform: none;
+  justify-content: center; align-items: center; flex-wrap: wrap-reverse; gap: 6px; padding: 2px; pointer-events: none;
+}
+html.ui-tel:not(.ui-cassetto):has(#toolDrawer:not(.closed)) #dock { left: calc(var(--dr-w, 110px) + 8px); }
+html.ui-tel:not(.ui-cassetto) #dock > * { pointer-events: auto; }
+html.ui-tel:not(.ui-cassetto) #dock.collapsed { transform: translateY(calc(100% + 24px)); }
+html.ui-tel:not(.ui-cassetto) #dockZone { bottom: calc(var(--dock-h, 48px) + 8px + env(safe-area-inset-bottom)); width: 64px; pointer-events: none; }
+html.ui-tel:not(.ui-cassetto) #dockZone #dockHandle { pointer-events: auto; }
+html.ui-tel:not(.ui-cassetto) #dockZone.collapsed { bottom: 0; }
 
 /* in alto: la scena e i livelli. Niente scorrimento (su iPhone taglierebbe il menu delle scene, che sta
    dentro): pulsanti più compatti e, se proprio non ci stanno, si va a capo. */
-.ui-tel #dock {
+.ui-cassetto #dock {
   top: calc(6px + env(safe-area-inset-top)); bottom: auto; margin: 0; transform: none;
   left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right));
   justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; padding: 2px; pointer-events: none;
 }
-.ui-tel #dock > * { pointer-events: auto; }
+.ui-cassetto #dock > * { pointer-events: auto; }
 /* in alto non si nasconde (la freccia per farlo non c'è) */
-.ui-tel #dock.collapsed { transform: none; opacity: 1; }
-.ui-tel #dockZone { display: none; }
+.ui-cassetto #dock.collapsed { transform: none; opacity: 1; }
+.ui-cassetto #dockZone { display: none; }
 /* la freccia del nome della scena punta in basso, dove si apre il menu */
-.ui-tel #sceneBtn > svg { transform: rotate(180deg); }
-.ui-tel #sceneBtn[aria-expanded="true"] > svg { transform: none; }
-.ui-tel #sceneBtn #sceneIcon svg { transform: none; }
+.ui-cassetto #sceneBtn > svg { transform: rotate(180deg); }
+.ui-cassetto #sceneBtn[aria-expanded="true"] > svg { transform: none; }
+.ui-cassetto #sceneBtn #sceneIcon svg { transform: none; }
+/* iPad in verticale col pannello laterale aperto: barra e cassetto si fermano dove comincia lui */
+html.ui-cassetto:not(.ui-tel) body.menu-open #dock { right: calc(min(var(--side-w, 340px), 92vw) + 8px); width: auto; max-width: none; }
+html.ui-cassetto:not(.ui-tel) body.menu-open #toolDrawer { right: min(var(--side-w, 340px), 92vw); }
 /* la barra della linguetta sugli iPad col dito */
 .ui-touch #dockHandle { width: 64px; height: 28px; box-sizing: border-box; }
 .ui-touch #dockZone.collapsed #dockHandle { height: calc(28px + max(0px, env(safe-area-inset-bottom) - 26px)); padding-bottom: max(0px, env(safe-area-inset-bottom) - 26px); }
@@ -229,20 +245,23 @@ body:has(#sceneMenu:not([hidden])) #dockZone { visibility: hidden; }
 .ui-tel #layerSwitch button, .ui-tel #targetSwitch button { padding: 0 8px; font-size: 12.5px; }
 @media (max-width: 400px) { .ui-tel #sceneIcon { display: none; } .ui-tel #layerSwitch button, .ui-tel #targetSwitch button { padding: 0 6px; font-size: 12px; } }
 @media (max-width: 340px) { .ui-tel.ui-tel #sceneBtn { max-width: 45vw; } }   /* qui i livelli vanno comunque a capo */
-.ui-tel #sceneMenu { position: fixed; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); top: calc(var(--dock-h, 48px) + 12px + env(safe-area-inset-top)); bottom: auto; min-width: 0; max-height: 70vh; max-height: 70dvh; overflow-y: auto; }
+.ui-tel #sceneMenu { position: fixed; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(var(--dock-h, 48px) + 12px + env(safe-area-inset-bottom)); min-width: 0; max-height: 60vh; max-height: 60dvh; overflow-y: auto; }
+/* con la barra in alto il menu delle scene si apre sotto di lei */
+html.ui-cassetto #sceneMenu { top: 54px; bottom: auto; max-height: 70vh; max-height: 70dvh; }
+html.ui-cassetto.ui-tel #sceneMenu { top: calc(var(--dock-h, 48px) + 12px + env(safe-area-inset-top)); }
 /* sotto tutta la barra, anche quando va a capo: se no i livelli coprivano il menu */
 /* nelle righe delle scene i comandi stanno dietro «⋯»; la puntina accesa (scena mostrata) si vede sempre */
-.ui-tel .sceneRow:not(.sceneFolder) { flex-wrap: wrap; }
-.ui-tel .sceneRow .altro { display: inline-block; order: 2; opacity: 1; font-size: 20px; }
-.ui-tel .sceneRow:not(.sceneFolder):not(.azioniAperte) > button:not(.pick):not(.altro):not(.pin.on) { display: none; }
-.ui-tel .sceneRow .pin.on { order: 1; }
-.ui-tel .sceneRow.azioniAperte::after { content: ""; order: 3; flex-basis: 100%; }
-.ui-tel .sceneRow.azioniAperte > button:not(.pick):not(.altro) { order: 4; flex: 1 1 0; }
+.ui-cassetto .sceneRow:not(.sceneFolder) { flex-wrap: wrap; }
+.ui-cassetto .sceneRow .altro { display: inline-block; order: 2; opacity: 1; font-size: 20px; }
+.ui-cassetto .sceneRow:not(.sceneFolder):not(.azioniAperte) > button:not(.pick):not(.altro):not(.pin.on) { display: none; }
+.ui-cassetto .sceneRow .pin.on { order: 1; }
+.ui-cassetto .sceneRow.azioniAperte::after { content: ""; order: 3; flex-basis: 100%; }
+.ui-cassetto .sceneRow.azioniAperte > button:not(.pick):not(.altro) { order: 4; flex: 1 1 0; }
 
 /* telefono in verticale: scena, selezione e livelli stanno su una riga sola */
 @media (max-width: 599px) {
-  .ui-tel #dock { gap: 4px; padding: 2px 0; left: calc(4px + env(safe-area-inset-left)); right: calc(4px + env(safe-area-inset-right)); }
-  .ui-tel #sceneBtn { max-width: 27vw; padding: 0 8px; }
+  .ui-tel.ui-cassetto #dock { gap: 4px; padding: 2px 0; left: calc(4px + env(safe-area-inset-left)); right: calc(4px + env(safe-area-inset-right)); }
+  .ui-tel.ui-cassetto #sceneBtn { max-width: 27vw; padding: 0 8px; }
   .ui-touch.ui-tel #layerSwitch button { padding: 0 5px; font-size: 11.5px; min-width: 40px; }
 }
 
@@ -291,7 +310,7 @@ body:has(#sceneMenu:not([hidden])) #dockZone { visibility: hidden; }
 .ui-tel #sheetForm .dialogBtns > span { flex: 1 0 100% !important; height: 0; }
 .ui-tel #sheetImport, .ui-tel #sheetImportPdf, .ui-tel #sheetCancel, .ui-tel #sheetForm button[type=submit] { flex: 1 1 40%; }
 /* la lente sul telefono: si apre in basso come una barra alta 52px (prima diventava alta 2px e spariva) */
-.ui-tel #toolDrawer .slot > #zoomBox.open:not(.finAperta), .ui-tel body > #zoomBox.open:not(.finAperta) { height: 52px !important; width: auto !important; border-radius: 26px; }
+html:is(.ui-tel, .ui-cassetto) #toolDrawer .slot > #zoomBox.open:not(.finAperta), html:is(.ui-tel, .ui-cassetto) body > #zoomBox.open:not(.finAperta) { height: 52px !important; width: auto !important; border-radius: 26px; }
 
 /* Pannello delle impostazioni: niente esce a destra. I campi di testo prendono lo spazio che resta
    (e possono stringersi), le etichette restano su una riga, le righe di colori vanno a capo. */

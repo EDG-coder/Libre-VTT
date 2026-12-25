@@ -316,7 +316,7 @@ function areaVista() {
   const td = vis($('toolDrawer')); if (td && td.left < 24 && td.width < innerWidth * .3) L = td.right;
   const sd = vis($('side')); if (sd && sd.left > innerWidth * .45) R = sd.left;
   const dk = vis($('dock')); if (dk && dk.top > innerHeight * .6) B = dk.top;
-  if (document.documentElement.classList.contains('ui-tel')) {   // telefono: barra in alto, linguetta degli strumenti in basso
+  if (document.documentElement.classList.contains('ui-cassetto')) {   // in verticale: barra in alto, linguetta degli strumenti in basso
     if (dk && dk.bottom < innerHeight * .4) T = dk.bottom;
     const lg = vis(document.querySelector('#toolDrawer.closed > .dhandle')); if (lg) B = Math.min(B, lg.top);
   }

@@ -28,7 +28,7 @@
   // su telefono le finestre stanno sotto la barra di scena e livelli (in alto) e sopra la linguetta degli
   // strumenti (in basso): prima la maniglia di ridimensionamento cadeva sulla barra e non si poteva afferrare
   const limite = (sel, lato) => {
-    if (!R.classList.contains('ui-tel')) return null;
+    if (!R.classList.contains('ui-tel') && !R.classList.contains('ui-cassetto')) return null;
     const d = document.querySelector(sel);
     if (!d || getComputedStyle(d).visibility === 'hidden' || getComputedStyle(d).display === 'none') return null;
     const r = d.getBoundingClientRect();
@@ -36,7 +36,11 @@
   };
   const bordi = () => {
     // la linguetta chiusa è alta quanto in mobile.css (anche mentre il cassetto è ancora aperto)
-    const sopra = limite('#dock', 'bottom'), sotto = R.classList.contains('ui-tel') ? innerHeight - Math.max(40, sa('bottom') + 12) : null;
+    // (col telefono in orizzontale la barra è in basso: le finestre le stanno sopra)
+    const cassetto = R.classList.contains('ui-cassetto');
+    const sopra = cassetto ? limite('#dock', 'bottom') : null;
+    const barra = cassetto ? null : limite('#dock', 'top');
+    const sotto = cassetto ? innerHeight - Math.max(40, sa('bottom') + 12) : barra !== null && barra > innerHeight * 0.4 ? barra : null;
     return { L: MARGINE + sa('left'), T: Math.max(MARGINE + sa('top'), sopra === null ? 0 : sopra + MARGINE),
       R: innerWidth - MARGINE - sa('right'), B: Math.min(innerHeight - MARGINE - sa('bottom'), sotto === null ? Infinity : sotto - MARGINE) };
   };
@@ -57,7 +61,7 @@
     }
     w = dentro(w, MIN_W, maxW); h = dentro(h, MIN_H, maxH);
     if (salvata && isFinite(salvata.x) && isFinite(salvata.y)) { x = salvata.x; y = salvata.y; }
-    else if (R.classList.contains('ui-tel')) { x = (z.L + z.R - w) / 2; y = z.B - h; }   // telefono: in basso, al centro
+    else if (R.classList.contains('ui-cassetto')) { x = (z.L + z.R - w) / 2; y = z.B - h; }   // col cassetto: in basso, al centro
     else {                                           // accanto al pulsante: a destra, o a sinistra se non c'è posto
       const r = t.grip.getBoundingClientRect();   // l'icona, non il pulsante (che per un attimo può ancora essere largo)
       x = r.right + 12;

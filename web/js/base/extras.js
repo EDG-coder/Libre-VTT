@@ -12,10 +12,10 @@ const slotsEl = drawer.querySelector('.slots');
 const TOOLS = [];
 let drag = null;
 
-const suTelefono = () => document.documentElement.classList.contains('ui-tel');
+const colCassetto = () => document.documentElement.classList.contains('ui-cassetto');   // telefono o tablet in verticale
 function setDrawer(open) {
   drawer.classList.toggle('closed', !open);
-  if (!suTelefono()) settings.drawerOpen = open;                // sul telefono parte sempre chiuso: non si salva
+  if (!colCassetto()) settings.drawerOpen = open;                // col cassetto parte sempre chiuso: non si salva
 }
 const maniglia = drawer.querySelector('.dhandle');
 let tiro = null, tirato = 0;
@@ -25,7 +25,7 @@ maniglia.addEventListener('click', () => {
 });
 // Telefono: il cassetto aperto segue il dito che trascina giù la linguetta, e oltre un certo punto si chiude
 maniglia.addEventListener('pointerdown', e => {
-  if (!suTelefono() || drawer.classList.contains('closed') || e.button !== 0) return;
+  if (!colCassetto() || drawer.classList.contains('closed') || e.button !== 0) return;
   tiro = { id: e.pointerId, y: e.clientY, dy: 0 };
   try { maniglia.setPointerCapture(e.pointerId); } catch {}
 });
@@ -51,14 +51,20 @@ function nomiStrumenti() {
   for (const t of TOOLS) if (t.slot) t.slot.dataset.nome = tr(NOMI_CORTI[t.id] || t.name);
 }
 addEventListener('lingua', nomiStrumenti);
+// girato il dispositivo a partita aperta: in verticale il cassetto parte chiuso, in orizzontale il menu
+// a sinistra torna come era stato lasciato
+addEventListener('libre-disposizione', () => {
+  drawer.style.bottom = ''; drawer.classList.remove('tirato'); tiro = null;
+  if (colCassetto()) drawer.classList.add('closed'); else setDrawer(settings.drawerOpen !== false);
+});
 // scelto uno strumento il cassetto si richiude, e si richiude toccando la mappa o la barra in alto
 slotsEl.addEventListener('click', e => {
-  if (!suTelefono()) return;
+  if (!colCassetto()) return;
   const t = TOOLS.find(x => x.slot && x.slot.contains(e.target));
   if (t && t.grip.contains(e.target)) setTimeout(() => setDrawer(false), 0);
 });
 addEventListener('pointerdown', e => {
-  if (suTelefono() && !drawer.classList.contains('closed') && e.target.closest && e.target.closest('#viewport, #dock')) setDrawer(false);
+  if (colCassetto() && !drawer.classList.contains('closed') && e.target.closest && e.target.closest('#viewport, #dock')) setDrawer(false);
 }, true);
 
 // Con il dito: uno strumento nel menu si stacca tenendolo premuto un attimo (così il menu si può
@@ -1189,7 +1195,7 @@ function afterBoardLoad() {                                      // chiamata da 
   for (const t of TOOLS) { const st = settings.tools[t.id]; if (st && st.docked === false && t.docked) floatTool(t, st.x, st.y); }
   // sul telefono il menu degli strumenti parte chiuso (la mappa ha tutto lo schermo): la scelta
   // salvata nella campagna resta quella del computer
-  if (document.documentElement.classList.contains('ui-tel')) drawer.classList.add('closed');
+  if (colCassetto()) drawer.classList.add('closed');
   else setDrawer(settings.drawerOpen !== false);
   setDock(settings.dockOpen !== false);
   renderSceneUI(); renderChatTabs(); renderChat();
