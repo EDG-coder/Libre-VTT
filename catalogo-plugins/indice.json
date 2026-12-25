@@ -3,8 +3,8 @@
   "plugins": [
     {
       "id": "scegli-a-caso",
-      "version": "1.0.2",
-      "hash": "d3c7ea5e7f7064b198d5eb9721fcbd8928ab1bf5b996f37a5b2b92db76ca5357",
+      "version": "1.0.3",
+      "hash": "2613e9ad0145eabf1235037f7818f09d68a51f136b699f277de9a2c59328e21e",
       "access": "sandbox",
       "permissions": [
         "chat.commands",
@@ -16,7 +16,7 @@
       "license": "AGPL-3.0-or-later",
       "author": "EDG-coder",
       "files": 7,
-      "bytes": 38352
+      "bytes": 38435
     },
     {
       "id": "turn-timer",
