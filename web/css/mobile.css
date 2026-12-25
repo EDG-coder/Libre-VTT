@@ -251,10 +251,10 @@ html.ui-coricato #toolDrawer .slot > .tool.toolOn > .tgrip { color: #fff; filter
 html.ui-coricato #toolDrawer .slot > .tool.preso { background: #7c5cff; border-radius: 26px; transform: scale(1.15); }
 html.ui-coricato #toolDrawer .slots :is(.slot, .tool, .tgrip) { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 html.ui-coricato.ui-coricato #toolDrawer .dhandle, html.ui-coricato.ui-coricato #toolDrawer.closed .dhandle {
-  left: calc(var(--cx, 31px) - 25px); top: calc(var(--mezzo, 159px) - 25px); width: 50px; height: 50px; transform: none; border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, .3); background: rgba(17, 20, 29, .82); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); pointer-events: auto;
+  left: 0; top: calc(var(--mezzo, 159px) - 40px); width: 40px; height: 80px; padding: 0 4px 0 0; transform: none; border-radius: 0 40px 40px 0;
+  border: 1px solid rgba(255, 255, 255, .3); border-left: 0; background: rgba(17, 20, 29, .82); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); pointer-events: auto;
 }
-html.ui-coricato #toolDrawer .dhandle::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; }   /* area da toccare più larga */
+html.ui-coricato #toolDrawer .dhandle::after { content: ''; position: absolute; inset: -6px -8px -6px 0; border-radius: 0 48px 48px 0; }   /* area da toccare più larga del disegno */
 html.ui-coricato #toolDrawer .dhandle > svg:not(.arcoGriglia, .arcoX) { display: none; }
 html.ui-coricato #toolDrawer:not(.closed) .dhandle .arcoX, html.ui-coricato #toolDrawer.closed .dhandle .arcoGriglia { display: block; }
 html.ui-coricato #toolDrawer.closed .dhandle svg { transform: none; }
