@@ -58,7 +58,7 @@
 .mmVivo { margin: 0 4px 0 0; font-size: 12.5px; color: var(--text-soft); }
 .mm-finestra body { background: var(--bg); }
 .mmMenuBox { position: relative; }
-.mmMenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; min-width: 260px; padding: 6px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.mmMenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; max-height: calc(100vh - 120px); max-height: calc(100dvh - 120px); overflow-y: auto; min-width: 260px; padding: 6px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .mmMenu[hidden] { display: none; }
 .mmMenu .mmGrigliaPng { margin: 0; padding: 2px 10px 8px; font-size: 12.5px; color: var(--text-soft); }
 #mmRoot .mmMenu .mmGrigliaPng span { display: inline; }
@@ -322,3 +322,105 @@
 
 /* le finestre del tavolo stanno nel livello dei popover, sopra tutto: col map maker aperto si nascondono */
 body:has(> #mmRoot:not([hidden])) .finAuto:popover-open { visibility: hidden !important; }
+
+/* ======================= Telefono e tablet (map-maker-tel.js) =======================
+   mmVert: telefono o iPad in verticale; mmCor: telefono coricato; mmTel: tutti e due. */
+.mmTelLinguette, .mmTelTesta, .mmTelMenu, .mmTelArchi, .mmTelTacca, #mmRoot .mmTelManico, #mmRoot .mmTelOrecchia, #mmRoot .mmTelAltro, #mmRoot .mmTelIntero { display: none; }
+.mmTelSonda { position: fixed; width: 0; height: 0; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#mmRoot.mmTel { --mm-sx: env(safe-area-inset-left, 0px); --mm-dx: env(safe-area-inset-right, 0px); --mm-su: env(safe-area-inset-top, 0px); --mm-giu: env(safe-area-inset-bottom, 0px); --mm-vetro: color-mix(in srgb, var(--panel) 94%, transparent); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#mmRoot.mmTel input { -webkit-user-select: text; user-select: text; }
+.mmTel .mmCorpo { position: absolute; inset: 0; }
+.mmTel .mmArea { position: absolute; inset: 0; min-height: 0; }
+.mmTel .mmBordo, #mmRoot.mmTel button.mmLing, .mmTel .mmTocco, #mmRoot.mmTel .mmTasto { display: none; }
+#mmRoot.mmTel .mmScelta { top: calc(68px + var(--mm-su)); left: calc(8px + var(--mm-sx)); }
+
+/* la barra in alto: nome, annulla, ripeti, «⋯», applica (e chiudi) */
+#mmRoot.mmTel .mmBarra { position: absolute; z-index: 5; top: calc(8px + var(--mm-su)); left: calc(8px + var(--mm-sx)); right: calc(8px + var(--mm-dx)); flex-wrap: nowrap; gap: 2px; min-height: 0; padding: 4px; background: var(--mm-vetro); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
+#mmRoot.mmTel .mmBarra::before, .mmTel .mmBarra .mmMolla, .mmTel .mmBarra .mmTitolo > .mmIco { display: none; }
+.mmTel .mmBarra .mmTitolo { order: 1; flex: 1 1 0; min-width: 0; }
+#mmRoot.mmTel .mmBarra #mmNome { width: 100%; min-width: 0; background: transparent; border-color: transparent; font-size: 16px; }
+.mmTel .mmBarra .mmAnnulla { order: 2; gap: 0; } .mmTel .mmBarra .mmFile { order: 4; margin: 0 0 0 2px; } .mmTel .mmBarra .mmChiudi { order: 5; }
+#mmRoot.mmTel .mmBarra .mmTelAltro { display: inline-flex; order: 3; }
+#mmRoot.mmTel .mmBarra .mmIcona { width: 40px; height: 40px; }
+#mmRoot.mmTel .mmBarra .mmPrimario { min-height: 40px; padding: 0 12px; font-size: 13.5px; border-radius: 12px; }
+.mmTel .mmBarra .mmLungo { display: none; } .mmTel .mmBarra .mmCorto { display: inline; }
+#mmRoot.mmTel .mmChiudi .mmFinestra { display: none; }
+#mmRoot.mmCor .mmBarra { left: 0; right: 0; margin: 0 auto; width: min(440px, 62vw); }
+#mmRoot.mmCor.mmAperto-opzioni .mmBarra, #mmRoot.mmCor.mmAperto-menu .mmBarra { margin: 0; left: calc(64px + var(--mm-sx)); width: auto; right: calc(328px + var(--mm-dx)); }
+#mmRoot.mmCor.mmAperto-opzioni .mmBarra .mmTitolo, #mmRoot.mmCor.mmAperto-menu .mmBarra .mmTitolo { visibility: hidden; }
+
+/* il suggerimento: in alto, per qualche secondo */
+.mmTel .mmHint { bottom: auto; top: calc(66px + var(--mm-su)); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(360px, calc(100% - 24px)); padding: 6px 14px; text-align: center; opacity: 0; transition: opacity .25s; z-index: 4; }
+.mmTel.mmAiutoVisto .mmHint { opacity: .95; }
+#mmRoot.mmTel .mmHint button, .mmTel .mmScorc { display: none; }
+.mmTel .mmAvviso { bottom: calc(84px + var(--mm-giu)); width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; z-index: 9; }
+.mmTel .mmCtx { z-index: 9; }
+#mmRoot.mmTel .mmTelIntero { display: inline-flex; position: absolute; z-index: 3; right: calc(8px + var(--mm-dx)); bottom: calc(68px + var(--mm-giu)); width: 44px; height: 44px; padding: 0; border-radius: 22px; background: var(--mm-vetro); }
+#mmRoot.mmCor .mmTelIntero { bottom: calc(10px + var(--mm-giu)); }
+.mmTel[class*="mmAperto-"] .mmTelIntero { visibility: hidden; }
+
+/* verticale: due linguette in basso */
+.mmVert .mmTelLinguette { display: flex; position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; justify-content: center; gap: 8px; padding: 0 8px; }
+#mmRoot.mmVert .mmTelLinguette button { height: calc(52px + var(--mm-giu) * .6); padding: 0 18px calc(var(--mm-giu) * .6); border-radius: 16px 16px 0 0; border-bottom: 0; background: var(--mm-vetro); font-weight: 600; min-width: 0; white-space: nowrap; }
+#mmRoot.mmVert .mmTelLinguette .mmTelOpzioni { background: var(--btn); border-color: var(--btn); color: #fff; }
+.mmTelIco { display: inline-flex; }
+.mmTelTinta { width: 18px; height: 18px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, .6); flex: none; }
+.mmTelTinta[hidden] { display: none; }
+.mmVert.mmAperto-strumenti .mmTelLinguette, .mmVert.mmAperto-opzioni .mmTelLinguette, .mmVert.mmAperto-menu .mmTelLinguette { visibility: hidden; }
+
+/* strumenti */
+#mmRoot.mmTel .mmStrumenti { display: none; }
+#mmRoot.mmTel .mmStrumenti h6, #mmRoot.mmTel .mmStrumenti h6:first-child { display: none; }
+#mmRoot.mmTel .mmStrumenti button, #mmRoot.mmTel .mmStrumenti button.mmNascosto { display: inline-flex; min-width: 0; }
+#mmRoot.mmVert.mmAperto-strumenti .mmStrumenti { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 6px; position: fixed; z-index: 7; left: 0; right: 0; bottom: 0; width: auto; max-height: 70vh; max-height: 70dvh; overflow-y: auto; padding: 16px calc(10px + var(--mm-dx)) calc(14px + var(--mm-giu)) calc(10px + var(--mm-sx)); border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -8px 28px rgba(0, 0, 0, .45); }
+#mmRoot.mmVert.mmAperto-strumenti .mmStrumenti::before { content: ""; grid-column: 1 / -1; justify-self: center; width: 44px; height: 5px; margin: -6px 0 4px; border-radius: 3px; background: var(--muted); opacity: .6; }
+#mmRoot.mmVert .mmStrumenti button { height: 68px; border-radius: 16px; }
+#mmRoot.mmCor.mmAperto-strumenti .mmStrumenti { display: block; position: absolute; z-index: 7; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; overflow: visible; }
+#mmRoot.mmCor .mmStrumenti button { position: fixed; left: var(--x); top: var(--y); width: var(--d); height: var(--d); min-width: 0; padding: 0; border-radius: 50%; }
+#mmRoot.mmCor .mmStrumenti button span:not(.mmIco) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.mmCor.mmAperto-strumenti .mmTelArchi { display: block; position: absolute; z-index: 6; left: 0; top: 0; pointer-events: none; }
+.mmTelArchi path { fill: color-mix(in srgb, var(--panel) 93%, transparent); stroke: var(--line); stroke-width: 1.2; pointer-events: visiblePainted; }
+#mmRoot.mmCor .mmTelManico { display: inline-flex; position: absolute; z-index: 8; left: var(--mm-sx); top: calc(var(--cy, 50%) - 40px); width: 40px; height: 80px; padding: 0 4px 0 0; border-radius: 0 40px 40px 0; border-left: 0; background: var(--btn); border-color: var(--btn); color: #fff; }
+#mmRoot.mmCor.mmAperto-strumenti .mmTelManico { background: var(--panel); border-color: var(--line); color: var(--text); }
+.mmCor.mmTaccaSx .mmTelTacca, .mmCor.mmTaccaDx .mmTelTacca { display: block; position: absolute; top: 0; bottom: 0; background: #000; z-index: 20; }
+.mmCor.mmTaccaSx .mmTelTacca { left: 0; width: var(--mm-sx); }
+.mmCor.mmTaccaDx .mmTelTacca { right: 0; width: var(--mm-dx); }
+#mmRoot.mmCor .mmTelOrecchia { display: inline-flex; position: absolute; z-index: 5; right: var(--mm-dx); top: calc(var(--cy, 50%) - 40px); width: 34px; height: 80px; padding: 0; border-radius: 16px 0 0 16px; border-right: 0; background: var(--mm-vetro); }
+.mmCor.mmAperto-opzioni .mmTelOrecchia, .mmCor.mmAperto-menu .mmTelOrecchia { visibility: hidden; }
+
+/* opzioni e menu «⋯»: un foglio in basso (verticale) o a destra (coricato), con la sua testata */
+#mmRoot.mmTel .mmPannello, #mmRoot.mmTel.mmSenzaPannello .mmPannello { display: none; }
+#mmRoot.mmTel.mmAperto-opzioni .mmPannello { display: flex; position: fixed; z-index: 6; width: auto; max-height: none; box-sizing: border-box; border: 1px solid var(--line); border-width: 0 1px; }
+#mmRoot.mmVert.mmAperto-opzioni .mmPannello { left: 0; right: 0; bottom: 0; height: 46vh; height: 46dvh; padding: 6px calc(12px + var(--mm-dx)) calc(14px + var(--mm-giu)) calc(12px + var(--mm-sx)); }
+#mmRoot.mmCor.mmAperto-opzioni .mmPannello { top: 56px; bottom: 0; right: 0; width: calc(316px + var(--mm-dx)); padding: 6px calc(12px + var(--mm-dx)) calc(14px + var(--mm-giu)) 12px; }
+#mmRoot.mmTel .mmListaGr { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+.mmTel.mmAperto-opzioni .mmTelTesta, .mmTel.mmAperto-menu .mmTelTesta { display: flex; position: fixed; z-index: 7; align-items: center; justify-content: space-between; box-sizing: border-box; height: 56px; padding: 6px 10px 0 16px; background: var(--panel); border: 1px solid var(--line); border-bottom: 0; font-size: 16px; }
+.mmVert.mmAperto-opzioni .mmTelTesta { left: 0; right: 0; bottom: 46vh; bottom: 46dvh; border-radius: 24px 24px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, .35); }
+.mmVert.mmAperto-menu .mmTelTesta { left: 0; right: 0; bottom: 62vh; bottom: 62dvh; border-radius: 24px 24px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, .35); }
+.mmCor.mmAperto-opzioni .mmTelTesta, .mmCor.mmAperto-menu .mmTelTesta { top: 0; right: 0; width: calc(316px + var(--mm-dx)); padding-right: calc(10px + var(--mm-dx)); border-radius: 20px 0 0 0; }
+.mmVert .mmTelTesta { touch-action: none; }
+.mmVert .mmTelBarretta { position: absolute; left: 50%; top: 8px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--muted); opacity: .6; }
+.mmTel.mmAperto-menu .mmTelMenu { display: block; position: fixed; z-index: 6; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-width: 0 1px; }
+.mmVert.mmAperto-menu .mmTelMenu { left: 0; right: 0; bottom: 0; height: 62vh; height: 62dvh; padding: 6px calc(12px + var(--mm-dx)) calc(14px + var(--mm-giu)) calc(12px + var(--mm-sx)); }
+.mmCor.mmAperto-menu .mmTelMenu { top: 56px; bottom: 0; right: 0; width: calc(316px + var(--mm-dx)); padding: 6px calc(12px + var(--mm-dx)) calc(14px + var(--mm-giu)) 12px; }
+.mmTelCorpo { display: flex; flex-direction: column; gap: 10px; }
+#mmRoot.mmTel .mmTelCorpo > * { order: 0; margin: 0; }
+#mmRoot.mmTel .mmTelCorpo .mmMisure { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+#mmRoot.mmTel .mmTelCorpo .mmNum input { width: 72px; padding: 9px 7px; }
+#mmRoot.mmTel .mmTelCorpo .mmMisure .mmTipo { margin: 0; }
+#mmRoot.mmTel .mmTelCorpo .mmMisure .mmTipo button { font-size: 13px; padding: 7px 12px; }
+#mmRoot.mmTel .mmTelCorpo .mmForma { margin: 0; width: auto; font-size: 14px; padding: 8px; }
+.mmTel .mmTelCorpo .mmMisure .mmInterr { margin: 0; min-height: 38px; }
+.mmTel .mmTelCorpo .mmInterr span { display: inline; }
+#mmRoot.mmTel .mmTelCorpo .mmGenBtn button { width: 100%; min-height: 44px; justify-content: flex-start; border-color: var(--line); }
+#mmRoot.mmTel .mmTelCorpo .mmGenBtn .mmFantasma span:not(.mmIco) { display: inline; }
+#mmRoot.mmTel .mmTelCorpo .mmBtFile { display: none; }
+#mmRoot.mmTel .mmTelCorpo .mmMenu { display: flex; position: static; min-width: 0; max-height: none; box-shadow: none; }
+#mmRoot.mmTel .mmTelCorpo .mmGuida { width: 100%; height: 44px; justify-content: flex-start; padding: 0 10px; border-color: var(--line); }
+#mmRoot.mmTel .mmTelCorpo .mmGuida::after { content: attr(aria-label); }
+.mmTel .mmTelCorpo .mmVivo { margin: 0; min-height: 40px; }
+.mmTel .mmTelCorpo .mmVivo span { display: inline; }
+.mmTelBarretta { display: none; }
+.mmVert .mmTelBarretta { display: block; }
+.mmTel[class*="mmAperto-"] .mmHint { opacity: 0; }
+.mmTel .mmArea:has(.mmScelta:not([hidden])) .mmHint { top: calc(118px + var(--mm-su)); }

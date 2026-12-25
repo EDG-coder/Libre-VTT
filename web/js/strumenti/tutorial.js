@@ -350,7 +350,7 @@
   function explainNow(solo) {                          // solo: l'id di una vista sola (il «?» dentro il map maker)
     if (tour) return;
     const steps = [];
-    if (solo) for (const v of VIEWS) { if (v.id === solo && isVisible(v.when)) steps.push(...breve(v).filter(s => stepOk(s) && (!s.el || find(s.el) || pronto(s)))); }
+    if (solo) for (const v of VIEWS) { if (v.id === solo && isVisible(v.when)) steps.push(...breve(v).filter(s => stepOk(s) && (!s.el || find(s.el) || pronto(s) || find(s.chiuso)))); }     // chiuso: il pulsante che apre il foglio dove sta (telefono)
     else
     for (const v of VIEWS) if (isVisible(v.when)) steps.push(...pendingSteps(v, true));
     if (!steps.length) steps.push(...OVERVIEW.filter(s => stepOk(s) && (!s.el || find(s.el))));

@@ -89,7 +89,7 @@
       } catch (err) { api.avviso(err.message); vai.disabled = false; conta(); }
     } }, el('span', { text: T('Scarica il PDF') }));
     const box = el('div', { class: 'mmCopie mmStampa', role: 'dialog', 'aria-label': T('Stampa in PDF') },
-      el('div', { class: 'mmCopieTesta' }, el('h4', { text: T('Stampa in PDF') }), el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi'), 'aria-label': T('Chiudi'), onclick: chiudi }, api.ico('x'))),
+      el('div', { class: 'mmCopieTesta' }, el('h4', { text: T('Stampa in PDF') }), el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi'), 'aria-label': T('Chiudi'), onclick: chiudi }, api.ico('chiudi'))),
       el('p', { class: 'mmNota', text: T('Caselle di 2,5 cm. Stampa al 100%, senza «adatta alla pagina».') }),
       el('label', { class: 'mmRigaStampa' }, el('span', { text: T('Foglio') }), carta),
       el('label', { class: 'mmRigaStampa' }, el('span', { text: T('Con la griglia') }), griglia),
