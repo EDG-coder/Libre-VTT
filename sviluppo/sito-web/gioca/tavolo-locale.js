@@ -226,7 +226,7 @@
         case 'POST /api/backup/ripristina': {
           if (!conId()) return risposta('Richiesta non valida', 400);
           try { await scritto(); const r = await B.ripristina(C, id); if (opz.ricarica) await opz.ricarica(); return json(200, r); }
-          catch (e) { return json(409, { ok: false, errore: String(e && e.message || e) }); }
+          catch (e) { return json(409, { ok: false, errore: (e && e.message) || 'errore sconosciuto' }); }
         }
         case 'GET /api/backup/zip': {
           if (!conId()) return risposta('Richiesta non valida', 400);
@@ -234,7 +234,7 @@
             const { voci } = await B.leggiPerRipristino(C, id);
             const zip = window.LibreCartella.creaZip(voci.map(([f, b]) => [f, b, Date.now()]));
             return new Response(zip, { status: 200, headers: { 'Content-Type': 'application/zip', 'Cache-Control': 'no-store' } });
-          } catch (e) { return risposta(String(e && e.message || e), 409); }
+          } catch (e) { return risposta((e && e.message) || 'errore sconosciuto', 409); }
         }
       }
       return risposta('Richiesta non consentita', 405);

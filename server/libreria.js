@@ -42,7 +42,7 @@ async function catalogoRemoto() {
 
 async function stato() {
   let catalogo = null, errore = '';
-  try { catalogo = await catalogoRemoto(); } catch (e) { errore = String(e && e.message || e); }
+  try { catalogo = await catalogoRemoto(); } catch (e) { errore = (e && e.message) || 'errore sconosciuto'; }
   return { installati: installati(), catalogo, errore, base: BASE() };
 }
 
