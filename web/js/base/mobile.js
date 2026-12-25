@@ -96,40 +96,51 @@
     }
     return m;
   }
-  // Telefono coricato: gli strumenti su due archi intorno al pulsante attaccato al bordo. Dentro i cinque più
-  // usati, fuori gli altri; l'apertura a ventaglio la fa mobile.css partendo da queste misure.
+  // Telefono coricato: gli strumenti su archi intorno al pulsante attaccato al bordo. Gli archi sono quanti ne
+  // servono: con pochi strumenti (chi gioca) uno solo, con tanti (plugin, schede messe nel menu) anche tre.
+  // Dentro i più usati, fuori gli altri; l'apertura la fa mobile.css partendo da queste misure.
   const VICINI = ['dice', 'turni', 'token', 'pen', 'ruler'];
+  const RAGGI = [76, 134, 192];
   let arco = '';
+  function file(vivi) {
+    if (vivi.length <= 6) return [vivi];
+    const vicini = vivi.filter(c => VICINI.includes(c.dataset.tool));
+    const dentro = vicini.length >= 3 ? vicini : vivi.slice(0, 5);
+    const altri = vivi.filter(c => !dentro.includes(c));
+    // oltre dieci, il secondo arco non basta: se ne apre un terzo e li si divide in proporzione
+    if (altri.length <= 10) return [dentro, altri];
+    const due = Math.min(10, Math.round(altri.length * 0.42));
+    return [dentro, altri.slice(0, due), altri.slice(due)];
+  }
   function disponiArco(dr, sl, m) {
     const man = dr.querySelector('.dhandle');
     if (!man.querySelector('.arcoGriglia')) man.insertAdjacentHTML('beforeend',
       '<svg class="arcoGriglia" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>' +
       '<svg class="arcoX" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>');
+    const righe = file([...sl.children].filter(c => !c.classList.contains('hole') && !c.classList.contains('spento')));
     const cy = Math.round((m.t + innerHeight - m.b) / 2);
-    const k = Math.min(1, (Math.min(cy, innerHeight - cy) - 4) / 159);
-    const cx = Math.round(31 * k), rag = [76 * k, 134 * k], mezza = 25 * k, H = 159 * k;
+    const grande = RAGGI[righe.length - 1] + 25;
+    const k = Math.min(1, (Math.min(cy, innerHeight - cy) - 4) / grande);
+    const cx = Math.round(31 * k), mezza = 25 * k, H = grande * k;
     dr.style.setProperty('--cx', cx + 'px'); dr.style.setProperty('--cy', cy + 'px'); dr.style.setProperty('--mezzo', H + 'px');
-    const vivi = [...sl.children].filter(c => !c.classList.contains('hole') && !c.classList.contains('spento'));
     let i = 0;
-    [vivi.filter(c => VICINI.includes(c.dataset.tool)), vivi.filter(c => !VICINI.includes(c.dataset.tool))].forEach((fila, n) => {
-      const passo = fila.length > 1 ? 180 / (fila.length - 1) : 0;
-      const d = Math.min(44 * k, passo ? 2 * rag[n] * Math.sin(passo * Math.PI / 360) - 2 : 44 * k);
+    righe.forEach((fila, n) => {
+      const r = RAGGI[n] * k, passo = fila.length > 1 ? 180 / (fila.length - 1) : 0;
+      const d = Math.min(44 * k, passo ? 2 * r * Math.sin(passo * Math.PI / 360) - 2 : 44 * k);
       fila.forEach((c, j) => {
         c.style.setProperty('--a', (passo ? -90 + passo * j : 0) + 'deg');
-        c.style.setProperty('--r', rag[n] + 'px'); c.style.setProperty('--s', (d / 52).toFixed(3)); c.style.setProperty('--i', i++);
+        c.style.setProperty('--r', r + 'px'); c.style.setProperty('--s', (d / 52).toFixed(3)); c.style.setProperty('--i', i++);
       });
     });
-    const firma = [cx, k, H].join();
+    const firma = [cx, k, H, righe.length].join();
     if (firma === arco && dr.querySelector('.arcoFasce')) return;
     arco = firma;
     dr.querySelector('.arcoFasce')?.remove();
-    const fascia = (r, n) => {
-      const e = r + mezza, q = r - mezza, y = H;
-      return `<mask id="arcoVela${n}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="${H * 2 + 80}" height="${H * 2 + 40}">` +
-        `<path class="arcoVela" pathLength="100" fill="none" stroke="#fff" stroke-width="${mezza * 2 + 3}" d="M-2 ${y - r} H${cx} A${r} ${r} 0 0 1 ${cx} ${y + r} H-2"/></mask>` +
-        `<path class="arcoFascia" mask="url(#arcoVela${n})" d="M-2 ${y - e} H${cx} A${e} ${e} 0 0 1 ${cx} ${y + e} H-2 V${y + q} H${cx} A${q} ${q} 0 0 0 ${cx} ${y - q} H-2 Z"/>`;
+    const fascia = raggio => {
+      const r = raggio * k, e = r + mezza, q = r - mezza, y = H;
+      return `<path class="arcoFascia" d="M-2 ${y - e} H${cx} A${e} ${e} 0 0 1 ${cx} ${y + e} H-2 V${y + q} H${cx} A${q} ${q} 0 0 0 ${cx} ${y - q} H-2 Z"/>`;
     };
-    dr.insertAdjacentHTML('afterbegin', `<svg class="arcoFasce" width="${cx + H + 2}" height="${H * 2}" aria-hidden="true">${fascia(rag[1], 1)}${fascia(rag[0], 0)}</svg>`);
+    dr.insertAdjacentHTML('afterbegin', `<svg class="arcoFasce" width="${cx + H + 2}" height="${H * 2}" aria-hidden="true">${RAGGI.slice(0, righe.length).reverse().map(fascia).join('')}</svg>`);
   }
   function dimensionaStrumenti() {
     const dr = document.getElementById('toolDrawer'), sl = dr && dr.querySelector('.slots');

@@ -444,7 +444,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.centra.do": "Premi il pulsante evidenziato per centrare la mappa.",
     "i.menu.t": "Il menu a sinistra",
     "i.menu": "Qui ci sono gli **strumenti**: dadi, ordine dei turni, note, penna, segnalini, calcolatrice, righello, aree degli incantesimi, zoom, cartella delle schede, musica, soundboard e visibilità. Ogni icona apre il suo pannello; quando ne aprirai uno per la prima volta ti spiegherò tutte le sue funzioni.",
-    "i.menu.coricato": "Qui ci sono gli **strumenti**, a semicerchio: il pulsante sul bordo li apre e li richiude. Dentro dadi, turni, segnalino, penna e righello, fuori tutti gli altri. **Tieni premuta** un'icona per leggerne il nome.",
+    "i.menu.coricato": "Qui ci sono gli **strumenti**, a semicerchio: il pulsante sul bordo li apre e li richiude. **Tieni premuta** un'icona per leggerne il nome. Scelto uno strumento, il pulsante diventa viola e ne porta l'icona: **tienilo premuto** per aprirlo o chiuderlo.",
     "i.menu.t.tel": "Gli strumenti",
     "i.menu.tel": "La linguetta **Strumenti** in basso apre il cassetto: dadi, turni, note, penna, segnalini, calcolatrice, righello, aree degli incantesimi, zoom, schede, musica, soundboard e visibilità. Per richiuderlo tocca la barretta in cima o trascinala giù. Quando aprirai uno strumento per la prima volta ti spiegherò tutte le sue funzioni.",
     "i.dadiApri.t": "Tirare i dadi",

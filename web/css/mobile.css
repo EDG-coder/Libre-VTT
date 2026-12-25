@@ -229,18 +229,18 @@ html.ui-coricato.ui-coricato #toolDrawer, html.ui-coricato.ui-coricato #toolDraw
 #toolDrawer .arcoFasce, #toolDrawer .dhandle .arcoGriglia, #toolDrawer .dhandle .arcoX { display: none; }
 html.ui-coricato #toolDrawer .arcoFasce { display: block; position: absolute; left: 0; top: 0; overflow: visible; }
 html.ui-coricato .arcoFascia { fill: rgba(11, 13, 20, .9); stroke: rgba(255, 255, 255, .36); stroke-width: 1.2; pointer-events: visiblePainted; }
-html.ui-coricato .arcoVela { stroke-dasharray: 100 100; stroke-dashoffset: 0; transition: stroke-dashoffset .3s cubic-bezier(.3, .7, .3, 1); }
-html.ui-coricato #toolDrawer.closed .arcoVela { stroke-dashoffset: 100; }
-html.ui-coricato #toolDrawer .arcoFasce { visibility: visible; transition: visibility 0s; }
-html.ui-coricato #toolDrawer.closed .arcoFasce { visibility: hidden; transition: visibility 0s .3s; }
+/* apertura: archi e icone si allargano insieme dal pulsante, senza rimbalzi */
+html.ui-coricato #toolDrawer .arcoFasce { transform-origin: var(--cx) 50%; transition: transform .2s cubic-bezier(.2, .8, .2, 1), opacity .14s, visibility 0s; }
+html.ui-coricato #toolDrawer.closed .arcoFasce { transform: scale(.4); opacity: 0; visibility: hidden; transition: transform .16s ease-in, opacity .16s ease-in, visibility 0s .16s; }
 html.ui-coricato.ui-coricato #toolDrawer .slots { display: block; position: absolute; left: 0; top: 0; width: 0; height: 0; }
 html.ui-coricato.ui-coricato #toolDrawer .slot {
   position: absolute; left: calc(var(--cx) - 26px); top: calc(var(--mezzo) - 26px); width: 52px; height: 52px; pointer-events: auto;
   transform: rotate(var(--a, 0deg)) translate(var(--r, 0px)) rotate(calc(-1 * var(--a, 0deg))) scale(var(--s, .85));
-  transition: transform .3s cubic-bezier(.25, .8, .3, 1.15) calc(var(--i, 0) * 12ms), opacity .2s calc(var(--i, 0) * 12ms);
+  transition: transform .2s cubic-bezier(.2, .8, .2, 1), opacity .14s;
 }
 html.ui-coricato.ui-coricato #toolDrawer.closed .slot {
-  transform: rotate(-90deg) translate(calc(var(--r, 0px) * .7)) rotate(90deg) scale(.4); opacity: 0; pointer-events: none; transition-delay: 0s;
+  transform: rotate(var(--a, 0deg)) translate(calc(var(--r, 0px) * .4)) rotate(calc(-1 * var(--a, 0deg))) scale(calc(var(--s, .85) * .4));
+  opacity: 0; pointer-events: none; transition: transform .16s ease-in, opacity .16s ease-in;
 }
 html.ui-coricato.ui-coricato #toolDrawer .slot:is(.spento, .hole) { display: none; }
 /* nel tutorial il pannello non diventa una finestra ma un riquadro fisso: la casella non deve trasformarlo */
@@ -258,13 +258,18 @@ html.ui-coricato #toolDrawer .dhandle::after { content: ''; position: absolute; 
 html.ui-coricato #toolDrawer .dhandle > svg:not(.arcoGriglia, .arcoX) { display: none; }
 html.ui-coricato #toolDrawer:not(.closed) .dhandle .arcoX, html.ui-coricato #toolDrawer.closed .dhandle .arcoGriglia { display: block; }
 html.ui-coricato #toolDrawer.closed .dhandle svg { transform: none; }
-/* col righello acceso il pulsante chiuso lo ricorda */
-html.ui-coricato #toolDrawer.closed:has(#rulerBox.toolOn) .dhandle { background: #7c5cff; box-shadow: 0 0 0 3px rgba(124, 92, 255, .35); }
+/* con uno strumento scelto il pulsante chiuso è viola e porta la sua icona: tenendolo premuto lo apre o chiude */
+#toolDrawer .dhandle .arcoScelto { display: none; }
+html.ui-coricato #toolDrawer.closed .dhandle.scelto { background: #7c5cff; border-color: rgba(255, 255, 255, .65); box-shadow: 0 0 0 3px rgba(124, 92, 255, .35); }
+html.ui-coricato #toolDrawer.closed .dhandle.scelto .arcoGriglia { display: none; }
+html.ui-coricato #toolDrawer.closed .dhandle.scelto .arcoScelto { display: grid; place-items: center; }
+html.ui-coricato #toolDrawer .dhandle .arcoScelto > svg { width: 24px; height: 24px; transform: none; }
+html.ui-coricato #toolDrawer .dhandle { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 html.ui-coricato:has(#toolDrawer:not(.closed)) :is(#tutAiuto, #tutInvito) { visibility: hidden; }
 #arcoNome { position: fixed; z-index: 100060; padding: 7px 14px; border-radius: 10px; background: #fff; color: #14161f; font: 600 15px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 4px 16px rgba(0, 0, 0, .45); pointer-events: none; }
 #arcoNome[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  html.ui-coricato.ui-coricato #toolDrawer .slot, html.ui-coricato .arcoVela, html.ui-coricato #toolDrawer .arcoFasce, html.ui-coricato #toolDrawer.closed .arcoFasce { transition: none; }
+  html.ui-coricato.ui-coricato #toolDrawer .slot, html.ui-coricato.ui-coricato #toolDrawer.closed .slot, html.ui-coricato #toolDrawer .arcoFasce, html.ui-coricato #toolDrawer.closed .arcoFasce { transition: none; }
 }
 html.ui-coricato.ui-coricato #sideToggle { top: calc(50% - env(safe-area-inset-bottom) / 2); }   /* di fronte alla freccia degli strumenti */
 /* la barra di scena e livelli più in basso, per lasciare spazio alla mappa; la freccia che la nasconde è piccola */

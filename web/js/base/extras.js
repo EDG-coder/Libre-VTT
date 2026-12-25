@@ -21,8 +21,32 @@ function setDrawer(open) {
 }
 const maniglia = drawer.querySelector('.dhandle');
 let tiro = null, tirato = 0;
+// Semicerchio: il pulsante porta l'icona dell'ultimo strumento scelto; tenendolo premuto lo si apre o chiude
+let scelto = null, premuta = null;
+function mostraScelto() {
+  let ic = maniglia.querySelector('.arcoScelto');
+  const t = TOOLS.find(x => x.id === scelto && x.slot);
+  maniglia.classList.toggle('scelto', !!t);
+  if (!t) return;
+  if (!ic) ic = maniglia.appendChild(mk('span', 'arcoScelto'));
+  const svg = t.grip.querySelector('svg');
+  if (svg) ic.replaceChildren(svg.cloneNode(true)); else ic.textContent = t.grip.textContent.trim().slice(0, 2);
+}
+const smettiPremuta = () => { if (premuta) clearTimeout(premuta.timer); premuta = null; };
+maniglia.addEventListener('pointerdown', e => {
+  if (!coricato() || !drawer.classList.contains('closed') || !maniglia.classList.contains('scelto') || e.button !== 0) return;
+  smettiPremuta();
+  premuta = { x: e.clientX, y: e.clientY, timer: setTimeout(() => {
+    premuta = null; tirato = Infinity;                          // al rilascio non si apre il semicerchio
+    TOOLS.find(x => x.id === scelto && x.slot)?.grip.click();
+    try { if (window.LIBRE_NATIVO && LIBRE_NATIVO.disponibile) LIBRE_NATIVO.vibra(15); else if (navigator.vibrate) navigator.vibrate(15); } catch {}
+  }, 350) };
+});
+maniglia.addEventListener('pointermove', e => { if (premuta && Math.hypot(e.clientX - premuta.x, e.clientY - premuta.y) > 12) smettiPremuta(); });
+for (const tipo of ['pointerup', 'pointercancel']) maniglia.addEventListener(tipo, () => { smettiPremuta(); if (tirato === Infinity) tirato = performance.now(); });
+maniglia.addEventListener('contextmenu', e => { if (coricato()) e.preventDefault(); });
 maniglia.addEventListener('click', () => {
-  if (performance.now() - tirato < 400) return;                 // era un trascinamento, non un tocco
+  if (performance.now() - tirato < 400) return;                 // era un trascinamento o una pressione lunga, non un tocco
   setDrawer(drawer.classList.contains('closed')); scheduleBoardSave();
 });
 // Telefono: il cassetto aperto segue il dito che trascina giù la linguetta, e oltre un certo punto si chiude
@@ -64,7 +88,10 @@ addEventListener('libre-disposizione', () => {
 slotsEl.addEventListener('click', e => {
   if (!aScomparsa() || (coricato() && !window.LibreFinestre?.attivo())) return;   // nel tutorial il pannello sta nel semicerchio
   const t = TOOLS.find(x => x.slot && x.slot.contains(e.target));
-  if (t && t.grip.contains(e.target)) setTimeout(() => setDrawer(false), 0);
+  if (t && t.grip.contains(e.target)) {
+    if (coricato() && e.isTrusted) { scelto = t.id; mostraScelto(); }
+    setTimeout(() => setDrawer(false), 0);
+  }
 });
 addEventListener('pointerdown', e => {
   if (aScomparsa() && !drawer.classList.contains('closed') && e.target.closest && e.target.closest('#viewport, #dock')) setDrawer(false);

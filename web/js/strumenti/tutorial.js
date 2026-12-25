@@ -295,7 +295,10 @@
     if (HOME_PAGINA || tour || st.spento || introAttiva() || document.querySelector('.plgGate, .tutMenu, #benvenuto, #cosaFare')) return togliAiuto();
     const f = vistaDavanti();
     if (!f) return togliAiuto();
-    const r = riquadro(f.el.closest('dialog, .tool, .sheetWin, .floatWin, #side') || f.el);
+    let r = riquadro(f.el.closest('dialog, .tool, .sheetWin, .floatWin, #side') || f.el);
+    // semicerchio chiuso (telefono in orizzontale): l'icona è nascosta nel pulsante, il «?» gli sta accanto
+    const chiuso = document.querySelector('html.ui-coricato #toolDrawer.closed > .dhandle');
+    if (chiuso && r.width < 60 && f.el.closest('#toolDrawer')) { const h = chiuso.getBoundingClientRect(); r = { left: h.right + 18, top: h.top + 13, right: h.right + 70 }; }
     if (!aiuto) {
       aiuto = document.createElement('button');
       aiuto.type = 'button'; aiuto.id = 'tutAiuto'; aiuto.textContent = '?'; aiuto.dataset.noi18n = '';
