@@ -117,7 +117,7 @@
     background: radial-gradient(circle at 30% 20%, #2a2350, #12151c 60%); color: #e8ecf3; font: 16px/1.5 system-ui, sans-serif;
     padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   .weBox[hidden] { display: none; }
-  .weBox form { width: min(440px, 100%); background: #1a1f2b; border-radius: 28px; padding: 28px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .weBox form { box-sizing: border-box; width: min(440px, 100%); background: #1a1f2b; border-radius: 28px; padding: 28px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
   .weBox h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: .04em; }
   .weBox h1 span { color: #9b82ff; }
   .weBox p { margin: 0 0 14px; color: #c3cad8; font-size: 15px; }

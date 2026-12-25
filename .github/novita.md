@@ -1,33 +1,69 @@
-## What's new in 26.12.18
+## What's new in 26.12.25
 
-**First signed release: updates can now install themselves**
-- Updates download **only the files that changed** and the app reopens by itself. On first opening you choose how you want updates: automatic (with the app closed, never during a game), ask me first, or no automatic check. This release is signed; install it with the normal installer, and later updates can be light ones.
-- **Campaign backups:** automatic copies (every hour, 10 kept, and one when you close the app) plus manual backups and restore, from the settings.
+**Map maker, now for everyone**
+- Out of beta: draw your own maps inside the app and apply them to the scene with walls, doors and lights.
+- Hex grid, cliffs, rivers, roads and dungeons on parchment.
+- Many objects, furniture and terrains repainted by hand, with shadows that follow the lights.
+- Import your own images and set their height, shadow and light.
+- One map per scene, and printing to PDF.
+- Much smoother, even with large maps.
 
-**Table**
-- **Content filter and child mode:** hides offensive words and unsuitable images on this device, asked once on first opening.
-- **Chat:** "Delete for me" hides a message only for you.
-- **Before you enter:** the controls guide and the screen reader question are now asked before joining, never during the game.
-- **Tokens:** screen readers get an alternative text for tokens and scenes. Tokens no longer jump back when moved with the arrow keys online.
-- **Open sheet:** Initiative, ability scores and the Combat column boxes are aligned.
-- **Discord:** the timer restarts at every opening, with a play-hours counter; invite link on the site, in the app home and in the README. Release notes are now posted on Discord automatically.
-- **Relay:** masters that never introduce themselves are closed, and limited per room.
+**Phone and tablet**
+- New layout: tools in a drawer you can stop at any height in portrait, in a half circle on phones in landscape.
+- Press and hold on the map to open the menu, with the ping on top.
+- Map maker redesigned for fingers.
+- Haptic feedback: you feel buttons and dice under your fingers.
+- From the browser, full screen on Android and iPad, and a guide to add the game to the Home screen on iPhone.
 
-**Website:** Privacy policy page (IT/EN), light/dark theme button, clearer texts in Download, Plugins and Play now, fixes on phones, new photos.
+**Accessibility**
+- New section in the settings: high contrast, reduced motion, signs that don't rely on colour alone.
+- The screen reader also describes the map.
 
-## Novità della 26.12.18
+**At the table**
+- Conditions on tokens: prone, blinded, stunned and more.
+- Players light their own torch and create tokens with their initials.
+- 3D dice with your own model.
+- Extra packs: ready-made maps to download when you need them.
 
-**Prima versione firmata: gli aggiornamenti possono installarsi da soli**
-- Gli aggiornamenti scaricano **solo i file cambiati** e il programma si riapre da solo. Alla prima apertura scegli come li vuoi: automatici (a programma chiuso, mai durante una partita), chiedimi prima, oppure nessun controllo automatico. Questa versione è firmata: installala con l'installatore normale, poi gli aggiornamenti potranno essere leggeri.
-- **Backup della campagna:** copie automatiche (ogni ora, ne restano 10, più una alla chiusura) e backup manuali con ripristino, dalle impostazioni.
+**Easier to start**
+- New welcome, "Try it now" and a tutorial in stages.
+- Lighter entry screens, all side panels in purple and tidier settings.
+- You can keep your campaigns in more than one folder.
 
-**Tavolo**
-- **Filtro dei contenuti e modalità bambino:** nasconde parole offensive e immagini inadatte su questo dispositivo, chiesto una volta alla prima apertura.
-- **Chat:** «Elimina per me» nasconde un messaggio solo a te.
-- **Prima di entrare:** la guida dei comandi e la domanda sul lettore dello schermo si chiedono prima di entrare, mai durante la partita.
-- **Segnalini:** testo alternativo per i lettori di schermo su segnalini e scene. In rete i segnalini non tornano più indietro muovendoli con le frecce.
-- **Scheda Open:** Iniziativa, caratteristiche e riquadri della colonna Combattimento allineati.
-- **Discord:** il timer riparte da zero a ogni apertura, con il contatore delle ore di gioco; link d'invito su sito, home dell'app e README. Le novità di ogni release vengono pubblicate su Discord in automatico.
-- **Relay:** i master che non si presentano vengono chiusi e limitati per stanza.
+**Fixes**
+- Safer saves, more reliable fog and doors, a more accurate image filter, more complete English and many small problems solved.
 
-**Sito:** pagina Privacy policy (IT/EN), pulsante tema chiaro/scuro, testi più chiari in Scarica, Plugin e Gioca ora, correzioni su telefono, foto nuove.
+## Novità della 26.12.25
+
+**Map maker, ora per tutti**
+- Esce dalla beta: disegni le tue mappe dentro l'app e le applichi alla scena con muri, porte e luci.
+- Griglia esagonale, scogliere, fiumi, strade e dungeon su pergamena.
+- Tanti oggetti, mobili e terreni ridipinti a mano, con ombre che seguono le luci.
+- Puoi importare le tue immagini e decidere altezza, ombra e luce.
+- Una mappa per ogni scena e stampa in PDF.
+- Molto più fluido, anche con mappe grandi.
+
+**Telefono e tablet**
+- Nuova grafica: strumenti in un cassetto da fermare all'altezza che vuoi in verticale, a semicerchio sul telefono in orizzontale.
+- Tieni premuto sulla mappa per aprire il menu, con il ping in cima.
+- Map maker ripensato per le dita.
+- Tocco aptico: pulsanti e dadi si sentono sotto le dita.
+- Dal browser, schermo intero su Android e iPad e guida per aggiungere il gioco alla Home su iPhone.
+
+**Accessibilità**
+- Nuova sezione nelle impostazioni: alto contrasto, movimenti ridotti, segnali che non dipendono solo dal colore.
+- Il lettore dello schermo descrive anche la mappa.
+
+**Al tavolo**
+- Stati sui segnalini: a terra, accecato, stordito e altri.
+- I giocatori accendono da soli la propria torcia e creano segnalini con le iniziali.
+- Dadi 3D con il tuo modello personalizzato.
+- Pacchetti extra: mappe già pronte da scaricare quando ti servono.
+
+**Più semplice iniziare**
+- Nuovo benvenuto, «Provo subito» e tutorial a tappe.
+- Schermate di ingresso più leggere, pannelli tutti viola e impostazioni riordinate.
+- Puoi tenere le campagne in più cartelle.
+
+**Correzioni**
+- Salvataggi più sicuri, nebbia e porte più affidabili, filtro delle immagini più preciso, inglese più completo e tanti piccoli difetti risolti.

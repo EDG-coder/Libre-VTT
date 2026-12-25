@@ -39,7 +39,7 @@ document.body.insertAdjacentHTML('beforeend', IC.h(`
           <button type="button" data-tool="erase" title="Cancella a mano">⟦sponge⟧ Gomma</button>
           <button type="button" data-tool="restore" title="Rimetti quello che hai cancellato">↺ Ripristina</button>
           <span class="cSpacer"></span>
-          <button type="button" id="cropUndo" title="Annulla l'ultima modifica alla sagoma">⟦rightArrowCurvingLeft⟧ Annulla</button>
+          <button type="button" id="cropUndo" title="Annulla l'ultima modifica alla sagoma">⟦rightArrowCurvingLeft⟧ Annulla&#8288;</button>
         </div>
       </div>
 
