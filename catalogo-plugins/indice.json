@@ -2,6 +2,21 @@
   "format": 1,
   "plugins": [
     {
+      "id": "automazioni",
+      "version": "1.4.4",
+      "hash": "c2fc694f274b045bdd6cbc261cef0b9ad6629cfa56b9e914c557a6f7e3e8d50c",
+      "access": "full",
+      "permissions": [],
+      "kinds": [
+        "theme",
+        "code"
+      ],
+      "license": "AGPL-3.0-or-later",
+      "author": "EDG-coder",
+      "files": 24,
+      "bytes": 262762
+    },
+    {
       "id": "scegli-a-caso",
       "version": "1.0.2",
       "hash": "d3c7ea5e7f7064b198d5eb9721fcbd8928ab1bf5b996f37a5b2b92db76ca5357",
