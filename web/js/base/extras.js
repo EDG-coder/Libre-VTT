@@ -49,24 +49,44 @@ maniglia.addEventListener('click', () => {
   if (performance.now() - tirato < 400) return;                 // era un trascinamento o una pressione lunga, non un tocco
   setDrawer(drawer.classList.contains('closed')); scheduleBoardSave();
 });
-// Telefono: il cassetto aperto segue il dito che trascina giù la linguetta, e oltre un certo punto si chiude
+// Telefono: trascinando la barretta il cassetto si abbassa o si alza e resta dove lo si lascia (le icone
+// scorrono dentro); sotto il minimo si chiude. L'altezza scelta si ricorda su questo dispositivo
+const CHIAVE_ALTO = 'libre-cassetto-alto';
+const altoCassetto = h => h ? document.documentElement.style.setProperty('--alto-cassetto', h + 'px') : document.documentElement.style.removeProperty('--alto-cassetto');
+const altoSalvato = () => { try { return Math.max(0, parseInt(localStorage.getItem(CHIAVE_ALTO), 10) || 0); } catch { return 0; } };
+altoCassetto(altoSalvato());
 maniglia.addEventListener('pointerdown', e => {
   if (!colCassetto() || drawer.classList.contains('closed') || e.button !== 0) return;
-  tiro = { id: e.pointerId, y: e.clientY, dy: 0 };
+  const st = getComputedStyle(drawer);
+  const tutto = slotsEl.scrollHeight + parseFloat(st.paddingTop) + parseFloat(st.paddingBottom) + parseFloat(st.borderTopWidth);
+  // il minimo: circa 140 px, ma sempre una fila intera di icone (sopra la barra della home servono di più)
+  const min = Math.max(140, 76 + tutto - slotsEl.scrollHeight);
+  tiro = { id: e.pointerId, min, y: e.clientY, h0: drawer.offsetHeight, h: drawer.offsetHeight, mosso: false,
+    tutto, max: Math.min(tutto, innerHeight * 0.75) };
   try { maniglia.setPointerCapture(e.pointerId); } catch {}
 });
 maniglia.addEventListener('pointermove', e => {
   if (!tiro || e.pointerId !== tiro.id) return;
-  tiro.dy = Math.max(0, e.clientY - tiro.y);
-  drawer.classList.add('tirato'); drawer.style.bottom = -tiro.dy + 'px';
+  const dy = e.clientY - tiro.y;
+  if (!tiro.mosso && Math.abs(dy) < 8) return;                  // un tocco: ci pensa il clic
+  tiro.mosso = true;
+  tiro.h = Math.min(tiro.max, tiro.h0 - dy);
+  drawer.classList.add('tirato');
+  altoCassetto(Math.round(Math.max(tiro.min, tiro.h)));
+  drawer.style.bottom = Math.min(0, tiro.h - tiro.min) + 'px';
 });
 function fineTiro(e) {
   if (!tiro || e.pointerId !== tiro.id) return;
-  const dy = tiro.dy; tiro = null;
+  const { h, mosso, tutto, min } = tiro; tiro = null;
   drawer.classList.remove('tirato'); drawer.style.bottom = '';
-  if (dy < 8) return;                                           // un tocco: ci pensa il clic
+  if (!mosso) return;
   tirato = performance.now();
-  if (e.type === 'pointerup' && dy > Math.min(60, drawer.offsetHeight / 3)) setDrawer(false);
+  if (e.type !== 'pointerup') return altoCassetto(altoSalvato());
+  if (h < min - 24) { altoCassetto(altoSalvato()); setDrawer(false); return; }
+  // tutto aperto non è un'altezza scelta: se compaiono altri strumenti, il cassetto cresce con loro
+  const scelta = h >= tutto - 1 ? 0 : Math.round(Math.max(min, h));
+  try { localStorage.setItem(CHIAVE_ALTO, scelta); } catch {}
+  altoCassetto(scelta);
 }
 maniglia.addEventListener('pointerup', fineTiro);
 maniglia.addEventListener('pointercancel', fineTiro);
@@ -84,7 +104,8 @@ addEventListener('libre-disposizione', () => {
   nascondiNome();
   if (aScomparsa()) drawer.classList.add('closed'); else setDrawer(settings.drawerOpen !== false);
 });
-// scelto uno strumento il cassetto (o il semicerchio) si richiude, e si richiude toccando la mappa o la barra
+// scelto uno strumento il cassetto (o il semicerchio) si richiude. Il semicerchio si richiude anche toccando la
+// mappa o la barra; il cassetto no toccando la mappa, che sopra di lui resta usabile
 slotsEl.addEventListener('click', e => {
   if (!aScomparsa() || (coricato() && !window.LibreFinestre?.attivo())) return;   // nel tutorial il pannello sta nel semicerchio
   const t = TOOLS.find(x => x.slot && x.slot.contains(e.target));
@@ -94,7 +115,7 @@ slotsEl.addEventListener('click', e => {
   }
 });
 addEventListener('pointerdown', e => {
-  if (aScomparsa() && !drawer.classList.contains('closed') && e.target.closest && e.target.closest('#viewport, #dock')) setDrawer(false);
+  if (aScomparsa() && !drawer.classList.contains('closed') && e.target.closest && e.target.closest(coricato() ? '#viewport, #dock' : '#dock')) setDrawer(false);
 }, true);
 
 // Nel semicerchio le icone non hanno il nome: compare tenendole premute, dalla parte opposta al pulsante

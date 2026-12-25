@@ -323,6 +323,15 @@
       const sopra = r.top - sa >= 36;
       x = Math.max(2, r.right - (sopra ? 40 : 100)); y = sopra ? r.top - 32 : Math.max(r.top, sa) + 16;   // sotto la tacca
     }
+    // telefono: in una finestra il «?» sta dentro l'angolo; nella scheda a tutto schermo è il gemello della ×
+    const finestra = tel && f.el.closest('dialog');
+    const croce = tel && r.width >= innerWidth - 40 && f.el.closest('.sheetWin')?.querySelector('.sx');
+    if (finestra) { x = r.right - 42; y = r.top + 10; }
+    if (croce) {
+      const c = croce.getBoundingClientRect(), st = getComputedStyle(croce);
+      x = c.left - c.width - 6; y = c.top;
+      Object.assign(aiuto.style, { width: c.width + 'px', height: c.height + 'px', border: '0', borderRadius: st.borderRadius, background: st.backgroundColor, color: st.color, boxShadow: 'none' });
+    } else aiuto.style.cssText = '';
     aiuto.style.left = x + 'px'; aiuto.style.top = y + 'px';
     if (!invito && !leggi().invitato) {
       scrivi({ invitato: true });

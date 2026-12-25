@@ -252,22 +252,21 @@ body.menu-open #sideToggle svg { transform: rotate(180deg); }
 #chatInput { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; font: inherit; }
 
 /* Assets */
-#tab-assets .btn { background: #e07b12; border: 1px solid #e07b12; }
-#tab-assets .btn:hover { background: #c96b0a; }
-#tab-assets .btn.ghost { background: transparent; color: #e07b12; border-color: color-mix(in srgb, #e07b12 50%, transparent); font: inherit; font-size: 14px; }
-#tab-assets .btn.ghost:hover { background: color-mix(in srgb, #ff9f43 18%, var(--panel)); }
+#tab-assets .btn { border: 1px solid var(--btn); }
+#tab-assets .btn.ghost { background: transparent; color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, transparent); font: inherit; font-size: 14px; }
+#tab-assets .btn.ghost:hover { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
 #folderBar { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: flex; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-3); overflow: hidden; }
 .chip button { border: 0; background: none; color: var(--text-soft); font: inherit; font-size: 13px; padding: 6px 10px; cursor: pointer; }
 .chip button.x { padding-left: 2px; color: var(--muted); }
-.chip.active { border-color: #ff9f43; box-shadow: 0 0 8px rgba(255, 159, 67, .55); }
+.chip.active { border-color: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent); }
 .chip.active button { color: var(--text); }
-.chip.over { background: color-mix(in srgb, #ff9f43 25%, var(--panel-3)); border-color: #ff9f43; }
+.chip.over { background: color-mix(in srgb, var(--accent) 25%, var(--panel-3)); border-color: var(--accent); }
 .note, #storeStatus { margin: 0; font-size: 12px; color: var(--muted); }
 #storeStatus:empty { display: none; }
 #assetGrid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: start; }
 .asset { position: relative; border: 2px solid transparent; border-radius: 8px; background: var(--panel-2); cursor: grab; overflow: hidden; }
-.asset:hover { border-color: #ff9f43; }
+.asset:hover { border-color: var(--accent); }
 .asset img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; pointer-events: none; }
 .asset video { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; pointer-events: none; background: #000; }
 .assetVideo::after { content: ""; position: absolute; left: 6px; bottom: 4px; width: 14px; height: 14px; background: #fff; filter: drop-shadow(0 1px 2px #000); pointer-events: none; -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolygon%20points%3D%227%204%2020%2012%207%2020%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolygon%20points%3D%227%204%2020%2012%207%2020%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat; }
@@ -425,13 +424,13 @@ body.menu-open #sideToggle svg { transform: rotate(180deg); }
 .pane .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font: inherit; font-size: 13px; text-align: center; }
 .pane .btn.ghost:hover { background: var(--panel-3); }
 .pane .btn.ghost.danger { color: #ff6b6b; flex: 0 0 auto; }
-#tab-assets .seg button.active { background: color-mix(in srgb, #ff9f43 35%, var(--panel-3)); }
+#tab-assets .seg button.active { background: color-mix(in srgb, var(--accent) 35%, var(--panel-3)); }
 .asset .bgBtn {
   position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; padding: 0; font-size: 12px; line-height: 1;
   border: 0; border-radius: 50%; background: rgba(0, 0, 0, .7); cursor: pointer; opacity: 0; transition: opacity .15s;
 }
 .asset:hover .bgBtn, .asset .bgBtn:focus-visible { opacity: 1; }
-.asset .bgBtn:hover { background: #e07b12; }
+.asset .bgBtn:hover { background: var(--btn); }
 .asset .mostraBtn { top: auto; bottom: 3px; }
 
 /* ---------- Dock: scene + livelli ---------- */

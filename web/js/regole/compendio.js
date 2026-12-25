@@ -543,7 +543,7 @@
     if (vecchia && vecchia.isConnected) { bringWin(vecchia); return vecchia; }
     const w = makeFrame('voce:' + k, 'vocWin');
     w._name.textContent = v.nome;
-    w._ic.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#3db8ff"/>${IC.g(({ mostro: 'dragon', incantesimo: 'sparkles', oggetto: 'dagger', talento: 'star', classe: 'shield', sottoclasse: 'shield', specie: 'elf', background: 'scroll', condizione: 'warning', regola: 'openBook' })[v.tipo] || 'openBook', 8, 8, 24, '#fff')}</svg>`);
+    w._ic.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#7c5cff"/>${IC.g(({ mostro: 'dragon', incantesimo: 'sparkles', oggetto: 'dagger', talento: 'star', classe: 'shield', sottoclasse: 'shield', specie: 'elf', background: 'scroll', condizione: 'warning', regola: 'openBook' })[v.tipo] || 'openBook', 8, 8, 24, '#fff')}</svg>`);
     const barra = document.createElement('div'); barra.className = 'cvBarra';
     for (const [ic, nome, fn] of pulsantiVoce(v)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; IC.rich(b, ic + ' ' + tr(nome)); b.addEventListener('click', fn); barra.append(b); }
     const corpo = document.createElement('div'); corpo.className = 'cvCorpo'; corpo.innerHTML = corpoVoce(v);

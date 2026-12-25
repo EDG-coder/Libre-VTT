@@ -149,7 +149,7 @@ svg.drawSvg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; over
 .helpList { margin: 0 0 16px; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--text-soft); }
 #pickGrid { display: grid; grid-template-columns: repeat(4, 72px); gap: 8px; max-height: 320px; overflow-y: auto; margin-bottom: 14px; }
 #pickGrid button { padding: 0; border: 2px solid transparent; border-radius: 8px; background: var(--panel-2); cursor: pointer; overflow: hidden; }
-#pickGrid button:hover { border-color: #ff6fa8; }
+#pickGrid button:hover { border-color: var(--accent); }
 #pickGrid img { display: block; width: 72px; height: 72px; object-fit: cover; }
 #sheetDialog .types { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 14px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
 #sheetDialog label.opt { display: flex; align-items: center; gap: 8px; font-size: 14px; }
@@ -160,7 +160,7 @@ svg.drawSvg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; over
   display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; cursor: grab;
   border: 1px solid var(--line); background: var(--panel-3); user-select: none;
 }
-.sheetItem:hover { border-color: #ff6fa8; box-shadow: 0 0 10px rgba(255, 111, 168, .4); }
+.sheetItem:hover { border-color: var(--accent); box-shadow: 0 0 10px rgba(124, 92, 255, .4); }
 .sheetItem .sicon { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--panel-2); }
 .sheetItem .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheetItem small { color: var(--muted); font-size: 11px; }
@@ -356,7 +356,7 @@ svg.drawSvg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; over
 .sheetWin.icon .stitle { height: 100%; padding: 0; background: transparent; cursor: grab; }
 .sheetWin.icon .sicon { width: 100%; height: 100%; border: 0; }
 .sheetWin.icon .sname, .sheetWin.icon .sdotSlot, .sheetWin.icon .sxSlot, .sheetWin.icon .sbody { display: none; }
-.tool.sheetWin.dragging { box-shadow: 0 0 18px #ff6fa8; }
+.tool.sheetWin.dragging { box-shadow: 0 0 18px var(--accent); }
 
 #chatTabs { display: flex; gap: 6px; }
 #chatTabs[hidden] { display: none; }
@@ -859,11 +859,11 @@ body.net-player #caselleSect { display: none; }
   .compPiega, #tab-comp.compatto:not(.filtriAperti) .compPiega, #tab-comp .compCerca { transition: none; }
   #tab-comp.compatto #compFiltriBtn { animation: none; }
 }
-#compFiltriBtn .compNF { min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #3db8ff; color: #04131d; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; }
+#compFiltriBtn .compNF { min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--btn); color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; }
 #compLista { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; }
 .compVoce { position: relative; display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; }
-.compVoce:focus-visible { border-color: #3db8ff; outline: none; }
-@media (hover: hover) { .compVoce:hover { border-color: #3db8ff; } }   /* col dito il «passaggio sopra» resta acceso: sembrava selezionata */
+.compVoce:focus-visible { border-color: var(--accent); outline: none; }
+@media (hover: hover) { .compVoce:hover { border-color: var(--accent); } }   /* col dito il «passaggio sopra» resta acceso: sembrava selezionata */
 .compVoce b { font-size: 14px; }
 .compVoce small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compVoce.nascosta { opacity: .65; border-style: dashed; }
@@ -873,7 +873,7 @@ body.net-player #caselleSect { display: none; }
 .vocWin .cvBarra .btn { padding: 5px 9px; font-size: 12.5px; }
 .vocWin .cvCorpo { padding: 10px 16px 18px; overflow-y: auto; font-size: 14px; line-height: 1.45; }
 .vocWin .cvCorpo p { margin: 0 0 8px; }
-.vocWin .cvCorpo h4 { margin: 14px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--sh-line, var(--line)); font-size: 15px; color: var(--sh-accent, #3db8ff); }
+.vocWin .cvCorpo h4 { margin: 14px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--sh-line, var(--line)); font-size: 15px; color: var(--sh-accent, var(--accent)); }
 .vocWin .cvCorpo h5 { margin: 10px 0 4px; font-size: 14px; }
 .vocWin .cvTesta small { color: color-mix(in srgb, var(--sh-fg, var(--text)) 60%, transparent); }
 .vocWin .cvSott { font-style: italic; }
@@ -891,7 +891,7 @@ body.net-player #caselleSect { display: none; }
 .vocWin .cvLic { margin-top: 16px; font-size: 11px; color: color-mix(in srgb, var(--sh-fg, var(--text)) 55%, transparent); }
 .compTab { border-collapse: collapse; margin: 6px 0 10px; font-size: 12.5px; width: 100%; }
 .compTab td, .compTab th { border: 1px solid var(--sh-line, var(--line)); padding: 3px 6px; text-align: left; vertical-align: top; }
-.chipVoce { border: 1px solid #3db8ff; background: color-mix(in srgb, #3db8ff 15%, transparent); color: inherit; border-radius: 8px; padding: 1px 7px; font: inherit; font-size: .95em; cursor: pointer; }
+.chipVoce { border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); color: inherit; border-radius: 8px; padding: 1px 7px; font: inherit; font-size: .95em; cursor: pointer; }
 #compSugg { position: fixed; z-index: 100012; display: flex; flex-direction: column; padding: 4px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
 #compSugg[hidden] { display: none; }
 #compSugg button { text-align: left; border: 0; background: none; color: var(--text); padding: 6px 8px; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; }
@@ -1305,7 +1305,7 @@ p.note.impNota:not(.aperta) { display: none; }
 .sheetFolder > button.mini { flex: none; padding: 4px 7px; color: var(--muted); opacity: 0; }
 .sheetFolder:hover > button.mini, .sheetFolder:focus-within > button.mini, .ui-touch .sheetFolder > button.mini { opacity: 1; }
 .sheetFolder > button:hover { background: var(--panel-3); color: var(--text, inherit); }
-.sheetFolder.sopra { outline: 2px dashed #ff6fa8; outline-offset: -2px; background: color-mix(in srgb, #ff6fa8 10%, transparent); }
+.sheetFolder.sopra { outline: 2px dashed var(--accent); outline-offset: -2px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
 #sheetDialog #sheetFolderIn { width: 100%; }
 /* i righelli degli altri, col nome di chi misura (net.js) */
 #righelliSvg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
@@ -1554,8 +1554,6 @@ html:not(.ui-cassetto) #toolDrawer.scalato .slot > .tool:is(:not(.open), .finApe
 /* Menu delle scene: un nome lunghissimo non lo allarga fino a metà schermo (si taglia con «…», il nome intero è nel title) */
 html:not(.ui-tel) #sceneMenu { max-width: min(380px, calc(100vw - 24px)); }
 /* Contrasto (WCAG AA, 4,5:1): testo scuro sul pulsante arancione degli Assets; nel tema chiaro arancione e rosso più scuri */
-#tab-assets .btn:not(.ghost) { color: #1d1203; }
-:root[data-theme="light"] #tab-assets .btn.ghost { color: #a55300; border-color: color-mix(in srgb, #a55300 50%, transparent); }
 :root[data-theme="light"] .pane .btn.ghost.danger { color: #c42b2b; }
 .pane :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
 /* Calcolatrice: «Invia il risultato in chat» largo come il tasto «=» sopra */
