@@ -25,6 +25,10 @@ try {
 </script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="theme-color" content="#12151c">
+<!-- aperto dalla schermata Home: senza le barre del browser -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LIBRE VTT">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/extras.css">
 <link rel="stylesheet" href="css/documenti.css">
@@ -127,6 +131,10 @@ try {
     <button type="button" data-layer="luce" title="Muri, porte e luci della luce dinamica">Luci</button>
   </div>
   <a id="dockEsci" href="http://127.0.0.1:4100/" hidden title="Esci dalla partita e torna alla home">Esci</a>
+  <button id="schermoIntTasto" type="button" hidden title="Schermo intero" aria-label="Schermo intero">
+    <svg class="apri" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg>
+    <svg class="chiudi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3"/></svg>
+  </button>
   <div id="targetSwitch" role="group" aria-label="Cosa modificare nel livello Mappa" hidden>
     <button type="button" data-target="board" class="active" title="Muovi e ridimensiona il rettangolo (si aggancia ai bordi dell'immagine)">Rettangolo</button>
     <button type="button" data-target="bg" title="Muovi e ridimensiona solo l'immagine">Immagine</button>
@@ -250,7 +258,7 @@ try {
         <div class="row" id="schermoIntRiga">Schermo intero
           <div class="seg" id="schermoIntSeg"><button type="button" id="schermoIntBtn">Attiva</button></div>
         </div>
-        <p class="note">Nasconde la barra di ricerca e le schede del browser, così il tavolo occupa tutto lo schermo. Per uscire premi di nuovo il pulsante (o Esc). Vale per questo dispositivo.</p>
+        <p class="note">Nasconde la barra di ricerca e le schede del browser, così il tavolo occupa tutto lo schermo. Su telefono e tablet parte da solo al primo tocco. Si spegne da qui o dal tasto nella barra (o con Esc). Vale per questo dispositivo.</p>
         <div class="row">Tema
           <div class="seg" id="themeSeg">
             <button type="button" data-v="dark">Scuro</button>
@@ -587,6 +595,7 @@ try {
 <script src="js/mappa/mappa-pezzi.js"></script>
 <script src="js/mappa/griglia-forme.js"></script>
 <script src="js/base/script.js"></script>
+<script src="js/base/guida-home.js"></script>
 <script src="js/schede/formule.js"></script>
 <script src="js/schede/sheets.js"></script>
 <script src="js/schede/cartelle-schede.js"></script>

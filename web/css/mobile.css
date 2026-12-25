@@ -179,6 +179,10 @@
 .ui-touch #dockZone.collapsed #dockHandle { height: calc(28px + max(0px, env(safe-area-inset-bottom) - 26px)); padding-bottom: max(0px, env(safe-area-inset-bottom) - 26px); }
 /* con il menu delle scene aperto la linguetta della barra non copre «Torna alla home» */
 body:has(#sceneMenu:not([hidden])) #dockZone { visibility: hidden; }
+/* sul telefono la barra è già piena: il tasto dello schermo intero sta nell'angolo in alto a destra */
+.ui-tel #schermoIntTasto { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); width: 42px; height: 42px; }
+/* con la barra in alto (disposizione a cassetto) sta subito sotto di lei */
+html.ui-cassetto #schermoIntTasto { top: calc(var(--dock-h, 48px) + 12px + env(safe-area-inset-top)); }
 .ui-tel #sceneBtn, .ui-tel #publicBadge, .ui-tel #selArea, .ui-tel #dockEsci { height: 42px !important; flex: none; }
 .ui-tel #dockEsci { padding: 0 12px !important; font-size: 12.5px !important; }
 .ui-touch #dockEsci { min-height: 44px; }

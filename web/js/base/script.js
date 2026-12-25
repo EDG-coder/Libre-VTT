@@ -1805,23 +1805,52 @@ function segmented(root, get, set) {
 }
 const syncTheme = segmented($('themeSeg'), () => settings.theme, v => { settings.theme = v; settings.prefT = Date.now(); applyTheme(); scheduleBoardSave(); });
 // la lingua dell'interfaccia, anche in partita: ognuno la sua (vale per questo dispositivo)
-// Schermo intero: toglie barra di ricerca e schede del browser (dove il browser lo permette)
+// Schermo intero: toglie barra di ricerca e schede del browser (dove il browser lo permette).
+// Si comanda dal tasto in barra e dalle Impostazioni. Su telefono e tablet è acceso di partenza: il browser
+// lo concede solo dentro un tocco, quindi parte al primo. Chi lo spegne non se lo ritrova acceso.
 {
-  const btn = $('schermoIntBtn'), riga = $('schermoIntRiga');
+  const btn = $('schermoIntBtn'), riga = $('schermoIntRiga'), tasto = $('schermoIntTasto');
   const el = document.documentElement;
   const richiedi = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (btn && richiedi) {
+  const nellApp = !!(window.LIBRE_NATIVO && window.LIBRE_NATIVO.disponibile);   // l'app è già a tutto schermo
+  if (richiedi && !nellApp) {
+    const PREF = 'libre-schermo-intero';
+    const voluto = () => { try { return localStorage.getItem(PREF) !== '0'; } catch { return true; } };
+    const ricorda = v => { try { localStorage.setItem(PREF, v ? '1' : '0'); } catch {} };
     const attivo = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-    const aggiorna = () => { btn.textContent = tr(attivo() ? 'Disattiva' : 'Attiva'); btn.classList.toggle('on', attivo()); };
-    btn.addEventListener('click', () => {
-      try {
-        if (attivo()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-        else Promise.resolve(richiedi.call(el)).catch(() => setStatus(tr('Questo browser non permette lo schermo intero.')));
-      } catch {}
-    });
+    let entrato = false;                  // una volta usciti (anche col gesto del telefono) non si rientra da soli
+    const entra = avvisa => {
+      const no = () => { if (avvisa) setStatus(tr('Questo browser non permette lo schermo intero.')); };
+      try { Promise.resolve(richiedi.call(el)).catch(no); } catch { no(); }
+    };
+    const cambia = () => {
+      entrato = true; ricorda(!attivo());
+      if (!attivo()) return entra(true);
+      try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch {}
+    };
+    const aggiorna = () => {
+      const on = attivo();
+      if (on) entrato = true;
+      if (btn) { btn.textContent = tr(on ? 'Disattiva' : 'Attiva'); btn.classList.toggle('on', on); }
+      if (tasto) {
+        tasto.classList.toggle('on', on);
+        tasto.title = tr(on ? 'Esci dallo schermo intero' : 'Schermo intero');
+        tasto.setAttribute('aria-label', tasto.title);
+      }
+    };
+    btn?.addEventListener('click', cambia);
+    if (tasto) { tasto.hidden = false; tasto.addEventListener('click', cambia); }
     document.addEventListener('fullscreenchange', aggiorna);
     document.addEventListener('webkitfullscreenchange', aggiorna);
+    addEventListener('lingua', aggiorna);
     aggiorna();
+    // in salita (non in cattura): così un tocco che apre la scelta di un file o condivide fa prima il suo lavoro
+    addEventListener('click', e => {
+      if (entrato || attivo() || !voluto() || !matchMedia('(pointer: coarse)').matches || el.classList.contains('vista-giocatore')) return;
+      // scrivendo si aprirebbe la tastiera (l'iPad esce dallo schermo intero); file e collegamenti vogliono il tocco per sé
+      if (e.target.closest?.('input, textarea, select, label, a[href], [contenteditable], #schermoIntTasto, #schermoIntBtn')) return;
+      entra(false);
+    });
   } else if (riga) { riga.hidden = true; if (riga.nextElementSibling) riga.nextElementSibling.hidden = true; }
 }
 if (window.LIBRE_I18N && $('linguaSeg')) {
