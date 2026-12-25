@@ -12,7 +12,8 @@
 // Gesti sulla mappa (con le dita):
 //   un dito su un punto libero      sposta la vista            due dita     zoom e spostamento
 //   un dito su un segnalino         lo sposta (come il mouse)  tocco lungo  il menu del clic destro
-//   tieni premuto su un punto libero: ping                     tocco con due dita: menu della mappa
+//   tieni premuto su un punto libero: menu della mappa (la prima voce è il ping)
+//   tocco con due dita: menu della mappa (scorciatoia)
 //   doppio tocco = doppio clic (apre la scheda del segnalino, modifica un testo…)
 
 (() => {
@@ -259,9 +260,9 @@
 
   // ======================= Le dita sulla mappa =======================
   const dita = new Map();     // pointerId -> { x, y, x0, y0, t0 }
-  let pan = null;             // un dito su un punto libero: { id, vx, vy, pingTimer, ping }
+  let pan = null;             // un dito su un punto libero: { id, vx, vy, menuTimer, menu }
   let pz = null;              // due dita: lo zoom
-  let lungo = null;           // tocco lungo su un segnalino: { id, timer }
+  let lungo = null;           // tocco lungo (segnalino, o punto libero con «selezione» accesa): { id, timer }
   const ignora = new Set();   // dita già usate da un gesto: i loro eventi non vanno alla mappa
   let selezioneArea = false;  // il pulsante «selezione»: un dito disegna il rettangolo invece di spostare
 
@@ -303,7 +304,7 @@
     dita.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() });
 
     if (dita.size === 2) {                     // il secondo dito: zoom (quello che faceva il primo si annulla)
-      if (pan) { clearTimeout(pan.pingTimer); if (pan.ping && typeof livePing !== 'undefined' && livePing) { livePing.held = false; livePing = null; } }
+      if (pan) clearTimeout(pan.menuTimer);
       if (lungo) { clearTimeout(lungo.timer); lungo = null; }
       annullaGesto();
       pan = null;
@@ -315,6 +316,19 @@
     if (dita.size > 2) { ignora.add(e.pointerId); ferma(e); return; }
 
     // un dito solo
+    if (selezioneArea && !strumentoAttivo() && !suCornice(e) && !e.target.closest('.photo, .lPorta')) {
+      // «selezione» accesa: trascinando si fa il rettangolo, ma tenendo fermo si apre lo stesso il menu (e non parte il ping del mouse)
+      setTimeout(() => { if (typeof holdTimer !== 'undefined') { clearTimeout(holdTimer); holdTimer = 0; } }, 0);
+      lungo = { id: e.pointerId, timer: setTimeout(() => {
+        const d = dita.get(e.pointerId);
+        if (!d || Math.hypot(d.x - d.x0, d.y - d.y0) > SOGLIA) return;
+        annullaGesto();
+        ignora.add(e.pointerId);
+        lungo = null;
+        menuIn(d.x, d.y, viewport);
+      }, LUNGO) };
+      return;
+    }
     if (strumentoAttivo() || selezioneArea || suCornice(e) || e.target.closest('.lPorta')) return;   // penna, righello, nebbia, luci, rettangolo, porte: come col mouse
     const foto = typeof fotoDelClic === 'function' ? fotoDelClic(e) : e.target.closest('.photo');
     if (foto) {                                // un segnalino: lo muove la mappa; se resta fermo a lungo, il menu
@@ -328,20 +342,19 @@
       }, LUNGO) };
       return;
     }
-    // un punto libero: sposta la vista (o, se resta fermo, ping)
+    // un punto libero: sposta la vista (o, se resta fermo, il menu della mappa lì, con il ping in cima)
     ferma(e);
     try { viewport.setPointerCapture(e.pointerId); } catch {}
     stopTween();
     if (typeof select === 'function') select(null);
     if (typeof closeCtx === 'function') closeCtx();
-    pan = { id: e.pointerId, vx: view.x, vy: view.y, mosso: false, ping: false };
+    pan = { id: e.pointerId, vx: view.x, vy: view.y, mosso: false, menu: false };
     const x = e.clientX, y = e.clientY;
-    pan.pingTimer = setTimeout(() => {
+    pan.menuTimer = setTimeout(() => {
       if (!pan || pan.mosso || pan.id !== e.pointerId) return;
-      pan.ping = true;
-      vibra();
-      startPing(x, y);                         // cresce finché il dito resta giù
-    }, typeof PING_HOLD === 'number' ? PING_HOLD + 100 : 450);
+      pan.menu = true;
+      menuIn(x, y, viewport);                  // viewport: anche sopra un segnalino altrui (per chi gioca) è la mappa
+    }, LUNGO);
   }, true);
 
   addEventListener('pointermove', e => {
@@ -353,10 +366,10 @@
     if (lungo && lungo.id === e.pointerId && Math.hypot(d.x - d.x0, d.y - d.y0) > SOGLIA) { clearTimeout(lungo.timer); lungo = null; }
     if (pan && pan.id === e.pointerId) {
       ferma(e);
-      if (pan.ping) return;
+      if (pan.menu) return;
       const dx = d.x - d.x0, dy = d.y - d.y0;
       if (!pan.mosso && Math.hypot(dx, dy) <= SOGLIA) return;
-      pan.mosso = true; clearTimeout(pan.pingTimer);
+      pan.mosso = true; clearTimeout(pan.menuTimer);
       view.x = pan.vx + dx; view.y = pan.vy + dy;
       richiediVista();
     }
@@ -369,8 +382,7 @@
     if (lungo && lungo.id === e.pointerId) { clearTimeout(lungo.timer); lungo = null; }
     if (pan && pan.id === e.pointerId) {
       ferma(e);
-      clearTimeout(pan.pingTimer);
-      if (pan.ping && typeof livePing !== 'undefined' && livePing) { livePing.held = false; livePing = null; }
+      clearTimeout(pan.menuTimer);
       if (pan.mosso) scheduleBoardSave();
       pan = null;
       return;
@@ -536,8 +548,8 @@
     const li = document.createElement('li');
     li.className = 'soloTocco';
     li.innerHTML = '<b>Con le dita</b>: un dito su un punto libero sposta la mappa, due dita la ingrandiscono. ' +
-      '<b>Tocco lungo</b> su qualsiasi cosa = clic destro (il menu). Tieni premuto su un punto libero: ping. ' +
-      'Tocco con due dita: il menu della mappa. Doppio tocco = doppio clic. Il pallino sopra il segnalino selezionato lo ruota (doppio tocco: dritto). ⬚ in basso: selezione di più segnalini. ' +
+      '<b>Tocco lungo</b> su qualsiasi cosa = clic destro (il menu). Su un punto libero apre il menu della mappa, con il ping in cima. ' +
+      'Doppio tocco = doppio clic. Il pallino sopra il segnalino selezionato lo ruota (doppio tocco: dritto). ⬚ in basso: selezione di più segnalini. ' +
       'In Immagini e nelle Schede basta un tocco per mettere l\'immagine o il personaggio sulla mappa. ' +
       'Per spostare un pulsante del menu a sinistra <b>tienilo premuto</b> un attimo (si ingrandisce) e poi trascinalo; fuori dal menu si trascina subito.';
     guida.prepend(li);
