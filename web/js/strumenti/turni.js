@@ -133,14 +133,28 @@
     new MutationObserver(sottoAvviso).observe(nbEl, { attributes: true, attributeFilter: ['hidden', 'class'], childList: true, subtree: true, characterData: true });
     addEventListener('resize', sottoAvviso);
   }
+  // «tocca a te»: il telefono del giocatore vibra quando il turno passa a un suo segnalino
+  let turnoSentito = '';
+  function mio(r) {
+    if (conduco() || typeof NET === 'undefined' || !NET.me) return false;
+    const el = segnalinoDi(r);
+    const s = typeof sheets !== 'undefined' && sheets.find(x => x.id === (r.sheet || (el && el.dataset.sheet)));
+    return !!((el && el.dataset.owner === NET.me.token) || (s && s.owner === NET.me.token));
+  }
+
   function disegnaBarra(st) {
     const on = !!st.on && st.righe.length > 0;
     barra.hidden = !on;
-    if (!on) return;
+    if (!on) { turnoSentito = ''; return; }
     // cur -1 (dal server): tocca a un segnalino nascosto a questo giocatore. Prima qui si ripiegava sulla prima
     // riga sia per «Tocca a» sia per «Poi» (righe[(-1 + 1) % n]): «Tocca a: X · Poi: X», ferma lì
     const n = st.righe.length, nascosto = st.cur < 0 || st.cur >= n;
     const ora = nascosto ? null : st.righe[st.cur];
+    const chiave = ora ? st.round + ':' + ora.id : '';
+    if (chiave !== turnoSentito) {
+      turnoSentito = chiave;
+      if (ora && window.LibreAptico && mio(ora)) LibreAptico.avviso('turno');
+    }
     const iPoi = !nascosto ? (st.cur + 1) % n : Number.isInteger(st.dopo) && st.dopo >= 0 && st.dopo < n ? st.dopo : 0;
     const poi = nascosto || n > 1 ? st.righe[iPoi] : null;
     tbTesta.replaceChildren();
@@ -157,8 +171,10 @@
     }));
   }
 
+  window.turniStato = () => { const st = stato(); return { on: !!st.on, round: st.round || 1, cur: st.cur, dopo: st.dopo, righe: st.righe.map(r => ({ nome: r.nome, pid: r.pid, sheet: r.sheet })) }; };
   function disegna() {
     const st = stato(), master = conduco();
+    queueMicrotask(() => dispatchEvent(new Event('turni')));
     disegnaBarra(st);
     box.classList.toggle('daGiocatore', !master);
     $('turniRound').textContent = tr('Round {n}', { n: st.round || 1 });

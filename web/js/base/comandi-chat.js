@@ -14,6 +14,7 @@
       { testo: '1d20', desc: 'un d20' }, { testo: '2d6+3', desc: 'due d6 più 3' },
       { testo: '1d20+5 3d', desc: 'con i dadi 3D solo per questo tiro' }] },
     { nomi: ['w', 'whisper', 's', 'sussurra'], desc: 'Sussurra a una persona', uso: 'Nome messaggio', args: () => nomiSussurro() },
+    { nomi: ['mappa'], desc: 'Leggi la mappa a voce', uso: '' },
     { nomi: ['help', 'aiuto', '?'], desc: 'Elenca i comandi', uso: '' },
   ];
   const nomiSussurro = () => {

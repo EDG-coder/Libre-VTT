@@ -979,7 +979,7 @@
   // ---------- filtri compressi mentre scorri ----------
   // Scorrendo l'elenco verso il basso, filtri, ordine e pulsanti si chiudono: resta la barra con ricerca,
   // tipo e «Filtri ▾» (che li riapre). Tornando in cima si riaprono da soli.
-  // Sul telefono in orizzontale (mobile.css) restano chiusi anche in cima, finché non tocchi «Filtri ▾».
+  // Sul telefono invece c'è una fila di icone (lente, imbuto e i pulsanti): vedi sistemaIcone.
   const pane = $('tab-comp'), lista = $('compLista'), btnF = $('compFiltriBtn');
   let apertiA = 0;                              // dove eri quando li hai riaperti a mano
   function etichettaFiltri() {
@@ -990,7 +990,34 @@
     if (n) { const b = document.createElement('span'); b.className = 'compNF'; b.textContent = n; b.title = tr('Filtri attivi: {n}', { n }); btnF.append(b); }
   }
   function apriFiltri(si) { pane.classList.toggle('filtriAperti', si); apertiA = lista.scrollTop; etichettaFiltri(); }
-  btnF.addEventListener('click', () => apriFiltri(!pane.classList.contains('filtriAperti')));
+  btnF.addEventListener('click', () => { apriCerca(false); apriFiltri(!pane.classList.contains('filtriAperti')); });
+  // ---------- telefono: le icone in alto ----------
+  const lente = $('compLenteBtn'), campo = $('compQ');
+  function apriCerca(si) {
+    if (pane.classList.contains('cercaAperta') === si) return;
+    pane.classList.toggle('cercaAperta', si);
+    lente.setAttribute('aria-expanded', String(si));
+    if (!si && campo.value) { campo.value = ''; F.q = ''; disegna(); }   // chiusa la lente, niente ricerca nascosta
+  }
+  lente.addEventListener('click', () => {
+    const si = !pane.classList.contains('cercaAperta');
+    if (si) apriFiltri(false);
+    apriCerca(si);
+    if (si) campo.focus();
+  });
+  // i pulsanti passano nella fila di icone sul telefono, e tornano al loro posto se la finestra si allarga
+  const fila = $('compIcone'), azioni = pane.querySelector('.compAzioni'), cerca = pane.querySelector('.compCerca'), statoEl = $('compStato');
+  const telefono = () => document.documentElement.classList.contains('ui-tel');
+  function sistemaIcone() {
+    const inFila = btnF.parentElement === fila;
+    if (telefono() === inFila) return;
+    const pulsantiAz = ['compNuova', 'compImporta', 'compOpen5e', 'compPacchetti'].map($);
+    if (!inFila) { fila.append(btnF, ...pulsantiAz); pane.insertBefore(statoEl, lista); }
+    else { cerca.append(btnF); azioni.append(...pulsantiAz); pane.querySelector('.compPiegaIn').append(statoEl); apriCerca(false); }
+  }
+  const sistemaPoi = () => requestAnimationFrame(sistemaIcone);      // dopo che mobile.js ha messo «ui-tel»
+  addEventListener('resize', sistemaPoi);
+  addEventListener('DOMContentLoaded', sistemaPoi);
   function comprimi(si) {
     if (pane.classList.contains('compatto') === si) return;
     pane.classList.toggle('compatto', si);
@@ -999,6 +1026,10 @@
   }
   lista.addEventListener('scroll', () => {
     const y = lista.scrollTop;
+    if (telefono()) {                                                 // telefono: i filtri si chiudono scendendo
+      if (pane.classList.contains('filtriAperti') && y > apertiA + 60) apriFiltri(false);
+      return;
+    }
     if (y <= 2) { comprimi(false); return; }
     if (pane.classList.contains('compatto')) {
       if (pane.classList.contains('filtriAperti') && y > apertiA + 60) apriFiltri(false);   // riaperti a mano: si richiudono se continui a scendere

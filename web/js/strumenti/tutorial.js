@@ -87,7 +87,9 @@
   const ui = (k, vars) => tr(TESTI[k] || k, vars);
   function text(key) {
     const one = k => (TESTI[k] ? tr(TESTI[k]) : null);
-    return (touch() && one(key + '.touch')) || one(key) || '';
+    const tel = document.documentElement.classList.contains('ui-cassetto');   // in verticale: barra in alto, strumenti in basso
+    const coricato = document.documentElement.classList.contains('ui-coricato');   // telefono in orizzontale
+    return (coricato && one(key + '.coricato')) || (tel && one(key + '.tel')) || (touch() && one(key + '.touch')) || one(key) || '';
   }
   function rich(el, s) {             // **grassetto** e a capo; mai HTML
     el.replaceChildren();
@@ -255,11 +257,11 @@
   };
 
   // ---------- le spiegazioni quando compare qualcosa (solo al tavolo) ----------
+  // un passo la cui zona compare solo dopo la preparazione (scorrere, o premere una linguetta come Nebbia, Luci,
+  // Muri e Party nella visibilità) conta anche se adesso non si vede: basta che ci sia nella pagina
+  const pronto = s => (s.before || []).some(b => b.scroll || (b.show && b.click && find(b.click))) && document.querySelector([].concat(s.el)[0]);
   function pendingSteps(view, all) {
     const seen = seenSession(), told = st.spiegati;
-    // un passo la cui zona compare solo dopo la preparazione (scorrere, o premere una linguetta come Nebbia, Luci,
-    // Muri e Party nella visibilità) conta anche se adesso non si vede: basta che ci sia nella pagina
-    const pronto = s => (s.before || []).some(b => b.scroll || (b.show && b.click && find(b.click))) && document.querySelector([].concat(s.el)[0]);
     return view.steps.filter(s => s.id && stepOk(s) && (all || (!seen.has(s.id) && !told.has(s.id))) && (!s.el || find(s.el) || pronto(s)));
   }
   // Le spiegazioni non partono mai da sole: sulla finestra aperta c'è un «?», con un invito discreto la prima volta.
@@ -291,9 +293,15 @@
   }
   function checkViews() {
     if (HOME_PAGINA || tour || st.spento || introAttiva() || document.querySelector('.plgGate, .tutMenu, #benvenuto, #cosaFare')) return togliAiuto();
+    // telefono: durante una tappa di «Cosa vuoi fare?» niente «?», la guida è una sola
+    const radice = document.documentElement.classList, tel = radice.contains('ui-tel') || radice.contains('ui-cassetto');
+    if (tel && document.getElementById('tappe')) return togliAiuto();
     const f = vistaDavanti();
     if (!f) return togliAiuto();
-    const r = riquadro(f.el.closest('dialog, .tool, .sheetWin, .floatWin, #side') || f.el);
+    let r = riquadro(f.el.closest('dialog, .tool, .sheetWin, .floatWin, #side') || f.el);
+    // semicerchio chiuso (telefono in orizzontale): l'icona è nascosta nel pulsante, il «?» gli sta accanto
+    const chiuso = document.querySelector('html.ui-coricato #toolDrawer.closed > .dhandle');
+    if (chiuso && r.width < 60 && f.el.closest('#toolDrawer')) { const h = chiuso.getBoundingClientRect(); r = { left: h.right + 18, top: h.top + 13, right: h.right + 70 }; }
     if (!aiuto) {
       aiuto = document.createElement('button');
       aiuto.type = 'button'; aiuto.id = 'tutAiuto'; aiuto.textContent = '?'; aiuto.dataset.noi18n = '';
@@ -309,6 +317,12 @@
     const lato = f.el.closest('#side'), stretto = !!lato && lato.getBoundingClientRect().left < 40;
     fasciaPer(stretto ? lato : null);
     if (stretto) { x = 10; y = innerHeight - 36; }
+    else if (tel && r.width >= innerWidth - 40) {
+      // finestra larga quanto il telefono: nell'angolo coprirebbe il titolo. Sopra, se c'è posto, o accanto alla ×
+      const sa = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sa-top')) || 0;
+      const sopra = r.top - sa >= 36;
+      x = Math.max(2, r.right - (sopra ? 40 : 100)); y = sopra ? r.top - 32 : Math.max(r.top, sa) + 16;   // sotto la tacca
+    }
     aiuto.style.left = x + 'px'; aiuto.style.top = y + 'px';
     if (!invito && !leggi().invitato) {
       scrivi({ invitato: true });
@@ -336,7 +350,7 @@
   function explainNow(solo) {                          // solo: l'id di una vista sola (il «?» dentro il map maker)
     if (tour) return;
     const steps = [];
-    if (solo) for (const v of VIEWS) { if (v.id === solo && isVisible(v.when)) steps.push(...breve(v).filter(s => stepOk(s) && (!s.el || find(s.el)))); }
+    if (solo) for (const v of VIEWS) { if (v.id === solo && isVisible(v.when)) steps.push(...breve(v).filter(s => stepOk(s) && (!s.el || find(s.el) || pronto(s) || find(s.chiuso)))); }     // chiuso: il pulsante che apre il foglio dove sta (telefono)
     else
     for (const v of VIEWS) if (isVisible(v.when)) steps.push(...pendingSteps(v, true));
     if (!steps.length) steps.push(...OVERVIEW.filter(s => stepOk(s) && (!s.el || find(s.el))));
@@ -520,6 +534,9 @@
       else {                                                           // la zona è (quasi) tutto lo schermo
         bx = (W - bw) / 2;
         by = r.b - r.t > H * 0.8 ? Math.max(12, H - bh - 90) : (r.t > H / 2 ? 16 : H - bh - 16);
+        // telefono e iPad in verticale: un pannello alto occupa lo schermo; il riquadro va dal lato opposto al pulsante da premere
+        const html = document.documentElement;
+        if ((html.classList.contains('ui-tel') || html.classList.contains('ui-cassetto')) && (t.t + t.b) / 2 > H / 2) by = (parseFloat(getComputedStyle(html).getPropertyValue('--sa-top')) || 0) + 12;
       }
       if (side === 'left' || side === 'right') by = Math.max(t.t - 30, Math.min(by, t.b + 30 - bh));   // all'altezza della zona
       if (side === 'top' || side === 'bottom') bx = Math.max(t.l - 40, Math.min(bx, t.r + 40 - bw));

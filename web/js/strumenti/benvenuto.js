@@ -10,44 +10,61 @@
 
   // misure dei disegni approvati: niente sotto i 16 px, chi vede male deve leggere
   const CSS = `
-  .bvVelo { border: 0; padding: 0; background: transparent; max-width: min(600px, calc(100vw - 20px)); max-height: calc(100vh - 16px); width: 100%; color: #e9edf5; font: 16px/1.5 Inter, system-ui, "Segoe UI", sans-serif; overflow: auto; }
+  .bvVelo { --bvTesto: #e9edf5; --bvTitolo: #fff; --bvSotto: #98a2b5; --bvSotto2: #c3cad8; --bvCarta: #1a1f2c; --bvTenue: rgba(255,255,255,.055); --bvFilo: rgba(255,255,255,.08); --bvInterr: #3b4460; --bvVerde: #2ee6a6; --bvViola: #a995ff; --bvOmbra: 0 3px 10px rgba(0,0,0,.25); --bvFondo: radial-gradient(120% 70% at 50% 0%, #211e3a, #12151c 70%); }
+  :root[data-theme="light"] .bvVelo { --bvTesto: #2a3142; --bvTitolo: #171c29; --bvSotto: #5d667a; --bvSotto2: #4b5468; --bvCarta: #fff; --bvTenue: #f0f1f7; --bvFilo: #e7e9f1; --bvInterr: #c5cbd9; --bvVerde: #0a7450; --bvViola: #6a4cf0; --bvOmbra: 0 2px 10px rgba(40,35,90,.1); --bvFondo: radial-gradient(120% 70% at 50% 0%, #eeebfd, #f6f7fa 70%); }
+  .bvVelo { border: 0; padding: 0; background: transparent; max-width: min(600px, calc(100vw - 20px)); max-height: calc(100vh - 16px); width: 100%; color: var(--bvTesto); font: 16px/1.5 Inter, system-ui, "Segoe UI", sans-serif; overflow: auto; }
   .bvVelo#cosaFare { max-width: min(1100px, calc(100vw - 20px)); }
-  .bvVelo::backdrop { background: #12151c; }
-  .bvLogo { font-size: 36px; font-weight: 800; letter-spacing: -.02em; text-align: center; margin: 0 0 18px; }
+  .bvVelo::backdrop { background: #12151c; background: var(--bvFondo, #12151c); }
+  :root[data-theme="light"] .bvVelo::backdrop { background: var(--bvFondo, #f6f7fa); }
+  .bvLogo { font-size: 30px; font-weight: 800; letter-spacing: -.02em; text-align: center; margin: 0 0 18px; color: var(--bvTitolo); }
   .bvLogo span { color: #7c5cff; }
-  .bvCarta { background: #1c2130; border: 1px solid #3b4460; border-radius: 16px; padding: 24px 26px; box-sizing: border-box; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
-  #cosaFare .bvCarta { background: none; border: 0; box-shadow: none; padding: 0 4px 4px; text-align: center; }
-  .bvCarta h2 { margin: 0 0 4px; font-size: 22px; color: #fff; }
-  #cosaFare h2 { font-size: 24px; font-weight: 400; margin-bottom: 26px; }
+  .bvCarta { background: var(--bvCarta); border-radius: 28px; padding: 28px 30px; box-sizing: border-box; box-shadow: var(--bvOmbra); }
+  #benvenuto .bvCarta { margin: 0 10px 14px; }
+  #cosaFare .bvCarta { background: none; box-shadow: none; padding: 0 10px 14px; text-align: center; }
+  .bvCarta h2 { margin: 0 0 4px; font-size: 22px; font-weight: 700; color: var(--bvTitolo); }
+  #cosaFare h2 { font-size: 23px; font-weight: 400; margin-bottom: 26px; }
   .bvCarta p { margin: 6px 0 0; }
-  .bvSotto { color: #98a2b5; font-size: 16px; }
+  .bvSotto { color: var(--bvSotto); font-size: 16px; }
   .bvTesta { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
-  .bvCarta button { font: inherit; color: #eef1f7; background: #262d40; border: 1px solid #3b4460; border-radius: 10px; padding: 9px 16px; cursor: pointer; font-weight: 600; }
-  .bvCarta button:focus-visible, .bvCarta input:focus-visible { outline: 3px solid #a995ff; outline-offset: 2px; }
-  .bvLingue { display: flex; }
-  .bvCarta .bvLingue button { border-radius: 0; min-height: 40px; padding: 5px 12px; }
-  .bvLingue button:first-child { border-radius: 9px 0 0 9px; } .bvLingue button:last-child { border-radius: 0 9px 9px 0; }
-  .bvCarta .bvLingue button[aria-pressed="true"], .bvCarta button.bvVai { background: #7c5cff; border-color: #7c5cff; color: #fff; }
-  .bvRiga { display: flex; gap: 15px; align-items: center; border-radius: 11px; background: #222836; padding: 14px 16px; margin: 18px 0; cursor: pointer; font-size: 18px; font-weight: 600; }
-  .bvRiga small { display: block; color: #c3cad8; font-size: 16px; font-weight: 400; }
-  .bvRiga svg { flex: none; color: #a995ff; }
-  .bvRiga input { appearance: none; -webkit-appearance: none; flex: none; margin-left: auto; width: 50px; height: 28px; border-radius: 14px; background: #3b4460; position: relative; cursor: pointer; }
+  .bvCarta button { font: inherit; color: var(--bvTesto); background: var(--bvTenue); border: 0; border-radius: 999px; padding: 10px 20px; cursor: pointer; font-weight: 600; }
+  .bvCarta button:focus-visible, .bvCarta input:focus-visible { outline: 2px solid var(--bvViola); outline-offset: 2px; }
+  .bvLingue { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--bvTenue); }
+  .bvCarta .bvLingue button { min-height: 40px; padding: 5px 14px; background: transparent; }
+  .bvCarta .bvLingue button[aria-pressed="true"], .bvCarta button.bvVai { background: #7c5cff; color: #fff; }
+  .bvRiga { display: flex; gap: 15px; align-items: center; padding: 16px 2px; border-top: 1px solid var(--bvFilo); cursor: pointer; font-size: 17px; font-weight: 600; }
+  .bvTesta + .bvRiga { margin-top: 20px; }
+  .bvRiga small { display: block; color: var(--bvSotto); font-size: 16px; font-weight: 400; }
+  .bvRiga svg { flex: none; color: var(--bvViola); }
+  .bvRiga input { appearance: none; -webkit-appearance: none; flex: none; margin-left: auto; width: 50px; height: 28px; border-radius: 14px; background: var(--bvInterr); position: relative; cursor: pointer; }
   .bvRiga input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left .15s; }
   .bvRiga input:checked { background: #7c5cff; }
   .bvRiga input:checked::after { left: 25px; }
-  .bvCarta label.bvDomanda { display: block; font-weight: 600; font-size: 18px; }
-  .bvCarta input[type=text] { width: 100%; box-sizing: border-box; font: inherit; font-size: 19px; color: inherit; background: #12151c; border: 1px solid #3b4460; border-radius: 10px; padding: 11px 14px; margin-top: 7px; }
-  .bvCarta .bvGrande { width: 100%; margin-top: 4px; padding: 14px; font-size: 20px; }
+  .bvCarta label.bvDomanda { display: block; font-weight: 600; font-size: 17px; border-top: 1px solid var(--bvFilo); padding-top: 16px; }
+  .bvTesta + .bvDomanda { margin-top: 20px; }
+  .bvCarta input[type=text] { width: 100%; box-sizing: border-box; font: inherit; font-size: 19px; color: inherit; background: var(--bvTenue); border: 0; border-radius: 16px; padding: 12px 16px; margin-top: 8px; }
+  .bvCarta input[type=text] + .bvSotto { margin-bottom: 16px; }
+  .bvCarta .bvGrande { width: 100%; margin-top: 8px; padding: 14px; font-size: 19px; }
   .bvStrade { display: flex; gap: 16px; text-align: left; }
-  .bvCarta .bvStrade button { flex: 1; display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: #1c2130; border-radius: 16px; padding: 22px 20px; font-weight: 400; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
-  .bvCarta .bvStrade button:first-child { border: 2px solid #7c5cff; }
-  .bvStrade svg { color: #a995ff; }
-  .bvStrade b { font-size: 22px; margin-top: 10px; }
-  .bvStrade span { color: #c3cad8; font-size: 17px; margin-top: 6px; flex: 1; min-height: 80px; }
-  .bvStrade em { color: #2ee6a6; font-style: normal; font-size: 18px; font-weight: 700; margin-top: 12px; }
-  .bvCarta button.bvCasa { margin-top: 30px; font-size: 20px; padding: 14px 28px; }
+  .bvCarta .bvStrade button { flex: 1; display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: var(--bvCarta); border-radius: 26px; padding: 24px 22px; font-weight: 400; box-shadow: var(--bvOmbra); }
+  .bvCarta .bvStrade button:first-child { background: color-mix(in srgb, #7c5cff 15%, var(--bvCarta)); }
+  .bvCarta .bvStrade button:hover { background: color-mix(in srgb, #7c5cff 22%, var(--bvCarta)); }
+  .bvStrade svg { box-sizing: content-box; padding: 11px; border-radius: 50%; background: color-mix(in srgb, #7c5cff 18%, transparent); color: var(--bvViola); }
+  .bvStrade b { font-size: 20px; color: var(--bvTitolo); margin-top: 14px; }
+  .bvStrade span { color: var(--bvSotto2); font-size: 16px; margin-top: 6px; flex: 1; min-height: 76px; }
+  .bvStrade em { color: var(--bvVerde); font-style: normal; font-size: 16px; font-weight: 600; margin-top: 14px; }
+  .bvCarta button.bvVai.bvCasa { margin-top: 26px; font-size: 17px; padding: 12px 24px; background: transparent; color: var(--bvViola); }
+  .bvCarta button.bvVai.bvCasa:hover { background: var(--bvTenue); }
   .bvErr { color: #ff9a9a; }
-  @media (max-width: 760px) { .bvStrade { flex-direction: column; } .bvStrade span { min-height: 0; } .bvLogo { font-size: 30px; margin-bottom: 10px; } .bvCarta { padding: 18px; } .bvCarta button.bvCasa { margin-top: 18px; } }`;
+  :root[data-theme="light"] .bvErr { color: #b3261e; }
+  .bvErr:empty { margin: 0; }
+  @media (max-width: 760px) {
+    .bvStrade { flex-direction: column; gap: 12px; } .bvLogo { font-size: 28px; margin-bottom: 10px; } .bvCarta { padding: 20px; }
+    #cosaFare h2 { font-size: 21px; margin-bottom: 18px; }
+    /* sul telefono: icona a sinistra, testi accanto, così le tre scelte stanno in una schermata */
+    .bvCarta .bvStrade button { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-content: start; padding: 18px; }
+    .bvStrade svg { grid-row: span 3; width: 24px; height: 24px; padding: 9px; }
+    .bvStrade b { margin-top: 0; font-size: 19px; } .bvStrade span { min-height: 0; margin-top: 2px; } .bvStrade em { margin-top: 6px; }
+    .bvCarta button.bvVai.bvCasa { margin-top: 12px; } }`;
   const svg = (s, d) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICONE = {
     voce: svg(30, '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/>'),

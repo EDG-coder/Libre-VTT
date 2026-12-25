@@ -22,7 +22,7 @@ const K_MOSSE = 'libre-mosse-animate';
 const mosseAnimate = () => { try { return localStorage.getItem(K_MOSSE) !== '0'; } catch { return true; } };
 /** Fa scivolare «el» verso la posizione che gli si dà subito dopo (la transizione di .photo.torna). */
 function scivola(el) {
-  if (!mosseAnimate() || !el.isConnected) return;
+  if (!mosseAnimate() || !el.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   el.classList.add('torna'); clearTimeout(el._scivola);
   el._scivola = setTimeout(() => el.classList.remove('torna'), 600);
 }
@@ -313,9 +313,17 @@ function areaVista() {
     return r.width > 0 && r.height > 0 && r.right > 1 && r.left < innerWidth - 1 && r.bottom > 1 && r.top < innerHeight - 1 && getComputedStyle(el).visibility !== 'hidden' ? r : null;
   };
   let { L, T, R, B } = tutto;
-  const td = vis($('toolDrawer')); if (td && td.left < 24 && td.width < innerWidth * .3) L = td.right;
+  const td = vis($('toolDrawer')); if (td && td.left < 80 && td.width < innerWidth * .3 && !document.documentElement.classList.contains('ui-coricato')) L = td.right;
   const sd = vis($('side')); if (sd && sd.left > innerWidth * .45) R = sd.left;
   const dk = vis($('dock')); if (dk && dk.top > innerHeight * .6) B = dk.top;
+  if (document.documentElement.classList.contains('ui-cassetto')) {   // in verticale: barra in alto, linguetta degli strumenti in basso
+    if (dk && dk.bottom < innerHeight * .4) T = dk.bottom;
+    const lg = vis(document.querySelector('#toolDrawer.closed > .dhandle')); if (lg) B = Math.min(B, lg.top);
+  }
+  if (document.documentElement.classList.contains('ui-coricato')) {   // fuori dalla striscia della tacca e dal pulsante
+    const st = getComputedStyle(document.documentElement), sa = k => parseFloat(st.getPropertyValue('--sa-' + k)) || 0;
+    L = Math.max(L, sa('left') + 56); R = Math.min(R, innerWidth - sa('right'));
+  }
   // con le dita la linguetta della barra si vede sempre: la mappa non ci finisce sotto
   const dh = document.documentElement.classList.contains('ui-touch') && vis($('dockHandle')); if (dh && dh.top > innerHeight * .6) B = Math.min(B, dh.top);
   L += 8; T += 8; R -= 8; B -= 8;
@@ -399,61 +407,59 @@ addEventListener('wheel', e => {
 for (const t of ['gesturestart', 'gesturechange']) addEventListener(t, e => e.preventDefault(), { passive: false });
 
 // ---------- Griglia (disegnata a schermo ma solo dentro il rettangolo, con linee sempre sottili) ----------
-function paintGrid() {
-  const gc = gridPreview ? '#ff2bd6' : `color-mix(in srgb, ${grid.color} ${grid.opacity}%, transparent)`, dk = 'rgba(0, 0, 0, .4)';
-  gridEl.style.backgroundImage = !GRIGLIA_FORME.semplice(grid) || TELA ? 'none' :
-    `linear-gradient(to right, ${gc} 1px, transparent 0), linear-gradient(to bottom, ${gc} 1px, transparent 0),` +
-    `linear-gradient(to right, ${dk} 3px, transparent 0), linear-gradient(to bottom, ${dk} 3px, transparent 0)`;
-  placeGrid();
-}
-// Le forme diverse dai quadrati (o i quadrati ruotati) si disegnano su un canvas dentro #grid (griglia-forme.js)
+// Si disegna su un canvas dentro #grid, con ogni linea su un pixel intero dello schermo: con il motivo in
+// CSS le linee cambiavano spessore mentre la mappa si muoveva, e quelle sul bordo sfarfallavano.
+function paintGrid() { placeGrid(); }
 let gridTela = null;
 function placeGrid() {
   const r = boardRect(), s = view.s, o = gridOrigin();
-  const x0 = Math.round(view.x + r.x * s), y0 = Math.round(view.y + r.y * s);
-  const x1 = Math.round(view.x + (r.x + r.w) * s), y1 = Math.round(view.y + (r.y + r.h) * s);
-  const l = Math.max(0, x0), t = Math.max(0, y0), rr = Math.min(innerWidth, x1), bb = Math.min(innerHeight, y1);
+  // risoluzione piena dello schermo (non limitata a 2 come la tela della mappa): qui sono solo righe sottili
+  const dpr = graficaLeggera() ? 1 : Math.min(devicePixelRatio || 1, 3);
+  const pix = v => Math.round(v * dpr) / dpr;
+  // il riquadro parte da un pixel CSS che è anche un pixel intero dello schermo (al 125% uno ogni 4),
+  // se no il browser ricampiona il canvas e le righe si sfocano a tratti
+  const giu = v => { let n = Math.floor(v); for (let k = 0; k < 7 && (n * (devicePixelRatio || 1)) % 1; k++) n--; return n; };
+  // i lati veri del rettangolo sullo schermo, e il riquadro che li contiene
+  const bx = view.x + r.x * s, by = view.y + r.y * s, bx1 = view.x + (r.x + r.w) * s, by1 = view.y + (r.y + r.h) * s;
+  const l = Math.max(0, giu(bx)), t = Math.max(0, giu(by));
+  const rr = Math.min(innerWidth, Math.ceil(bx1)), bb = Math.min(innerHeight, Math.ceil(by1));
   const visible = (!!grid.show && !grid.hideLines || gridPreview) && rr > l && bb > t;
   gridEl.classList.toggle('on', visible);
-  const semplice = GRIGLIA_FORME.semplice(grid);
-  // con le dita anche i quadrati si disegnano sul canvas (vedi grigliaQuadrati)
-  const suTela = !semplice || !!TELA;
-  if (gridTela) gridTela.hidden = !visible || !suTela;
+  gridEl.classList.toggle('benvenuto', bgBox.dataset.url === DEFAULT_BG);   // vedi style.css
   if (!visible) return;
   Object.assign(gridEl.style, { left: l + 'px', top: t + 'px', width: rr - l + 'px', height: bb - t + 'px' });
-  if (suTela) {
-    if (!gridTela) { gridTela = document.createElement('canvas'); gridTela.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%'; gridEl.appendChild(gridTela); }
-    const dpr = dprTela(), W = rr - l, H = bb - t;
-    if (gridTela.width !== Math.round(W * dpr) || gridTela.height !== Math.round(H * dpr)) { gridTela.width = Math.round(W * dpr); gridTela.height = Math.round(H * dpr); }
-    const ctx = gridTela.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const colore = gridPreview ? '#ff2bd6' : grid.color, alfa = gridPreview ? 1 : (+grid.opacity || 85) / 100;
-    ctx.globalAlpha = alfa;
-    if (semplice) grigliaQuadrati(ctx, dpr, Math.max(3, grid.size * s), view.x + o.x * s - l, view.y + o.y * s - t, W, H, colore);
-    else GRIGLIA_FORME.disegna(ctx, grid, o, view, l, t, W, H, colore, 'rgba(0, 0, 0, .4)');
-    ctx.globalAlpha = 1;
-    return;
-  }
-  const c = Math.max(3, grid.size * s), px = view.x + o.x * s - l, py = view.y + o.y * s - t;
-  Object.assign(gridEl.style, { backgroundSize: `${c}px ${c}px` });
-  gridEl.style.backgroundPosition = `${px}px ${py}px, ${px}px ${py}px, ${px - 1}px ${py - 1}px, ${px - 1}px ${py - 1}px`;
+  if (!gridTela) { gridTela = document.createElement('canvas'); gridTela.style.cssText = 'position:absolute;left:0;top:0'; gridEl.appendChild(gridTela); }
+  const W = rr - l, H = bb - t, cw = Math.ceil(W * dpr), ch = Math.ceil(H * dpr);
+  if (gridTela.width !== cw || gridTela.height !== ch) { gridTela.width = cw; gridTela.height = ch; }
+  Object.assign(gridTela.style, { width: cw / dpr + 'px', height: ch / dpr + 'px' });   // un pixel del canvas = uno dello schermo
+  const ctx = gridTela.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw / dpr, ch / dpr);
+  const colore = gridPreview ? '#ff2bd6' : grid.color, alfa = gridPreview ? 1 : (+(grid.opacity ?? 85)) / 100;
+  const bordi = { x0: pix(bx - l), y0: pix(by - t), x1: pix(bx1 - l), y1: pix(by1 - t) };
+  ctx.save();
+  ctx.beginPath(); ctx.rect(bordi.x0, bordi.y0, bordi.x1 - bordi.x0, bordi.y1 - bordi.y0); ctx.clip();
+  ctx.globalAlpha = alfa;
+  if (GRIGLIA_FORME.semplice(grid)) grigliaQuadrati(ctx, dpr, Math.max(3, grid.size * s), view.x + o.x * s - l, view.y + o.y * s - t, W, H, colore, bordi);
+  else GRIGLIA_FORME.disegna(ctx, grid, o, view, l, t, W, H, colore, 'rgba(0, 0, 0, .4)');
+  ctx.restore();
 }
-// I quadrati sui dispositivi touch. Con lo sfondo CSS (sul computer) Safari dell'iPhone, mentre si
-// trascina la mappa, ridisegnava il motivo a ogni frazione di pixel: le linee cambiavano spessore e
-// posizione da un fotogramma all'altro e la griglia «tremava». Qui ogni linea cade sempre su un pixel
-// intero dello schermo, larga 1 px con l'ombra scura di 3 px sotto, come quella del computer.
-function grigliaQuadrati(ctx, dpr, c, px, py, W, H, colore) {
+// I quadrati: linee larghe 1 px (un numero intero di pixel dello schermo, anche al 125%) con l'ombra scura di 3 px sotto. Quelle che cadono su un lato del
+// rettangolo stanno tutte dentro, sempre intere (se no, secondo l'arrotondamento, si assottigliavano
+// o sparivano mentre la mappa si muoveva).
+function grigliaQuadrati(ctx, dpr, c, px, py, W, H, colore, b) {
   const pix = v => Math.round(v * dpr) / dpr;
+  const u = Math.max(1, Math.round(dpr)) / dpr;
+  const dentro = (v, da, a) => Math.abs(v - da) <= 1 ? da : Math.abs(v - a) <= 1 ? a - u : v;
   const xs = [], ys = [];
-  for (let x = px - Math.ceil((px + 3) / c) * c; x <= W + 3; x += c) xs.push(pix(x));
-  for (let y = py - Math.ceil((py + 3) / c) * c; y <= H + 3; y += c) ys.push(pix(y));
+  for (let x = px - Math.ceil((px + 3) / c) * c; x <= W + 3; x += c) xs.push(dentro(pix(x), b.x0, b.x1));
+  for (let y = py - Math.ceil((py + 3) / c) * c; y <= H + 3; y += c) ys.push(dentro(pix(y), b.y0, b.y1));
   const a = ctx.globalAlpha;
   ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0, 0, 0, .4)';
-  for (const x of xs) ctx.fillRect(x - 1, 0, 3, H);
-  for (const y of ys) ctx.fillRect(0, y - 1, W, 3);
+  for (const x of xs) ctx.fillRect(x - u, 0, 3 * u, H);
+  for (const y of ys) ctx.fillRect(0, y - u, W, 3 * u);
   ctx.globalAlpha = a; ctx.fillStyle = colore;
-  for (const x of xs) ctx.fillRect(x, 0, 1, H);
-  for (const y of ys) ctx.fillRect(0, y, W, 1);
+  for (const x of xs) ctx.fillRect(x, 0, u, H);
+  for (const y of ys) ctx.fillRect(0, y, W, u);
 }
 // Le celle partono dall'angolo in alto a sinistra del rettangolo, spostate di grid.ox, grid.oy
 // (per farle combaciare con la griglia disegnata sulla mappa). Tutti passano da queste funzioni.
@@ -683,8 +689,22 @@ function resizeEl(el, dx, dy) {
   el.style.width = (R - L) + 'px'; el.style.height = (B - T) + 'px';
 }
 
+let dito = false;
+// Tocco aptico mentre si trascina un segnalino col dito: un colpetto a ogni casella, più forte se va veloce.
+let apticoUltimo = null;
+function apticoPasso(p, quando) {
+  if (!window.LibreAptico) return;
+  if (!apticoUltimo) apticoUltimo = { x: origX, y: origY, t: quando - 250 };
+  const passo = Math.hypot(p.x - apticoUltimo.x, p.y - apticoUltimo.y);
+  if (passo < grid.size * 0.9) return;
+  const veloce = passo / grid.size / Math.max(30, quando - apticoUltimo.t) * 1000;   // caselle al secondo
+  apticoUltimo = { x: p.x, y: p.y, t: quando };
+  if (dito) LibreAptico.colpo(0.25 + veloce * 0.04, 0.6);
+}
+
 viewport.addEventListener('pointermove', e => {
   if (!mode) return;
+  dito = e.pointerType === 'touch';
   const dx = e.clientX - startX, dy = e.clientY - startY;
   if (mode === 'ping') {
     if (livePing || Math.hypot(dx, dy) <= 6) return;
@@ -705,6 +725,7 @@ viewport.addEventListener('pointermove', e => {
     activeEl.style.left = p.x + 'px';
     activeEl.style.top  = p.y + 'px';
     if (Math.hypot(dx, dy) > 3) photoMoved = true;
+    if (photoMoved) apticoPasso(p, e.timeStamp);
     for (const g of group) { g.el.style.left = g.x + (p.x - origX) + 'px'; g.el.style.top = g.y + (p.y - origY) + 'px'; }
     if (photoMoved && typeof misuraTrascinamento === 'function') misuraTrascinamento(activeEl, origX, origY);
   } else if (mode === 'frame') {
@@ -736,6 +757,9 @@ function stop() {
   // passato per un passaggio (le scale fra due piani)? esce dall'altra parte (per i giocatori in rete decide il server)
   if (mode === 'photo' && photoMoved && activeEl && typeof dopoSpostamento === 'function') dopoSpostamento([[activeEl, origX, origY], ...group.map(g => [g.el, g.x, g.y])]);
   group = [];
+  // il segnalino posato
+  if (mode === 'photo' && photoMoved && dito && window.LibreAptico) LibreAptico.colpo(0.75, 0.3);
+  apticoUltimo = null; dito = false;
   if (typeof misuraTrascinamento === 'function') misuraTrascinamento(null);
   const wasFrame = activeEl === bgBox || activeEl === board;
   clearTimeout(holdTimer); holdTimer = 0;
@@ -1293,6 +1317,13 @@ function renderSceneUI() {
       });
       row.append(del);
     }
+    if (cartelleAttive()) {                                   // sul telefono i comandi stanno dietro «⋯»
+      const altro = document.createElement('button');
+      altro.type = 'button'; altro.className = 'altro'; altro.textContent = '⋯'; altro.title = 'Altri comandi';
+      altro.setAttribute('aria-label', 'Altri comandi'); altro.setAttribute('aria-expanded', 'false');
+      altro.addEventListener('click', e => { e.stopPropagation(); altro.setAttribute('aria-expanded', row.classList.toggle('azioniAperte')); });
+      row.append(altro);
+    }
     return row;
   }));
   if (typeof afterSceneUI === 'function') afterSceneUI();
@@ -1658,7 +1689,7 @@ function spiegazioniDietroI(content) {
   const SCHEDE = [['tuo', 'Per me'], ['campagna', 'Campagna'], ['scena', 'Scena']];
   // l'ordine dentro ogni scheda; senza nome = sezione da sola, fuori dai sottogruppi
   const GRUPPI = {
-    tuo: [['', ['look']], ['Audio e voce', ['voce', 'soundVol']], ['Chat e schede', ['chat', 'sheets', 'compendio', 'bambino']],
+    tuo: [['', ['accesso', 'look']], ['Audio', ['soundVol']], ['Chat e schede', ['chat', 'sheets', 'compendio', 'bambino']],
       ['Strumenti', ['tools', 'ordineStrumenti', 'ping']], ['Altro', ['controller', 'tastiera', 'mapmaker', 'discord', 'ore']]],
     campagna: [['Regole e segnalini', ['sistema', 'regole', 'caselle']], ['Mappa e nebbia', ['fog', 'hidden', 'res', 'gridDefault']], ['Salvataggi', ['livelli', 'backup']]],
     scena: [['', ['grid', 'map', 'border', 'sceneMov', 'sceneMusic']]]
@@ -1805,23 +1836,52 @@ function segmented(root, get, set) {
 }
 const syncTheme = segmented($('themeSeg'), () => settings.theme, v => { settings.theme = v; settings.prefT = Date.now(); applyTheme(); scheduleBoardSave(); });
 // la lingua dell'interfaccia, anche in partita: ognuno la sua (vale per questo dispositivo)
-// Schermo intero: toglie barra di ricerca e schede del browser (dove il browser lo permette)
+// Schermo intero: toglie barra di ricerca e schede del browser (dove il browser lo permette).
+// Si comanda dal tasto in barra e dalle Impostazioni. Su telefono e tablet è acceso di partenza: il browser
+// lo concede solo dentro un tocco, quindi parte al primo. Chi lo spegne non se lo ritrova acceso.
 {
-  const btn = $('schermoIntBtn'), riga = $('schermoIntRiga');
+  const btn = $('schermoIntBtn'), riga = $('schermoIntRiga'), tasto = $('schermoIntTasto');
   const el = document.documentElement;
   const richiedi = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (btn && richiedi) {
+  const nellApp = !!(window.LIBRE_NATIVO && window.LIBRE_NATIVO.disponibile);   // l'app è già a tutto schermo
+  if (richiedi && !nellApp) {
+    const PREF = 'libre-schermo-intero';
+    const voluto = () => { try { return localStorage.getItem(PREF) !== '0'; } catch { return true; } };
+    const ricorda = v => { try { localStorage.setItem(PREF, v ? '1' : '0'); } catch {} };
     const attivo = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-    const aggiorna = () => { btn.textContent = tr(attivo() ? 'Disattiva' : 'Attiva'); btn.classList.toggle('on', attivo()); };
-    btn.addEventListener('click', () => {
-      try {
-        if (attivo()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-        else Promise.resolve(richiedi.call(el)).catch(() => setStatus(tr('Questo browser non permette lo schermo intero.')));
-      } catch {}
-    });
+    let entrato = false;                  // una volta usciti (anche col gesto del telefono) non si rientra da soli
+    const entra = avvisa => {
+      const no = () => { if (avvisa) setStatus(tr('Questo browser non permette lo schermo intero.')); };
+      try { Promise.resolve(richiedi.call(el)).catch(no); } catch { no(); }
+    };
+    const cambia = () => {
+      entrato = true; ricorda(!attivo());
+      if (!attivo()) return entra(true);
+      try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch {}
+    };
+    const aggiorna = () => {
+      const on = attivo();
+      if (on) entrato = true;
+      if (btn) { btn.textContent = tr(on ? 'Disattiva' : 'Attiva'); btn.classList.toggle('on', on); }
+      if (tasto) {
+        tasto.classList.toggle('on', on);
+        tasto.title = tr(on ? 'Esci dallo schermo intero' : 'Schermo intero');
+        tasto.setAttribute('aria-label', tasto.title);
+      }
+    };
+    btn?.addEventListener('click', cambia);
+    if (tasto) { tasto.hidden = false; tasto.addEventListener('click', cambia); }
     document.addEventListener('fullscreenchange', aggiorna);
     document.addEventListener('webkitfullscreenchange', aggiorna);
+    addEventListener('lingua', aggiorna);
     aggiorna();
+    // in salita (non in cattura): così un tocco che apre la scelta di un file o condivide fa prima il suo lavoro
+    addEventListener('click', e => {
+      if (entrato || attivo() || !voluto() || !matchMedia('(pointer: coarse)').matches || el.classList.contains('vista-giocatore')) return;
+      // scrivendo si aprirebbe la tastiera (l'iPad esce dallo schermo intero); file e collegamenti vogliono il tocco per sé
+      if (e.target.closest?.('input, textarea, select, label, a[href], [contenteditable], #schermoIntTasto, #schermoIntBtn')) return;
+      entra(false);
+    });
   } else if (riga) { riga.hidden = true; if (riga.nextElementSibling) riga.nextElementSibling.hidden = true; }
 }
 if (window.LIBRE_I18N && $('linguaSeg')) {
@@ -2846,6 +2906,7 @@ const tagNascosto = m => m.cieco ? ' · ' + tr('⟦locked⟧ segreto') : m.secre
 /** Riassunto dell'ultimo tiro sotto ai dadi. */
 function diceShowLast(m) {
   if (!m || !m.rolls) return;
+  if (window.LibreAptico) LibreAptico.tiro(m);
   const drop = new Set(m.drop || []);
   const kept = m.rolls.filter((_, i) => !drop.has(i));
   const tag = m.adv === 'adv' ? ' (vantaggio)' : m.adv === 'dis' ? ' (svantaggio)' : '';

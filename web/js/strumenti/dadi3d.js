@@ -439,7 +439,7 @@
   addEventListener('resize', adatta);
 
   /** Prepara l'animazione di un tiro: i dadi (al massimo 12), dove si fermano, da dove partono. */
-  function scena(msg) {
+  function scena(msg, proprio) {
     const { w, h } = dimensioni();
     const rolls = (msg.rolls || []).slice(0, 12);
     const drop = new Set(msg.drop || []);
@@ -474,8 +474,23 @@
       });
     });
     let fine = corpi.reduce((m, d) => Math.max(m, d.ritardo), 0) + (moto ? TEMPO_VOLO : 0), fisica = false;
-    if (moto && !leggera()) { const nf = simula(corpi, S, w, h); fisica = true; fine = nf * 1000 / 60; }
-    return { corpi, moto, fisica, fine, durata: fine + TENUTA + DISSOLVENZA, t0: 0, msg };
+    let urti = [];
+    if (moto && !leggera()) { const r = simula(corpi, S, w, h); urti = r.urti; fisica = true; fine = r.nf * 1000 / 60; }
+    else if (moto) {                                    // animazione semplice: i rimbalzi stanno a intervalli uguali
+      for (const d of corpi) for (let k = 1; k <= d.rimbalzi; k++) urti.push(urto(d, d.ritardo + TEMPO_VOLO * k / d.rimbalzi, k === d.rimbalzi ? 0.15 : 1 - k / d.rimbalzi));
+    }
+    // il tocco aptico segue solo i propri dadi
+    urti = proprio ? urti.sort((a, b) => a.t - b.t) : [];
+    return { corpi, moto, fisica, fine, urti, prossimo: 0, durata: fine + TENUTA + DISSOLVENZA, t0: 0, msg };
+  }
+
+  // ---------- il tocco aptico di un urto ----------
+  // forza = quanto va veloce il dado nell'urto (0..1) per il suo «peso»; secchezza = la sua forma (il d4 punge,
+  // il d20 quasi rotola). Contro bordi e altri dadi il colpo è più secco che sul tavolo.
+  const TATTO = { 4: [0.8, 0.9], 6: [0.9, 0.7], 8: [0.85, 0.65], 10: [0.9, 0.55], 12: [0.95, 0.45], 20: [1, 0.35] };
+  function urto(d, t, v, secco = 0) {
+    const [peso, s] = TATTO[d.cs[0].modTipo] || TATTO[20];
+    return { t, f: (0.15 + 0.85 * Math.pow(Math.max(0, Math.min(1, v)), 0.8)) * peso, s: Math.min(1, s + secco) };
   }
 
   // ---------- la fisica (grafica normale): i dadi si lanciano, rimbalzano a caso e si scontrano ----------
@@ -499,11 +514,13 @@
       const x0 = lato < 0 ? xmin - r * 2.5 : xmax + r * 2.5, y0 = R_(ymin, ymax);
       const dir = Math.atan2((ymin + ymax) / 2 - y0 + R_(-90, 90), (xmin + xmax) / 2 - x0 + R_(-w * .15, w * .15));
       const sp = R_(900, 1500) * Math.min(1.2, w / 900 + 0.3);
-      return { r, x: x0, y: y0, vx: Math.cos(dir) * sp, vy: Math.sin(dir) * sp, hz: R_(60, 160), vz: R_(150, 420), e: R_(.38, .62),
+      return { d, r, x: x0, y: y0, vx: Math.cos(dir) * sp, vy: Math.sin(dir) * sp, hz: R_(60, 160), vz: R_(150, 420), e: R_(.38, .62),
         R: asse(norm([R_(-1, 1), R_(-1, 1), R_(-1, 1)]), R_(0, 6.28)), wf: [R_(-9, 9), R_(-9, 9), R_(-9, 9)],
         t0: k * 0.07 + R_(0, 0.06), dentro: false, fr: [] };
     });
     const maxT = 2.7; let nf = 0;
+    const urti = [];
+    const batte = (q, v, da, secco) => { if (v > da) urti.push(urto(q.d, nf * 1000 / 60, (v - da) / 1000, secco)); };
     for (let st = 0; st < maxT * FPS * SUB; st++) {
       const t = st * dt;
       for (const q of D) {
@@ -512,6 +529,7 @@
         if (q.hz <= 0) {
           q.hz = 0;
           if (Math.abs(q.vz) > 70) {                                   // rimbalzo: un calcio a caso in avanti e di lato, e un giro
+            batte(q, -q.vz, 70);
             q.vz = -q.vz * q.e;
             const sp = Math.hypot(q.vx, q.vy);
             q.vx += R_(-1, 1) * (90 + sp * .28); q.vy += R_(-1, 1) * (90 + sp * .28);
@@ -525,11 +543,11 @@
         // pareti (solo dopo essere entrati nel tavolo)
         if (!q.dentro && q.x > xmin + q.r && q.x < xmax - q.r) q.dentro = true;
         if (q.dentro) {
-          if (q.x < xmin + q.r) { q.x = xmin + q.r; q.vx = Math.abs(q.vx) * .62; q.vy += R_(-1, 1) * 60; }
-          if (q.x > xmax - q.r) { q.x = xmax - q.r; q.vx = -Math.abs(q.vx) * .62; q.vy += R_(-1, 1) * 60; }
+          if (q.x < xmin + q.r) { batte(q, -q.vx, 40, 0.15); q.x = xmin + q.r; q.vx = Math.abs(q.vx) * .62; q.vy += R_(-1, 1) * 60; }
+          if (q.x > xmax - q.r) { batte(q, q.vx, 40, 0.15); q.x = xmax - q.r; q.vx = -Math.abs(q.vx) * .62; q.vy += R_(-1, 1) * 60; }
         }
-        if (q.y < ymin + q.r) { q.y = ymin + q.r; q.vy = Math.abs(q.vy) * .62; q.vx += R_(-1, 1) * 60; }
-        if (q.y > ymax - q.r) { q.y = ymax - q.r; q.vy = -Math.abs(q.vy) * .62; q.vx += R_(-1, 1) * 60; }
+        if (q.y < ymin + q.r) { batte(q, -q.vy, 40, 0.15); q.y = ymin + q.r; q.vy = Math.abs(q.vy) * .62; q.vx += R_(-1, 1) * 60; }
+        if (q.y > ymax - q.r) { batte(q, q.vy, 40, 0.15); q.y = ymax - q.r; q.vy = -Math.abs(q.vy) * .62; q.vx += R_(-1, 1) * 60; }
       }
       // scontri fra dadi: cerchi uguali, urto quasi elastico, un po' di giro a caso
       for (let i = 0; i < D.length; i++) for (let j = i + 1; j < D.length; j++) {
@@ -541,6 +559,7 @@
         a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
         const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
         if (rv < 0) {
+          batte(a, -rv, 60, 0.3);
           const imp = -(1 + 0.78) * rv / 2;
           a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
           if (-rv > 120) { a.wf = [R_(-1, 1) * 10, R_(-1, 1) * 10, R_(-1, 1) * 10]; b.wf = [R_(-1, 1) * 10, R_(-1, 1) * 10, R_(-1, 1) * 10]; a.vz += 120; b.vz += 120; a.hz += 1; b.hz += 1; }
@@ -570,7 +589,7 @@
       d.f0 = Math.max(1, Math.floor(sf * 0.5));
       d.corr = d.parti.map(pt => inAsse(mul(pt.fin, transp(fr[sf].R))));
     });
-    return nf;
+    return { nf, urti };
   }
   const indovina = v => [4, 6, 8, 10, 12, 20].find(s => s >= v) || 100;
   const ease = t => 1 - Math.pow(1 - t, 3);
@@ -667,6 +686,10 @@
     if (!corrente) return;
     if (!corrente.t0) corrente.t0 = ts;
     const t = ts - corrente.t0;
+    // gli urti arrivati in questa immagine: si sente il più forte
+    let forte = null;
+    for (const u = corrente.urti; corrente.prossimo < u.length && u[corrente.prossimo].t <= t; corrente.prossimo++) if (!forte || u[corrente.prossimo].f > forte.f) forte = u[corrente.prossimo];
+    if (forte && window.LibreAptico) LibreAptico.colpo(forte.f, forte.s);
     const { w, h, dpr } = dimensioni();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -688,10 +711,10 @@
     if (coda.length) { avvia(coda.shift()); return; }
     if (canvas) { canvas.remove(); canvas = null; ctx = null; }
   }
-  function avvia(msg) {
+  function avvia({ msg, proprio }) {
     preparaCanvas();
     Modelli.preparaVista();
-    corrente = scena(msg);
+    corrente = scena(msg, proprio);
     if (coda.length) corrente.durata = Math.min(corrente.durata, corrente.fine + 700 + DISSOLVENZA);   // c'è altro in coda: tenuta più corta
     if (!raf) raf = requestAnimationFrame(giro);
   }
@@ -705,7 +728,7 @@
         if (!proprio && !pref.altri) return false;
         if (document.hidden) return false;
         if (coda.length >= 3) coda.shift();
-        if (corrente) coda.push(msg); else avvia(msg);
+        if (corrente) coda.push({ msg, proprio }); else avvia({ msg, proprio });
         return true;
       } catch (e) { return false; }
     },

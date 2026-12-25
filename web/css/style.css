@@ -65,6 +65,8 @@ html.mappaSuTela #map, html.mappaSuTela #boardFill { visibility: hidden; }
 #bgBox .mapPezzi img { position: absolute; display: block; pointer-events: none; user-select: none; }
 #grid { position: absolute; z-index: 1; display: none; pointer-events: none; }   /* posizione e misura: da script, dentro il rettangolo */
 #grid.on { display: block; }
+/* sulla schermata di benvenuto, finché non c'è un segnalino, la griglia copriva la scritta */
+#viewport:not(:has(#world > .photo)) #grid.benvenuto { display: none; }
 #world { z-index: 2; }
 /* livello "Mappa": i segnalini non si toccano, si muove lo sfondo */
 #viewport.layer-map .photo { pointer-events: none; }
@@ -277,11 +279,6 @@ body.menu-open #sideToggle svg { transform: rotate(180deg); }
 .asset:hover .del, .asset .del:focus-visible { opacity: 1; }
 .asset .del:hover { background: #d33; }
 
-@media (prefers-reduced-motion: reduce) {
-  #side.open, #side.closing { animation-duration: .01s; }
-  #sideToggle { transition: none; }
-}
-
 /* ---------- Dadi ---------- */
 #dice {
   position: fixed; left: 14px; top: 14px; z-index: 100003;
@@ -454,6 +451,34 @@ body.menu-open #sideToggle svg { transform: rotate(180deg); }
 #sceneBtn:hover { background: rgba(60, 50, 110, .6); }
 /* «Esci»: solo per chi gioca (chi conduce ha «Torna alla home» nel menu delle scene), e solo se l'app c'è */
 #dockEsci { display: none; }
+/* iPhone: come aggiungere il tavolo alla schermata Home (guida-home.js) */
+/* (i !important: sul telefono mobile.css tiene tutte le finestre un po' più strette dello schermo) */
+#guidaHome {
+  width: 100%; height: 100%; max-width: none !important; max-height: none !important; margin: 0; border: 0; box-sizing: border-box; overflow: auto; outline: 0;
+  padding: calc(64px + env(safe-area-inset-top)) 26px calc(24px + env(safe-area-inset-bottom)) !important;
+  background: radial-gradient(120% 60% at 50% 100%, #2c2260, #12151c 70%); color: #e8ecf3; text-align: center; line-height: 1.45;
+}
+#guidaHome img { display: block; margin: 0 auto 22px; border-radius: 22px; }
+#guidaHome h2 { margin: 0 0 12px; font-size: 25px; line-height: 1.2; }
+#guidaHome p { margin: 0 0 20px; }
+#guidaHome .ghSotto, #guidaHome .ghDove { color: #a9b2c4; }
+#guidaHome .ghDove { font-size: 13px; }
+#guidaHome .ghTocca { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; }
+#guidaHome .ghTocca svg { color: #9b82ff; }
+#guidaHome button { font: inherit; color: inherit; cursor: pointer; }
+#guidaHome .ghX { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border: 0; background: none; font-size: 22px; }
+#guidaHome .ghAvanti { width: 100%; max-width: 340px; padding: 14px 22px; border: 0; border-radius: 26px; background: #7c5cff; color: #fff; font-weight: 600; }
+
+/* il tasto dello schermo intero, in barra */
+#schermoIntTasto {
+  width: 44px; height: 44px; border-radius: 22px; padding: 0; flex: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  background: rgba(18, 21, 28, .55); border: 1px solid rgba(255, 255, 255, .22);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 22px rgba(0, 0, 0, .4);
+}
+#schermoIntTasto[hidden], #schermoIntTasto .chiudi, #schermoIntTasto.on .apri { display: none; }
+#schermoIntTasto.on .chiudi { display: block; }
+#schermoIntTasto:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 body.net-player #dockEsci:not([hidden]) {
   display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 22px; font-size: 14px; color: #fff; text-decoration: none; white-space: nowrap;
   background: rgba(18, 21, 28, .55); -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
@@ -599,8 +624,8 @@ html:not(.ui-tel) body.menu-open #dock { max-width: calc(100vw - min(var(--side-
 /* La barra sta al centro dello schermo, qualunque sia il numero dei suoi pulsanti (--dock-w la misura
    extras.js). Si sposta solo se così coprirebbe gli strumenti a sinistra o il pannello di destra aperto:
    in quel caso resta il più vicino possibile al centro. */
-html:not(.ui-tel) :is(#dock, #dockZone) { left: clamp(calc(var(--dock-w, 0px) / 2 + 84px), 50%, calc(100% - var(--dock-w, 0px) / 2 - 12px)); }
-html:not(.ui-tel) body.menu-open :is(#dock, #dockZone) { left: clamp(calc(var(--dock-w, 0px) / 2 + 84px), 50%, calc(100% - min(var(--side-w, 340px), 92vw) - 12px - var(--dock-w, 0px) / 2)); }
+html:not(.ui-tel, .ui-cassetto) :is(#dock, #dockZone) { left: clamp(calc(var(--dock-w, 0px) / 2 + 84px), 50%, calc(100% - var(--dock-w, 0px) / 2 - 12px)); }
+html:not(.ui-tel, .ui-cassetto) body.menu-open :is(#dock, #dockZone) { left: clamp(calc(var(--dock-w, 0px) / 2 + 84px), 50%, calc(100% - min(var(--side-w, 340px), 92vw) - 12px - var(--dock-w, 0px) / 2)); }
 
 /* risultato grande del tiro, quando la chat è chiusa */
 #dicePop {
