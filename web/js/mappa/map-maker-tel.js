@@ -23,7 +23,7 @@ window.LibreMapMakerTel = function (api, radice) {
   const manico = el('button', { type: 'button', class: 'mmTelManico', onclick: () => apri(aperto === 'strumenti' ? '' : 'strumenti') });
   const orecchia = bottone('mmTelOrecchia', T('Opzioni dello strumento'), () => apri('opzioni'), svg('<path d="M15 5l-7 7 7 7"/>'));
   const titolo = el('b');
-  const testa = el('div', { class: 'mmTelTesta' }, el('i', { class: 'mmTelBarretta' }), titolo, bottone('mmIcona mmTelX', T('Chiudi'), () => apri(''), api.ico('chiudi')));
+  const testa = el('div', { class: 'mmTelTesta' }, el('i', { class: 'mmTelBarretta' }), titolo, bottone('mmIcona mmTelX', T('Chiudi'), () => chiudi(), api.ico('chiudi')));
   const corpoMenu = el('div', { class: 'mmTelCorpo' });
   const menu = el('div', { class: 'mmTelMenu' }, corpoMenu);
   const intero = bottone('mmTelIntero', T('Mostra tutta la mappa'), () => { const b = q('.mmHint button:not(.mmAiutoBt)'); if (b) b.click(); },
@@ -47,23 +47,44 @@ window.LibreMapMakerTel = function (api, radice) {
   function apri(cosa) {
     if (!modo) cosa = '';
     if (cosa && cosa === aperto) cosa = '';
+    // lasciato il foglio dell'area per un altro, il menu si toglie ma l'area resta scelta (serve a Pennello e Gomma)
+    if (aperto === 'area' && cosa !== 'area') { aperto = ''; api.lasciaArea(true); }
     // chiuse le opzioni si chiudono anche i generatori: un'anteprima rimasta sotto non lascerebbe disegnare
     const gen = q('.mmGen');
     if (aperto === 'opzioni' && cosa !== 'opzioni' && api.gen && gen && !gen.hidden) api.gen.chiudi();
     aperto = cosa;
-    for (const n of ['strumenti', 'opzioni', 'menu']) radice.classList.toggle('mmAperto-' + n, aperto === n);
+    for (const n of ['strumenti', 'opzioni', 'menu', 'area']) radice.classList.toggle('mmAperto-' + n, aperto === n);
     if (aperto === 'menu') {                              // il menu File si riempie (spunta della griglia) col suo pulsante
       const m = q('.mmMenu'); if (m && m.hidden) q('.mmBtFile').click();
     }
     aggiorna();
     if (modo === 'cor') disponi();
+    if (modo === 'vert' && aperto) alza(salvate()[aperto]);
+  }
+  // chiudere davvero (X, barretta, trascinato in basso): l'area scelta si lascia
+  function chiudi() { if (aperto === 'area') { aperto = 'menu'; api.lasciaArea(); } apri(''); }
+
+  // ---- in verticale ogni foglio resta all'altezza dove lo si lascia ----
+  const CHIAVE = 'libre-map-maker-fogli', TESTA = 56, MINIMA = 140;
+  const salvate = () => { try { return JSON.parse(localStorage.getItem(CHIAVE)) || {}; } catch { return {}; } };
+  const corpo = () => q(aperto === 'strumenti' ? '.mmStrumenti' : aperto === 'opzioni' ? '.mmPannello' : '.mmTelMenu');
+  // il contenuto intero, ma mai oltre i tre quarti dello schermo
+  function massima() {
+    const c = corpo(); c.style.height = 'auto';
+    const intera = c.getBoundingClientRect().height + TESTA; c.style.height = '';
+    return Math.max(MINIMA, Math.round(Math.min(intera, innerHeight * 0.75)));
+  }
+  const DI_PARTENZA = { opzioni: h => h * 0.46 + TESTA, menu: h => h * 0.62 + TESTA, area: h => h * 0.4 + TESTA };
+  function alza(voluta) {
+    const max = massima(), parte = DI_PARTENZA[aperto];
+    radice.style.setProperty('--mm-h', Math.round(Math.max(MINIMA, Math.min(max, voluta || (parte ? parte(innerHeight) : max)))) + 'px');
   }
 
   function aggiorna() {
     if (!modo) return;
     const b = q('.mmStrumenti button.attivo'), scelto = q('.mmScelto'), ha = scelto && !scelto.hidden && scelto.querySelector('h4');
     const gen = q('.mmGen'), nome = gen && !gen.hidden ? T('Generatori') : ha ? ha.textContent : b ? b.textContent : T('Opzioni');
-    titolo.textContent = aperto === 'menu' ? T('Mappa') : nome;
+    if (aperto !== 'area') titolo.textContent = aperto === 'menu' ? T('Mappa') : aperto === 'strumenti' ? T('Strumenti') : nome;
     nomeAttrezzo.textContent = nome;
     if (b) {
       icoAttrezzo.replaceChildren(b.querySelector('.mmIco').cloneNode(true));
@@ -132,11 +153,28 @@ window.LibreMapMakerTel = function (api, radice) {
     aggiorna();
   }
 
-  // la testata dei fogli si tira giù per chiuderli
+  // la testata si trascina per alzare o abbassare il foglio; sotto il minimo si chiude, e un tocco sulla barretta lo chiude
   let presa = null;
-  testa.addEventListener('pointerdown', e => { if (modo === 'vert' && !e.target.closest('button')) { presa = e.clientY; testa.setPointerCapture(e.pointerId); } });
-  testa.addEventListener('pointerup', e => { if (presa !== null && e.clientY - presa > 40) apri(''); presa = null; });
-  testa.addEventListener('pointercancel', () => { presa = null; });
+  testa.addEventListener('pointerdown', e => {
+    if (modo !== 'vert' || e.target.closest('button')) return;
+    // l'altezza di adesso va letta prima di massima(), che per misurare il contenuto chiude il foglio un istante
+    const ora = Math.round(TESTA + corpo().getBoundingClientRect().height), barretta = e.clientY - testa.getBoundingClientRect().top < 26, max = massima();
+    presa = { y: e.clientY, h: Math.min(max, ora), max, mosso: false, barretta };
+    radice.style.setProperty('--mm-h', presa.h + 'px');
+    testa.setPointerCapture(e.pointerId);
+  });
+  testa.addEventListener('pointermove', e => {
+    if (!presa) return;
+    if (Math.abs(e.clientY - presa.y) > 6) presa.mosso = true;
+    if (presa.mosso) { presa.ora = presa.h + presa.y - e.clientY; radice.style.setProperty('--mm-h', Math.round(Math.max(TESTA, Math.min(presa.max, presa.ora))) + 'px'); }
+  });
+  testa.addEventListener('pointerup', () => {
+    const p = presa; presa = null; if (!p) return;
+    if (!p.mosso) { if (p.barretta) chiudi(); else alza(salvate()[aperto]); return; }
+    if (p.ora < MINIMA) return chiudi();
+    try { localStorage.setItem(CHIAVE, JSON.stringify({ ...salvate(), [aperto]: Math.round(Math.min(p.max, p.ora)) })); } catch { /* memoria piena o negata */ }
+  });
+  testa.addEventListener('pointercancel', () => { if (presa) { presa = null; alza(salvate()[aperto]); } });
   // scelto uno strumento il cassetto si chiude; ritoccando quello già scelto si aprono le sue opzioni
   let primaStrum = '';
   q('.mmStrumenti').addEventListener('pointerdown', () => { const b = q('.mmStrumenti button.attivo'); primaStrum = b ? b.dataset.strum : ''; }, true);
@@ -154,7 +192,21 @@ window.LibreMapMakerTel = function (api, radice) {
 
   return {
     aggiorna,
-    // un tocco sulla mappa con il cassetto o il menu aperti li chiude soltanto, senza disegnare
-    chiudiSopra() { if (!modo || (aperto !== 'strumenti' && aperto !== 'menu')) return false; apri(''); return true; }
+    // col telefono coricato un tocco sulla mappa chiude soltanto il semicerchio o il menu, senza disegnare.
+    // In verticale la mappa sopra il foglio si usa normalmente
+    chiudiSopra() { if (modo !== 'cor' || (aperto !== 'strumenti' && aperto !== 'menu')) return false; apri(''); return true; },
+    // il menu dell'area scelta sta in un foglio come gli altri, non sopra i comandi. Falso = vista larga, resta il menu di sempre
+    foglioArea(m, nome) {
+      if (!modo) return false;
+      menu.append(m); if (aperto !== 'area') apri('area'); else alza(salvate().area);
+      titolo.textContent = nome; return true;
+    },
+    chiudiArea() { if (aperto === 'area') { aperto = 'menu'; apri(''); } },
+    // quanta mappa resta libera (in pixel della finestra) col foglio aperto
+    libera() {
+      const barra = q('.mmBarra').getBoundingClientRect(), f = menu.getBoundingClientRect(), r = radice.getBoundingClientRect();
+      return modo === 'cor' ? { x0: r.left + (parseFloat(radice.style.getPropertyValue('--mm-sx')) || 0) + 46, y0: barra.bottom + 8, x1: f.left - 8, y1: r.bottom - 8 }
+        : { x0: r.left + 8, y0: barra.bottom + 8, x1: r.right - 8, y1: testa.getBoundingClientRect().top - 8 };
+    }
   };
 };

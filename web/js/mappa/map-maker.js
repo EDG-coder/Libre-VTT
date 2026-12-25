@@ -103,7 +103,7 @@
   Object.assign(OGG, RILIEVI);
   const catalogo = [];                                    // oggetti da immagine (risorse/mappe/catalogo.json)
   const immagini = new Map();
-  let immagine = (f, soloMiniatura) => { let i = immagini.get(f); if (!i) { i = new Image(); i.onload = () => { if (i.serve) programma(); }; i.src = f; immagini.set(f, i); } if (!soloMiniatura) i.serve = true; return i; };
+  let immagine = (f, soloMiniatura) => { let i = immagini.get(f); if (!i) { i = new Image(); i.onload = () => { if (i.serve) { foto = null; programma(); } }; i.src = f; immagini.set(f, i); } if (!soloMiniatura) i.serve = true; return i; };
 
   // ---- progetto ----
   let P = nuovo(30, 22);
@@ -156,7 +156,7 @@
     if (s.dataset.firma !== firma) { s.dataset.firma = firma; s.replaceChildren(...voci.map(([v, n]) => el('option', { value: v, text: n }))); }
     s.value = qui;
   }
-  function salvaAuto() { clearTimeout(tAuto); tAuto = setTimeout(scrivi, 400); programmaVivo(); }
+  function salvaAuto() { vecchia = true; clearTimeout(tAuto); tAuto = setTimeout(scrivi, 400); programmaVivo(); }
   function valido(p) {
     if (!p || typeof p !== 'object') return false;
     if (!p.fx || typeof p.fx !== 'object') p.fx = { on: false, buio: 0.55, tinta: '#0a0c1e', dinamiche: true };
@@ -1331,7 +1331,8 @@
     ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#26282c'; ctx.fillRect(0, 0, r.width, r.height);
     D = conPorteAperte(PV || P);
     const { x: ox, y: oy, z } = vista;
-    disegnaMappa(ctx, z, ox, oy, r.width, r.height);
+    if (inMoto && foto) disegnaInMoto(r, d);
+    else { disegnaMappa(ctx, z, ox, oy, r.width, r.height); scatta(r, d); tieniSotto(r, d); }
     if (D.griglia && !D.libera && D.esa) lineeEsa(ctx, D, z, ox, oy, 'rgba(0,0,0,.2)', 1);
     else if (D.griglia && !D.libera) {
       ctx.strokeStyle = 'rgba(0,0,0,.17)'; ctx.lineWidth = 1; ctx.beginPath();
@@ -1353,6 +1354,50 @@
     if (strum === 'mappa' && !PV) disegnaBordi();
     if (areaSel) { ctx.save(); ctx.fillStyle = 'rgba(255,210,74,.14)'; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2; ctx.setLineDash([8, 5]); const q = areaSel; ctx.fillRect(ox + q.x0 * z, oy + q.y0 * z, (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); ctx.strokeRect(ox + q.x0 * z, oy + q.y0 * z, (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); ctx.restore(); }
     if (dimTerr) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(ox + dimTerr.x * z + 0.5, oy + dimTerr.y * z + 0.5, dimTerr.w * z, dimTerr.h * z); }
+  }
+  // ---- spostare e ingrandire ----
+  // Ridisegnare la mappa intera a ogni movimento è troppo lento (su un telefono quasi un secondo): mentre ci si muove
+  // si sposta la foto dell'ultimo disegno (senza griglia e segni, che si rifanno ogni volta perché costano poco)
+  let foto = null, sotto = null, inMoto = false, fineMoto = 0, vecchia = false;   // vecchia: la mappa è cambiata dopo la foto
+  function scatta(r, d) {
+    const c = foto ? foto.c : document.createElement('canvas');
+    if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; }
+    const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(cv, 0, 0);
+    vecchia = false; foto = { c, d, x: vista.x, y: vista.y, z: vista.z, W: r.width, H: r.height };
+  }
+  const BORDO = 0.5;                                        // mezza casella attorno: i muri sul bordo sporgono
+  // quanta mappa (in caselle) si vede nella vista data
+  let visibile = (v, W, H) => ({ x0: Math.max(-BORDO, -v.x / v.z), y0: Math.max(-BORDO, -v.y / v.z), x1: Math.min(D.w + BORDO, (W - v.x) / v.z), y1: Math.min(D.h + BORDO, (H - v.y) / v.z) });
+  let tuttaNellaFoto = (W, H) => { const a = visibile(vista, W, H), b = visibile(foto, foto.W, foto.H); return a.x0 >= b.x0 - 0.01 && a.y0 >= b.y0 - 0.01 && a.x1 <= b.x1 + 0.01 && a.y1 <= b.y1 + 0.01; };
+  function disegnaInMoto(r, d) {
+    const { x: ox, y: oy, z } = vista, q = visibile(foto, foto.W, foto.H);
+    ctx.fillStyle = '#d9cfae'; ctx.fillRect(ox, oy, D.w * z, D.h * z);
+    if (sotto && sotto.chiave === chiaveSotto() && !tuttaNellaFoto(r.width, r.height)) { ctx.drawImage(sotto.c, ox - BORDO * z, oy - BORDO * z, (D.w + 2 * BORDO) * z, (D.h + 2 * BORDO) * z); }
+    const sx = foto.x + q.x0 * foto.z, sy = foto.y + q.y0 * foto.z, sw = (q.x1 - q.x0) * foto.z, sh = (q.y1 - q.y0) * foto.z, k = foto.d;
+    // alla stessa grandezza si sposta di pixel interi: resta nitida e, se basta, non c'è niente da ridisegnare
+    const uguale = z === foto.z, dx = uguale ? sx + Math.round((ox - foto.x) * d) / d : ox + q.x0 * z, dy = uguale ? sy + Math.round((oy - foto.y) * d) / d : oy + q.y0 * z;
+    if (sw > 0 && sh > 0) ctx.drawImage(foto.c, sx * k, sy * k, sw * k, sh * k, dx, dy, uguale ? sw : (q.x1 - q.x0) * z, uguale ? sh : (q.y1 - q.y0) * z);
+  }
+  // La mappa intera in piccolo, per le parti che nella foto non c'erano. Non si disegna apposta (su una mappa grande
+  // sono secondi): si copia da un disegno in cui si vedeva tutta, di solito quello dell'apertura
+  let chiaveSotto = () => [D.di, D.nome, D.w, D.h].join('|');
+  function tieniSotto(r, d) {
+    const q = visibile(vista, r.width, r.height), W = D.w + 2 * BORDO, H = D.h + 2 * BORDO;
+    if (q.x0 > 0 || q.y0 > 0 || q.x1 < D.w || q.y1 < D.h) return;
+    const s = Math.min(vista.z * d, Math.sqrt(1.2e6 / (W * H))), c = sotto ? sotto.c : document.createElement('canvas');
+    c.width = Math.ceil(W * s); c.height = Math.ceil(H * s);
+    c.getContext('2d').drawImage(cv, (vista.x + q.x0 * vista.z) * d, (vista.y + q.y0 * vista.z) * d, (q.x1 - q.x0) * vista.z * d, (q.y1 - q.y0) * vista.z * d, (q.x0 + BORDO) * s, (q.y0 + BORDO) * s, (q.x1 - q.x0) * s, (q.y1 - q.y0) * s);
+    sotto = { chiave: chiaveSotto(), c };
+  }
+  function inSpostamento() { if (foto) inMoto = true; clearTimeout(fineMoto); programma(); }
+  function fermata() {                                      // fermi: si ridisegna per bene, se la foto non basta
+    if (!inMoto) return;
+    clearTimeout(fineMoto); fineMoto = setTimeout(() => {
+      if (dita.size) return;
+      inMoto = false;
+      const r = cv.getBoundingClientRect();
+      if (!foto || vecchia || foto.z !== vista.z || foto.W !== r.width || foto.H !== r.height || !tuttaNellaFoto(r.width, r.height)) ridisegna();
+    }, 160);
   }
   function segniSegreti(c, z, ox, oy) {                     // trappole e porte segrete: si vedono solo qui, mai nell'immagine
     c.save(); c.strokeStyle = '#e0322f'; c.lineWidth = 2; c.setLineDash([5, 4]);
@@ -1446,7 +1491,7 @@
   }
 
   // ---- area scelta (strumento Area, o Seleziona trascinando nel vuoto): menu per riempirla a caso ----
-  function chiudiMenuArea(tieni) { const m = radice && radice.querySelector('.mmCtx'); if (m) m.remove(); if (areaSel && !tieni) { areaSel = null; ridisegna(); } }
+  function chiudiMenuArea(tieni) { const m = radice && radice.querySelector('.mmCtx'); if (m) m.remove(); if (api.tel) api.tel.chiudiArea(); if (areaSel && !tieni) { areaSel = null; ridisegna(); } }
   function gruppiSparpaglia() {
     const disegnati = ['albero', 'cespuglio', 'roccia'].filter(t => dipinto(t) === t);
     const g = disegnati.length ? [{ nome: 'Alberi e rocce disegnati', ids: disegnati, ruota: true }] : [];
@@ -1486,8 +1531,18 @@
       el('button', { type: 'button', role: 'menuitem', onclick: () => azioneArea(r => { const n = idTer(terr); for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) P.ter[y * P.w + x] = n; esaPulisci(P, r.x0, r.y0, r.x1, r.y1); }), text: T('Riempi col terreno scelto') }),
       el('button', { type: 'button', role: 'menuitem', onclick: () => azioneArea(r => { P.ogg = P.ogg.filter(o => !(o.x >= r.x0 && o.x < r.x1 && o.y >= r.y0 && o.y < r.y1)); }), text: T('Cancella gli oggetti nell\'area') }),
       el('button', { type: 'button', role: 'menuitem', onclick: () => azioneArea(r => { for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) P.ter[y * P.w + x] = 0; esaPulisci(P, r.x0, r.y0, r.x1, r.y1); }), text: T('Cancella il terreno nell\'area') }));
+    // su telefono il menu va in un foglio, e la mappa si sposta perché l'area scelta resti in vista
+    if (api.tel && api.tel.foglioArea(m, m.firstChild.textContent)) return mostraArea(a);
     radice.append(m);
     const R = radice.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(ev.clientX, R.width - m.offsetWidth - 8)) + 'px'; m.style.top = Math.max(8, Math.min(ev.clientY, R.height - m.offsetHeight - 8)) + 'px';
+  }
+
+  function mostraArea(a) {
+    const L = api.tel.libera(), r = cv.getBoundingClientRect(), W = L.x1 - L.x0, H = L.y1 - L.y0;
+    const x0 = r.left + vista.x + a.x0 * vista.z, y0 = r.top + vista.y + a.y0 * vista.z, x1 = x0 + (a.x1 - a.x0) * vista.z, y1 = y0 + (a.y1 - a.y0) * vista.z;
+    if (x0 >= L.x0 && y0 >= L.y0 && x1 <= L.x1 && y1 <= L.y1) return ridisegna();
+    const z = Math.min(vista.z, W / (a.x1 - a.x0), H / (a.y1 - a.y0));
+    vista.z = z; vista.x = L.x0 - r.left + W / 2 - (a.x0 + a.x1) / 2 * z; vista.y = L.y0 - r.top + H / 2 - (a.y0 + a.y1) / 2 * z; ridisegna();
   }
 
   // ---- duplicare, copiare e incollare: un elemento scelto o tutta un'area ----
@@ -1806,7 +1861,7 @@
       if (dita.size === 2) {
         if (giuPunto >= 0 && annulla.length === giuPunto) { P = JSON.parse(annulla.pop()); sel = null; salvaAuto(); }   // il primo dito non doveva disegnare
         giuPunto = -1; if (hook) hook.su();
-        const q = pizzico(); trascina = { tipo: 'pizzico', ...q, z: vista.z, vx: vista.x, vy: vista.y }; aggiornaUI(); ridisegna(); return;
+        const q = pizzico(); trascina = { tipo: 'pizzico', ...q, z: vista.z, vx: vista.x, vy: vista.y }; aggiornaUI(); inSpostamento(); return;
       }
       if (dita.size > 2) return;
     }
@@ -1859,7 +1914,9 @@
       else if (e.pointerType === 'touch') trascina = { tipo: 'pan', sx: e.clientX, sy: e.clientY, vx: vista.x, vy: vista.y };     // col dito si sposta la mappa (per un'area c'è «Area»)
       else trascina = { tipo: 'areaSel', sx: e.clientX, sy: e.clientY, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, mosso: false };
     }
-    aggiornaUI(); ridisegna();
+    aggiornaUI();
+    if (trascina && trascina.tipo === 'pan') return inSpostamento();
+    inMoto = false; ridisegna();
   }
   // Messo un elemento, si passa a «Seleziona» con quello scelto (per spostarlo, girarlo, ridimensionarlo subito).
   // Con Cmd (Mac) o Ctrl lo strumento resta e se ne possono mettere altri.
@@ -1973,7 +2030,7 @@
     if (trascina && trascina.tipo === 'pizzico') {
       if (dita.size < 2) return;
       const t = trascina, q = pizzico(), z = Math.max(zoomMinimo(), Math.min(160, t.z * q.d / t.d));
-      vista.z = z; vista.x = q.cx - (t.cx - t.vx) * z / t.z; vista.y = q.cy - (t.cy - t.vy) * z / t.z; ridisegna(); return;
+      vista.z = z; vista.x = q.cx - (t.cx - t.vx) * z / t.z; vista.y = q.cy - (t.cy - t.vy) * z / t.z; inSpostamento(); return;
     }
     if (trascina && trascina.tipo === 'fermo') return;
     if (hook && hook.muovi(inCaselle(e))) { ridisegna(); return; }
@@ -1984,7 +2041,7 @@
       if (trascina.mosso) { const p = inCaselle(e), a = trascina.a, bx = Math.floor(p.x), by = Math.floor(p.y); areaSel = { x0: Math.max(0, Math.min(a.x, bx)), y0: Math.max(0, Math.min(a.y, by)), x1: Math.min(P.w, Math.max(a.x, bx) + 1), y1: Math.min(P.h, Math.max(a.y, by) + 1) }; }
     }
     else if (trascina.tipo === 'bordo') { const p = inCaselle(e), L = trascina.lato; trascina.ris = risolviBordi({ l: L.l ? p.x : 0, r: L.r ? p.x : P.w, t: L.t ? p.y : 0, b: L.b ? p.y : P.h }, L); const q = trascina.ris; radice.querySelector('#mmW').value = q.R - q.L; radice.querySelector('#mmH').value = q.B - q.T; }
-    else if (trascina.tipo === 'pan') { if (!trascina.mosso && Math.hypot(e.clientX - trascina.sx, e.clientY - trascina.sy) <= 4) return; trascina.mosso = true; vista.x = trascina.vx + e.clientX - trascina.sx; vista.y = trascina.vy + e.clientY - trascina.sy; }
+    else if (trascina.tipo === 'pan') { if (!trascina.mosso && Math.hypot(e.clientX - trascina.sx, e.clientY - trascina.sy) <= 4) return; trascina.mosso = true; vista.x = trascina.vx + e.clientX - trascina.sx; vista.y = trascina.vy + e.clientY - trascina.sy; return inSpostamento(); }
     else if (trascina.tipo === 'pennello') dipingiFino(trascina, inCaselle(e), strum === 'gomma' ? 0 : idTer(terr));
     else if (trascina.tipo === 'rett') { const p = inCaselle(e), a = trascina.a; trascina.b = { x: Math.floor(p.x) + (p.x >= a.x ? 1 : 0), y: Math.floor(p.y) + (p.y >= a.y ? 1 : 0) }; }
     else if (trascina.tipo === 'fila') semina(trascina, inCaselle(e));
@@ -2021,12 +2078,13 @@
   function su(e) {
     if (e && dita.has(e.pointerId)) {
       dita.delete(e.pointerId);
+      if (!dita.size) fermata();
       if (trascina && (trascina.tipo === 'pizzico' || trascina.tipo === 'fermo')) { trascina = dita.size ? { tipo: 'fermo' } : null; return; }   // il dito rimasto non disegna
     }
     if (hook && hook.su()) { ridisegna(); return; }
     const t = trascina; trascina = null;
     if (!t) return;
-    if (t.tipo === 'pan') { cv.style.cursor = strum === 'mappa' ? 'grab' : ''; if (t.destro && !t.mosso && !PV) { const s = trova(inCaselle(e)); if (s && ['ogg', 'luce', 'porte', 'muri'].includes(s.k)) { piu = []; strum = 'seleziona'; sel = s; aggiornaUI(); apriMenuOgg(e); ridisegna(); } } return; }
+    if (t.tipo === 'pan') { fermata(); cv.style.cursor = strum === 'mappa' ? 'grab' : ''; if (t.destro && !t.mosso && !PV) { const s = trova(inCaselle(e)); if (s && ['ogg', 'luce', 'porte', 'muri'].includes(s.k)) { piu = []; strum = 'seleziona'; sel = s; aggiornaUI(); apriMenuOgg(e); ridisegna(); } } return; }
     if (t.tipo === 'areaSel') { if (t.mosso && areaSel && areaSel.x1 > areaSel.x0 && areaSel.y1 > areaSel.y0) apriMenuArea(e); else areaSel = null; ridisegna(); return; }
     if (t.tipo === 'bordo') { if (t.ris) cambiaMisura(t.ris.L, t.ris.R, t.ris.T, t.ris.B); aggiornaUI(); ridisegna(); return; }
     if (t.tipo === 'rett') {
@@ -2068,7 +2126,7 @@
   function rotella(e) {
     e.preventDefault();
     const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = Math.exp(-e.deltaY * 0.0015), z = Math.max(zoomMinimo(), Math.min(160, vista.z * k));
-    vista.x = mx - (mx - vista.x) * z / vista.z; vista.y = my - (my - vista.y) * z / vista.z; vista.z = z; ridisegna();
+    vista.x = mx - (mx - vista.x) * z / vista.z; vista.y = my - (my - vista.y) * z / vista.z; vista.z = z; inSpostamento(); fermata();
   }
   function tasto(e) {
     if (!radice || radice.hidden) return;
@@ -2827,6 +2885,7 @@
     riempiOggetti();
     preparaSezioni(destra);
     if (window.LibreMapMakerGen) api.gen = window.LibreMapMakerGen(api, radice);
+    api.lasciaArea = tieni => chiudiMenuArea(tieni);
     api.tel = window.LibreMapMakerTel ? window.LibreMapMakerTel(api, radice) : null;     // telefono e tablet
   }
   // cambiata la larghezza della tela: se la mappa era tutta inquadrata la si reinquadra, se no resta centrata dov'era
@@ -3064,7 +3123,7 @@
     documentoDi: [() => documentoDi, v => { documentoDi = v; }], passa: [() => passa, v => { passa = v; }], riempiScene: [() => riempiScene, v => { riempiScene = v; }], vuota: [() => vuota, v => { vuota = v; }], salvaAuto: [() => salvaAuto, v => { salvaAuto = v; }], valido: [() => valido, v => { valido = v; }],
     sfumatura: [() => sfumatura, v => { sfumatura = v; }], disegnaTerreno: [() => disegnaTerreno, v => { disegnaTerreno = v; }], terrenoACaselle: [() => terrenoACaselle, v => { terrenoACaselle = v; }], edificio: [() => edificio, v => { edificio = v; }],
     ombraPortata: [() => ombraPortata, v => { ombraPortata = v; }], appoggiata: [() => appoggiata, v => { appoggiata = v; }], disegnaOggetti: [() => disegnaOggetti, v => { disegnaOggetti = v; }], disegnaMuri: [() => disegnaMuri, v => { disegnaMuri = v; }], effettoLuci: [() => effettoLuci, v => { effettoLuci = v; }],
-    disegnaMappa: [() => disegnaMappa, v => { disegnaMappa = v; }], ridisegna: [() => ridisegna, v => { ridisegna = v; }], evidenzia: [() => evidenzia, v => { evidenzia = v; }], anteprima: [() => anteprima, v => { anteprima = v; }],
+    disegnaMappa: [() => disegnaMappa, v => { disegnaMappa = v; }], ridisegna: [() => ridisegna, v => { ridisegna = v; }], scatta: [() => scatta, v => { scatta = v; }], visibile: [() => visibile, v => { visibile = v; }], tuttaNellaFoto: [() => tuttaNellaFoto, v => { tuttaNellaFoto = v; }], disegnaInMoto: [() => disegnaInMoto, v => { disegnaInMoto = v; }], chiaveSotto: [() => chiaveSotto, v => { chiaveSotto = v; }], tieniSotto: [() => tieniSotto, v => { tieniSotto = v; }], inSpostamento: [() => inSpostamento, v => { inSpostamento = v; }], mostraArea: [() => mostraArea, v => { mostraArea = v; }], fermata: [() => fermata, v => { fermata = v; }], evidenzia: [() => evidenzia, v => { evidenzia = v; }], anteprima: [() => anteprima, v => { anteprima = v; }],
     contenuto: [() => contenuto, v => { contenuto = v; }], risolviBordi: [() => risolviBordi, v => { risolviBordi = v; }], cambiaMisura: [() => cambiaMisura, v => { cambiaMisura = v; }], latoVicino: [() => latoVicino, v => { latoVicino = v; }],
     disegnaBordi: [() => disegnaBordi, v => { disegnaBordi = v; }], chiudiMenuArea: [() => chiudiMenuArea, v => { chiudiMenuArea = v; }], gruppiSparpaglia: [() => gruppiSparpaglia, v => { gruppiSparpaglia = v; }], sparpaglia: [() => sparpaglia, v => { sparpaglia = v; }],
     azioneArea: [() => azioneArea, v => { azioneArea = v; }], apriMenuArea: [() => apriMenuArea, v => { apriMenuArea = v; }], cambiaOgg: [() => cambiaOgg, v => { cambiaOgg = v; }], sposta: [() => sposta, v => { sposta = v; }],
