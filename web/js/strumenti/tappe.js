@@ -8,6 +8,9 @@
   const Q = new URLSearchParams(location.search), STRADA = Q.get('tut'), DALLA_HOME = Q.has('pref');
   const tr = (s, v) => (window.LIBRE_I18N ? window.LIBRE_I18N.t(s, v) : s);
   const tocco = () => document.documentElement.classList.contains('ui-touch') || matchMedia('(pointer: coarse)').matches;
+  // telefono (in verticale o coricato): riquadro piccolo, che si mette dove non copre quello che va toccato
+  const classe = c => document.documentElement.classList.contains(c);
+  const telefono = () => classe('ui-tel') || classe('ui-cassetto');
   const nodo = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
   const stile = document.createElement('style');
@@ -41,9 +44,25 @@
   #tpFreccia path { fill: none; stroke: #7c5cff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #fff); }
   @media (max-height: 820px) and (min-width: 601px) { #tappe:not(.tpBasso) { top: 60px; max-height: calc(100vh - 72px); width: min(390px, calc(100vw - 24px)); padding: 12px 18px; line-height: 1.4; } #tappe:not(.tpBasso) ol { margin-top: 6px; } #tappe:not(.tpBasso) ol button { padding: 1px 0; } #tappe:not(.tpBasso) .tpSpiega { margin-top: 8px; padding: 8px 11px; } #tappe:not(.tpBasso) .tpAzioni { margin-top: 8px; gap: 6px; } #tappe:not(.tpBasso) .tpAzioni button { padding: 6px 10px; line-height: 1.25; } }
   @media (max-width: 600px) { #tappe, #tappe.tpBasso { top: auto; left: 12px; right: 12px; bottom: 12px; width: auto; max-height: 45vh; } }`;
+  stile.textContent += `
+  #tappe.tpTel, #tappe.tpTel.tpBasso { right: auto; bottom: auto; width: min(370px, calc(100vw - 20px)); max-height: 60vh; padding: 10px 12px; border-radius: 14px; font-size: 15px; line-height: 1.35; overscroll-behavior: contain; }
+  html.ui-coricato #tappe.tpTel { width: 270px; max-height: calc(100vh - 20px); }
+  #tappe.tpTel h3 { font-size: 16px; margin-right: auto; }
+  #tappe.tpTel .tpTesta { gap: 6px; }
+  #tappe.tpTel .tpTesta button { min-width: 36px; min-height: 32px; padding: 2px 8px; font-size: 14px; }
+  #tappe.tpTel p { font-size: 15px; margin-top: 4px; }
+  #tappe.tpTel .tpAzioni { margin-top: 8px; gap: 6px; }
+  #tappe.tpTel .tpAzioni button { padding: 7px 8px; font-size: 14px; line-height: 1.2; }
+  #tappe.tpTel ol { font-size: 15px; }
+  #tappe.tpTel ol small, #tappe.tpTel .tpDove { font-size: 14px; }
+  #tappe.tpTel.tpPiccolo { width: auto; max-width: min(300px, calc(100vw - 20px)); padding: 6px 8px 6px 12px; }
+  #tappe.tpTel.tpPiccolo .tpBasta, #tappe.tpTel.tpPiccolo .tpDove { display: none; }
+  body:has(#tutGuida) :is(#tappe, #tpAnello, #tpFreccia) { visibility: hidden; }`;
   document.head.appendChild(stile);
 
   let box = null, anello = null, giro = null, timer = 0, piccolo = false;
+  // sul telefono: aperto un pannello o una finestra il riquadro si riduce al titolo; aMano = scelta col pulsante
+  let aMano = null, coperto = false, elenco = false;
 
   // ---------- cosa c'è sul tavolo ----------
   const stato = () => (typeof settings !== 'undefined' ? settings : {});
@@ -116,7 +135,7 @@
   const viste = new WeakSet();
   let fattoPiccolo = false;
   function scansaSchede() {
-    if (!box || giro.strada !== 'tappe') return;
+    if (!box || giro.strada !== 'tappe' || telefono()) return;
     const schede = [...document.querySelectorAll('.sheetWin')].filter(w => w.getClientRects().length);
     const nuove = schede.filter(w => !viste.has(w));
     nuove.forEach(w => viste.add(w));
@@ -125,19 +144,75 @@
       if (nuove.some(w => { const q = w.getBoundingClientRect(); return q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top; })) { piccolo = fattoPiccolo = true; disegna(); }
     } else if (fattoPiccolo && !schede.length) { piccolo = fattoPiccolo = false; disegna(); }
   }
+  // ---------- telefono: dove mettere il riquadro ----------
+  const rett = sel => [...document.querySelectorAll(sel)].map(e => e.getBoundingClientRect())
+    .filter((r, k) => r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth);
+  const APERTI = '#side.open, .sheetWin, .finW, #toolDrawer .tool.open .tbody, #sceneMenu, #ctx';
+  function posiziona() {
+    if (!box || !giro) return;
+    const tel = telefono();
+    box.classList.toggle('tpTel', tel);
+    if (!tel) { box.style.left = box.style.top = ''; return; }
+    box.style.right = '';
+    const aperti = rett(APERTI).filter(r => r.width > 90 && r.height > 60);
+    if (!!aperti.length !== coperto) { coperto = !!aperti.length; aMano = null; }
+    const ridotto = aMano !== null ? aMano : coperto;
+    box.classList.toggle('tpPiccolo', ridotto);
+    const meno = box.querySelector('.tpMeno');
+    if (meno) { meno.textContent = ridotto ? '▢' : '–'; meno.setAttribute('aria-label', tr(ridotto ? 'Ingrandisci' : 'Riduci')); }
+
+    const radice = getComputedStyle(document.documentElement), sa = l => parseFloat(radice.getPropertyValue('--sa-' + l)) || 0;
+    const W = innerWidth, H = innerHeight, w = box.offsetWidth, h = box.offsetHeight;
+    const s = giro.finito ? null : giro.passi[giro.i];
+    // cosa non coprire, dal più importante: il bersaglio del passo, il pulsante degli strumenti, ciò che è aperto, le barre
+    const pesi = [];
+    const evita = (rr, peso) => rr.forEach(r => pesi.push([r, peso]));
+    if (s && !coperto) { const e = bersaglio(s); if (e) evita([e.getBoundingClientRect()], 100); if (s.freccia) evita(rett(s.freccia), 100); }
+    // il pulsante degli strumenti conta solo se si vede (col pannello aperto sta lì sotto)
+    if (!rett('#side.open, .sheetWin').length) evita(rett('#toolDrawer.closed > .dhandle'), 80);
+    evita(rett('#side.open .tabs, .sheetWin .stitle'), 20);
+    evita(aperti, 30);
+    evita(rett('#sceneBtn, #layerSwitch, #sideToggle'), 10);
+    const alto = sa('top') + 6, basso = H - sa('bottom') - h - 6;
+    const posti = [];
+    if (classe('ui-coricato')) {
+      const dx = W - sa('right') - 46 - w, sx = sa('left') + 52;
+      for (const y of [8, H - h - 8, H - h - 70]) posti.push([dx, y], [sx, y]);
+    } else {
+      const barra = rett('#sceneBtn')[0], maniglia = rett('#toolDrawer.closed > .dhandle')[0];
+      const x = Math.max(10, (W - w) / 2);
+      posti.push([x, barra && barra.top < H / 2 ? barra.bottom + 8 : alto], [x, (maniglia ? maniglia.top - h - 8 : basso)], [x, basso], [x, alto]);
+    }
+    // con qualcosa di aperto, a parità si va in basso: in alto ci sono i titoli e le linguette
+    if (coperto && !classe('ui-coricato')) posti.unshift([posti[0][0], basso]);
+    let meglio = null, minimo = Infinity;
+    for (const [x, y] of posti) {
+      const q = { l: x, t: Math.max(2, Math.min(y, H - h - 2)), r: x + w };
+      q.b = q.t + h;
+      const costo = pesi.reduce((t, [r, p]) => t + p * Math.max(0, Math.min(q.r, r.right) - Math.max(q.l, r.left)) * Math.max(0, Math.min(q.b, r.bottom) - Math.max(q.t, r.top)), 0);
+      if (costo < minimo) { minimo = costo; meglio = q; }
+    }
+    box.style.left = meglio.l + 'px'; box.style.top = meglio.t + 'px';
+  }
+  // il bersaglio del passo; se è uno strumento nel cassetto chiuso, il pulsante che lo apre
+  function bersaglio(s) {
+    const e = s.anello && document.querySelector(s.anello);
+    if (e && telefono() && e.closest('#toolDrawer.closed')) return document.querySelector('#toolDrawer > .dhandle');
+    return e;
+  }
   function controlla() {
     if (!giro) return;
     scansaSchede();
     // accanto al pannello di destra, non sopra
     const lato = document.querySelector('#side.open');
-    if (box) box.style.right = (lato && innerWidth > 900 ? Math.max(12, innerWidth - lato.getBoundingClientRect().left + 12) : 12) + 'px';
-    if (giro.finito) return;
+    if (box && !telefono()) box.style.right = (lato && innerWidth > 900 ? Math.max(12, innerWidth - lato.getBoundingClientRect().left + 12) : 12) + 'px';
+    if (giro.finito) return posiziona();
     const s = giro.passi[giro.i];
     let ok = false;
     try { ok = !!(FATTO[s.id] && FATTO[s.id](giro)); } catch {}
     // un punto di partenza preso troppo presto (tavolo non ancora disegnato) si rifà
     if (!giro.base.pos) giro.base.pos = posizione();
-    if (ok) { giro.fatte[s.id] = 1; prossima(); } else disegnaAnello(s);
+    if (ok) { giro.fatte[s.id] = 1; prossima(); } else { posiziona(); disegnaAnello(s); }
   }
   // la freccia tratteggiata da Ilda alla porta (primo passo di «Provo subito»)
   let freccia = null;
@@ -159,10 +234,11 @@
   }
   function disegnaAnello(s) {
     disegnaFreccia(s);
-    const e = s && s.anello && document.querySelector(s.anello), r = e && e.getBoundingClientRect();
+    const e = s && bersaglio(s), r = e && e.getBoundingClientRect();
     if (!r || !r.width) { if (anello) anello.hidden = true; return; }
     if (!anello) { anello = nodo('div'); anello.id = 'tpAnello'; document.body.appendChild(anello); }
     anello.hidden = false;
+    anello.style.borderRadius = r.width > r.height * 2 ? '18px' : '50%';
     Object.assign(anello.style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
   }
 
@@ -179,18 +255,35 @@
     if (!giro) return;
     if (!box) { box = nodo('section'); box.id = 'tappe'; box.dataset.noi18n = ''; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
     box.replaceChildren();
+    const tel = telefono();
+    box.classList.toggle('tpTel', tel);
     box.classList.toggle('tpPiccolo', piccolo);
     box.classList.toggle('tpBasso', giro.strada !== 'tappe');
     const { strada, passi, i, fatte } = giro, s = passi[i];
     const testa = nodo('div', 'tpTesta');
     const nomeStrada = tr(strada === 'prova' ? 'Provo subito' : strada === 'tappe' ? 'La tua sessione' : 'I comandi di chi gioca');
     // nelle tappe il titolo è la strada; altrove il titolo è il passo e la strada sta in alto a destra
-    testa.appendChild(nodo('h3', '', strada === 'tappe' || giro.finito ? nomeStrada : tr(s.nome)));
-    if (strada !== 'tappe' && !giro.finito) testa.appendChild(nodo('span', 'tpDove', nomeStrada));
+    // sul telefono il titolo è sempre il passo; nelle tappe accanto c'è «3/6», che apre l'elenco
+    testa.appendChild(nodo('h3', '', giro.finito || (strada === 'tappe' && !tel) ? nomeStrada : tr(s.nome)));
+    if (strada !== 'tappe' && !giro.finito && !tel) testa.appendChild(nodo('span', 'tpDove', nomeStrada));
+    if (tel && strada === 'tappe' && !giro.finito) {
+      const n = nodo('button', 'tpDove', (i + 1) + '/' + passi.length); n.type = 'button';
+      n.setAttribute('aria-label', tr('La tua sessione')); n.setAttribute('aria-expanded', String(elenco));
+      n.onclick = () => { elenco = !elenco; disegna(); };
+      testa.appendChild(n);
+    }
     const meno = nodo('button', 'tpMeno', piccolo ? '▢' : '–'); meno.type = 'button';
     meno.setAttribute('aria-label', tr(piccolo ? 'Ingrandisci' : 'Riduci'));
-    meno.onclick = () => { piccolo = !piccolo; fattoPiccolo = false; disegna(); };
+    meno.onclick = () => {
+      if (telefono()) aMano = !box.classList.contains('tpPiccolo'); else { piccolo = !piccolo; fattoPiccolo = false; }
+      disegna();
+    };
     testa.appendChild(meno);
+    if (tel && !giro.finito) {
+      const via = nodo('button', 'tpBasta', '✕'); via.type = 'button'; via.setAttribute('aria-label', tr('Basta per ora'));
+      via.onclick = () => { salva(); chiudi(); };
+      testa.appendChild(via);
+    }
     box.appendChild(testa);
     const azioni = nodo('div', 'tpAzioni');
     const bottone = (txt, fn, cls) => { const b = nodo('button', cls, tr(txt)); b.type = 'button'; b.onclick = fn; azioni.appendChild(b); };
@@ -201,17 +294,18 @@
       box.appendChild(azioni);
       if (anello) anello.hidden = true;
       disegnaFreccia(null);
+      posiziona();
       return;
     }
-    const testo = tr(tocco() && s.testoTocco ? s.testoTocco : s.testo);
-    if (strada === 'tappe') {
+    const testo = tr((classe('ui-coricato') && s.testoCoricato) || (tocco() && s.testoTocco) || s.testo);
+    if (strada === 'tappe' && (!tel || elenco)) {
       box.appendChild(nodo('p', 'tpTempo', tr('Mancano circa {n} minuti. Riprendi quando vuoi.', { n: passi.filter(t => !fatte[t.id]).reduce((a, t) => a + t.min, 0) })));
       const lista = nodo('ol');
       passi.forEach((t, k) => {
         const li = nodo('li', (fatte[t.id] ? 'fatta' : '') + (k === i ? ' ora' : '')), b = nodo('button');
         b.type = 'button';
         b.append(nodo('span', '', fatte[t.id] ? '✓' : k === i ? '●' : '○'), nodo('span', '', tr(t.nome)), nodo('small', '', fatte[t.id] ? '' : tr('{n} min', { n: t.min })));
-        b.onclick = () => vai(k);
+        b.onclick = () => { elenco = false; vai(k); };
         li.appendChild(b); lista.appendChild(li);
       });
       box.appendChild(lista);
@@ -220,14 +314,15 @@
       box.appendChild(nodo('p', '', testo));
       const barre = nodo('div', 'tpBarre');
       passi.forEach((t, k) => barre.appendChild(nodo('i', fatte[t.id] ? 'fatta' : k === i ? 'ora' : '')));
-      box.appendChild(barre);
+      if (!tel) box.appendChild(barre);
     }
-    bottone('Basta per ora', () => { salva(); chiudi(); });
+    if (!tel) bottone('Basta per ora', () => { salva(); chiudi(); });
     if (strada === 'giocatore') bottone(i === passi.length - 1 ? 'Ho capito' : 'Avanti', () => { fatte[s.id] = 1; prossima(); }, 'tpVai');
     else if (s.id === 'round' || s.id === 'muri') bottone('Ho capito', () => { fatte[s.id] = 1; prossima(); });
     if (strada !== 'giocatore') bottone('Salta questa', () => { fatte[s.id] = fatte[s.id] || 0; if (i === passi.length - 1) { giro.finito = true; salva(); disegna(); } else vai(i + 1); });
     for (const [et, k] of s.azioni || []) bottone(et, () => { AZIONI[k](); }, 'tpVai');
     box.appendChild(azioni);
+    posiziona();
     disegnaAnello(s);
   }
 
@@ -244,11 +339,13 @@
     const prima = strada === 'tappe' && typeof settings !== 'undefined' && settings.tappe;
     giro = { strada, passi, i: 0, fatte: { ...((prima && prima.fatte) || {}) }, base: {} };
     if (prima) giro.i = Math.min(passi.length - 1, Math.max(0, +prima.i || 0));
-    piccolo = false;
+    piccolo = false; aMano = null; coperto = false; elenco = false;
     nuovaBase(); disegna(); salva();
     timer = setInterval(controlla, 600);
   }
   window.LIBRE_TAPPE = { avvia, chiudi };
+  // girando il telefono cambiano testi e posto
+  addEventListener('resize', () => setTimeout(disegna, 250));
 
   // Trascinando un mostro o una scheda il riquadro si fa piccolo: lasciati lì sotto non finivano sulla mappa
   // (e se poi il segnalino sta dove c'era il riquadro, resta piccolo per farlo vedere).
