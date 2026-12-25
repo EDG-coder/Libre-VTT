@@ -277,6 +277,10 @@ html.ui-coricato #toolDrawer .slot > .tool:not(.open) > .tgrip { transition: sca
 html.ui-coricato #toolDrawer .slot > .tool:not(.open) > .tgrip:active { scale: .82; }
 html.ui-coricato #toolDrawer .dhandle :is(.arcoX, .arcoGriglia, .arcoScelto) { animation: arcoGira .32s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes arcoGira { from { rotate: -90deg; scale: .4; opacity: 0; } }
+/* le finestre e i pannelli aperti stanno dentro la casella: il menu non prende i tocchi e la casella chiusa è
+   invisibile, loro invece si devono vedere e toccare */
+html.ui-coricato #toolDrawer .finW, html.ui-coricato #toolDrawer .slot > .tool.open:not(.finAperta) { pointer-events: auto; }
+html.ui-coricato.ui-coricato #toolDrawer.closed .slot:has(> .tool.open:not(.finAperta)) { opacity: 1; transform: none; transition: none; }
 html.ui-coricato:has(#toolDrawer:not(.closed)) :is(#tutAiuto, #tutInvito) { visibility: hidden; }
 #arcoNome { position: fixed; z-index: 100060; padding: 7px 14px; border-radius: 10px; background: #fff; color: #14161f; font: 600 15px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 4px 16px rgba(0, 0, 0, .45); pointer-events: none; }
 #arcoNome[hidden] { display: none; }
