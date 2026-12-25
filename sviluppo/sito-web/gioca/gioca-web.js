@@ -192,7 +192,7 @@
   const errore = t => { $('weErr').textContent = t || ''; };
   // le finestre del tavolo (per esempio il benvenuto) stanno sopra a tutto: finché si è qui, restano chiuse
   // (tranne la porta dei plugin del master, che arriva proprio mentre si entra: vedi js/plugins/condivisi.js)
-  const chiudiDialoghi = () => { if (!box.hidden) document.querySelectorAll('dialog[open]:not(.plgPorta):not(#benvenuto):not(#cosaFare)').forEach(d => { try { d.close(); } catch {} }); };
+  const chiudiDialoghi = () => { if (!box.hidden) document.querySelectorAll('dialog[open]:not(.plgPorta):not(#benvenuto):not(#cosaFare):not(#guidaHome)').forEach(d => { try { d.close(); } catch {} }); };
   new MutationObserver(chiudiDialoghi).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   chiudiDialoghi();
   // Si resta su questa schermata finché il master non fa entrare davvero («welcome»): sotto c'è il tavolo

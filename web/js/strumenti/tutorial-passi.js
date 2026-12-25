@@ -81,6 +81,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     { id: 'i.latoChiudi', el: '#sideToggle', do: { hidden: '#side.open' } },
     { id: 'i.dock', el: '#dock' },
     { id: 'i.livelli', el: '#layerSwitch' },
+    { id: 'i.schermo', el: '#schermoIntTasto', need: '#schermoIntTasto:not([hidden])' },
     { id: 'i.sceneApri', el: '#sceneBtn', do: { visible: '#sceneMenu' } },
     { id: 'i.sceneLista', covers: ['v.scene', 'v.scene.riga', 'v.scene.pin'], around: '#sceneMenu', el: '#sceneList', before: [SCENES] },
     { id: 'i.sceneNuova', covers: ['v.scene.nuova'], around: '#sceneMenu', el: '#sceneNew', before: [SCENES] },
@@ -97,6 +98,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     { id: 'o.dock', el: '#dock' },
     { id: 'o.scene', el: '#sceneBtn' },
     { id: 'o.livelli', el: '#layerSwitch' },
+    { id: 'o.schermo', el: '#schermoIntTasto' },
     { id: 'o.mappa', el: '#viewport', pad: 0 }
   ];
 
@@ -504,6 +506,10 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.dock": "In basso ci sono la **scena** che stai guardando e i **livelli**. Se la barra ti dà fastidio, si nasconde con la piccola freccia che compare quando ci passi sopra.",
     "i.dock.t.tel": "La barra in alto",
     "i.dock.tel": "In alto ci sono la **scena** che stai guardando e i **livelli**.",
+    "i.schermo.t": "Schermo intero",
+    "i.schermo": "Questo tasto nasconde le barre del browser, così il tavolo occupa tutto lo schermo; premilo di nuovo per farle tornare. Su **telefono e tablet** si accende da solo al primo tocco: se lo spegni, resta spento.",
+    "o.schermo.t": "Schermo intero",
+    "o.schermo": "Nasconde o fa tornare le barre del browser.",
     "i.livelli.t": "I livelli",
     "i.livelli": "Decidono cosa si sposta quando trascini: **Segnalini** (personaggi e mostri), **Nascosto** (immagini che i giocatori non vedono), **Mappa** (lo sfondo) e **Luci** (muri, porte e luci). Per giocare resta quasi sempre su Segnalini.",
     "i.sceneApri.t": "Le scene",
@@ -757,7 +763,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.imp.chiudi.t": "Chiudi tutte",
     "v.imp.chiudi": "Le sezioni si aprono e chiudono con un clic sul titolo; questo pulsante le chiude tutte insieme.",
     "v.imp.aspetto.t": "Aspetto",
-    "v.imp.aspetto": "Tema scuro o chiaro, sfondi animati, grafica leggera per i dispositivi lenti. Con **Schermo intero** nascondi la barra di ricerca del browser. Se il puntatore del mouse sparisce sopra finestre e strumenti (capita su alcune console) accendi **Puntatore semplice**. Qui scegli anche la dimensione dei **tasti degli strumenti** a sinistra e se i segnalini degli altri **scivolano** quando si spostano.",
+    "v.imp.aspetto": "Tema scuro o chiaro, sfondi animati, grafica leggera per i dispositivi lenti. Con **Schermo intero** nascondi la barra di ricerca del browser (su telefono e tablet parte da solo; su iPhone si usa «Aggiungi alla schermata Home» dal tasto Condividi di Safari). Se il puntatore del mouse sparisce sopra finestre e strumenti (capita su alcune console) accendi **Puntatore semplice**. Qui scegli anche la dimensione dei **tasti degli strumenti** a sinistra e se i segnalini degli altri **scivolano** quando si spostano.",
     "v.imp.nebbia.t": "Nebbia di guerra",
     "v.imp.nebbia": "Il colore della nebbia (lo vedono tutti) e quanto copre per te che conduci.",
     "v.imp.sistema.t": "Sistema di gioco",
