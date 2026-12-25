@@ -8,6 +8,8 @@ export interface TokenView { id: string; name: string; x: number; y: number; she
 export interface TurnState { on: boolean; round: number; current: { id: string; name: string } | null; order: { id: string; name: string }[]; }
 export interface Who { id: number; name: string; role: 'master' | 'player'; }
 type P<T> = T | Promise<T>;
+/** How a button feels on phones: silent, a preset, or strength and sharpness from 0 to 1. */
+export type Haptic = false | 'light' | 'medium' | 'heavy' | { strength?: number; sharpness?: number };
 
 export interface Events {
   'chat.message': { kind: string; text?: string; label?: string; total?: number; rolls?: number[]; sides?: number; mod?: number; by?: string; secret: boolean; provisional: boolean; id?: string };
@@ -48,7 +50,7 @@ export interface Vtt {
   on<K extends keyof Events>(name: K, fn: (data: Events[K]) => void): void;
   chat: { write(text: string): P<void> };
   commands: { add(name: string, fn: (args: string, text: string) => void): P<void> };
-  ui: { button(o: { label: string; title?: string; onClick: () => void }): P<string>; notify(text: string): P<void> };
+  ui: { button(o: { label: string; title?: string; haptic?: Haptic; onClick: () => void }): P<string>; notify(text: string): P<void> };
   storage: { get(key: string): any; set(key: string, value: any): P<void> };
   sheets: {
     list(): P<SheetView[]>;
@@ -68,6 +70,7 @@ export interface Vtt {
     on(topic: string, fn: (data: any, by: Who) => void): void;
   };
   // full access only
+  haptics?: { set(selector: string, how: Haptic | ((element: Element, event?: PointerEvent) => Haptic)): () => void; tap(how?: Haptic): void };
   events?: readonly string[];
   hook?(name: string, spec: { before?: (...a: any[]) => any; replace?: (orig: (...a: any[]) => any, ...a: any[]) => any; after?: (result: any, args: any[]) => any }): () => void;
   registry?: { list(): { aliases: Record<string, string>; descriptions: Record<string, string>; functions: string[] }; describe(name: string): string | null; log(): any[] };

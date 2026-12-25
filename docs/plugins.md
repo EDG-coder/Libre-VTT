@@ -122,12 +122,36 @@ export function deactivate(vtt) {}
 | `vtt.on('scene.changed', fn)` | — | The scene changed: `{ id }` |
 | `vtt.chat.write(text)` | `chat.write` | Writes in chat on behalf of whoever uses the plugin |
 | `vtt.commands.add(name, fn, info)` | `chat.commands` | `/name arguments` in chat calls `fn(arguments, text)` instead of sending the message. `info` (optional, a string or `{ description, usage }`) is shown in the chat suggestions menu and in `/help` |
-| `vtt.ui.button({ label, title, onClick })` | `ui.buttons` | A button at the top centre of the table |
+| `vtt.ui.button({ label, title, onClick, haptic })` | `ui.buttons` | A button at the top centre of the table. `haptic` (optional) sets how it feels on phones, see [Haptic touch](#haptic-touch) |
 | `vtt.ui.notify(text)` | `ui.notify` | A notice that disappears after 5 seconds |
 | `vtt.storage.get(k)`, `vtt.storage.set(k, v)` | — | Plugin data on this computer |
+| `vtt.haptics.set(selector, how)`, `vtt.haptics.tap(how)` | full access only | Haptic touch of any button of the table (see below) |
 | `vtt.hook(name, { before, replace, after })` | full access only | Hooks into a table function (see below) |
 | `vtt.registry.list()` | full access only | All the functions you can hook into |
 | `vtt.onCleanup(fn)` | full access only | `fn` is called when the plugin is removed |
+
+### Haptic touch
+
+In the phone apps every button clicks under the finger, with a strength and sharpness computed from the button and the
+touch. A plugin can say how its buttons feel. `how` is:
+
+- `false`: silent;
+- `'light'`, `'medium'` or `'heavy'`;
+- `{ strength, sharpness }`, both from 0 to 1 (what you leave out stays computed).
+
+```js
+// both kinds: your own button
+vtt.ui.button({ label: '💥', onClick: boom, haptic: 'heavy' });
+
+// full access only: any button of the table, by CSS selector; the last rule wins
+const off = vtt.haptics.set('#diceTypes button', { sharpness: 1 });
+vtt.haptics.set('.myButton', (element, event) => ({ strength: event.width > 40 ? 0.9 : 0.4 }));   // decided on the spot
+vtt.haptics.tap({ strength: 0.8, sharpness: 0.3 });                                              // a tap of your own
+```
+
+In your own HTML (full access) `data-aptico="off"` or `data-aptico="strength,sharpness"` does the same. Rules go away
+with the plugin. The user's «Tocco aptico» switch always wins. `vtt.haptics` does not exist in older versions: check
+it (`vtt.haptics && …`).
 
 ### Events with a fixed name
 

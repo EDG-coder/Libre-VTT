@@ -43,8 +43,54 @@
   // si è tenuto premuto.
   const PREMIBILI = 'button, [role="button"], [role="tab"], [role="menuitem"], [role="radio"], summary, select, input[type="checkbox"], input[type="radio"], input[type="button"], input[type="submit"], input[type="color"], input[type="file"], label.check, label.btn, .btn, .sectHead, a[href]';
   const premuti = new Map();                       // dito -> { el, f, s, x, y, t }
+  // ---------- le regole dei plugin ----------
+  // Come si sente un tasto: false (muto), 'light' | 'medium' | 'heavy', oppure { strength, sharpness } (0..1; quello
+  // che manca resta calcolato). Sta nell'attributo data-aptico del tasto, o in una regola data con regola().
+  const PRONTI = { light: { strength: 0.3, sharpness: 0.8 }, medium: { strength: 0.55, sharpness: 0.55 }, heavy: { strength: 0.9, sharpness: 0.25 } };
+  const regole = [];                               // { sel, come }: vince l'ultima
+  const num = v => v === '' || v == null || !Number.isFinite(+v) ? null : tra(v, 0, 1);
+  function leggiCome(c) {
+    if (c === false || c === 'off') return false;
+    const o = typeof c === 'string' ? PRONTI[c] : c;
+    return o && typeof o === 'object' ? { f: num(o.strength), s: num(o.sharpness) } : null;
+  }
+  /** Scrive la scelta sul tasto (per i pulsanti creati dal tavolo per un plugin). */
+  function segna(el, come) {
+    const c = leggiCome(come);
+    if (c !== null) el.dataset.aptico = c === false ? 'off' : (c.f ?? '') + ',' + (c.s ?? '');
+  }
+  /** Una regola su tutti i tasti che corrispondono al selettore CSS (plugin con accesso completo). come può essere
+   *  anche una funzione (tasto, evento) che decide sul momento. Ritorna la funzione che la toglie. */
+  function regola(sel, come) {
+    document.createDocumentFragment().querySelector(sel);      // un selettore sbagliato si vede subito
+    const r = { sel: String(sel), come };
+    regole.push(r);
+    return () => { const i = regole.indexOf(r); if (i >= 0) regole.splice(i, 1); };
+  }
+  /** La scelta per questo tasto: false, { f, s } o null (tutto calcolato). */
+  function scelta(el, e) {
+    for (let i = regole.length - 1; i >= 0; i--) {
+      if (!el.matches(regole[i].sel)) continue;
+      let c = regole[i].come;
+      if (typeof c === 'function') { try { c = c(el, e); } catch (err) { console.warn('[aptico]', err); c = null; } }
+      const letto = leggiCome(c);
+      if (letto !== null) return letto;
+    }
+    const a = el.dataset.aptico;
+    if (a == null) return null;
+    if (a === 'off') return false;
+    const [f, s] = a.split(',');
+    return { f: num(f), s: num(s) };
+  }
+  /** Un colpetto a richiesta di un plugin, con gli stessi nomi delle regole. */
+  function tocca(come) {
+    const c = come === undefined ? { f: null, s: null } : leggiCome(come);
+    if (c) colpo(c.f ?? 0.55, c.s ?? 0.55);
+  }
+
   const premibile = n => {
-    const el = n && n.closest ? n.closest(PREMIBILI) : null;
+    const sel = [PREMIBILI, '[data-aptico]', ...regole.map(r => r.sel)].join(',');
+    const el = n && n.closest ? n.closest(sel) : null;
     return el && !el.disabled && el.getAttribute('aria-disabled') !== 'true' ? el : null;
   };
   function tasto(el, e) {
@@ -61,7 +107,11 @@
     if (e.pointerType !== 'touch') return;
     const el = premibile(e.target);
     if (!el) return;
+    const c = scelta(el, e);
+    if (c === false) return;
     const t = tasto(el, e);
+    if (c && c.f != null) t.f = c.f;
+    if (c && c.s != null) t.s = c.s;
     premuti.set(e.pointerId, { el, ...t, x: e.clientX, y: e.clientY, t: performance.now() });
     colpo(t.f, t.s);
   }, true);
@@ -78,7 +128,7 @@
   // i cursori: una tacca a ogni valore, più piena verso il massimo
   addEventListener('input', e => {
     const c = e.target;
-    if (!c || c.type !== 'range') return;
+    if (!c || c.type !== 'range' || scelta(c, e) === false) return;
     const min = +c.min || 0, max = c.max === '' ? 100 : +c.max;
     const q = max > min ? tra((c.value - min) / (max - min), 0, 1) : 0.5;
     colpo(0.2 + 0.35 * q, 0.8);
@@ -124,5 +174,5 @@
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', impostazioni); else impostazioni();
 
-  window.LibreAptico = { disponibile, colpo, avviso, tiro, tasto };
+  window.LibreAptico = { disponibile, colpo, avviso, tiro, tasto, segna, regola, tocca };
 })();
