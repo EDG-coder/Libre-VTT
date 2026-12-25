@@ -46,6 +46,10 @@
     condividiFile: function (file, mime, nome) { return chiama('condividiFile', { file: file, mime: mime || 'application/octet-stream', nome: nome || '' }); },
     condividiTesto: function (testo, titolo) { return chiama('condividiTesto', { testo: String(testo), titolo: titolo || '' }); },
     vibra: function (ms) { return chiama('vibra', { ms: ms || 12 }); },
+    /** Un colpetto aptico: forza e secchezza da 0 a 1 (vedi aptico.js). */
+    colpo: function (f, s) { return chiama('colpo', { f: f, s: s }); },
+    /** Una vibrazione di avviso: passi [inizio ms, forza, durata ms]. */
+    avviso: function (passi) { return chiama('avviso', { passi: passi }); },
     schermoAcceso: function (si) { return chiama('schermoAcceso', { si: !!si }); },
     apriEsterno: function (url) { return chiama('apriEsterno', { url: String(url) }); },
     /** Salva un testo in un file scelto dall'utente. Android risponde { uri } (lo si può riscrivere dopo). */

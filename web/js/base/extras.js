@@ -39,7 +39,7 @@ maniglia.addEventListener('pointerdown', e => {
   premuta = { x: e.clientX, y: e.clientY, timer: setTimeout(() => {
     premuta = null; tirato = Infinity;                          // al rilascio non si apre il semicerchio
     TOOLS.find(x => x.id === scelto && x.slot)?.grip.click();
-    try { if (window.LIBRE_NATIVO && LIBRE_NATIVO.disponibile) LIBRE_NATIVO.vibra(15); else if (navigator.vibrate) navigator.vibrate(15); } catch {}
+    if (window.LibreAptico) LibreAptico.colpo(0.7, 0.5);       // la pressione lunga è scattata
   }, 350) };
 });
 maniglia.addEventListener('pointermove', e => { if (premuta && Math.hypot(e.clientX - premuta.x, e.clientY - premuta.y) > 12) smettiPremuta(); });
@@ -47,7 +47,6 @@ for (const tipo of ['pointerup', 'pointercancel']) maniglia.addEventListener(tip
 maniglia.addEventListener('contextmenu', e => { if (coricato()) e.preventDefault(); });
 maniglia.addEventListener('click', () => {
   if (performance.now() - tirato < 400) return;                 // era un trascinamento o una pressione lunga, non un tocco
-  if (coricato()) try { if (window.LIBRE_NATIVO && LIBRE_NATIVO.disponibile) LIBRE_NATIVO.vibra(10); else if (navigator.vibrate) navigator.vibrate(10); } catch {}
   setDrawer(drawer.classList.contains('closed')); scheduleBoardSave();
 });
 // Telefono: il cassetto aperto segue il dito che trascina giù la linguetta, e oltre un certo punto si chiude
@@ -127,7 +126,7 @@ function startToolDrag(e, t) {
     d.presa = true; d.timer = null;
     t.el.classList.add('preso');
     mostraNome(t);
-    try { if (window.LIBRE_NATIVO && LIBRE_NATIVO.disponibile) LIBRE_NATIVO.vibra(15); else if (navigator.vibrate) navigator.vibrate(15); } catch {}
+    if (window.LibreAptico) LibreAptico.colpo(0.7, 0.5);
   }, PRESA_DITO);
 }
 // mentre un dito tiene uno strumento, niente scorrimento della pagina

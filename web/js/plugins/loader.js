@@ -196,12 +196,13 @@
   // ---------- what a plugin can do (shared by both kinds) ----------
   function storageOf(id) { try { return JSON.parse(localStorage.getItem('libre-plugin:' + id) || '{}') || {}; } catch { return {}; } }
   function saveStorage(id, obj) { try { localStorage.setItem('libre-plugin:' + id, JSON.stringify(obj).slice(0, 500000)); } catch {} }
-  function addButton(a, { label, title }, onClick) {
+  function addButton(a, { label, title, haptic }, onClick) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'plgBtn'; b.dataset.noi18n = '';
     b.textContent = filtra(a.info, String(label || '★').slice(0, 24));
     b.title = (title ? String(title).slice(0, 120) + ' · ' : '') + tr('plugin «{nome}»', { nome: nameOf(a.info) });
     const bid = a.info.id + ':' + (a.buttons.length + 1);
+    if (haptic !== undefined && window.LibreAptico) window.LibreAptico.segna(b, haptic);
     b.onclick = () => onClick(bid);
     dockEl().querySelector('.plgBtns').appendChild(b);
     a.buttons.push(b);
@@ -258,9 +259,14 @@
       registry: REG,
       mapmaker: Object.freeze({ ready(fn) { if (typeof fn === 'function' && REG) a.unhooks.push(REG.onMapMaker(id, mm => { try { fn(mm); } catch (e) { reportError(id, e, 'mapmaker.ready'); } })); } }),
       chat: Object.freeze({ write: t => chatWrite(t, a.info) }),
-      ui: Object.freeze({ notify: text => notify(nameOf(a.info), text, a.info), button: ({ label, title, onClick } = {}) => addButton(a, { label, title }, () => { try { onClick && onClick(); } catch (e) { reportError(id, e, 'button'); } }) }),
+      ui: Object.freeze({ notify: text => notify(nameOf(a.info), text, a.info), button: ({ label, title, haptic, onClick } = {}) => addButton(a, { label, title, haptic }, () => { try { onClick && onClick(); } catch (e) { reportError(id, e, 'button'); } }) }),
       commands: Object.freeze({ add: (name, fn, info) => { const k = String(name).replace(/^\//, '').toLowerCase(); a.commands.set(k, fn); descCmd(a, k, info); } }),
       storage: Object.freeze({ get: k => store[k], set: (k, v) => { store[k] = v; saveStorage(id, store); } }),
+      // tocco aptico: qualunque tasto del tavolo (anche non del plugin) e colpetti a richiesta
+      haptics: Object.freeze({
+        set: (selector, how) => { const off = window.LibreAptico ? window.LibreAptico.regola(selector, how) : () => {}; a.unhooks.push(off); return off; },
+        tap: how => { if (window.LibreAptico) window.LibreAptico.tocca(how); }
+      }),
       onCleanup: fn => a.cleanups.push(fn)
     });
   }

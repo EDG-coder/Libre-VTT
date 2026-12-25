@@ -215,7 +215,7 @@
   if (R.classList.contains('ui-cassetto') || R.classList.contains('ui-coricato')) document.getElementById('toolDrawer')?.classList.add('closed');
 
   // ======================= Utilità =======================
-  const vibra = () => { try { if (NAT.disponibile) NAT.vibra(12); else if (navigator.vibrate) navigator.vibrate(12); } catch {} };
+  const vibra = () => { if (window.LibreAptico) LibreAptico.colpo(0.6, 0.4); };
   const NATIVI = 'input, textarea, select, [contenteditable="true"]';
   let mangiaClick = 0;                         // dopo un tocco lungo il «clic» che segue non conta
   addEventListener('click', e => {
