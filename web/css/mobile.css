@@ -143,6 +143,15 @@
 .ui-tel #toolDrawer.closed { transform: none; padding: 0; background: none; border: 0; box-shadow: none; pointer-events: none; }
 .ui-tel #toolDrawer.closed .slots { visibility: hidden; height: 0; }
 .ui-tel #toolDrawer.closed .tool.open { visibility: visible; pointer-events: auto; }
+/* telefono in orizzontale: caselle più strette e basse, così il cassetto non sale sulla barra in alto */
+@media (max-height: 500px) {
+  .ui-tel #toolDrawer .slots { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px 4px; }
+  .ui-tel #toolDrawer .slot { height: 68px; }
+}
+/* col cassetto aperto si fa da parte quello che gli finirebbe sopra: la linguetta della chat, le finestre e i
+   pannelli degli strumenti, il «?» dell'aiuto e il «+» del righello. Tornano quando si richiude. */
+html.ui-tel:has(#toolDrawer:not(.closed)) :is(#sideToggle, .finW, #tutAiuto, #tutInvito, #rulerPlus),
+html.ui-tel #toolDrawer:not(.closed) .tool.open:not(.finAperta) { visibility: hidden !important; }
 /* aperto: in cima la barretta da trascinare */
 html.ui-tel.ui-tel #toolDrawer > .dhandle {
   left: 0; right: auto; top: 0; bottom: auto; transform: none; width: 100%; height: 32px; padding: 0; border: 0; border-radius: 24px 24px 0 0;
