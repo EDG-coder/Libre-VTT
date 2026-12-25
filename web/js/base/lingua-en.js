@@ -92,6 +92,7 @@
 "Scegli la cartella della campagna": "Choose the campaign folder",
 "Usa questa cartella": "Use this folder",
 "Annulla": "Cancel",
+"Annulla\u2060": "Undo",
 "Per giocare a distanza manca un pezzo": "One piece is missing to play remotely",
 "Installa e prepara": "Install and set up",
 "Non adesso": "Not now",

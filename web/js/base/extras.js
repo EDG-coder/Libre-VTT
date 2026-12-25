@@ -319,7 +319,7 @@ const penBox = mk('div', 'tool glass',
      <div class="trow" id="penSw"></div>
      <label class="trow">Spessore <input id="penW" type="range" min="1" max="24" step="1"> <output id="penWOut"></output> px</label>
      <label class="trow"><input id="penFill" type="checkbox"> Riempi le forme</label>
-     <div class="trow"><button id="penUndo" type="button">⟦rightArrowCurvingLeft⟧ Annulla</button><button id="penClear" type="button">⟦wastebasket⟧ Cancella livello</button></div>
+     <div class="trow"><button id="penUndo" type="button">⟦rightArrowCurvingLeft⟧ Annulla&#8288;</button><button id="penClear" type="button">⟦wastebasket⟧ Cancella livello</button></div>
    </div>`));
 penBox.id = 'penBox'; document.body.appendChild(penBox);        // serve nel documento per trovare i suoi elementi
 const penGrip = penBox.querySelector('.tgrip');
