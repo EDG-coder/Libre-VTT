@@ -35,6 +35,10 @@
     ['luce', 'Luce', 'Clicca per mettere una luce. Tieni Cmd o Ctrl per metterne altre'], ['oggetto', 'Oggetto', 'Clicca per mettere l\'oggetto scelto. Tieni Cmd o Ctrl per metterne altri'],
     ['mappa', 'Misure', 'Trascina i bordi della mappa per ingrandirla o ridurla, una casella alla volta']
   ];
+  const AIUTO_TOCCO = {                                    // senza tastiera e tasto destro i suggerimenti sono altri
+    seleziona: 'Tocca per scegliere e trascina per spostare; trascinando dal vuoto sposti la mappa', sagoma: 'Disegna un contorno col dito: dentro si riempie col terreno scelto',
+    muro: 'Trascina per disegnare un muro', porta: 'Tocca un muro, o trascina, per mettere una porta', luce: 'Tocca per mettere una luce', oggetto: 'Tocca per mettere l\'oggetto scelto'
+  };
   const GRUPPI_STRUM = { seleziona: 'Scegli', pennello: 'Terreno', stanza: 'Muri', luce: 'Metti', mappa: 'Mappa' };   // il titolo sopra il primo strumento di ogni gruppo
   // ---- oggetti disegnati dal codice: ogni disegno sta in un quadrato di 1×1 caselle centrato su (0,0) ----
   let cerchio = (c, x, y, r, f, s) => { c.beginPath(); c.arc(x, y, r, 0, 7); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = 0.04; c.stroke(); } };
@@ -1774,6 +1778,12 @@
     const cx = x0 - a + n / 2, cy = y0 - a + n / 2;            // i pennelli grandi sono tondi
     for (let y = y0 - a; y < y0 - a + n; y++) for (let x = x0 - a; x < x0 - a + n; x++) if (x >= 0 && y >= 0 && x < P.w && y < P.h && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= n / 2) P.ter[y * P.w + x] = id;
   }
+  // trascinando veloce gli eventi sono radi: si dipinge anche tutto quello che sta tra uno e l'altro
+  let dipingiFino = function (t, p, id) {
+    const a = t.ultimo || p, n = Math.max(1, Math.ceil(Math.hypot(p.x - a.x, p.y - a.y) / 0.3));
+    for (let i = 1; i <= n; i++) dipingi({ x: a.x + (p.x - a.x) * i / n, y: a.y + (p.y - a.y) * i / n }, id);
+    t.ultimo = p;
+  };
   let distSeg = (p, m) => { const dx = m.x2 - m.x1, dy = m.y2 - m.y1, l2 = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((p.x - m.x1) * dx + (p.y - m.y1) * dy) / l2)); return Math.hypot(p.x - (m.x1 + t * dx), p.y - (m.y1 + t * dy)); };
   function trova(p) {
     const tol = 8 / vista.z;
@@ -1801,6 +1811,7 @@
       if (dita.size > 2) return;
     }
     giuPunto = -1;
+    if (api.tel && api.tel.chiudiSopra()) { trascina = { tipo: 'fermo' }; return; }
     // tasto destro, centrale o Spazio: spostano la vista (l'area scelta e il suo menu restano)
     if (e.button === 1 || e.button === 2 || spazio) { trascina = { tipo: 'pan', sx: e.clientX, sy: e.clientY, vx: vista.x, vy: vista.y, destro: e.button === 2, mosso: e.button !== 2 }; cv.style.cursor = 'grabbing'; return; }
     if (areaSel && !PV && SU_AREA.includes(strum)) {       // un clic dentro l'area la riempie (o cancella) tutta
@@ -1823,7 +1834,7 @@
       return;
     }
     if (['pennello', 'rettangolo', 'sagoma'].includes(strum)) avvisaPergamena();
-    if (strum === 'pennello' || strum === 'gomma') { punto(); giuPunto = annulla.length; dipingi(p, strum === 'gomma' ? 0 : idTer(terr)); trascina = { tipo: 'pennello' }; }
+    if (strum === 'pennello' || strum === 'gomma') { punto(); giuPunto = annulla.length; dipingi(p, strum === 'gomma' ? 0 : idTer(terr)); trascina = { tipo: 'pennello', ultimo: p }; }
     else if (strum === 'rettangolo') trascina = { tipo: 'rett', anteprima: true, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, b: { x: Math.floor(p.x) + 1, y: Math.floor(p.y) + 1 } };
     else if (strum === 'dislivello' || strum === 'tracciato' || strum === 'ombra') { sel = null; trascina = { tipo: strum, anteprima: true, pts: [[+p.x.toFixed(2), +p.y.toFixed(2)]] }; }
     else if (strum === 'stanza') trascina = { tipo: 'stanza', anteprima: true, a: v, b: v };
@@ -1845,6 +1856,7 @@
       else if (colto && gruppo().some(s => s.o === P[k][colto.i])) trascina = { tipo: 'gruppo', da: p, mosso: false, prima: piu.map(s => clona(s.o)) };
       else if ((piu = [], sel = colto, sel) && e.altKey) { duplica(0, 0); strum = 'seleziona'; trascina = { tipo: 'sposta', ultimo: p, mosso: true }; }     // Alt + trascina: si porta via una copia
       else if (sel) trascina = { tipo: 'sposta', ultimo: p, mosso: false, ...(sel.k === 'muri' && !e.ctrlKey && !e.metaKey ? { parete: preparaParete(P.muri[sel.i]), da: p } : {}) };       // il passo di annulla solo se si sposta davvero
+      else if (e.pointerType === 'touch') trascina = { tipo: 'pan', sx: e.clientX, sy: e.clientY, vx: vista.x, vy: vista.y };     // col dito si sposta la mappa (per un'area c'è «Area»)
       else trascina = { tipo: 'areaSel', sx: e.clientX, sy: e.clientY, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, mosso: false };
     }
     aggiornaUI(); ridisegna();
@@ -1973,7 +1985,7 @@
     }
     else if (trascina.tipo === 'bordo') { const p = inCaselle(e), L = trascina.lato; trascina.ris = risolviBordi({ l: L.l ? p.x : 0, r: L.r ? p.x : P.w, t: L.t ? p.y : 0, b: L.b ? p.y : P.h }, L); const q = trascina.ris; radice.querySelector('#mmW').value = q.R - q.L; radice.querySelector('#mmH').value = q.B - q.T; }
     else if (trascina.tipo === 'pan') { if (!trascina.mosso && Math.hypot(e.clientX - trascina.sx, e.clientY - trascina.sy) <= 4) return; trascina.mosso = true; vista.x = trascina.vx + e.clientX - trascina.sx; vista.y = trascina.vy + e.clientY - trascina.sy; }
-    else if (trascina.tipo === 'pennello') dipingi(inCaselle(e), strum === 'gomma' ? 0 : idTer(terr));
+    else if (trascina.tipo === 'pennello') dipingiFino(trascina, inCaselle(e), strum === 'gomma' ? 0 : idTer(terr));
     else if (trascina.tipo === 'rett') { const p = inCaselle(e), a = trascina.a; trascina.b = { x: Math.floor(p.x) + (p.x >= a.x ? 1 : 0), y: Math.floor(p.y) + (p.y >= a.y ? 1 : 0) }; }
     else if (trascina.tipo === 'fila') semina(trascina, inCaselle(e));
     else if (trascina.tipo === 'sagoma') { const p = inCaselle(e), u = trascina.pts[trascina.pts.length - 1]; if (Math.hypot(p.x - u[0], p.y - u[1]) >= 0.25 && trascina.pts.length < 4000) trascina.pts.push([+p.x.toFixed(2), +p.y.toFixed(2)]); }
@@ -2292,7 +2304,7 @@
       el('button', { type: 'button', onclick: async () => { try { const t = await c.leggi(k.id); if (t) { await copia('sicurezza'); ripristina(t); chiudiBox(); avviso(T('Copia ripristinata')); } } catch (err) { avviso(err.message); } } }, el('span', { text: T('Ripristina') })),
       el('button', { type: 'button', class: 'mmIcona', title: T('Elimina'), 'aria-label': T('Elimina'), onclick: async () => { try { await c.elimina(k.id); apriCopie(); } catch (err) { avviso(err.message); } } }, ico('cestino')));
     const box = el('div', { class: 'mmCopie', role: 'dialog', 'aria-label': T('Copie di sicurezza') },
-      el('div', { class: 'mmCopieTesta' }, el('h4', { text: T('Copie di sicurezza') }), el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi'), 'aria-label': T('Chiudi'), onclick: chiudiBox }, ico('x'))),
+      el('div', { class: 'mmCopieTesta' }, el('h4', { text: T('Copie di sicurezza') }), el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi'), 'aria-label': T('Chiudi'), onclick: chiudiBox }, ico('chiudi'))),
       el('p', { class: 'mmNota', text: SOLA ? T('Restano in questo browser.') : T('Seguono i tempi dei backup della campagna (Impostazioni › Backup della campagna).') }),
       el('button', { type: 'button', class: 'mmPrimario', onclick: async () => { await copia('manuale'); apriCopie(); } }, el('span', { text: T('Salva una copia adesso') })),
       el('div', { class: 'mmCopieLista' }, dati.copie.length ? dati.copie.map(riga) : el('p', { class: 'mmNota', text: T('Ancora nessuna copia.') })));
@@ -2633,13 +2645,14 @@
     const mio = catalogo.find(k => k.mio && k.id === oggId); q('.mmMioSel').hidden = !mio; if (mio) q('#mmMioW').value = mio.w; q('.mmLuce').hidden = !(strum === 'luce' || (sel && sel.k === 'luce'));
     const l = sel && sel.k === 'luce' ? P.luci[sel.i] : null; if (l) { q('#mmRaggio').value = l.r; q('#mmLuceCol').value = l.col; } else { q('#mmRaggio').value = raggio; q('#mmLuceCol').value = luceCol; }
     q('#mmFx').checked = !!P.fx.on; q('#mmBuio').value = Math.round(P.fx.buio * 100); q('#mmBuio').disabled = !P.fx.on; q('#mmDin').checked = !!P.fx.dinamiche; q('#mmDin').disabled = !P.fx.on;
-    q('.mmAiuto').textContent = gruppo().length ? T('{n} elementi scelti: trascinali o usa le frecce; Canc li toglie.', { n: piu.length }) : areaSel && SU_AREA.includes(strum) ? T('Area selezionata: scegli un terreno o clicca dentro l\'area per applicarlo a tutte le caselle. Esc la toglie.') : T((STRUMENTI.find(s => s[0] === strum) || [])[2] || '');
+    q('.mmAiuto').textContent = gruppo().length ? T('{n} elementi scelti: trascinali o usa le frecce; Canc li toglie.', { n: piu.length }) : areaSel && SU_AREA.includes(strum) ? T('Area selezionata: scegli un terreno o clicca dentro l\'area per applicarlo a tutte le caselle. Esc la toglie.') : T((matchMedia('(pointer: coarse)').matches && AIUTO_TOCCO[strum]) || (STRUMENTI.find(s => s[0] === strum) || [])[2] || '');
     q('#mmUndo').disabled = !annulla.length; q('#mmRedo').disabled = !rifai.length;
     const atm = { tinta: '#ffb066', forza: 0, sat: 1, vign: 0, notte: 0, ...P.atm };
     radice.querySelectorAll('[data-atm]').forEach(b => { const a = { notte: 0, ...ATMOSFERE.find(x => x[0] === b.dataset.atm)[1] }; const si = Object.keys(a).every(k => a[k] === atm[k]); b.classList.toggle('attivo', si); b.setAttribute('aria-pressed', String(si)); });
     if (strum !== ultimoStrum) { ultimoStrum = strum; q('.mmPannello').scrollTop = 0; }      // 15. altro strumento: il menu torna in cima
     radice.querySelectorAll('.mmPannello input[type=range]').forEach(i => i.closest('.mmMioOpz') || mostraValore(i));
     aggiornaGruppi(); primaSezione();
+    if (api.tel) api.tel.aggiorna();
   }
   let ultimoStrum = '';
   const PERCENTI = ['mmOmbre', 'mmZonaForza', 'mmForza', 'mmSat', 'mmVign', 'mmNotte', 'mmDislPend', 'mmSoleMorb'];
@@ -2814,6 +2827,7 @@
     riempiOggetti();
     preparaSezioni(destra);
     if (window.LibreMapMakerGen) api.gen = window.LibreMapMakerGen(api, radice);
+    api.tel = window.LibreMapMakerTel ? window.LibreMapMakerTel(api, radice) : null;     // telefono e tablet
   }
   // cambiata la larghezza della tela: se la mappa era tutta inquadrata la si reinquadra, se no resta centrata dov'era
   let inquadrata = '', largaTela = 0;
@@ -3054,7 +3068,7 @@
     contenuto: [() => contenuto, v => { contenuto = v; }], risolviBordi: [() => risolviBordi, v => { risolviBordi = v; }], cambiaMisura: [() => cambiaMisura, v => { cambiaMisura = v; }], latoVicino: [() => latoVicino, v => { latoVicino = v; }],
     disegnaBordi: [() => disegnaBordi, v => { disegnaBordi = v; }], chiudiMenuArea: [() => chiudiMenuArea, v => { chiudiMenuArea = v; }], gruppiSparpaglia: [() => gruppiSparpaglia, v => { gruppiSparpaglia = v; }], sparpaglia: [() => sparpaglia, v => { sparpaglia = v; }],
     azioneArea: [() => azioneArea, v => { azioneArea = v; }], apriMenuArea: [() => apriMenuArea, v => { apriMenuArea = v; }], cambiaOgg: [() => cambiaOgg, v => { cambiaOgg = v; }], sposta: [() => sposta, v => { sposta = v; }],
-    mostraLivello: [() => mostraLivello, v => { mostraLivello = v; }], apriMenuOgg: [() => apriMenuOgg, v => { apriMenuOgg = v; }], dipingi: [() => dipingi, v => { dipingi = v; }], trova: [() => trova, v => { trova = v; }],
+    mostraLivello: [() => mostraLivello, v => { mostraLivello = v; }], apriMenuOgg: [() => apriMenuOgg, v => { apriMenuOgg = v; }], dipingi: [() => dipingi, v => { dipingi = v; }], dipingiFino: [() => dipingiFino, v => { dipingiFino = v; }], trova: [() => trova, v => { trova = v; }],
     pizzico: [() => pizzico, v => { pizzico = v; }], giu: [() => giu, v => { giu = v; }], posato: [() => posato, v => { posato = v; }], maniglie: [() => maniglie, v => { maniglie = v; }],
     maniglia: [() => maniglia, v => { maniglia = v; }], tiraManiglia: [() => tiraManiglia, v => { tiraManiglia = v; }], disegnaManiglie: [() => disegnaManiglie, v => { disegnaManiglie = v; }], applicaArea: [() => applicaArea, v => { applicaArea = v; }],
     livNuovo: [() => livNuovo, v => { livNuovo = v; }], muovi: [() => muovi, v => { muovi = v; }], su: [() => su, v => { su = v; }], rotella: [() => rotella, v => { rotella = v; }],

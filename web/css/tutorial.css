@@ -28,7 +28,7 @@
 #tutGuida .tutIc { font-size: 1.2rem; }
 #tutGuida .tutTit { flex: 1; font-size: 1.02rem; }
 #tutGuida .tutNum { font-size: .75rem; color: #9aa4ba; white-space: nowrap; }
-#tutGuida .tutTxt { font-size: .93rem; color: #dfe4ef; }
+#tutGuida .tutTxt { font-size: .93rem; color: #dfe4ef; max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); overflow-y: auto; overscroll-behavior: contain; }   /* testi lunghi su schermi bassi: scorrono, e «Avanti» resta in vista */
 #tutGuida .tutTxt b, #tutGuida .tutTask b { color: #fff; }
 #tutGuida .tutTask {
   margin-top: 10px; padding: 8px 10px; border-radius: 9px; font-size: .9rem;

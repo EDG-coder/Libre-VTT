@@ -4,6 +4,8 @@
   const en = (window.LIBRE_LINGUE = window.LIBRE_LINGUE || {}).en = (window.LIBRE_LINGUE || {}).en || {};
   const testi = {
     "Tutorial": "Tutorial",
+    "Su telefono e tablet": "On phones and tablets",
+    "La mappa prende tutto lo schermo. Gli strumenti si aprono da **Strumenti** (in basso, o dal pulsante al bordo col telefono girato); le loro opzioni dal pulsante con il nome dello strumento, o dalla linguetta a destra. In **⋯** ci sono misure, griglia, generatori e file.\nCon un dito disegni, con due ingrandisci e sposti; con **Seleziona**, trascinando dal vuoto sposti la mappa.": "The map fills the screen. The tools open from **Tools** (at the bottom, or from the button on the edge with the phone turned); their options from the button with the tool's name, or from the tab on the right. **⋯** has size, grid, generators and files.\nOne finger draws, two zoom and move; with **Select**, dragging from an empty spot moves the map.",
     "Avanti": "Next",
     "Indietro": "Back",
     "Ho capito": "Got it",

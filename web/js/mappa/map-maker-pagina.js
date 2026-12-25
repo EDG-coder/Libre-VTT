@@ -23,7 +23,7 @@
     };
     const scarica = () => api.scarica(new Blob([JSON.stringify(api.uvtt())], { type: 'application/json' }), api.nomeFile() + '.dd2vtt');
     const box = el('div', { class: 'mmCopie mmUsa', role: 'dialog', 'aria-label': T('Usala in Libre VTT') },
-      el('div', { class: 'mmCopieTesta' }, el('h4', { text: T('Usala in Libre VTT') }), el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi'), 'aria-label': T('Chiudi'), onclick: () => box.remove() }, api.ico('x'))),
+      el('div', { class: 'mmCopieTesta' }, el('h4', { text: T('Usala in Libre VTT') }), el('button', { type: 'button', class: 'mmIcona', title: T('Chiudi'), 'aria-label': T('Chiudi'), onclick: () => box.remove() }, api.ico('chiudi'))),
       sito ? el('p', { class: 'mmNota', text: T('Apre il tavolo di questo sito: scegli una campagna (o creane una) e la mappa diventa una scena con muri, porte e luci.') }) : null,
       sito ? el('button', { type: 'button', class: 'mmPrimario', onclick: nelSito }, el('span', { text: T('Aprila nel tavolo del sito') })) : null,
       el('p', { class: 'mmNota', text: T('Per l\'app (o un altro tavolo virtuale): scarica il file e trascinalo sulla mappa.') }),
