@@ -6,6 +6,9 @@ const http = require('http');
 
 module.exports = function riascolta(server, porta, { ogni = 3000, attesa = 2000 } = {}) {
   let mute = 0, inCorso = false;
+  // tutte le connessioni, anche i websocket (che closeAllConnections lascia aperti e terrebbero fermo close)
+  const aperte = new Set();
+  server.on('connection', s => { aperte.add(s); s.once('close', () => aperte.delete(s)); });
   const bussa = () => new Promise(res => {
     const r = http.request({ host: '127.0.0.1', port: porta, method: 'HEAD', path: '/', agent: false }, m => { m.resume(); res(true); });
     r.setTimeout(attesa, () => r.destroy(new Error('muto')));
@@ -14,7 +17,7 @@ module.exports = function riascolta(server, porta, { ogni = 3000, attesa = 2000 
   });
   const riapri = () => new Promise(res => {
     const ascolta = () => { server.listen(porta, '127.0.0.1'); res(); };
-    if (server.closeAllConnections) server.closeAllConnections();
+    for (const s of aperte) s.destroy();
     if (server.listening) server.close(ascolta); else ascolta();
   });
   const timer = setInterval(async () => {
