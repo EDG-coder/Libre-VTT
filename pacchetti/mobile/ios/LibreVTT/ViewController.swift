@@ -14,6 +14,13 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private let inizio = Date()
     private var caricata = false
     private var timer: Timer?
+    /// L'indirizzo della home, quello scritto da Node: ci si torna se non se ne conosce un altro.
+    private var indirizzo: URL?
+    /// L'ultimo indirizzo dell'app che non si è caricato: è quello da riprovare.
+    private var daRiaprire: URL?
+    private var tentativi = 0
+    private var riprova: DispatchWorkItem?
+    private var guasto: UIView?
     private var importaId: Int?
     private var importaCartella = false
     private var motoreAptico: CHHapticEngine?
@@ -110,6 +117,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
             if s.hasPrefix("http://127.0.0.1:"), let url = URL(string: s) {
                 timer?.invalidate()
                 timer = nil
+                indirizzo = url
                 web.load(URLRequest(url: url))
                 return
             }
@@ -134,9 +142,85 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     func tornaInPrimoPiano() {
         guard caricata else { return }
         web.evaluateJavaScript("document.readyState") { [weak self] risultato, errore in
-            if errore != nil || risultato == nil { self?.web.reload() }
+            if errore != nil || risultato == nil { self?.ricarica() }
+        }
+        // una pagina rimasta vuota risponde lo stesso: si guarda anche se dentro c'è qualcosa
+        web.evaluateJavaScript("!!(document.body&&document.body.childElementCount)") { [weak self] risultato, _ in
+            if let self = self, (risultato as? Bool) == false, !self.web.isLoading { self.ricarica() }
         }
         inviaInfo()
+    }
+
+    // MARK: - pagina che non si carica
+
+    /// Ricarica la pagina dov'era (o la home). Non tocca campagne né impostazioni.
+    private func ricarica() {
+        riprova?.cancel()
+        let attuale = web.url.flatMap { ViewController.locale($0) ? $0 : nil }
+        guard let u = daRiaprire ?? attuale ?? indirizzo else { return }
+        web.load(URLRequest(url: u, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 15))
+    }
+
+    /// Il caricamento è fallito: tre tentativi da soli, poi un messaggio con il pulsante.
+    private func caricamentoFallito(_ errore: Error) {
+        let e = errore as NSError
+        // annullato (un'altra pagina ha preso il suo posto) o fermato da noi (indirizzo aperto fuori): non è un guasto
+        if (e.domain == NSURLErrorDomain && e.code == NSURLErrorCancelled) || (e.domain == "WebKitErrorDomain" && e.code == 102) { return }
+        NSLog("LIBRE VTT: la pagina non si carica: \(e.domain) \(e.code) \(e.localizedDescription)")
+        if let u = e.userInfo[NSURLErrorFailingURLErrorKey] as? URL, ViewController.locale(u) { daRiaprire = u }
+        riprova?.cancel()
+        if tentativi < 3 {
+            tentativi += 1
+            let lavoro = DispatchWorkItem { [weak self] in self?.ricarica() }
+            riprova = lavoro
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(tentativi), execute: lavoro)
+        } else {
+            mostraGuasto()
+        }
+    }
+
+    private func mostraGuasto() {
+        nascondiAttesa()
+        if guasto != nil { return }
+        let fondo = UIView(frame: view.bounds)
+        fondo.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        fondo.backgroundColor = Colori.sfondo
+
+        let testo = UILabel()
+        testo.text = "La pagina non si è caricata. Le tue campagne sono al sicuro.\n\nPremi «Ricarica». Se non basta, chiudi l'app (scorri verso l'alto dalle app aperte) e riaprila."
+        testo.textColor = .label
+        testo.font = UIFont.preferredFont(forTextStyle: .body)
+        testo.adjustsFontForContentSizeCategory = true
+        testo.numberOfLines = 0
+        testo.textAlignment = .center
+
+        let tasto = UIButton(type: .system)
+        tasto.setTitle("Ricarica", for: .normal)
+        tasto.titleLabel?.font = UIFont.preferredFont(forTextStyle: .headline)
+        tasto.addTarget(self, action: #selector(ricaricaAMano), for: .touchUpInside)
+
+        let pila = UIStackView(arrangedSubviews: [testo, tasto])
+        pila.axis = .vertical
+        pila.alignment = .center
+        pila.spacing = 24
+        pila.translatesAutoresizingMaskIntoConstraints = false
+        fondo.addSubview(pila)
+        NSLayoutConstraint.activate([
+            pila.centerXAnchor.constraint(equalTo: fondo.centerXAnchor),
+            pila.centerYAnchor.constraint(equalTo: fondo.centerYAnchor),
+            pila.leadingAnchor.constraint(greaterThanOrEqualTo: fondo.leadingAnchor, constant: 24),
+            pila.trailingAnchor.constraint(lessThanOrEqualTo: fondo.trailingAnchor, constant: -24),
+            tasto.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+        ])
+        view.addSubview(fondo)
+        guasto = fondo
+    }
+
+    @objc private func ricaricaAMano() {
+        guasto?.removeFromSuperview()
+        guasto = nil
+        tentativi = 0
+        ricarica()
     }
 
     // MARK: - com'è fatto il dispositivo
@@ -212,14 +296,27 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if webView === web, let u = webView.url, ViewController.locale(u) {
+            tentativi = 0
+            daRiaprire = nil
+            riprova?.cancel()
+            guasto?.removeFromSuperview()
+            guasto = nil
             nascondiAttesa()
             inviaInfo()
         }
     }
 
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if webView === web { caricamentoFallito(error) }
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if webView === web { caricamentoFallito(error) }
+    }
+
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         // la pagina si è chiusa da sola (memoria finita): si ricomincia, Node è ancora lì
-        webView.reload()
+        if webView === web { ricarica() }
     }
 
     // MARK: - WKUIDelegate: finestre nuove e avvisi
