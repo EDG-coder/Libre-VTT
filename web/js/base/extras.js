@@ -12,11 +12,54 @@ const slotsEl = drawer.querySelector('.slots');
 const TOOLS = [];
 let drag = null;
 
+const suTelefono = () => document.documentElement.classList.contains('ui-tel');
 function setDrawer(open) {
   drawer.classList.toggle('closed', !open);
-  settings.drawerOpen = open;
+  if (!suTelefono()) settings.drawerOpen = open;                // sul telefono parte sempre chiuso: non si salva
 }
-drawer.querySelector('.dhandle').addEventListener('click', () => { setDrawer(drawer.classList.contains('closed')); scheduleBoardSave(); });
+const maniglia = drawer.querySelector('.dhandle');
+let tiro = null, tirato = 0;
+maniglia.addEventListener('click', () => {
+  if (performance.now() - tirato < 400) return;                 // era un trascinamento, non un tocco
+  setDrawer(drawer.classList.contains('closed')); scheduleBoardSave();
+});
+// Telefono: il cassetto aperto segue il dito che trascina giù la linguetta, e oltre un certo punto si chiude
+maniglia.addEventListener('pointerdown', e => {
+  if (!suTelefono() || drawer.classList.contains('closed') || e.button !== 0) return;
+  tiro = { id: e.pointerId, y: e.clientY, dy: 0 };
+  try { maniglia.setPointerCapture(e.pointerId); } catch {}
+});
+maniglia.addEventListener('pointermove', e => {
+  if (!tiro || e.pointerId !== tiro.id) return;
+  tiro.dy = Math.max(0, e.clientY - tiro.y);
+  drawer.classList.add('tirato'); drawer.style.bottom = -tiro.dy + 'px';
+});
+function fineTiro(e) {
+  if (!tiro || e.pointerId !== tiro.id) return;
+  const dy = tiro.dy; tiro = null;
+  drawer.classList.remove('tirato'); drawer.style.bottom = '';
+  if (dy < 8) return;                                           // un tocco: ci pensa il clic
+  tirato = performance.now();
+  if (e.type === 'pointerup' && dy > Math.min(60, drawer.offsetHeight / 3)) setDrawer(false);
+}
+maniglia.addEventListener('pointerup', fineTiro);
+maniglia.addEventListener('pointercancel', fineTiro);
+// il nome sotto ogni icona (cassetto del telefono) e sulla linguetta
+const NOMI_CORTI = { luce: 'Visibilità', aree: 'Aree', folder: 'Schede', dice: 'Dadi', pen: 'Penna', token: 'Segnalino', calc: 'Calcolo', ruler: 'Righello', zoom: 'Zoom', sound: 'Suoni', note: 'Note', music: 'Musica', turni: 'Turni' };
+function nomiStrumenti() {
+  maniglia.dataset.testo = tr('Strumenti');
+  for (const t of TOOLS) if (t.slot) t.slot.dataset.nome = tr(NOMI_CORTI[t.id] || t.name);
+}
+addEventListener('lingua', nomiStrumenti);
+// scelto uno strumento il cassetto si richiude, e si richiude toccando la mappa o la barra in alto
+slotsEl.addEventListener('click', e => {
+  if (!suTelefono()) return;
+  const t = TOOLS.find(x => x.slot && x.slot.contains(e.target));
+  if (t && t.grip.contains(e.target)) setTimeout(() => setDrawer(false), 0);
+});
+addEventListener('pointerdown', e => {
+  if (suTelefono() && !drawer.classList.contains('closed') && e.target.closest && e.target.closest('#viewport, #dock')) setDrawer(false);
+}, true);
 
 // Con il dito: uno strumento nel menu si stacca tenendolo premuto un attimo (così il menu si può
 // ancora scorrere col dito); uno già fuori si trascina subito. Finché lo si trascina, il browser
@@ -44,6 +87,7 @@ function registerTool(id, el, grip, name) {
   slotsEl.appendChild(slot); slot.appendChild(el);               // all'inizio tutti stanno nel menu
   const t = { id, el, grip, slot, name, docked: true };
   TOOLS.push(t);
+  nomiStrumenti();
   if (window.LibreFinestre) LibreFinestre.registra(t);           // sul computer il pannello si apre come finestra mobile (finestre.js)
   // si osserva il contenuto intero (non solo i pezzi che c'erano all'inizio): righe nuove dei turni,
   // finestre messe nella cartella, testi che vanno a capo… il pannello aperto si allunga da solo

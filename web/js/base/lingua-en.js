@@ -4332,5 +4332,9 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Raggio della luce": "Light radius",
 "Togli questa luce": "Remove this light",
 "Toglie il punto scelto": "Removes the chosen point",
-"Altezza": "Height"
+"Altezza": "Height",
+"Altri comandi": "More actions",
+"Aree": "Areas",
+"Calcolo": "Calc",
+"Turni": "Turns"
 });

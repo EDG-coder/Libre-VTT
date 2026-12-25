@@ -87,7 +87,8 @@
   const ui = (k, vars) => tr(TESTI[k] || k, vars);
   function text(key) {
     const one = k => (TESTI[k] ? tr(TESTI[k]) : null);
-    return (touch() && one(key + '.touch')) || one(key) || '';
+    const tel = document.documentElement.classList.contains('ui-tel');   // telefono: barra in alto, strumenti in basso
+    return (tel && one(key + '.tel')) || (touch() && one(key + '.touch')) || one(key) || '';
   }
   function rich(el, s) {             // **grassetto** e a capo; mai HTML
     el.replaceChildren();
@@ -520,6 +521,9 @@
       else {                                                           // la zona è (quasi) tutto lo schermo
         bx = (W - bw) / 2;
         by = r.b - r.t > H * 0.8 ? Math.max(12, H - bh - 90) : (r.t > H / 2 ? 16 : H - bh - 16);
+        // telefono: un pannello alto occupa lo schermo; il riquadro va dal lato opposto al pulsante da premere
+        const html = document.documentElement;
+        if (html.classList.contains('ui-tel') && (t.t + t.b) / 2 > H / 2) by = (parseFloat(getComputedStyle(html).getPropertyValue('--sa-top')) || 0) + 12;
       }
       if (side === 'left' || side === 'right') by = Math.max(t.t - 30, Math.min(by, t.b + 30 - bh));   // all'altezza della zona
       if (side === 'top' || side === 'bottom') bx = Math.max(t.l - 40, Math.min(bx, t.r + 40 - bw));

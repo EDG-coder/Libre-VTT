@@ -316,6 +316,10 @@ function areaVista() {
   const td = vis($('toolDrawer')); if (td && td.left < 24 && td.width < innerWidth * .3) L = td.right;
   const sd = vis($('side')); if (sd && sd.left > innerWidth * .45) R = sd.left;
   const dk = vis($('dock')); if (dk && dk.top > innerHeight * .6) B = dk.top;
+  if (document.documentElement.classList.contains('ui-tel')) {   // telefono: barra in alto, linguetta degli strumenti in basso
+    if (dk && dk.bottom < innerHeight * .4) T = dk.bottom;
+    const lg = vis(document.querySelector('#toolDrawer.closed > .dhandle')); if (lg) B = Math.min(B, lg.top);
+  }
   // con le dita la linguetta della barra si vede sempre: la mappa non ci finisce sotto
   const dh = document.documentElement.classList.contains('ui-touch') && vis($('dockHandle')); if (dh && dh.top > innerHeight * .6) B = Math.min(B, dh.top);
   L += 8; T += 8; R -= 8; B -= 8;
@@ -1293,6 +1297,13 @@ function renderSceneUI() {
         scheduleBoardSave();
       });
       row.append(del);
+    }
+    if (cartelleAttive()) {                                   // sul telefono i comandi stanno dietro «⋯»
+      const altro = document.createElement('button');
+      altro.type = 'button'; altro.className = 'altro'; altro.textContent = '⋯'; altro.title = 'Altri comandi';
+      altro.setAttribute('aria-label', 'Altri comandi'); altro.setAttribute('aria-expanded', 'false');
+      altro.addEventListener('click', e => { e.stopPropagation(); altro.setAttribute('aria-expanded', row.classList.toggle('azioniAperte')); });
+      row.append(altro);
     }
     return row;
   }));

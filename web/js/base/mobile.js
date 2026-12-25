@@ -110,26 +110,11 @@
       dr.style.setProperty('--righe', Math.ceil(n / Math.ceil(n / righe)));
       return;
     }
+    // telefono: il menu è un cassetto in basso (mobile.css). La linguetta della chat a destra sta al centro
+    // della parte di schermo libera dalla tacca e dalla barra della home
     dr.classList.remove('colonne', 'scalato');
-    const n = Math.max(1, [...sl.children].filter(c => getComputedStyle(c).display !== 'none').length);
-    // Il menu sta al centro della parte di schermo libera: mai sotto la tacca o l'isola dinamica (sopra)
-    // né sopra la barra della home (sotto). Sale sopra la barra in basso solo se questa, al centro,
-    // arriva fin sotto il menu (schermi molto stretti). La linguetta della chat a destra si mette alla
-    // stessa altezza (--dr-c), così le due frecce sono una di fronte all'altra.
-    let sopra = m.t + 12, sotto = innerHeight - m.b - 12;
-    const dock = document.getElementById('dock');
-    if (dock) {
-      let sx = Infinity;
-      for (const c of dock.children) { const r = c.getBoundingClientRect(); if (r.width > 0 && getComputedStyle(c).display !== 'none') sx = Math.min(sx, r.left); }
-      if (sx < m.l + 8 + 52 + 10 + 8) sotto = Math.min(sotto, innerHeight - m.b - 8 - (parseFloat(getComputedStyle(R).getPropertyValue('--dock-h')) || 48) - 30);
-    }
-    const alto = sotto - sopra - 22;                                // 22: il bordo e il padding del menu
-    // su tre colonne, con i tasti da 44 px: il menu è basso e non copre la mappa dall'alto in basso
-    const righe = Math.ceil(n / 3);
-    const k = Math.min(44 / 52, (alto + 8) / (righe * 60));
-    dr.style.setProperty('--k', k.toFixed(3));
-    dr.style.setProperty('--righe', righe);
-    R.style.setProperty('--dr-c', Math.round((sopra + sotto) / 2) + 'px');
+    dr.style.removeProperty('--k'); dr.style.removeProperty('--righe');
+    R.style.setProperty('--dr-c', Math.round((m.t + innerHeight - m.b) / 2) + 'px');
   }
   addEventListener('resize', () => requestAnimationFrame(dimensionaStrumenti));
   if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => requestAnimationFrame(dimensionaStrumenti));

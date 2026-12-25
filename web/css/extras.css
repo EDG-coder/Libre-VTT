@@ -1606,3 +1606,6 @@ html:not(.ui-tel) body.menu-open #sceneName { min-width: 0; }
 .creaScelta { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
 .creaGruppo { border: 1px solid var(--border, #3b4460); border-radius: 8px; padding: 4px 10px 6px; margin: 6px 0; min-width: 0; }
 .creaGruppo legend { padding: 0 4px; font-size: .85em; opacity: .75; }
+
+/* «⋯» nelle righe delle scene: solo sul telefono (mobile.css) */
+.sceneRow .altro { display: none; }
