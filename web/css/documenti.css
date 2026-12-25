@@ -10,11 +10,11 @@
   flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer;
   padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-3); color: var(--text); font: inherit;
 }
-.docApri:hover { border-color: #f2c14e; box-shadow: 0 0 10px rgba(242, 193, 78, .4); }
+.docApri:hover { border-color: var(--accent); box-shadow: 0 0 10px rgba(124, 92, 255, .4); }
 .docApri .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docApri small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docMini { flex: none; width: 32px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-3); color: var(--muted); cursor: pointer; display: grid; place-items: center; padding: 0; }
-.docMini:hover { color: var(--text); border-color: #f2c14e; }
+.docMini:hover { color: var(--text); border-color: var(--accent); }
 .ui-touch .docMini { width: 40px; }
 .ui-touch .docApri { padding: 10px 12px; }
 
@@ -30,7 +30,7 @@
   padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-3);
   color: var(--text); font: inherit; font-size: 13px; cursor: pointer;
 }
-#docBarra select:hover { border-color: #f2c14e; }
+#docBarra select:hover { border-color: var(--accent); }
 /* i tasti stanno in gruppi, ognuno su una «pillola»: carattere, elenchi, rientro, righe rientrate, annulla */
 .docGruppo { display: inline-flex; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-3); overflow: hidden; }
 .docGruppo button {
@@ -38,10 +38,10 @@
   color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 14px;
 }
 .docGruppo button + button { border-left: 1px solid var(--line); }
-.docGruppo button:hover:not(:disabled) { background: color-mix(in srgb, #f2c14e 20%, transparent); }
-.docGruppo button.on { background: color-mix(in srgb, #f2c14e 38%, var(--panel-3)); color: var(--text); box-shadow: inset 0 -2px 0 #f2c14e; }
+.docGruppo button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.docGruppo button.on { background: color-mix(in srgb, var(--accent) 38%, var(--panel-3)); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
 .docGruppo button:disabled { opacity: .35; cursor: default; }
-.docGruppo button:focus-visible, #docBarra select:focus-visible { outline: 2px solid #f2c14e; outline-offset: -2px; }
+.docGruppo button:focus-visible, #docBarra select:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .docAiuto { margin: 0; font-size: 12px; line-height: 1.4; }
 .ui-touch .docGruppo button { min-width: 40px; height: 40px; }
 .ui-touch #docBarra select { padding: 10px 8px; font-size: 15px; }
@@ -75,7 +75,7 @@
   background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center;
   user-select: none; -webkit-user-select: none; font-size: 15px;
 }
-.piegaFreccia:hover { color: var(--text); background: color-mix(in srgb, #f2c14e 25%, transparent); }
+.piegaFreccia:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 25%, transparent); }
 .piegaFreccia svg { transition: transform .15s; transform: rotate(90deg); }
 .piegato > .piegaFreccia svg { transform: rotate(0deg); }
 .piegato::after { content: " …"; color: var(--muted); white-space: pre; }

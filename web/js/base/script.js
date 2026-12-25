@@ -3185,7 +3185,7 @@ addEventListener('DOMContentLoaded', async () => {      // dopo che sheets.js ed
 });
 async function avvioTavolo() {
   let primo = null;
-  try { primo = await serverStore.list(); online = true; modeMsg = 'Le foto vengono salvate nella cartella assets/.'; }
+  try { primo = await serverStore.list(); online = true; modeMsg = document.documentElement.classList.contains('ui-touch') ? 'Le foto vengono salvate nella campagna.' : 'Le foto vengono salvate nella cartella assets/.'; }
   catch {
     store = localStore;
     modeMsg = window.LIBRE_WEB

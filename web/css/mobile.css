@@ -133,6 +133,10 @@
   transition: bottom .2s ease-out;
 }
 .ui-cassetto #toolDrawer.tirato { transition: none; }
+/* aperto: alto quanto il contenuto, ma non più di quanto scelto trascinando la barretta; le icone scorrono dentro.
+   Solo da aperto: su iPhone uno scorrimento taglierebbe i pannelli degli strumenti, che qui sono nascosti */
+.ui-cassetto #toolDrawer:not(.closed) { display: flex; flex-direction: column; max-height: min(75vh, var(--alto-cassetto, 75vh)); }
+.ui-cassetto #toolDrawer:not(.closed) .slots { flex: 0 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; align-content: start; grid-auto-rows: 76px; }
 .ui-cassetto #toolDrawer .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px 4px; }
 .ui-cassetto #toolDrawer .slot { width: auto; height: 76px; border-radius: 16px; }
 .ui-cassetto #toolDrawer .slot > .tool:is(:not(.open), .finAperta) { left: calc(50% - 26px) !important; }
@@ -379,6 +383,43 @@ html.ui-cassetto.ui-tel #sceneMenu { top: calc(var(--dock-h, 48px) + 12px + env(
 .ui-tel #ctx { max-width: calc(100vw - 16px); }
 .ui-tel #netBar { max-width: calc(100vw - 16px); font-size: 12.5px; }
 
+.notaTocco, .ui-touch .notaMouse { display: none; }
+.ui-touch .notaTocco { display: block; }
+/* i pulsanti in fondo alle finestre vanno a capo: con «min-width: 44px» si stringevano sotto le loro scritte */
+.ui-tel .dialogBtns { flex-wrap: wrap; gap: 8px; }
+.ui-tel .dialogBtns > button { flex: 1 0 auto; max-width: 100%; }
+.ui-tel .dialogBtns > span { display: none; }
+.ui-tel #sheetForm .dialogBtns > span { display: block; }
+.ui-touch dialog:not(.temaScheda) input:is([type=radio], [type=checkbox]) { accent-color: var(--accent); }
+
+/* scheda a tutto schermo: si scorre fino al bordo di sotto, con il margine solo alla fine */
+.ui-tel .sheetWin:not(.icon):not(.min):has(> .sbody) { padding-bottom: 0; }
+.ui-tel .sheetWin:not(.icon):not(.min) > .sbody { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+/* col telefono in modalità scura l'intestazione arriva fino in cima: sul fondo chiaro iOS metteva un'ombra
+   grigia dietro l'ora. In modalità chiara l'ora è nera e resta sul chiaro */
+@media (prefers-color-scheme: dark) {
+  .ui-tel .sheetWin:not(.icon):not(.min) { background-image: linear-gradient(var(--sh-accent), var(--sh-accent)); background-size: 100% env(safe-area-inset-top, 0px); background-repeat: no-repeat; }
+}
+/* i comandi in cima alla scheda: righe piene e caselle tutte alte uguali */
+@media (max-width: 599px) {
+  .ui-tel .sheetWin .tiroBar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: -10px -10px 8px; padding: 8px 10px; }
+  .ui-tel .sheetWin .tiroBar > * { grid-column: span 2; min-width: 0; min-height: 44px; margin: 0; justify-content: center; }
+  .ui-tel .sheetWin .tiroBar > :is(.tiroSeg, .tiroEstra) { grid-column: 1 / -1; }
+  .ui-tel .sheetWin .tiroBar > :is(.tiroCrit:not(.tiroEstra), .tiroNome) { grid-column: span 3; }
+  .ui-tel .sheetWin .tiroBar .tiroSeg button { flex: 1 1 0; min-width: 0; }
+  .ui-tel .sheetWin .tiroBar .tiroCrit select { min-height: 36px; }
+  .ui-tel .sheetWin .tiroBar > .tiroNome { border: 1px solid var(--sh-line); border-radius: 8px; white-space: normal; line-height: 1.15; }
+  .ui-tel .sheetWin .tiroBar > .tiroNome input { position: absolute; opacity: 0; width: 1px; height: 1px; min-width: 0; min-height: 0; }
+  .ui-tel .sheetWin .tiroBar > .tiroNome:has(:checked) { background: var(--sh-accent); border-color: var(--sh-accent); color: var(--sh-on, #fff); }
+}
+.ui-touch .sheetWin .avRiposi { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.ui-touch .sheetWin .avRiposi .btn { min-height: 44px; min-width: 44px; padding: 4px 10px; font-size: 13px; }
+.ui-touch .sheetWin .avDanni :is(input, select, .btn) { min-height: 44px; box-sizing: border-box; }
+.ui-touch .sheetWin .avDanni input.avDannoN { border: 1px solid var(--sh-line); border-radius: 8px; padding: 0 8px; }
+.ui-tel dialog #tutAiuto { width: 32px; height: 32px; min-width: 0; min-height: 0; }
+.ui-tel .sheetWin.stdWin .sbody > .stabs { margin-inline: -10px; padding-inline: 10px; }
+.ui-tel .sheetWin .stabs > button { min-width: 0; padding-inline: 2px; font-size: .95em; }
+
 /* le scorciatoie da tastiera non servono a chi tocca (né sul telefono, anche prima del primo tocco) */
 .ui-touch .dHint, .ui-tel .dHint { display: none; }
 @media (pointer: coarse) { html:not(.ui-mouse) .dHint { display: none; } }
@@ -401,6 +442,7 @@ html.ui-cassetto.ui-tel #sceneMenu { top: calc(var(--dock-h, 48px) + 12px + env(
 .ui-tel #sheetForm .dialogBtns { flex-wrap: wrap; gap: 8px; }
 .ui-tel #sheetForm .dialogBtns > span { flex: 1 0 100% !important; height: 0; }
 .ui-tel #sheetImport, .ui-tel #sheetImportPdf, .ui-tel #sheetCancel, .ui-tel #sheetForm button[type=submit] { flex: 1 1 40%; }
+.ui-tel #sheetForm .dialogBtns > .btn.ghost:not(#sheetCancel) { flex: 1 1 40%; font-size: 14px; white-space: normal; overflow: visible; }
 /* la lente sul telefono: si apre in basso come una barra alta 52px (prima diventava alta 2px e spariva) */
 html:is(.ui-tel, .ui-cassetto) #toolDrawer .slot > #zoomBox.open:not(.finAperta), html:is(.ui-tel, .ui-cassetto) body > #zoomBox.open:not(.finAperta) { height: 52px !important; width: auto !important; border-radius: 26px; }
 
@@ -418,7 +460,7 @@ html:is(.ui-tel, .ui-cassetto) #toolDrawer .slot > #zoomBox.open:not(.finAperta)
 .ui-tel .compIcone .btn { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; min-width: 0; padding: 0; height: 44px; font-size: 0; }
 .ui-tel .compIcone .btn[hidden] { display: none; }
 .ui-tel .compIcone svg { width: 22px; height: 22px; margin: 0; }
-.ui-tel .compIcone .btn[aria-expanded="true"] { border-color: #3db8ff; color: #3db8ff; }
+.ui-tel .compIcone .btn[aria-expanded="true"] { border-color: var(--accent); color: var(--text); }
 .ui-tel #compNuova::before { content: "＋"; font-size: 22px; line-height: 1; }
 .ui-tel .compIcone #compFiltriBtn { display: inline-flex; position: relative; animation: none; }
 .ui-tel #compFiltriBtn::before { content: ""; width: 22px; height: 22px; background: currentColor;
