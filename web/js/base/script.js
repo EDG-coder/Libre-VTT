@@ -313,9 +313,17 @@ function areaVista() {
     return r.width > 0 && r.height > 0 && r.right > 1 && r.left < innerWidth - 1 && r.bottom > 1 && r.top < innerHeight - 1 && getComputedStyle(el).visibility !== 'hidden' ? r : null;
   };
   let { L, T, R, B } = tutto;
-  const td = vis($('toolDrawer')); if (td && td.left < 24 && td.width < innerWidth * .3) L = td.right;
+  const td = vis($('toolDrawer')); if (td && td.left < 80 && td.width < innerWidth * .3 && !document.documentElement.classList.contains('ui-coricato')) L = td.right;
   const sd = vis($('side')); if (sd && sd.left > innerWidth * .45) R = sd.left;
   const dk = vis($('dock')); if (dk && dk.top > innerHeight * .6) B = dk.top;
+  if (document.documentElement.classList.contains('ui-cassetto')) {   // in verticale: barra in alto, linguetta degli strumenti in basso
+    if (dk && dk.bottom < innerHeight * .4) T = dk.bottom;
+    const lg = vis(document.querySelector('#toolDrawer.closed > .dhandle')); if (lg) B = Math.min(B, lg.top);
+  }
+  if (document.documentElement.classList.contains('ui-coricato')) {   // fuori dalla striscia della tacca e dal pulsante
+    const st = getComputedStyle(document.documentElement), sa = k => parseFloat(st.getPropertyValue('--sa-' + k)) || 0;
+    L = Math.max(L, sa('left') + 56); R = Math.min(R, innerWidth - sa('right'));
+  }
   // con le dita la linguetta della barra si vede sempre: la mappa non ci finisce sotto
   const dh = document.documentElement.classList.contains('ui-touch') && vis($('dockHandle')); if (dh && dh.top > innerHeight * .6) B = Math.min(B, dh.top);
   L += 8; T += 8; R -= 8; B -= 8;
@@ -417,6 +425,7 @@ function placeGrid() {
   const rr = Math.min(innerWidth, Math.ceil(bx1)), bb = Math.min(innerHeight, Math.ceil(by1));
   const visible = (!!grid.show && !grid.hideLines || gridPreview) && rr > l && bb > t;
   gridEl.classList.toggle('on', visible);
+  gridEl.classList.toggle('benvenuto', bgBox.dataset.url === DEFAULT_BG);   // vedi style.css
   if (!visible) return;
   Object.assign(gridEl.style, { left: l + 'px', top: t + 'px', width: rr - l + 'px', height: bb - t + 'px' });
   if (!gridTela) { gridTela = document.createElement('canvas'); gridTela.style.cssText = 'position:absolute;left:0;top:0'; gridEl.appendChild(gridTela); }
@@ -1289,6 +1298,13 @@ function renderSceneUI() {
         scheduleBoardSave();
       });
       row.append(del);
+    }
+    if (cartelleAttive()) {                                   // sul telefono i comandi stanno dietro «⋯»
+      const altro = document.createElement('button');
+      altro.type = 'button'; altro.className = 'altro'; altro.textContent = '⋯'; altro.title = 'Altri comandi';
+      altro.setAttribute('aria-label', 'Altri comandi'); altro.setAttribute('aria-expanded', 'false');
+      altro.addEventListener('click', e => { e.stopPropagation(); altro.setAttribute('aria-expanded', row.classList.toggle('azioniAperte')); });
+      row.append(altro);
     }
     return row;
   }));

@@ -20,6 +20,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
   const SIDE = { show: '#side.open', click: '#sideToggle' };
   const TAB = t => ({ show: `#tab-${t}.active`, click: `#side .tab[data-tab="${t}"]` });
   const SCENES = { show: '#sceneMenu', click: '#sceneBtn' };
+  const DRAWER = { show: '#toolDrawer:not(.closed)', click: '#toolDrawer .dhandle' };   // sul telefono parte chiuso
   const TOOL = (box, grip) => ({ show: `${box}.open`, click: grip });
 
   // ---------------- la home: la prima parte, prima di aprire il tavolo ----------------
@@ -53,12 +54,12 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     { id: 'i.sposta', el: '#viewport', pad: 0, do: { pan: true } },
     { id: 'i.zoom', el: '#viewport', pad: 0, do: { zoom: true } },
     { id: 'i.centra', covers: ['v.zoom.centra'], el: '#zoomFit', before: [TOOL('#zoomBox', '#zoomToggle')], do: { click: '#zoomFit' } },
-    { id: 'i.menu', el: '#toolDrawer', before: [{ hide: '#zoomBox.open', click: '#zoomToggle' }], place: 'right' },
-    { id: 'i.dadiApri', el: '#diceToggle', do: { visible: '#dice.open' } },
-    { id: 'i.dadiTira', covers: ['v.dadi.tipi'], around: '#dice', el: '#diceTypes button:nth-child(6)', before: [TOOL('#dice', '#diceToggle')], do: { click: '#diceTypes button' } },
+    { id: 'i.menu', el: '#toolDrawer', before: [{ hide: '#zoomBox.open', click: '#zoomToggle' }, DRAWER], place: 'right' },
+    { id: 'i.dadiApri', el: '#diceToggle', before: [DRAWER], do: { visible: '#dice.open' } },
+    { id: 'i.dadiTira', covers: ['v.dadi.tipi'], around: '#dice', el: '#diceTypes button:nth-child(6)', before: [TOOL('#dice', '#diceToggle'), { scroll: '#diceTypes button:nth-child(6)' }], do: { click: '#diceTypes button' } },
     { id: 'i.dadiRisultato', covers: ['v.dadi.ultimo'], around: '#dice', el: '#diceLast', before: [TOOL('#dice', '#diceToggle')] },
-    { id: 'i.dadiChiudi', el: '#diceToggle', before: [TOOL('#dice', '#diceToggle')], do: { hidden: '#dice.open' } },
-    { id: 'i.segnalino', el: '#toolDrawer button[aria-label="Crea segnalino"]', need: '#toolDrawer button[aria-label="Crea segnalino"]', place: 'right', do: { visible: '#tokBox.open' } },
+    { id: 'i.dadiChiudi', el: '#diceToggle', before: [TOOL('#dice', '#diceToggle'), { scroll: '#diceToggle' }], do: { hidden: '#dice.open' } },
+    { id: 'i.segnalino', el: '#toolDrawer button[aria-label="Crea segnalino"]', before: [DRAWER], need: '#toolDrawer button[aria-label="Crea segnalino"]', place: 'right', do: { visible: '#tokBox.open' } },
     { id: 'i.segnalinoMuovi', covers: ['v.tok'], around: '#tokBox', el: '#tokBox .tbody', before: [TOOL('#tokBox', '#tokBox .tgrip')] },
     { id: 'i.segnalinoChiudi', el: '#tokBox .tgrip', before: [TOOL('#tokBox', '#tokBox .tgrip')], do: { hidden: '#tokBox.open' } },
     { id: 'i.trascina', el: '#toolDrawer', only: 'mouse', place: 'right' },
@@ -91,7 +92,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
 
   // ---------------- what «Spiegami quello che ho davanti» explains when nothing in particular is open ----------------
   const OVERVIEW = [
-    { id: 'o.menu', el: '#toolDrawer', place: 'right' },
+    { id: 'o.menu', el: '#toolDrawer', before: [DRAWER], place: 'right' },
     { id: 'o.lato', el: ['#side.open .tabs', '#sideToggle'] },
     { id: 'o.dock', el: '#dock' },
     { id: 'o.scene', el: '#sceneBtn' },
@@ -266,8 +267,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     ] },
     { id: 'compendio', around: '#side', when: '#tab-comp.active', steps: [
       { id: 'v.comp', el: '#tab-comp' },
-      { id: 'v.comp.cerca', el: '#compQ' },
-      { id: 'v.comp.tipo', el: '#compTipo' },
+      { id: 'v.comp.cerca', el: '#compQ', before: [{ show: '#compQ', click: '#compLenteBtn' }] },
+      { id: 'v.comp.tipo', el: '#compTipo', before: [{ show: '#compTipo', click: '#compFiltriBtn' }] },
       { id: 'v.comp.filtri', el: '#compFiltriBtn' },
       { id: 'v.comp.nuova', el: '#compNuova' },
       { id: 'v.comp.importa', el: '#compImporta' },
@@ -439,9 +440,13 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.zoom.do.touch": "Prova: pizzica con due dita per cambiare lo zoom.",
     "i.centra.t": "Rimettere la mappa a posto",
     "i.centra": "Se ti perdi, il pannello dello **zoom** (la lente nel menu a sinistra) ha tre pulsanti: ingrandisci, riduci e **centra la mappa intera**, che la rimette tutta sullo schermo.",
+    "i.centra.tel": "Se ti perdi, il pannello dello **zoom** (la lente, tra gli **Strumenti** in basso) ha tre pulsanti: ingrandisci, riduci e **centra la mappa intera**, che la rimette tutta sullo schermo.",
     "i.centra.do": "Premi il pulsante evidenziato per centrare la mappa.",
     "i.menu.t": "Il menu a sinistra",
     "i.menu": "Qui ci sono gli **strumenti**: dadi, ordine dei turni, note, penna, segnalini, calcolatrice, righello, aree degli incantesimi, zoom, cartella delle schede, musica, soundboard e visibilità. Ogni icona apre il suo pannello; quando ne aprirai uno per la prima volta ti spiegherò tutte le sue funzioni.",
+    "i.menu.coricato": "Qui ci sono gli **strumenti**, a semicerchio: il pulsante sul bordo li apre e li richiude. **Tieni premuta** un'icona per leggerne il nome. Scelto uno strumento, il pulsante diventa viola e ne porta l'icona: **tienilo premuto** per aprirlo o chiuderlo.",
+    "i.menu.t.tel": "Gli strumenti",
+    "i.menu.tel": "La linguetta **Strumenti** in basso apre il cassetto: dadi, turni, note, penna, segnalini, calcolatrice, righello, aree degli incantesimi, zoom, schede, musica, soundboard e visibilità. Per richiuderlo tocca la barretta in cima o trascinala giù. Quando aprirai uno strumento per la prima volta ti spiegherò tutte le sue funzioni.",
     "i.dadiApri.t": "Tirare i dadi",
     "i.dadiApri": "L'icona in alto, a forma di d20, apre il pannello dei **dadi**.",
     "i.dadiApri.do": "Premi l'icona dei dadi.",
@@ -455,6 +460,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.dadiChiudi.do": "Premi di nuovo l'icona dei dadi per chiudere il pannello.",
     "i.segnalino.t": "Muovere i segnalini",
     "i.segnalino": "Il **segnalino** è la pedina di un personaggio o di un mostro sulla mappa. Si crea con l'icona del **bersaglio** nel menu.",
+    "i.segnalino.tel": "Il **segnalino** è la pedina di un personaggio o di un mostro sulla mappa. Si crea con l'icona del **bersaglio**, tra gli **Strumenti**.",
     "i.schedaPers.t": "La scheda del personaggio",
     "i.schedaPers": "In **Schede** crei la scheda di un personaggio, anche leggendo un PDF già compilato. Poi trascini la scheda sulla mappa per farne il segnalino. Nella scheda basta un clic su un'abilità, un tiro salvezza o un'arma per tirare: il risultato va in chat.",
     "i.ruoli.t": "Master e giocatore",
@@ -494,6 +500,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.latoChiudi.do": "Premi la freccia per chiudere il pannello.",
     "i.dock.t": "La barra in basso",
     "i.dock": "In basso ci sono la **scena** che stai guardando e i **livelli**. Se la barra ti dà fastidio, si nasconde con la piccola freccia che compare quando ci passi sopra.",
+    "i.dock.t.tel": "La barra in alto",
+    "i.dock.tel": "In alto ci sono la **scena** che stai guardando e i **livelli**.",
     "i.livelli.t": "I livelli",
     "i.livelli": "Decidono cosa si sposta quando trascini: **Segnalini** (personaggi e mostri), **Nascosto** (immagini che i giocatori non vedono), **Mappa** (lo sfondo) e **Luci** (muri, porte e luci). Per giocare resta quasi sempre su Segnalini.",
     "i.sceneApri.t": "Le scene",
@@ -501,6 +509,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.sceneApri.do": "Premi il nome della scena.",
     "i.sceneLista.t": "Elenco delle scene",
     "i.sceneLista": "Un clic su una scena la apre per te. Passandoci sopra col mouse (o tenendo premuto) compaiono i comandi per rinominarla, metterla in una cartella e **mostrarla ai giocatori**.",
+    "i.sceneLista.tel": "Un tocco su una scena la apre per te. Il pulsante **⋯** mostra i comandi per rinominarla, metterla in una cartella e **mostrarla ai giocatori**.",
     "i.sceneNuova.t": "Una scena nuova",
     "i.sceneNuova": "Da qui crei una scena nuova: un nome, il tipo (mappa con griglia o scena cinematografica) e, se vuoi, un'immagine di sfondo.",
     "i.home.t": "Tornare alla home senza chiudere",
@@ -510,12 +519,16 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.homeVai.do": "Premi **Torna alla home**.",
     "i.fine.t": "Pronto a giocare",
     "i.fine": "Hai visto le basi. Ora esplora: apri le icone del menu a sinistra e le schede del pannello di destra, e ti spiego tutto man mano. Il tutorial lo ritrovi in **Impostazioni › Strumenti › ⟦graduationCap⟧ Tutorial**. Buon divertimento!",
+    "i.fine.tel": "Hai visto le basi. Ora esplora: apri gli **Strumenti** in basso e le schede del pannello di destra, e ti spiego tutto man mano. Il tutorial lo ritrovi in **Impostazioni › Strumenti › ⟦graduationCap⟧ Tutorial**. Buon divertimento!",
     "o.menu.t": "Il menu degli strumenti",
     "o.menu": "Ogni icona apre uno strumento: dadi, ordine dei turni, note, penna, segnalini, calcolatrice, righello, aree degli incantesimi, zoom, cartella delle schede, musica, soundboard e visibilità. Aprine uno e ti spiego cosa fa.",
+    "o.menu.coricato": "Ogni icona apre uno strumento; **tienila premuta** per leggerne il nome. Aprine uno e ti spiego cosa fa.",
+    "o.menu.tel": "La linguetta **Strumenti** apre il cassetto. Ogni icona è uno strumento: aprine uno e ti spiego cosa fa. Per richiudere il cassetto tocca la barretta in cima o trascinala giù.",
     "o.lato.t": "Il pannello di destra",
     "o.lato": "Chat, Immagini, Schede, Compendio e Impostazioni. Si apre e si chiude con la freccia sul bordo destro.",
     "o.dock.t": "La barra in basso",
     "o.dock": "La scena che stai guardando e i livelli.",
+    "o.dock.t.tel": "La barra in alto",
     "o.scene.t": "Le scene",
     "o.scene": "Apre l'elenco delle scene: da lì cambi scena, ne crei una nuova, la mostri ai giocatori o torni alla home.",
     "o.livelli.t": "I livelli",
@@ -545,6 +558,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.penna": "Per disegnare sulla mappa: frecce, cerchi per le aree degli incantesimi, appunti scritti. Mentre la penna è accesa, i trascinamenti disegnano invece di spostare i segnalini.",
     "v.penna.livello.t": "Dove disegni",
     "v.penna.livello": "Il disegno va sul livello scelto nella barra in basso (Segnalini, Nascosto o Mappa): un disegno sul livello Nascosto, per esempio, i giocatori non lo vedono.",
+    "v.penna.livello.tel": "Il disegno va sul livello scelto nella barra in alto (Segnalini, Nascosto o Mappa): un disegno sul livello Nascosto, per esempio, i giocatori non lo vedono.",
     "v.penna.attrezzi.t": "Gli attrezzi",
     "v.penna.attrezzi": "⬚ seleziona un disegno già fatto, ⟦pencil⟧ mano libera, ╱ linea, ▭ rettangolo, ◯ ellisse, △ triangolo, **T** testo (scrivi e premi Invio), ⟦sponge⟧ gomma.",
     "v.penna.colori.t": "Il colore",
@@ -717,7 +731,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.comp.tipo.t": "Tipo",
     "v.comp.tipo": "Mostri, incantesimi, oggetti…",
     "v.comp.filtri.t": "Filtri",
-    "v.comp.filtri": "Mostra i filtri (livello, scuola, grado di sfida…) e i pulsanti qui sotto.",
+    "v.comp.filtri": "Mostra tipo, filtri (livello, scuola, grado di sfida…) e ordine dei risultati.",
     "v.comp.nuova.t": "Nuova voce",
     "v.comp.nuova": "Scrivi un tuo mostro, oggetto o incantesimo.",
     "v.comp.importa.t": "Importa",
@@ -782,6 +796,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.imp.strumenti": "Unità del righello e il pulsante per riaprire la guida dei comandi.",
     "v.imp.ordine.t": "Ordine degli strumenti",
     "v.imp.ordine": "L'ordine delle icone nel menu a sinistra: spostale con le frecce o trascinandole.",
+    "v.imp.ordine.tel": "L'ordine delle icone negli Strumenti: spostale con le frecce o trascinandole.",
     "v.imp.nascosto.t": "Livello nascosto",
     "v.imp.nascosto": "Mostra o nasconde le immagini del livello nascosto e ne regola la trasparenza.",
     "v.imp.chat.t": "Chat",
@@ -832,8 +847,10 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.scene": "Tutte le scene della campagna.",
     "v.scene.riga.t": "Una scena",
     "v.scene.riga": "Clic per aprirla (solo per te). ✎ rinomina, ⟦fileFolder⟧ sposta in una cartella. Trascinala per cambiare l'ordine.",
+    "v.scene.riga.tel": "Tocca per aprirla (solo per te). Con **⋯** la rinomini (✎) o la sposti in una cartella (⟦fileFolder⟧).",
     "v.scene.pin.t": "Mostra ai giocatori",
     "v.scene.pin": "⟦pushpin⟧ porta i giocatori su questa scena. Tu puoi preparare un'altra scena mentre loro guardano questa.",
+    "v.scene.pin.tel": "Dietro **⋯**, ⟦pushpin⟧ porta i giocatori su questa scena. Tu puoi preparare un'altra scena mentre loro guardano questa.",
     "v.scene.cartella.t": "Nuova cartella",
     "v.scene.cartella": "Per raggruppare le scene (es. per capitolo).",
     "v.scene.tutte.t": "Tutte le scene",
@@ -888,6 +905,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.nscheda.pdf": "Legge una scheda in PDF (compilabile o stampata) e la trasforma in scheda del tavolo. Dopo controlla i valori letti: i PDF stampati o scansionati possono avere errori.",
     "v.scheda.t": "La finestra della scheda",
     "v.scheda": "Trascina la barra del titolo per spostare la finestra; l'angolo in basso a destra la ridimensiona. Puoi metterla via nella cartella delle schede del menu a sinistra.",
+    "v.scheda.tel": "Puoi metterla via nella cartella delle schede, tra gli **Strumenti**.",
     "v.scheda.chiudi.t": "Chiudi",
     "v.scheda.chiudi": "Chiude la finestra. I dati sono già salvati.",
     "v.scheda.vis.t": "Chi vede i tiri",
@@ -987,7 +1005,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     prova: [
       { id: 'muovi', nome: 'Muovi Ilda', testo: 'Trascina Ilda lungo il sentiero, fino alla porta della cripta.', anello: '.photo[data-pid="tk0"]', freccia: '#luceSegni .lPorta' },
       { id: 'porta', nome: 'Apri la porta', testo: 'Clicca la porta della cripta: si apre.', anello: '#luceSegni .lPorta' },
-      { id: 'dado', nome: 'Tira un dado', testo: 'Apri i Dadi dal menu a sinistra e tira un d20.', anello: '#diceToggle' }
+      { id: 'dado', nome: 'Tira un dado', testo: 'Apri i Dadi tra gli strumenti e tira un d20.', anello: '#diceToggle' }
     ],
     tappe: [
       { id: 'mappa', nome: 'La mappa', min: 6, testo: 'Nella scheda Immagini scegli «Sfondo» e carica una mappa, oppure disegnala col map maker. Il map maker genera anche dungeon e ha arredi già pronti.', azioni: [['Apri le immagini', 'immagini'], ['Apri il map maker', 'mapmaker']] },
@@ -995,7 +1013,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
       { id: 'personaggio', nome: 'Un personaggio', min: 8, testo: 'Crea una scheda con la creazione guidata e trascinala sulla mappa. Le armi prese dal Compendio compilano l\'attacco, il campo «Scurovisione» serve a chi vede al buio.', azioni: [['Apri le schede', 'schede']] },
       { id: 'mostro', nome: 'Un mostro', min: 3, testo: 'Trascina un mostro dal Compendio sulla mappa, o creane uno tuo con «Nuova scheda» scegliendo Mostro. Nella sua scheda clicca iniziativa e attacchi per tirare.', azioni: [['Apri il Compendio', 'compendio']] },
       { id: 'round', nome: 'Un round di prova', min: 5, testo: 'In Ordine dei turni spunta «Attivo», poi tira l\'iniziativa: i tiri fatti prima restano in attesa. Dopo un attacco premi «Danni», poi togli i PF al mostro: doppio clic sul suo segnalino apre la scheda.', azioni: [['Apri i turni', 'turni']] },
-      { id: 'vedono', nome: 'Cosa vedono i giocatori', min: 3, testo: 'Nel menu delle scene premi la puntina per mostrarla ai giocatori, poi controlla con l\'anteprima in Visibilità. Le porte segrete loro non le vedono; in rete puoi anche aprire la vista giocatore.', azioni: [['Apri la visibilità', 'visibilita']] }
+      { id: 'vedono', nome: 'Cosa vedono i giocatori', min: 3, testo: 'Nel menu delle scene premi la puntina (sul telefono sta dietro ⋯) per mostrarla ai giocatori, poi controlla con l\'anteprima in Visibilità. Le porte segrete loro non le vedono; in rete puoi anche aprire la vista giocatore.', azioni: [['Apri la visibilità', 'visibilita']] }
     ],
     giocatore: [
       { id: 'vista', nome: 'Guardati intorno', testo: 'Trascina col tasto destro per spostare la vista; un clic destro fermo apre le opzioni.', testoTocco: 'Trascina con un dito per spostare la vista; tieni premuto per le opzioni.' },

@@ -862,7 +862,8 @@ body.net-player #caselleSect { display: none; }
 #compFiltriBtn .compNF { min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #3db8ff; color: #04131d; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; }
 #compLista { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; }
 .compVoce { position: relative; display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; }
-.compVoce:hover, .compVoce:focus-visible { border-color: #3db8ff; outline: none; }
+.compVoce:focus-visible { border-color: #3db8ff; outline: none; }
+@media (hover: hover) { .compVoce:hover { border-color: #3db8ff; } }   /* col dito il «passaggio sopra» resta acceso: sembrava selezionata */
 .compVoce b { font-size: 14px; }
 .compVoce small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compVoce.nascosta { opacity: .65; border-style: dashed; }
@@ -1547,9 +1548,9 @@ dialog .dialogBtns .btn { white-space: nowrap; }
 #sheetForm .dialogBtns > .btn.ghost:not(#sheetCancel) { flex: 1 1 0; min-width: 0; font-size: 13px; padding-inline: 8px; overflow: hidden; text-overflow: ellipsis; }
 /* Strumenti a sinistra sul computer (mobile.js): una colonna, con i tasti più piccoli se la finestra è bassa (--k);
    se non entrano tutti, anche su più file (--righe). Con i tasti a misura piena (--k assente) niente cambia. */
-html:not(.ui-tel) #toolDrawer .slots { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--righe, 20), calc(52px * var(--k, 1))); grid-auto-columns: calc(52px * var(--k, 1)); gap: 10px; }
-html:not(.ui-tel) #toolDrawer .slot { width: calc(52px * var(--k, 1)); height: calc(52px * var(--k, 1)); }
-html:not(.ui-tel) #toolDrawer.scalato .slot > .tool:is(:not(.open), .finAperta) { transform: scale(var(--k, 1)); transform-origin: 0 0; }
+html:not(.ui-cassetto) #toolDrawer .slots { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--righe, 20), calc(52px * var(--k, 1))); grid-auto-columns: calc(52px * var(--k, 1)); gap: 10px; }
+html:not(.ui-cassetto) #toolDrawer .slot { width: calc(52px * var(--k, 1)); height: calc(52px * var(--k, 1)); }
+html:not(.ui-cassetto) #toolDrawer.scalato .slot > .tool:is(:not(.open), .finAperta) { transform: scale(var(--k, 1)); transform-origin: 0 0; }
 /* Menu delle scene: un nome lunghissimo non lo allarga fino a metà schermo (si taglia con «…», il nome intero è nel title) */
 html:not(.ui-tel) #sceneMenu { max-width: min(380px, calc(100vw - 24px)); }
 /* Contrasto (WCAG AA, 4,5:1): testo scuro sul pulsante arancione degli Assets; nel tema chiaro arancione e rosso più scuri */
@@ -1610,3 +1611,6 @@ html:not(.ui-tel) body.menu-open #sceneName { min-width: 0; }
 .creaScelta { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
 .creaGruppo { border: 1px solid var(--border, #3b4460); border-radius: 8px; padding: 4px 10px 6px; margin: 6px 0; min-width: 0; }
 .creaGruppo legend { padding: 0 4px; font-size: .85em; opacity: .75; }
+
+/* «⋯» nelle righe delle scene: solo sul telefono (mobile.css) */
+.sceneRow .altro { display: none; }

@@ -65,6 +65,8 @@ html.mappaSuTela #map, html.mappaSuTela #boardFill { visibility: hidden; }
 #bgBox .mapPezzi img { position: absolute; display: block; pointer-events: none; user-select: none; }
 #grid { position: absolute; z-index: 1; display: none; pointer-events: none; }   /* posizione e misura: da script, dentro il rettangolo */
 #grid.on { display: block; }
+/* sulla schermata di benvenuto, finché non c'è un segnalino, la griglia copriva la scritta */
+#viewport:not(:has(#world > .photo)) #grid.benvenuto { display: none; }
 #world { z-index: 2; }
 /* livello "Mappa": i segnalini non si toccano, si muove lo sfondo */
 #viewport.layer-map .photo { pointer-events: none; }
@@ -594,8 +596,8 @@ html:not(.ui-tel) body.menu-open #dock { max-width: calc(100vw - min(var(--side-
 /* La barra sta al centro dello schermo, qualunque sia il numero dei suoi pulsanti (--dock-w la misura
    extras.js). Si sposta solo se così coprirebbe gli strumenti a sinistra o il pannello di destra aperto:
    in quel caso resta il più vicino possibile al centro. */
-html:not(.ui-tel) :is(#dock, #dockZone) { left: clamp(calc(var(--dock-w, 0px) / 2 + 84px), 50%, calc(100% - var(--dock-w, 0px) / 2 - 12px)); }
-html:not(.ui-tel) body.menu-open :is(#dock, #dockZone) { left: clamp(calc(var(--dock-w, 0px) / 2 + 84px), 50%, calc(100% - min(var(--side-w, 340px), 92vw) - 12px - var(--dock-w, 0px) / 2)); }
+html:not(.ui-tel, .ui-cassetto) :is(#dock, #dockZone) { left: clamp(calc(var(--dock-w, 0px) / 2 + 84px), 50%, calc(100% - var(--dock-w, 0px) / 2 - 12px)); }
+html:not(.ui-tel, .ui-cassetto) body.menu-open :is(#dock, #dockZone) { left: clamp(calc(var(--dock-w, 0px) / 2 + 84px), 50%, calc(100% - min(var(--side-w, 340px), 92vw) - 12px - var(--dock-w, 0px) / 2)); }
 
 /* risultato grande del tiro, quando la chat è chiusa */
 #dicePop {

@@ -25,16 +25,25 @@
   // la parte di schermo dove una finestra può stare: dentro i margini, e su telefono fuori da tacca, isola
   // dinamica, angoli arrotondati e barra della home (--sa-*, misurati da mobile.js)
   const sa = k => parseFloat(getComputedStyle(R).getPropertyValue('--sa-' + k)) || 0;
-  // su telefono le finestre finiscono sopra la barra dei livelli in basso (se si vede): prima la maniglia di
-  // ridimensionamento cadeva sulla barra e non si poteva afferrare
-  const sopraLaBarra = () => {
-    if (!R.classList.contains('ui-tel')) return Infinity;
-    const d = document.getElementById('dock');
-    if (!d || d.classList.contains('collapsed') || getComputedStyle(d).visibility === 'hidden' || getComputedStyle(d).display === 'none') return Infinity;
-    const top = d.getBoundingClientRect().top;
-    return top > innerHeight * 0.4 ? top - MARGINE : Infinity;   // solo se la barra sta davvero in fondo
+  // su telefono le finestre stanno sotto la barra di scena e livelli (in alto) e sopra la linguetta degli
+  // strumenti (in basso): prima la maniglia di ridimensionamento cadeva sulla barra e non si poteva afferrare
+  const limite = (sel, lato) => {
+    if (!R.classList.contains('ui-tel') && !R.classList.contains('ui-cassetto')) return null;
+    const d = document.querySelector(sel);
+    if (!d || getComputedStyle(d).visibility === 'hidden' || getComputedStyle(d).display === 'none') return null;
+    const r = d.getBoundingClientRect();
+    return r.height > 0 ? r[lato] : null;
   };
-  const bordi = () => ({ L: MARGINE + sa('left'), T: MARGINE + sa('top'), R: innerWidth - MARGINE - sa('right'), B: Math.min(innerHeight - MARGINE - sa('bottom'), sopraLaBarra()) });
+  const bordi = () => {
+    // la linguetta chiusa è alta quanto in mobile.css (anche mentre il cassetto è ancora aperto)
+    // (col telefono in orizzontale la barra è in basso: le finestre le stanno sopra)
+    const cassetto = R.classList.contains('ui-cassetto');
+    const sopra = cassetto ? limite('#dock', 'bottom') : null;
+    const barra = cassetto ? null : limite('#dock', 'top');
+    const sotto = cassetto ? innerHeight - Math.max(40, sa('bottom') + 12) : barra !== null && barra > innerHeight * 0.4 ? barra : null;
+    return { L: MARGINE + sa('left'), T: Math.max(MARGINE + sa('top'), sopra === null ? 0 : sopra + MARGINE),
+      R: innerWidth - MARGINE - sa('right'), B: Math.min(innerHeight - MARGINE - sa('bottom'), sotto === null ? Infinity : sotto - MARGINE) };
+  };
   const attivo = () => permesso();
 
   const corpoDi = t => t.el.querySelector('.tbody') || t.el.querySelector('#diceBody');
@@ -52,6 +61,8 @@
     }
     w = dentro(w, MIN_W, maxW); h = dentro(h, MIN_H, maxH);
     if (salvata && isFinite(salvata.x) && isFinite(salvata.y)) { x = salvata.x; y = salvata.y; }
+    else if (R.classList.contains('ui-cassetto')) { x = (z.L + z.R - w) / 2; y = z.B - h; }   // col cassetto: in basso, al centro
+    else if (R.classList.contains('ui-coricato')) { x = z.L + (document.getElementById('toolDrawer')?.offsetWidth || 190) - 2; y = (z.T + z.B - h) / 2; }   // oltre il semicerchio, che così si riapre senza coprirsi
     else {                                           // accanto al pulsante: a destra, o a sinistra se non c'è posto
       const r = t.grip.getBoundingClientRect();   // l'icona, non il pulsante (che per un attimo può ancora essere largo)
       x = r.right + 12;
