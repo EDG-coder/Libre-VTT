@@ -33,7 +33,7 @@ function startToolDrag(e, t) {
     if (drag !== d) return;
     d.presa = true; d.timer = null;
     t.el.classList.add('preso');
-    try { if (window.LIBRE_NATIVO && LIBRE_NATIVO.disponibile) LIBRE_NATIVO.vibra(15); else if (navigator.vibrate) navigator.vibrate(15); } catch {}
+    if (window.LibreAptico) LibreAptico.colpo(0.7, 0.5);
   }, PRESA_DITO);
 }
 // mentre un dito tiene uno strumento, niente scorrimento della pagina

@@ -45,6 +45,7 @@ try {
 <script src="js/strumenti/benvenuto.js"></script>
 <script src="js/strumenti/tappe.js"></script>
 <script src="js/base/nativo.js"></script>
+<script src="js/base/aptico.js"></script>
 <script src="condiviso/attesa.js"></script>
 </head>
 <body>
@@ -263,6 +264,12 @@ try {
         <p class="note">GIF e video delle scene. Spento, si vede il primo fotogramma: consuma meno batteria. Vale per questo dispositivo.</p>
         <label class="check"><input id="graficaLeggera" type="checkbox"> Grafica leggera</label>
         <p class="note">Per tablet e telefoni lenti: zoom e spostamenti più fluidi, senza sfocature dietro i pannelli né ombre sotto i segnalini. Si accende da sola sui dispositivi con poca memoria. Vale per questo dispositivo.</p>
+        <div id="apticoBox" hidden>
+          <label class="check"><input id="apticoCk" type="checkbox"> Tocco aptico</label>
+          <p class="note">Ogni pulsante scatta sotto il dito come un tasto vero; i dadi 3D si sentono a ogni rimbalzo e urto, e così i segnalini che sposti. Ogni colpetto è calcolato sul momento. Vale per questo dispositivo.</p>
+          <label class="check"><input id="vibrazioneCk" type="checkbox"> Vibrazione</label>
+          <p class="note">Avvisi più lunghi: quando tocca a te e quando tiri un 20 o un 1 naturale. Vale per questo dispositivo.</p>
+        </div>
         <label class="check"><input id="cursoreSempliceCk" type="checkbox"> Puntatore semplice (solo manina e freccia)</label>
         <p class="note">Se sul tuo browser o console (per esempio Xbox) il puntatore del mouse sparisce sopra finestre, strumenti o maniglie, accendilo. Vale per questo dispositivo.</p>
         <div class="row">Tasti degli strumenti a sinistra

@@ -683,8 +683,22 @@ function resizeEl(el, dx, dy) {
   el.style.width = (R - L) + 'px'; el.style.height = (B - T) + 'px';
 }
 
+let dito = false;
+// Tocco aptico mentre si trascina un segnalino col dito: un colpetto a ogni casella, più forte se va veloce.
+let apticoUltimo = null;
+function apticoPasso(p, quando) {
+  if (!window.LibreAptico) return;
+  if (!apticoUltimo) apticoUltimo = { x: origX, y: origY, t: quando - 250 };
+  const passo = Math.hypot(p.x - apticoUltimo.x, p.y - apticoUltimo.y);
+  if (passo < grid.size * 0.9) return;
+  const veloce = passo / grid.size / Math.max(30, quando - apticoUltimo.t) * 1000;   // caselle al secondo
+  apticoUltimo = { x: p.x, y: p.y, t: quando };
+  if (dito) LibreAptico.colpo(0.25 + veloce * 0.04, 0.6);
+}
+
 viewport.addEventListener('pointermove', e => {
   if (!mode) return;
+  dito = e.pointerType === 'touch';
   const dx = e.clientX - startX, dy = e.clientY - startY;
   if (mode === 'ping') {
     if (livePing || Math.hypot(dx, dy) <= 6) return;
@@ -705,6 +719,7 @@ viewport.addEventListener('pointermove', e => {
     activeEl.style.left = p.x + 'px';
     activeEl.style.top  = p.y + 'px';
     if (Math.hypot(dx, dy) > 3) photoMoved = true;
+    if (photoMoved) apticoPasso(p, e.timeStamp);
     for (const g of group) { g.el.style.left = g.x + (p.x - origX) + 'px'; g.el.style.top = g.y + (p.y - origY) + 'px'; }
     if (photoMoved && typeof misuraTrascinamento === 'function') misuraTrascinamento(activeEl, origX, origY);
   } else if (mode === 'frame') {
@@ -736,6 +751,9 @@ function stop() {
   // passato per un passaggio (le scale fra due piani)? esce dall'altra parte (per i giocatori in rete decide il server)
   if (mode === 'photo' && photoMoved && activeEl && typeof dopoSpostamento === 'function') dopoSpostamento([[activeEl, origX, origY], ...group.map(g => [g.el, g.x, g.y])]);
   group = [];
+  // il segnalino posato
+  if (mode === 'photo' && photoMoved && dito && window.LibreAptico) LibreAptico.colpo(0.75, 0.3);
+  apticoUltimo = null; dito = false;
   if (typeof misuraTrascinamento === 'function') misuraTrascinamento(null);
   const wasFrame = activeEl === bgBox || activeEl === board;
   clearTimeout(holdTimer); holdTimer = 0;
@@ -2846,6 +2864,7 @@ const tagNascosto = m => m.cieco ? ' · ' + tr('⟦locked⟧ segreto') : m.secre
 /** Riassunto dell'ultimo tiro sotto ai dadi. */
 function diceShowLast(m) {
   if (!m || !m.rolls) return;
+  if (window.LibreAptico) LibreAptico.tiro(m);
   const drop = new Set(m.drop || []);
   const kept = m.rolls.filter((_, i) => !drop.has(i));
   const tag = m.adv === 'adv' ? ' (vantaggio)' : m.adv === 'dis' ? ' (svantaggio)' : '';

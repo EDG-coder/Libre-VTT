@@ -36,6 +36,8 @@ final class Dispositivo {
         JSONObject o = new JSONObject();
         try {
             o.put("piattaforma", "android");
+            android.os.Vibrator vib = (android.os.Vibrator) a.getSystemService(Activity.VIBRATOR_SERVICE);
+            o.put("aptico", vib != null && vib.hasVibrator());
             o.put("dex", dex);
             o.put("desktop", dex || chromebook || scrivania);
             o.put("chromebook", chromebook);
