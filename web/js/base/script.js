@@ -313,7 +313,7 @@ function areaVista() {
     return r.width > 0 && r.height > 0 && r.right > 1 && r.left < innerWidth - 1 && r.bottom > 1 && r.top < innerHeight - 1 && getComputedStyle(el).visibility !== 'hidden' ? r : null;
   };
   let { L, T, R, B } = tutto;
-  const td = vis($('toolDrawer')); if (td && td.left < 24 && td.width < innerWidth * .3) L = td.right;
+  const td = vis($('toolDrawer')); if (td && td.left < 80 && td.width < innerWidth * .3) L = td.right;   // (col telefono coricato è staccato dalla tacca)
   const sd = vis($('side')); if (sd && sd.left > innerWidth * .45) R = sd.left;
   const dk = vis($('dock')); if (dk && dk.top > innerHeight * .6) B = dk.top;
   if (document.documentElement.classList.contains('ui-cassetto')) {   // in verticale: barra in alto, linguetta degli strumenti in basso

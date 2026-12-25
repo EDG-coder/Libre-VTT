@@ -657,6 +657,8 @@
     "Dietro **⋯**, ⟦pushpin⟧ porta i giocatori su questa scena. Tu puoi preparare un'altra scena mentre loro guardano questa.": "Behind **⋯**, ⟦pushpin⟧ takes the players to this scene. You can prepare another scene while they watch this one.",
     "Puoi metterla via nella cartella delle schede, tra gli **Strumenti**.": "You can put it away in the sheets folder, under **Tools**.",
     "L'ordine delle icone negli Strumenti: spostale con le frecce o trascinandole.": "The order of the icons under Tools: move them with the arrows or by dragging.",
+    "Qui ci sono gli **strumenti**: dadi, turni, note, penna, segnalini, calcolatrice, righello, aree degli incantesimi, zoom, schede, musica, soundboard e visibilità. Non ci stanno tutti: **scorri** la colonna col dito. Quando ne aprirai uno per la prima volta ti spiegherò tutte le sue funzioni.": "Here are the **tools**: dice, turns, notes, pen, tokens, calculator, ruler, spell areas, zoom, sheets, music, soundboard and visibility. They don't all fit: **scroll** the column with your finger. The first time you open one I'll explain everything it does.",
+    "Ogni icona apre uno strumento; **scorri** la colonna col dito per vedere gli altri. Aprine uno e ti spiego cosa fa.": "Each icon opens a tool; **scroll** the column with your finger to see the others. Open one and I'll explain what it does.",
   };
   for (const k in testi) if (!Object.prototype.hasOwnProperty.call(en, k)) en[k] = testi[k];
 })();

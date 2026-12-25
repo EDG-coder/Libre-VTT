@@ -88,7 +88,8 @@
   function text(key) {
     const one = k => (TESTI[k] ? tr(TESTI[k]) : null);
     const tel = document.documentElement.classList.contains('ui-cassetto');   // in verticale: barra in alto, strumenti in basso
-    return (tel && one(key + '.tel')) || (touch() && one(key + '.touch')) || one(key) || '';
+    const coricato = document.documentElement.classList.contains('ui-coricato');   // telefono in orizzontale
+    return (coricato && one(key + '.coricato')) || (tel && one(key + '.tel')) || (touch() && one(key + '.touch')) || one(key) || '';
   }
   function rich(el, s) {             // **grassetto** e a capo; mai HTML
     el.replaceChildren();

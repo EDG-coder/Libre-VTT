@@ -49,6 +49,8 @@
       dispatchEvent(new Event('libre-disposizione'));
     }
     largo = w;
+    // telefono coricato: come il computer, ma con la colonna degli strumenti sottile (mobile.css)
+    R.classList.toggle('ui-coricato', !desktop() && mqGrosso.matches && !R.classList.contains('ui-cassetto') && R.classList.contains('ui-tel'));
     if (typeof netSyncForm === 'function') netSyncForm();        // «su questo computer» / «dispositivo»
   }
   aggiorna();
@@ -109,7 +111,9 @@
       const alto = innerHeight - 24 - 22 - (tel ? m.t + m.b : 0);                              // sopra e sotto 12 px liberi, 22 il bordo e il padding del menu
       const MIN = (tel ? 40 : 28) / 52;
       let k, righe = n;
-      if (pref === 'auto') {
+      if (R.classList.contains('ui-coricato')) {             // una colonna sola: se non ci stanno si scorre
+        k = 40 / 52;
+      } else if (pref === 'auto') {
         k = Math.min(1, (alto - (n - 1) * 10) / (52 * n));
         if (k < MIN) { k = MIN; righe = Math.max(1, Math.floor((alto + 10) / (52 * k + 10))); }
       } else {
@@ -120,7 +124,6 @@
       dr.classList.toggle('scalato', k < 0.999);
       dr.style.setProperty('--k', k.toFixed(3));
       dr.style.setProperty('--righe', Math.ceil(n / Math.ceil(n / righe)));
-      R.style.setProperty('--dr-w', dr.offsetWidth + 'px');   // la barra in basso gli sta accanto (mobile.css)
       return;
     }
     // telefono: il menu è un cassetto in basso (mobile.css). La linguetta della chat a destra sta al centro
