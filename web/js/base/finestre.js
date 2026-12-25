@@ -62,6 +62,7 @@
     w = dentro(w, MIN_W, maxW); h = dentro(h, MIN_H, maxH);
     if (salvata && isFinite(salvata.x) && isFinite(salvata.y)) { x = salvata.x; y = salvata.y; }
     else if (R.classList.contains('ui-cassetto')) { x = (z.L + z.R - w) / 2; y = z.B - h; }   // col cassetto: in basso, al centro
+    else if (R.classList.contains('ui-coricato')) { x = z.L + 188; y = (z.T + z.B - h) / 2; }   // oltre il semicerchio, che così si riapre senza coprirsi
     else {                                           // accanto al pulsante: a destra, o a sinistra se non c'è posto
       const r = t.grip.getBoundingClientRect();   // l'icona, non il pulsante (che per un attimo può ancora essere largo)
       x = r.right + 12;

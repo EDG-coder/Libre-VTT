@@ -7,6 +7,7 @@
 .ui-touch .soloTocco { display: revert !important; }
 
 /* tacche, margini e bordi arrotondati dei telefoni */
+:root { --bordo-sx: env(safe-area-inset-left, 0px); --bordo-dx: env(safe-area-inset-right, 0px); }   /* coricato: uno dei due va a zero */
 #netBar { top: calc(12px + env(safe-area-inset-top)); }
 #dock { margin-bottom: env(safe-area-inset-bottom); }
 /* sul telefono la barra di scena e livelli sta in alto: rete e turni vanno sotto di lei */
@@ -14,11 +15,11 @@
 /* Menu degli strumenti e linguetta della chat: lo sfondo arriva fino al bordo dello schermo e sono le icone
    a stare dentro la parte libera (prima c'era un margine: in orizzontale, col menu chiuso, ne restava
    fuori una striscia, e la linguetta della chat restava staccata dal bordo) */
-#toolDrawer { padding-left: calc(8px + env(safe-area-inset-left)); }
+#toolDrawer { padding-left: calc(8px + var(--bordo-sx)); }
 #sideToggle { box-sizing: border-box; }
 /* con la tastiera aperta il pannello sta nella parte di schermo visibile (mobile.js) */
 .ui-touch #side { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100%); }
-#sideBody { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-right: env(safe-area-inset-right); box-sizing: border-box; }
+#sideBody { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-right: var(--bordo-dx); box-sizing: border-box; }
 
 /* Le due linguette con le dita: stessa misura, stessa forma, stesso colore, una di fronte all'altra
    (su telefono all'altezza del centro del menu, --dr-c da mobile.js). Sempre larghe 34 px: col telefono
@@ -109,7 +110,7 @@
 @media (max-width: 599px) {
   .ui-tel #side { width: 100vw; }
   .ui-tel body.menu-open #sideToggle {
-    top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); transform: none; width: 44px; height: 44px;
+    top: calc(10px + env(safe-area-inset-top)); right: calc(10px + var(--bordo-dx)); transform: none; width: 44px; height: 44px;
     border-radius: 50%; border: 1px solid var(--line); opacity: 1; background: var(--panel); color: var(--text);
   }
   .ui-tel body.menu-open .tabs { padding-right: 62px; }
@@ -126,7 +127,7 @@
 #toolDrawer .slot.spento { display: none; }
 .ui-cassetto #toolDrawer {
   top: auto; bottom: 0; left: 0; right: 0; width: auto; height: auto; transform: none; box-sizing: border-box;
-  padding: 32px calc(10px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+  padding: 32px calc(10px + var(--bordo-dx)) calc(12px + env(safe-area-inset-bottom)) calc(10px + var(--bordo-sx));
   border-radius: 24px 24px 0 0; border: 1px solid rgba(255, 255, 255, .18); border-bottom: 0;
   -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(18, 21, 28, .96); box-shadow: 0 -8px 28px rgba(0, 0, 0, .45);
   transition: bottom .2s ease-out;
@@ -182,7 +183,7 @@ html.ui-cassetto.ui-cassetto #toolDrawer.closed:has(.toolOn) > .dhandle { backgr
 /* uno strumento aperto sale dal basso, largo quanto lo schermo: solo se le finestre mobili (finestre.js) non
    ci sono (browser senza popover); con le finestre il pulsante resta nel menu e il pannello è una finestra */
 html:is(.ui-tel, .ui-cassetto) .tool.open:not(.finAperta), html:is(.ui-tel, .ui-cassetto) #dice.open:not(.finAperta), html:is(.ui-tel, .ui-cassetto) #toolDrawer .slot > .tool.open:not(.finAperta) {
-  position: fixed !important; left: calc(8px + env(safe-area-inset-left)) !important; right: calc(8px + env(safe-area-inset-right)) !important;
+  position: fixed !important; left: calc(8px + var(--bordo-sx)) !important; right: calc(8px + var(--bordo-dx)) !important;
   top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important;
   width: auto !important; height: auto !important; max-height: 72vh; max-height: 72dvh;
   overflow-y: auto; overscroll-behavior: contain; border-radius: 20px; z-index: 100020 !important;
@@ -200,7 +201,7 @@ html.ui-cassetto .tool.open:not(.finAperta), html.ui-cassetto #dice.open:not(.fi
 html.ui-tel:not(.ui-cassetto) #toolDrawer { top: 0; bottom: 0; margin: auto 0; transform: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(18, 21, 28, .82); }
 html.ui-tel:not(.ui-cassetto) #toolDrawer.closed { transform: translateX(-100%); }
 html.ui-tel:not(.ui-cassetto) #dock {
-  left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: 8px; transform: none;
+  left: calc(8px + var(--bordo-sx)); right: calc(8px + var(--bordo-dx)); bottom: 8px; transform: none;
   justify-content: center; align-items: center; flex-wrap: wrap-reverse; gap: 6px; padding: 2px; pointer-events: none;
 }
 html.ui-tel:not(.ui-cassetto, .ui-coricato):has(#toolDrawer:not(.closed)) #dock { left: 79px; }   /* finestra stretta sul computer: accanto al menu */
@@ -210,25 +211,62 @@ html.ui-tel:not(.ui-cassetto) #dockZone { bottom: calc(var(--dock-h, 48px) + 8px
 html.ui-tel:not(.ui-cassetto) #dockZone #dockHandle { pointer-events: auto; }
 html.ui-tel:not(.ui-cassetto) #dockZone.collapsed { bottom: 0; }
 
-/* Telefono coricato (ui-coricato): una colonna sola e sottile, staccata dalla tacca, che si scorre col dito.
-   Lo scorrimento sta sulle caselle e si toglie mentre è aperto un pannello «fixed», che WebKit taglierebbe */
-html.ui-coricato.ui-coricato #toolDrawer {
-  left: env(safe-area-inset-left); top: 0; bottom: env(safe-area-inset-bottom); margin: auto 0; height: max-content;
-  padding: 5px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 18px;
+/* Telefono coricato (ui-coricato): la striscia dalla parte della tacca resta nera e il tavolo sta nel resto */
+html.ui-coricato.tacca-sx:not(.tacca-dx) { --bordo-dx: 0px; }
+html.ui-coricato.tacca-dx:not(.tacca-sx) { --bordo-sx: 0px; }
+html.ui-coricato.tacca-sx:not(.tacca-dx)::after, html.ui-coricato.tacca-dx:not(.tacca-sx)::after {
+  content: ''; position: fixed; top: 0; bottom: 0; background: #000; z-index: 200000;
 }
-html.ui-coricato.tacca-dx:not(.tacca-sx) #toolDrawer { left: 4px; }
-html.ui-coricato.ui-coricato #toolDrawer.closed { transform: translateX(calc(-100% - env(safe-area-inset-left))); }
-html.ui-coricato.ui-coricato.tacca-dx:not(.tacca-sx) #toolDrawer.closed { transform: translateX(calc(-100% - 4px)); }
-html.ui-coricato.ui-coricato #toolDrawer .slots {
-  gap: 6px; width: 40px; padding: 1px; justify-content: center; max-height: calc(100vh - 20px - env(safe-area-inset-bottom)); max-height: calc(100dvh - 20px - env(safe-area-inset-bottom));
-  overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
+html.ui-coricato.tacca-sx:not(.tacca-dx)::after { left: 0; width: var(--bordo-sx); }
+html.ui-coricato.tacca-dx:not(.tacca-sx)::after { right: 0; width: var(--bordo-dx); }
+/* Gli strumenti: un pulsante attaccato al bordo che apre due archi a ventaglio (le misure le mette mobile.js).
+   Il riquadro del menu è grande quanto il semicerchio ma non prende i tocchi: li prendono pulsante, fasce e icone */
+html.ui-coricato.ui-coricato #toolDrawer, html.ui-coricato.ui-coricato #toolDrawer.closed {
+  left: var(--bordo-sx); top: calc(var(--cy, 50vh) - var(--mezzo, 159px)); width: calc(var(--cx, 31px) + var(--mezzo, 159px)); height: calc(var(--mezzo, 159px) * 2);
+  transform: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  pointer-events: none;
 }
-html.ui-coricato #toolDrawer .slots::-webkit-scrollbar { display: none; }
+#toolDrawer .arcoFasce, #toolDrawer .dhandle .arcoGriglia, #toolDrawer .dhandle .arcoX { display: none; }
+html.ui-coricato #toolDrawer .arcoFasce { display: block; position: absolute; left: 0; top: 0; overflow: visible; }
+html.ui-coricato .arcoFascia { fill: rgba(11, 13, 20, .9); stroke: rgba(255, 255, 255, .36); stroke-width: 1.2; pointer-events: visiblePainted; }
+html.ui-coricato .arcoVela { stroke-dasharray: 100 100; stroke-dashoffset: 0; transition: stroke-dashoffset .3s cubic-bezier(.3, .7, .3, 1); }
+html.ui-coricato #toolDrawer.closed .arcoVela { stroke-dashoffset: 100; }
+html.ui-coricato #toolDrawer .arcoFasce { visibility: visible; transition: visibility 0s; }
+html.ui-coricato #toolDrawer.closed .arcoFasce { visibility: hidden; transition: visibility 0s .3s; }
+html.ui-coricato.ui-coricato #toolDrawer .slots { display: block; position: absolute; left: 0; top: 0; width: 0; height: 0; }
+html.ui-coricato.ui-coricato #toolDrawer .slot {
+  position: absolute; left: calc(var(--cx) - 26px); top: calc(var(--mezzo) - 26px); width: 52px; height: 52px; pointer-events: auto;
+  transform: rotate(var(--a, 0deg)) translate(var(--r, 0px)) rotate(calc(-1 * var(--a, 0deg))) scale(var(--s, .85));
+  transition: transform .3s cubic-bezier(.25, .8, .3, 1.15) calc(var(--i, 0) * 12ms), opacity .2s calc(var(--i, 0) * 12ms);
+}
+html.ui-coricato.ui-coricato #toolDrawer.closed .slot {
+  transform: rotate(-90deg) translate(calc(var(--r, 0px) * .7)) rotate(90deg) scale(.4); opacity: 0; pointer-events: none; transition-delay: 0s;
+}
+html.ui-coricato.ui-coricato #toolDrawer .slot:is(.spento, .hole) { display: none; }
+/* nel tutorial il pannello non diventa una finestra ma un riquadro fisso: la casella non deve trasformarlo */
+html.ui-coricato.ui-coricato #toolDrawer:not(.closed) .slot:has(.tool.open:not(.finAperta)) { transform: none; transition: none; z-index: 2; }
+html.ui-coricato #toolDrawer .slot > .tool:not(.open), html.ui-coricato #toolDrawer .slot > .tool.finAperta { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.ui-coricato #toolDrawer .slot > .tool:is(.toolOn:not(.open), .finAperta.open) { background: #7c5cff; border-color: rgba(255, 255, 255, .65); border-radius: 26px; box-shadow: 0 0 0 3px rgba(124, 92, 255, .35); }
+html.ui-coricato #toolDrawer .slot > .tool.toolOn > .tgrip { color: #fff; filter: none; }
+html.ui-coricato #toolDrawer .slot > .tool.preso { background: #7c5cff; border-radius: 26px; transform: scale(1.15); }
+html.ui-coricato #toolDrawer .slots :is(.slot, .tool, .tgrip) { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html.ui-coricato.ui-coricato #toolDrawer .dhandle, html.ui-coricato.ui-coricato #toolDrawer.closed .dhandle {
+  left: calc(var(--cx, 31px) - 25px); top: calc(var(--mezzo, 159px) - 25px); width: 50px; height: 50px; transform: none; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .3); background: rgba(17, 20, 29, .82); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); pointer-events: auto;
+}
+html.ui-coricato #toolDrawer .dhandle::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; }   /* area da toccare più larga */
+html.ui-coricato #toolDrawer .dhandle > svg:not(.arcoGriglia, .arcoX) { display: none; }
+html.ui-coricato #toolDrawer:not(.closed) .dhandle .arcoX, html.ui-coricato #toolDrawer.closed .dhandle .arcoGriglia { display: block; }
+html.ui-coricato #toolDrawer.closed .dhandle svg { transform: none; }
+/* col righello acceso il pulsante chiuso lo ricorda */
+html.ui-coricato #toolDrawer.closed:has(#rulerBox.toolOn) .dhandle { background: #7c5cff; box-shadow: 0 0 0 3px rgba(124, 92, 255, .35); }
+html.ui-coricato:has(#toolDrawer:not(.closed)) :is(#tutAiuto, #tutInvito) { visibility: hidden; }
+#arcoNome { position: fixed; z-index: 100060; padding: 7px 14px; border-radius: 10px; background: #fff; color: #14161f; font: 600 15px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 4px 16px rgba(0, 0, 0, .45); pointer-events: none; }
+#arcoNome[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  html.ui-coricato.ui-coricato #toolDrawer .slot, html.ui-coricato .arcoVela, html.ui-coricato #toolDrawer .arcoFasce, html.ui-coricato #toolDrawer.closed .arcoFasce { transition: none; }
+}
 html.ui-coricato.ui-coricato #sideToggle { top: calc(50% - env(safe-area-inset-bottom) / 2); }   /* di fronte alla freccia degli strumenti */
-html.ui-coricato #toolDrawer .slots, html.ui-coricato #toolDrawer .slots .tool, html.ui-coricato #toolDrawer .slots .tool button { touch-action: pan-y; }
-html.ui-coricato #toolDrawer .slots .tool.preso { touch-action: none; }
-html.ui-coricato.ui-coricato #toolDrawer .slots:has(.tool.open:not(.finAperta)) { overflow: visible; }
-html.ui-coricato.ui-coricato #toolDrawer .dhandle { width: 22px; height: 52px; }
 /* la barra di scena e livelli più in basso, per lasciare spazio alla mappa; la freccia che la nasconde è piccola */
 html.ui-coricato.ui-coricato #dock { bottom: max(6px, calc(env(safe-area-inset-bottom) - 5px)); margin: 0; }
 html.ui-coricato.ui-coricato #dockZone:not(.collapsed) { bottom: calc(var(--dock-h, 50px) + max(6px, calc(env(safe-area-inset-bottom) - 5px))); height: 18px; }
@@ -241,7 +279,7 @@ html.ui-coricato.ui-coricato #sceneMenu { left: calc(50% - 180px); right: auto; 
    dentro): pulsanti più compatti e, se proprio non ci stanno, si va a capo. */
 .ui-cassetto #dock {
   top: calc(6px + env(safe-area-inset-top)); bottom: auto; margin: 0; transform: none;
-  left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right));
+  left: calc(8px + var(--bordo-sx)); right: calc(8px + var(--bordo-dx));
   justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; padding: 2px; pointer-events: none;
 }
 .ui-cassetto #dock > * { pointer-events: auto; }
@@ -272,7 +310,7 @@ body:has(#sceneMenu:not([hidden])) #dockZone { visibility: hidden; }
 .ui-tel #layerSwitch button, .ui-tel #targetSwitch button { padding: 0 8px; font-size: 12.5px; }
 @media (max-width: 400px) { .ui-tel #sceneIcon { display: none; } .ui-tel #layerSwitch button, .ui-tel #targetSwitch button { padding: 0 6px; font-size: 12px; } }
 @media (max-width: 340px) { .ui-tel.ui-tel #sceneBtn { max-width: 45vw; } }   /* qui i livelli vanno comunque a capo */
-.ui-tel #sceneMenu { position: fixed; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(var(--dock-h, 48px) + 12px + env(safe-area-inset-bottom)); min-width: 0; max-height: 60vh; max-height: 60dvh; overflow-y: auto; }
+.ui-tel #sceneMenu { position: fixed; left: calc(8px + var(--bordo-sx)); right: calc(8px + var(--bordo-dx)); bottom: calc(var(--dock-h, 48px) + 12px + env(safe-area-inset-bottom)); min-width: 0; max-height: 60vh; max-height: 60dvh; overflow-y: auto; }
 /* con la barra in alto il menu delle scene si apre sotto di lei */
 html.ui-cassetto #sceneMenu { top: 54px; bottom: auto; max-height: 70vh; max-height: 70dvh; }
 html.ui-cassetto.ui-tel #sceneMenu { top: calc(var(--dock-h, 48px) + 12px + env(safe-area-inset-top)); }
@@ -287,7 +325,7 @@ html.ui-cassetto.ui-tel #sceneMenu { top: calc(var(--dock-h, 48px) + 12px + env(
 
 /* telefono in verticale: scena, selezione e livelli stanno su una riga sola */
 @media (max-width: 599px) {
-  .ui-tel.ui-cassetto #dock { gap: 4px; padding: 2px 0; left: calc(4px + env(safe-area-inset-left)); right: calc(4px + env(safe-area-inset-right)); }
+  .ui-tel.ui-cassetto #dock { gap: 4px; padding: 2px 0; left: calc(4px + var(--bordo-sx)); right: calc(4px + var(--bordo-dx)); }
   .ui-tel.ui-cassetto #sceneBtn { max-width: 27vw; padding: 0 8px; }
   .ui-touch.ui-tel #layerSwitch button { padding: 0 5px; font-size: 11.5px; min-width: 40px; }
 }
@@ -296,7 +334,7 @@ html.ui-cassetto.ui-tel #sceneMenu { top: calc(var(--dock-h, 48px) + 12px + env(
 .ui-tel .sheetWin:not(.icon):not(.min) {
   left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important;
   max-width: none; max-height: none; min-width: 0; border-radius: 0; border-width: 0; resize: none;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box;
+  padding: env(safe-area-inset-top) var(--bordo-dx) env(safe-area-inset-bottom) var(--bordo-sx); box-sizing: border-box;
 }
 .ui-tel .sheetWin .stitle { padding: 8px 12px; }
 .ui-tel .sheetWin .sbody { padding: 10px; }
@@ -308,7 +346,7 @@ html.ui-cassetto.ui-tel #sceneMenu { top: calc(var(--dock-h, 48px) + 12px + env(
 .ui-tel .sheetWin .ab b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* finestre di dialogo */
-.ui-tel dialog { max-width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)) !important; max-height: 88vh; max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; box-sizing: border-box; padding: 16px !important; }
+.ui-tel dialog { max-width: calc(100vw - 16px - var(--bordo-sx) - var(--bordo-dx)) !important; max-height: 88vh; max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; box-sizing: border-box; padding: 16px !important; }
 .ui-tel #pickGrid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
 .ui-tel #pickGrid img { width: 100%; height: auto; aspect-ratio: 1; }
 .ui-tel #ctx { max-width: calc(100vw - 16px); }

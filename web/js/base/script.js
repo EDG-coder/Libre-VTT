@@ -313,12 +313,16 @@ function areaVista() {
     return r.width > 0 && r.height > 0 && r.right > 1 && r.left < innerWidth - 1 && r.bottom > 1 && r.top < innerHeight - 1 && getComputedStyle(el).visibility !== 'hidden' ? r : null;
   };
   let { L, T, R, B } = tutto;
-  const td = vis($('toolDrawer')); if (td && td.left < 80 && td.width < innerWidth * .3) L = td.right;   // (col telefono coricato è staccato dalla tacca)
+  const td = vis($('toolDrawer')); if (td && td.left < 80 && td.width < innerWidth * .3 && !document.documentElement.classList.contains('ui-coricato')) L = td.right;
   const sd = vis($('side')); if (sd && sd.left > innerWidth * .45) R = sd.left;
   const dk = vis($('dock')); if (dk && dk.top > innerHeight * .6) B = dk.top;
   if (document.documentElement.classList.contains('ui-cassetto')) {   // in verticale: barra in alto, linguetta degli strumenti in basso
     if (dk && dk.bottom < innerHeight * .4) T = dk.bottom;
     const lg = vis(document.querySelector('#toolDrawer.closed > .dhandle')); if (lg) B = Math.min(B, lg.top);
+  }
+  if (document.documentElement.classList.contains('ui-coricato')) {   // fuori dalla striscia della tacca e dal pulsante
+    const st = getComputedStyle(document.documentElement), sa = k => parseFloat(st.getPropertyValue('--sa-' + k)) || 0;
+    L = Math.max(L, sa('left') + 56); R = Math.min(R, innerWidth - sa('right'));
   }
   // con le dita la linguetta della barra si vede sempre: la mappa non ci finisce sotto
   const dh = document.documentElement.classList.contains('ui-touch') && vis($('dockHandle')); if (dh && dh.top > innerHeight * .6) B = Math.min(B, dh.top);

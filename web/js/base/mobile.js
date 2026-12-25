@@ -44,13 +44,13 @@
     // Scrivendo, la tastiera di Android accorcia la finestra: non vuol dire che il dispositivo è stato girato
     const a = document.activeElement, scrive = !!a && a.matches('input, textarea, [contenteditable="true"]') && w === largo;
     const cassetto = !desktop() && mqGrosso.matches && h >= w && w <= 1100;
-    if (!scrive && cassetto !== R.classList.contains('ui-cassetto')) {
-      R.classList.toggle('ui-cassetto', cassetto);
-      dispatchEvent(new Event('libre-disposizione'));
-    }
-    largo = w;
-    // telefono coricato: come il computer, ma con la colonna degli strumenti sottile (mobile.css)
+    const gira = !scrive && cassetto !== R.classList.contains('ui-cassetto');
+    if (gira) R.classList.toggle('ui-cassetto', cassetto);
+    // telefono coricato: come il computer, ma con gli strumenti in un semicerchio al bordo (mobile.css) e la
+    // striscia della tacca lasciata nera
     R.classList.toggle('ui-coricato', !desktop() && mqGrosso.matches && !R.classList.contains('ui-cassetto') && R.classList.contains('ui-tel'));
+    if (gira) dispatchEvent(new Event('libre-disposizione'));
+    largo = w;
     if (typeof netSyncForm === 'function') netSyncForm();        // «su questo computer» / «dispositivo»
   }
   aggiorna();
@@ -90,7 +90,46 @@
     if (ang != null) ang = ((ang % 360) + 360) % 360;
     const sx = lati && (ang === 90 || (ang !== 270 && m.l > 0)), dx = lati && (ang === 270 || (ang !== 90 && m.r > 0));
     R.classList.toggle('tacca-sx', sx); R.classList.toggle('tacca-dx', dx);
+    // coricato e con la tacca da una parte sola: dall'altra si arriva fino al bordo
+    if (R.classList.contains('ui-coricato') && sx !== dx) {
+      if (sx) { m.r = 0; R.style.setProperty('--sa-right', '0px'); } else { m.l = 0; R.style.setProperty('--sa-left', '0px'); }
+    }
     return m;
+  }
+  // Telefono coricato: gli strumenti su due archi intorno al pulsante attaccato al bordo. Dentro i cinque più
+  // usati, fuori gli altri; l'apertura a ventaglio la fa mobile.css partendo da queste misure.
+  const VICINI = ['dice', 'turni', 'token', 'pen', 'ruler'];
+  let arco = '';
+  function disponiArco(dr, sl, m) {
+    const man = dr.querySelector('.dhandle');
+    if (!man.querySelector('.arcoGriglia')) man.insertAdjacentHTML('beforeend',
+      '<svg class="arcoGriglia" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>' +
+      '<svg class="arcoX" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>');
+    const cy = Math.round((m.t + innerHeight - m.b) / 2);
+    const k = Math.min(1, (Math.min(cy, innerHeight - cy) - 4) / 159);
+    const cx = Math.round(31 * k), rag = [76 * k, 134 * k], mezza = 25 * k, H = 159 * k;
+    dr.style.setProperty('--cx', cx + 'px'); dr.style.setProperty('--cy', cy + 'px'); dr.style.setProperty('--mezzo', H + 'px');
+    const vivi = [...sl.children].filter(c => !c.classList.contains('hole') && !c.classList.contains('spento'));
+    let i = 0;
+    [vivi.filter(c => VICINI.includes(c.dataset.tool)), vivi.filter(c => !VICINI.includes(c.dataset.tool))].forEach((fila, n) => {
+      const passo = fila.length > 1 ? 180 / (fila.length - 1) : 0;
+      const d = Math.min(44 * k, passo ? 2 * rag[n] * Math.sin(passo * Math.PI / 360) - 2 : 44 * k);
+      fila.forEach((c, j) => {
+        c.style.setProperty('--a', (passo ? -90 + passo * j : 0) + 'deg');
+        c.style.setProperty('--r', rag[n] + 'px'); c.style.setProperty('--s', (d / 52).toFixed(3)); c.style.setProperty('--i', i++);
+      });
+    });
+    const firma = [cx, k, H].join();
+    if (firma === arco && dr.querySelector('.arcoFasce')) return;
+    arco = firma;
+    dr.querySelector('.arcoFasce')?.remove();
+    const fascia = (r, n) => {
+      const e = r + mezza, q = r - mezza, y = H;
+      return `<mask id="arcoVela${n}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="${H * 2 + 80}" height="${H * 2 + 40}">` +
+        `<path class="arcoVela" pathLength="100" fill="none" stroke="#fff" stroke-width="${mezza * 2 + 3}" d="M-2 ${y - r} H${cx} A${r} ${r} 0 0 1 ${cx} ${y + r} H-2"/></mask>` +
+        `<path class="arcoFascia" mask="url(#arcoVela${n})" d="M-2 ${y - e} H${cx} A${e} ${e} 0 0 1 ${cx} ${y + e} H-2 V${y + q} H${cx} A${q} ${q} 0 0 0 ${cx} ${y - q} H-2 Z"/>`;
+    };
+    dr.insertAdjacentHTML('afterbegin', `<svg class="arcoFasce" width="${cx + H + 2}" height="${H * 2}" aria-hidden="true">${fascia(rag[1], 1)}${fascia(rag[0], 0)}</svg>`);
   }
   function dimensionaStrumenti() {
     const dr = document.getElementById('toolDrawer'), sl = dr && dr.querySelector('.slots');
@@ -99,6 +138,12 @@
     for (const c of sl.children) {
       const el = c.firstElementChild;
       c.classList.toggle('spento', !c.classList.contains('hole') && !!el && getComputedStyle(el).display === 'none');
+    }
+    if (R.classList.contains('ui-coricato')) {
+      dr.classList.remove('colonne', 'scalato');
+      dr.style.removeProperty('--k'); dr.style.removeProperty('--righe'); R.style.removeProperty('--dr-c');
+      disponiArco(dr, sl, m);
+      return;
     }
     if (!R.classList.contains('ui-cassetto')) {
       const tel = R.classList.contains('ui-tel');             // telefono in orizzontale: tasti da almeno 40 px
@@ -111,9 +156,7 @@
       const alto = innerHeight - 24 - 22 - (tel ? m.t + m.b : 0);                              // sopra e sotto 12 px liberi, 22 il bordo e il padding del menu
       const MIN = (tel ? 40 : 28) / 52;
       let k, righe = n;
-      if (R.classList.contains('ui-coricato')) {             // una colonna sola: se non ci stanno si scorre
-        k = 40 / 52;
-      } else if (pref === 'auto') {
+      if (pref === 'auto') {
         k = Math.min(1, (alto - (n - 1) * 10) / (52 * n));
         if (k < MIN) { k = MIN; righe = Math.max(1, Math.floor((alto + 10) / (52 * k + 10))); }
       } else {
@@ -137,7 +180,8 @@
   addEventListener('load', dimensionaStrumenti);
   document.addEventListener('DOMContentLoaded', () => {
     const sl = document.querySelector('#toolDrawer .slots');
-    if (sl) new MutationObserver(dimensionaStrumenti).observe(sl, { childList: true });
+    // anche quando uno strumento esce dalla sua casella o ci torna (nel semicerchio i posti cambiano)
+    if (sl) new MutationObserver(ms => { if (ms.some(x => x.target === sl || x.target.classList.contains('slot'))) dimensionaStrumenti(); }).observe(sl, { childList: true, subtree: true });
     // la barra in basso cambia larghezza (nome della scena, livelli del master): si ricontrolla se tocca il menu
     const dk = document.getElementById('dock');
     if (dk && typeof ResizeObserver === 'function') {
@@ -157,7 +201,7 @@
   const toccoOra = () => R.classList.contains('ui-touch');
   const telefono = () => R.classList.contains('ui-tel');
   // chiuso da subito, così la mappa si centra su tutto lo schermo (extras.js, afterBoardLoad)
-  if (R.classList.contains('ui-cassetto')) document.getElementById('toolDrawer')?.classList.add('closed');
+  if (R.classList.contains('ui-cassetto') || R.classList.contains('ui-coricato')) document.getElementById('toolDrawer')?.classList.add('closed');
 
   // ======================= Utilità =======================
   const vibra = () => { try { if (NAT.disponibile) NAT.vibra(12); else if (navigator.vibrate) navigator.vibrate(12); } catch {} };
