@@ -896,10 +896,11 @@ function handle(req, res) {
 }
 
 process.on('uncaughtException', e => console.error(e));
-http.createServer((req, res) => {
+const tavolo = http.createServer((req, res) => {
   try { handle(req, res); }
   catch (e) { console.error(e); if (!res.headersSent) send(res, 500, 'Errore interno'); }
 }).on('error', e => {
   console.error(e.code === 'EADDRINUSE' ? `Porta ${PORT} occupata: usa PORT=3001 node server/server.js` : e.message);
   process.exit(1);
 }).listen(PORT, '127.0.0.1', () => { console.log(`Apri http://localhost:${PORT}  (Ctrl+C per fermare)`); BACKUP.avvia(); });
+if (process.env.LIBRE_MOBILE === 'ios') tavolo.once('listening', () => require('../condiviso/riascolta')(tavolo, PORT));
