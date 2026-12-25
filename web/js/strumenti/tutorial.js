@@ -293,6 +293,9 @@
   }
   function checkViews() {
     if (HOME_PAGINA || tour || st.spento || introAttiva() || document.querySelector('.plgGate, .tutMenu, #benvenuto, #cosaFare')) return togliAiuto();
+    // telefono: durante una tappa di «Cosa vuoi fare?» niente «?», la guida è una sola
+    const radice = document.documentElement.classList, tel = radice.contains('ui-tel') || radice.contains('ui-cassetto');
+    if (tel && document.getElementById('tappe')) return togliAiuto();
     const f = vistaDavanti();
     if (!f) return togliAiuto();
     let r = riquadro(f.el.closest('dialog, .tool, .sheetWin, .floatWin, #side') || f.el);
@@ -314,6 +317,12 @@
     const lato = f.el.closest('#side'), stretto = !!lato && lato.getBoundingClientRect().left < 40;
     fasciaPer(stretto ? lato : null);
     if (stretto) { x = 10; y = innerHeight - 36; }
+    else if (tel && r.width >= innerWidth - 40) {
+      // finestra larga quanto il telefono: nell'angolo coprirebbe il titolo. Sopra, se c'è posto, o accanto alla ×
+      const sa = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sa-top')) || 0;
+      const sopra = r.top - sa >= 36;
+      x = Math.max(2, r.right - (sopra ? 40 : 100)); y = sopra ? r.top - 32 : Math.max(r.top, sa) + 16;   // sotto la tacca
+    }
     aiuto.style.left = x + 'px'; aiuto.style.top = y + 'px';
     if (!invito && !leggi().invitato) {
       scrivi({ invitato: true });
