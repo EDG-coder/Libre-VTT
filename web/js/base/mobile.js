@@ -123,24 +123,24 @@
     const k = Math.min(1, (Math.min(cy, innerHeight - cy) - 4) / grande);
     const cx = Math.round(31 * k), mezza = 25 * k, H = grande * k;
     dr.style.setProperty('--cx', cx + 'px'); dr.style.setProperty('--cy', cy + 'px'); dr.style.setProperty('--mezzo', H + 'px');
-    let i = 0;
     righe.forEach((fila, n) => {
       const r = RAGGI[n] * k, passo = fila.length > 1 ? 180 / (fila.length - 1) : 0;
       const d = Math.min(44 * k, passo ? 2 * r * Math.sin(passo * Math.PI / 360) - 2 : 44 * k);
       fila.forEach((c, j) => {
         c.style.setProperty('--a', (passo ? -90 + passo * j : 0) + 'deg');
-        c.style.setProperty('--r', r + 'px'); c.style.setProperty('--s', (d / 52).toFixed(3)); c.style.setProperty('--i', i++);
+        c.style.setProperty('--r', r + 'px'); c.style.setProperty('--s', (d / 52).toFixed(3)); c.style.setProperty('--n', n); c.style.setProperty('--j', j);
       });
     });
     const firma = [cx, k, H, righe.length].join();
     if (firma === arco && dr.querySelector('.arcoFasce')) return;
     arco = firma;
     dr.querySelector('.arcoFasce')?.remove();
-    const fascia = raggio => {
+    const fascia = (raggio, n) => {
       const r = raggio * k, e = r + mezza, q = r - mezza, y = H;
-      return `<path class="arcoFascia" d="M-2 ${y - e} H${cx} A${e} ${e} 0 0 1 ${cx} ${y + e} H-2 V${y + q} H${cx} A${q} ${q} 0 0 0 ${cx} ${y - q} H-2 Z"/>`;
+      // le fasce cominciano ben oltre il bordo: rimpicciolite durante l'apertura, non lasciano la mappa scoperta lì
+      return `<path class="arcoFascia" style="--n:${n}" d="M-300 ${y - e} H${cx} A${e} ${e} 0 0 1 ${cx} ${y + e} H-300 V${y + q} H${cx} A${q} ${q} 0 0 0 ${cx} ${y - q} H-300 Z"/>`;
     };
-    dr.insertAdjacentHTML('afterbegin', `<svg class="arcoFasce" width="${cx + H + 2}" height="${H * 2}" aria-hidden="true">${RAGGI.slice(0, righe.length).reverse().map(fascia).join('')}</svg>`);
+    dr.insertAdjacentHTML('afterbegin', `<svg class="arcoFasce" width="${cx + H + 2}" height="${H * 2}" aria-hidden="true">${RAGGI.slice(0, righe.length).map(fascia).reverse().join('')}</svg>`);
   }
   function dimensionaStrumenti() {
     const dr = document.getElementById('toolDrawer'), sl = dr && dr.querySelector('.slots');

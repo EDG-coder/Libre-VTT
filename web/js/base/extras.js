@@ -47,6 +47,7 @@ for (const tipo of ['pointerup', 'pointercancel']) maniglia.addEventListener(tip
 maniglia.addEventListener('contextmenu', e => { if (coricato()) e.preventDefault(); });
 maniglia.addEventListener('click', () => {
   if (performance.now() - tirato < 400) return;                 // era un trascinamento o una pressione lunga, non un tocco
+  if (coricato()) try { if (window.LIBRE_NATIVO && LIBRE_NATIVO.disponibile) LIBRE_NATIVO.vibra(10); else if (navigator.vibrate) navigator.vibrate(10); } catch {}
   setDrawer(drawer.classList.contains('closed')); scheduleBoardSave();
 });
 // Telefono: il cassetto aperto segue il dito che trascina giù la linguetta, e oltre un certo punto si chiude
