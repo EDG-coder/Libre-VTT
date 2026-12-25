@@ -4,6 +4,11 @@
 @keyframes slideIn  { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes slideOut { from { transform: none; } to { transform: translateX(100%); } }
 #sideToggle { transition: right .28s cubic-bezier(.22, .8, .3, 1), background .2s; }
+/* qui, dopo le animazioni qui sopra: scritta prima verrebbe scavalcata */
+@media (prefers-reduced-motion: reduce) {
+  #side.open, #side.closing { animation-duration: .01s; }
+  #sideToggle { transition: none; }
+}
 
 /* le schede del menu: solo l'icona, la scheda attiva mostra anche il nome */
 .tab { padding: 10px 4px; min-width: 0; }
