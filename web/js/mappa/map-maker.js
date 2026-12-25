@@ -287,25 +287,76 @@
         } else stendiEsa(c, id, celle);
         c.restore(); continue;
       }
-      const [strato, sq] = tela(), [maschera, mq] = tela(), acqua = eLiquido(id), sfoca = f => 'blur(' + (z * k * f).toFixed(1) + 'px)';
+      const [strato, sq] = tela(), [maschera, mq] = tela(), acqua = eLiquido(id), raggio = f => z * k * f;
       stendiEsa(sq, id, celle);
-      mq.filter = sfoca(acqua ? 0.22 : 0.12); mq.fillStyle = '#000'; mq.beginPath();
-      for (const q of celle) esaPercorso(mq, m, q, z, ox, oy, acqua ? 1.1 : 1.04);
-      mq.fill(); mq.filter = 'none';
-      if (eSentiero(id)) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.32; c.filter = 'blur(' + (z * k * 0.22).toFixed(1) + 'px) brightness(0)'; c.drawImage(maschera, 0, 0); c.restore(); }
+      const mv = sfoca(mq, raggio(acqua ? 0.22 : 0.12), '#000'); mv.fillStyle = '#000'; mv.beginPath();
+      for (const q of celle) esaPercorso(mv, m, q, z, ox, oy, acqua ? 1.1 : 1.04);
+      mv.fill(); aFuoco(mv);
+      if (eSentiero(id)) { c.save(); c.globalAlpha = 0.32; sfumaImmagine(c, maschera, raggio(0.22), '#000', '#000'); c.restore(); }
       sq.setTransform(1, 0, 0, 1, 0, 0); sq.globalCompositeOperation = 'destination-in'; sq.drawImage(maschera, 0, 0);
-      if (acqua) velaAcqua(c, sq, maschera, id, tela, sfoca);
+      if (acqua) velaAcqua(c, sq, maschera, id, tela, raggio);
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(strato, 0, 0); c.restore();
     }
   }
   // l'acqua: riva bagnata attorno e orlo chiaro verso il bordo
-  function velaAcqua(c, sq, maschera, id, tela, sfoca) {
+  function velaAcqua(c, sq, maschera, id, tela, raggio) {
     const CW = c.canvas.width, CH = c.canvas.height;
-    const tinta = (col, f) => { const [t, q] = tela(); q.setTransform(1, 0, 0, 1, 0, 0); q.filter = sfoca(f); q.drawImage(maschera, 0, 0); q.filter = 'none'; q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, CW, CH); return t; };
+    const tinta = (col, f) => { const [t, q] = tela(); q.setTransform(1, 0, 0, 1, 0, 0); sfumaImmagine(q, maschera, raggio(f), '#000'); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, CW, CH); return t; };
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.55; c.drawImage(tinta('#4d6b52', 0.45), 0, 0); c.restore();          // riva bagnata
     const [orlo, oq] = tela(); oq.setTransform(1, 0, 0, 1, 0, 0); oq.fillStyle = id === 8 ? '#8f9a5a' : '#9fd6cf'; oq.fillRect(0, 0, CW, CH);
-    oq.globalCompositeOperation = 'destination-out'; oq.filter = sfoca(0.5); oq.drawImage(maschera, 0, 0); oq.drawImage(maschera, 0, 0);   // resta solo vicino al bordo
+    oq.globalCompositeOperation = 'destination-out'; sfumaImmagine(oq, maschera, raggio(0.5), '#000'); sfumaImmagine(oq, maschera, raggio(0.5), '#000');   // resta solo vicino al bordo
     sq.globalCompositeOperation = 'source-atop'; sq.globalAlpha = 0.6; sq.drawImage(orlo, 0, 0); sq.globalAlpha = 1;
+  }
+
+  // ---- sfumature anche dove il canvas non ha «filter» (Safari, iPhone e iPad) ----
+  // Lì si usa l'ombra del canvas, che sfuma ovunque: si disegna fuori dal foglio e si tiene solo l'ombra, riportata
+  // al suo posto. L'ombra ha un colore solo, quindi ogni sfumatura ne dichiara uno (quello che sta disegnando)
+  let conFiltro = () => typeof CanvasRenderingContext2D !== 'undefined' && 'filter' in CanvasRenderingContext2D.prototype;
+  let velo = null;
+  function ombrata(c, img, raggio, colore) {
+    const via = c.canvas.width + img.width + 4 * raggio + 10;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.shadowColor = colore; c.shadowBlur = 2 * raggio; c.shadowOffsetX = via; c.shadowOffsetY = 0; c.drawImage(img, -via, 0); c.restore();
+  }
+  // un'immagine (grande quanto il foglio) sfumata; con «tinta» diventa tutta di quel colore
+  function sfumaImmagine(c, img, raggio, colore, tinta) {
+    if (!conFiltro()) return ombrata(c, img, raggio, tinta || colore);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = 'blur(' + raggio.toFixed(1) + 'px)' + (tinta ? ' brightness(0)' : ''); c.drawImage(img, 0, 0); c.restore();
+  }
+  // per disegni fatti di tratti e riempimenti: si disegna sul foglio che torna, poi «aFuoco» lo riporta a posto
+  function sfoca(c, raggio, colore) {
+    if (conFiltro()) { c.filter = 'blur(' + raggio.toFixed(1) + 'px)'; return c; }
+    if (!velo) velo = document.createElement('canvas');
+    if (velo.width !== c.canvas.width || velo.height !== c.canvas.height) { velo.width = c.canvas.width; velo.height = c.canvas.height; }
+    const g = velo.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, velo.width, velo.height);
+    g.setTransform(c.getTransform());
+    for (const k of ['fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'miterLimit']) g[k] = c[k];
+    g.setLineDash(c.getLineDash());
+    g.sfocatura = { c, raggio, colore };
+    return g;
+  }
+  function aFuoco(g) {
+    if (conFiltro()) { g.filter = 'none'; return g; }
+    const { c, raggio, colore } = g.sfocatura;
+    ombrata(c, g.canvas, raggio, colore); return c;
+  }
+  // i filtri di colore (le rocce ricolorate) rifatti punto per punto, con le formule dei filtri CSS
+  function filtraColori(x, w, h, filtro) {
+    const im = x.getImageData(0, 0, w, h), d = im.data;
+    const passi = [...filtro.matchAll(/(\w+)\(([\d.]+)\)/g)].map(([, nome, v]) => [nome, +v]);
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      let r = d[i], g = d[i + 1], b = d[i + 2];
+      for (const [nome, v] of passi) {
+        if (nome === 'brightness') { r *= v; g *= v; b *= v; }
+        else if (nome === 'contrast') { const q = 127.5 * (1 - v); r = r * v + q; g = g * v + q; b = b * v + q; }
+        else if (nome === 'saturate') { const l = (0.213 * r + 0.715 * g + 0.072 * b) * (1 - v); r = l + r * v; g = l + g * v; b = l + b * v; }
+        else if (nome === 'sepia') { const n = 1 - v, R = r * (0.393 + 0.607 * n) + g * (0.769 - 0.769 * n) + b * (0.189 - 0.189 * n), G = r * (0.349 - 0.349 * n) + g * (0.686 + 0.314 * n) + b * (0.168 - 0.168 * n), B = r * (0.272 - 0.272 * n) + g * (0.534 - 0.534 * n) + b * (0.131 + 0.869 * n); r = R; g = G; b = B; }
+        r = Math.max(0, Math.min(255, r)); g = Math.max(0, Math.min(255, g)); b = Math.max(0, Math.min(255, b));
+      }
+      d[i] = r; d[i + 1] = g; d[i + 2] = b;
+    }
+    x.putImageData(im, 0, 0);
   }
 
   // ---- disegno ----
@@ -334,18 +385,18 @@
       sq.setTransform(1, 0, 0, 1, 0, 0); sq.globalCompositeOperation = 'source-over'; sq.clearRect(0, 0, CW, CH); sq.setTransform(T0);
       mq.setTransform(1, 0, 0, 1, 0, 0); mq.clearRect(0, 0, CW, CH); mq.setTransform(T0);
       terrenoACaselle(sq, z, ox, oy, (x, y) => id, x0, y0, x1, y1, (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && D.ter[Y * w + X] === id) return true; } return false; });
-      const acqua = eLiquido(id), sfoca = f => 'blur(' + (z * k * f).toFixed(1) + 'px)';
-      mq.filter = sfoca(acqua ? 0.3 : 0.16); mq.fillStyle = '#000'; mq.beginPath();
+      const acqua = eLiquido(id), raggio = f => z * k * f;
+      const mv = sfoca(mq, raggio(acqua ? 0.3 : 0.16), '#000'); mv.fillStyle = '#000'; mv.beginPath();
       for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (D.ter[y * w + x] === id) {
         const r = z * (acqua ? 0.86 + 0.08 * hash(x * 7, y * 3) : 0.74 + 0.2 * hash(x * 7, y * 3)), cx = ox + (x + 0.5 + (hash(x, y * 5) - 0.5) * 0.18) * z, cy = oy + (y + 0.5 + (hash(x * 3, y) - 0.5) * 0.18) * z;
-        mq.moveTo(cx + r, cy); mq.arc(cx, cy, r, 0, 7);
+        mv.moveTo(cx + r, cy); mv.arc(cx, cy, r, 0, 7);
       }
-      mq.fill(); mq.filter = 'none';
+      mv.fill(); aFuoco(mv);
       if (eSentiero(id)) {                                                  // bordo scuro e sfumato attorno al sentiero
-        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.32; c.filter = 'blur(' + (z * k * 0.22).toFixed(1) + 'px) brightness(0)'; c.drawImage(maschera, 0, 0); c.restore();
+        c.save(); c.globalAlpha = 0.32; sfumaImmagine(c, maschera, raggio(0.22), '#000', '#000'); c.restore();
       }
       sq.setTransform(1, 0, 0, 1, 0, 0); sq.globalCompositeOperation = 'destination-in'; sq.drawImage(maschera, 0, 0);
-      if (acqua) velaAcqua(c, sq, maschera, id, tela, sfoca);
+      if (acqua) velaAcqua(c, sq, maschera, id, tela, raggio);
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(strato, 0, 0); c.restore();
     }
     terrenoACaselle(c, z, ox, oy, null, x0, y0, x1, y1, (x, y) => aCaselle(D.ter[y * w + x]) && D.ter[y * w + x] !== 0);   // pavimenti a caselle sopra
@@ -518,7 +569,7 @@
   function ricolora(im, filtro) {
     if (!filtro) return im;
     const k = im.src + filtro; let t = tinte.get(k);
-    if (!t) { t = document.createElement('canvas'); t.width = im.naturalWidth; t.height = im.naturalHeight; const x = t.getContext('2d'); x.filter = filtro; x.drawImage(im, 0, 0); tinte.set(k, t); }
+    if (!t) { t = document.createElement('canvas'); t.width = im.naturalWidth; t.height = im.naturalHeight; const x = t.getContext('2d'); if (conFiltro()) x.filter = filtro; x.drawImage(im, 0, 0); if (!conFiltro()) filtraColori(x, t.width, t.height, filtro); tinte.set(k, t); }
     return t;
   }
   // il punto della curva alla distanza u (in caselle) dall'inizio
@@ -538,8 +589,8 @@
     const pietre = r.file.map(n => immagine('risorse/mappe/rocce/' + n + '.webp'));
     const capo = u => q.chiusa ? 1 : Math.min(1, 0.4 + Math.min(u, lungo - u) / 1.5);
     const p01 = q.pend === undefined ? 0.7 : q.pend, faccia = w * (1.45 - 0.8 * p01);       // più è ripida, più la parete è stretta e l'ombra netta
-    c.filter = `blur(${(z * w * (0.26 - 0.14 * p01)).toFixed(1)}px)`; traccia(faccia + w * 0.12, w * 0.6, `rgba(0,0,0,${(0.22 + 0.33 * p01).toFixed(2)})`); c.filter = 'none';
-    c.globalAlpha = 0.45 + 0.55 * p01; c.lineCap = 'butt'; c.filter = `blur(${(z * w * 0.2 * (1 - p01)).toFixed(1)}px)`; traccia(faccia * 0.42, faccia * 0.8, r.fondo); c.filter = 'none'; c.globalAlpha = 1; c.lineCap = 'round';
+    c = sfoca(c, z * w * (0.26 - 0.14 * p01), '#000'); traccia(faccia + w * 0.12, w * 0.6, `rgba(0,0,0,${(0.22 + 0.33 * p01).toFixed(2)})`, c); c = aFuoco(c);
+    c.globalAlpha = 0.45 + 0.55 * p01; c.lineCap = 'butt'; c = sfoca(c, z * w * 0.2 * (1 - p01), r.fondo); traccia(faccia * 0.42, faccia * 0.8, r.fondo, c); c = aFuoco(c); c.globalAlpha = 1; c.lineCap = 'round';
     if (!pietre.every(im => im.complete && im.naturalWidth)) return;
     const seme = hash(Math.round(q.pts[0][0] * 7), Math.round(q.pts[0][1] * 13)) * 1000 | 0;
     const caso = (i, k) => hash(seme + i * 31 + k, i * 17 - k * 5);
@@ -569,7 +620,7 @@
     const sagoma = (extra) => { const su = [], giu = []; for (let u = 0; ; u += 0.11) { const v = Math.min(u, lungo); su.push(punto(v, ciglio(v))); giu.unshift(punto(v, piede(v) + extra)); if (u >= lungo) break; } c.beginPath(); [...su, ...giu].forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); };
     const poli = (a, stile) => { c.beginPath(); a.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); c.fillStyle = stile; c.fill(); };
     const segno = (a, stile, largh) => { c.beginPath(); a.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.strokeStyle = stile; c.lineWidth = largh * z; c.stroke(); };
-    c.filter = `blur(${(z * (0.3 - 0.16 * p01)).toFixed(1)}px)`; c.save(); { const so = sole(); c.translate(so.x * z * 0.2 * w, so.y * z * 0.2 * w); } sagoma(0.25 + 0.3 * p01); c.fillStyle = `rgba(0,0,0,${(0.3 + 0.25 * p01).toFixed(2)})`; c.fill(); c.restore(); c.filter = 'none';
+    c = sfoca(c, z * (0.3 - 0.16 * p01), '#000'); c.save(); { const so = sole(); c.translate(so.x * z * 0.2 * w, so.y * z * 0.2 * w); } sagoma(0.25 + 0.3 * p01); c.fillStyle = `rgba(0,0,0,${(0.3 + 0.25 * p01).toFixed(2)})`; c.fill(); c.restore(); c = aFuoco(c);
     c.lineJoin = 'miter'; c.miterLimit = 3;
     sagoma(0); c.fillStyle = buio; c.fill(); c.strokeStyle = 'rgba(25,20,18,.65)'; c.lineWidth = 0.08 * z; c.stroke();
     c.save(); sagoma(0); c.clip();
@@ -600,7 +651,7 @@
       const d = piede(u), t = (hash(n, seme) - 0.5) * 0.5;
       poli([punto(u, ciglio(u)), punto(u + t * 0.4 + 0.07, d * 0.5), punto(u + t + 0.16, d + 0.1), punto(u + t - 0.1, d + 0.1), punto(u + t * 0.4 - 0.03, d * 0.45)], 'rgba(22,17,14,.3)');
     }
-    c.filter = `blur(${(z * 0.14).toFixed(1)}px)`; { const a = []; for (let u = 0; u <= lungo; u += 0.2) a.push(punto(u, piede(u))); segno(a, 'rgba(20,14,10,.45)', 0.35); } c.filter = 'none';
+    c = sfoca(c, z * 0.14, '#140e0a'); { const a = []; for (let u = 0; u <= lungo; u += 0.2) a.push(punto(u, piede(u))); segno(a, 'rgba(20,14,10,.45)', 0.35); } c = aFuoco(c);
     c.restore();
     const orlo = []; for (let u = 0; ; u += 0.11) { const v = Math.min(u, lungo); orlo.push(punto(v, ciglio(v))); if (u >= lungo) break; }
     segno(orlo, 'rgba(255,248,228,.6)', 0.11); segno(orlo.map(([x, y]) => [x, y - 0.05 * z]), 'rgba(40,32,24,.5)', 0.035);
@@ -634,15 +685,15 @@
     };
     const riempi = (stile, f) => { c.beginPath(); f(); c.fillStyle = stile; c.fill(); };
     for (const [giro, stile] of [[0, 'rgba(240,205,135,.3)'], [1, 'rgba(125,85,38,.22)']]) {
-      c.filter = `blur(${(z * 0.07).toFixed(1)}px)`;
+      c = sfoca(c, z * 0.07, giro ? '#7d5526' : '#f0cd87');
       riempi(stile, () => {
         for (let n = giro; n < lungo * q.largo * 0.9 && n < 900; n += 2) {
           const len = 0.9 + 2.6 * hash(n, seme), u = hash(seme, n * 3) * Math.max(0, lungo - len), d = (hash(n * 7, seme) - 0.5) * q.largo * 0.75;
           lingua(u, d, len, 0.07 + 0.14 * hash(n, n), seme + n);
         }
       });
+      c = aFuoco(c);
     }
-    c.filter = 'none';
     riempi(erba, () => {
       if (q.largo >= 2.2) for (let u = 0.6, n = 0; u < lungo - 1 && n < 300; n++) {     // la striscia d'erba al centro, a tratti
         const len = 0.8 + 2.2 * hash(seme + n, 5); lingua(u, (hash(n, seme + 3) - 0.5) * 0.14, Math.min(len, lungo - u), 0.13 + 0.14 * hash(n, 8), seme - n);
@@ -703,7 +754,7 @@
     sm.globalCompositeOperation = 'source-atop';
     for (const q of (D.ter.some(eLiquido) ? [1] : [])) for (let y = 0; y < D.h; y++) for (let x = 0; x < D.w; x++) if (eLiquido(D.ter[y * D.w + x])) { sm.fillStyle = 'rgba(78,128,150,.75)'; sm.fillRect(ox + x * z, oy + y * z, z + 0.6, z + 0.6); }
     // ombra lungo le pareti e quadretti
-    const [ombra, bm] = sagome(0); riempi(bm, '#3a2c1c'); bm.globalCompositeOperation = 'destination-out'; bm.filter = `blur(${(z * 0.22 * (Math.hypot(T0.a, T0.b) || 1)).toFixed(1)}px)`; bm.fillStyle = bm.strokeStyle = '#000'; for (const q of vani) forma(bm, q, z, ox, oy, -0.02); bm.filter = 'none';
+    const [ombra, bm] = sagome(0); riempi(bm, '#3a2c1c'); bm.globalCompositeOperation = 'destination-out'; { const bv = sfoca(bm, z * 0.22 * (Math.hypot(T0.a, T0.b) || 1), '#000'); bv.fillStyle = bv.strokeStyle = '#000'; for (const q of vani) forma(bv, q, z, ox, oy, -0.02); aFuoco(bv); }
     sm.globalAlpha = 0.45; sm.save(); sm.setTransform(1, 0, 0, 1, 0, 0); sm.drawImage(ombra, 0, 0); sm.restore(); sm.globalAlpha = 1;
     if (!D.libera && !D.esa) { sm.strokeStyle = 'rgba(90,70,45,.35)'; sm.lineWidth = 1; sm.beginPath(); for (let i = 0; i <= D.w; i++) { sm.moveTo(ox + i * z, oy); sm.lineTo(ox + i * z, oy + H); } for (let j = 0; j <= D.h; j++) { sm.moveTo(ox, oy + j * z); sm.lineTo(ox + W, oy + j * z); } sm.stroke(); }
     incolla(suolo);
@@ -851,16 +902,16 @@
       else if (q.tipo === 'strada') {
         fascia(0, 0.4, '#bd8d4a');
         c.globalAlpha = 0.35; fascia(0, 0.4, trama('base/terra', '#a9793c')); c.globalAlpha = 1;
-        c.filter = `blur(${(z * 0.2).toFixed(1)}px)`; riva(l.map(p => [ox + p.x * z, oy + p.y * z]), 'rgba(255,224,165,.3)', q.largo * 0.45); c.filter = 'none';
+        c = sfoca(c, z * 0.2, '#ffe0a5'); riva(l.map(p => [ox + p.x * z, oy + p.y * z]), 'rgba(255,224,165,.3)', q.largo * 0.45); c = aFuoco(c);
         for (const lato of [1, -1]) ciuffi(c, z, ox, oy, l, n => lato * (meta + 0.04), 0.34, 0.5, seme + lato * 97, 0.75);
       } else {
         fascia(0.06, 0.25, '#4f8fae');
         c.globalAlpha = 0.85; fascia(0.06, 0.25, trama('acqua/acqua-bassa', '#4f8fae')); c.globalAlpha = 1;
-        c.filter = `blur(${(z * Math.min(0.35, meta * 0.35)).toFixed(1)}px)`; riva(l.map(p => [ox + p.x * z, oy + p.y * z]), 'rgba(10,45,85,.45)', q.largo * 0.4); c.filter = 'none';
+        c = sfoca(c, z * Math.min(0.35, meta * 0.35), '#0a2d55'); riva(l.map(p => [ox + p.x * z, oy + p.y * z]), 'rgba(10,45,85,.45)', q.largo * 0.4); c = aFuoco(c);
         for (const lato of [1, -1]) {                             // la schiuma sulla riva, a tratti
-          c.filter = `blur(${(z * 0.03).toFixed(1)}px)`;
+          c = sfoca(c, z * 0.03, '#ebf8fc');
           c.setLineDash([z * 0.22, z * 0.13, z * 0.07, z * 0.19, z * 0.42, z * 0.31]); riva(bordo(lato, -0.04, 0.3), 'rgba(235,248,252,.55)', 0.06);
-          c.setLineDash([z * 0.1, z * 0.47, z * 0.18, z * 0.66]); riva(bordo(lato, -0.26, 0.45), 'rgba(235,248,252,.3)', 0.04); c.setLineDash([]); c.filter = 'none';
+          c.setLineDash([z * 0.1, z * 0.47, z * 0.18, z * 0.66]); riva(bordo(lato, -0.26, 0.45), 'rgba(235,248,252,.3)', 0.04); c.setLineDash([]); c = aFuoco(c);
           if (q.cespugli !== false) ciuffi(c, z, ox, oy, l, n => lato * (meta + 0.3), 0.7, 0.6, seme + lato * 53, 0.45);
         }
       }
@@ -927,13 +978,14 @@
   function disegnaScogliere(c, z, ox, oy) {
     for (const q of D.scogliere || []) {
       const l = curva(q), prof = q.largo || 1.4, lungo = l[l.length - 1].u;
-      const traccia = (d, largh, stile) => { c.beginPath(); l.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](ox + (p.x - p.ty * d) * z, oy + (p.y + p.tx * d) * z)); c.lineWidth = largh * z; c.strokeStyle = stile; c.stroke(); };
+      const traccia = (d, largh, stile, g = c) => { g.beginPath(); l.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](ox + (p.x - p.ty * d) * z, oy + (p.y + p.tx * d) * z)); g.lineWidth = largh * z; g.strokeStyle = stile; g.stroke(); };
       c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
       if (q.stile === 'pendio') {
         const p01 = q.pend ?? 0.7, largo = prof * (1.7 - p01);
-        c.filter = `blur(${(z * largo * 0.18).toFixed(1)}px)`;               // un'ombra che sfuma verso il basso, col ciglio chiaro
+        c = sfoca(c, z * largo * 0.18, '#1e160a');               // un'ombra che sfuma verso il basso, col ciglio chiaro
         traccia(largo * 0.22, largo * 0.45, `rgba(30,22,10,${(0.24 + 0.3 * p01).toFixed(2)})`); traccia(largo * 0.55, largo * 0.55, `rgba(30,22,10,${(0.1 + 0.16 * p01).toFixed(2)})`);
-        c.filter = `blur(${(z * 0.04).toFixed(1)}px)`; traccia(-0.08, 0.14, 'rgba(255,250,220,.38)'); c.filter = 'none';
+        c = aFuoco(c);
+        c = sfoca(c, z * 0.04, '#fffadc'); traccia(-0.08, 0.14, 'rgba(255,250,220,.38)'); c = aFuoco(c);
       } else if (q.stile === 'massi') massi(c, z, ox, oy, q, l, traccia);
       else parete(c, z, ox, oy, q, l, traccia);
       c.restore();
@@ -993,8 +1045,8 @@
   // zone d'ombra dipinte a mano (sotto un bosco, dentro una gola…)
   function disegnaZone(c, z, ox, oy) {
     for (const q of D.zone || []) {
-      const l = curva(q, 0.2); c.save(); c.filter = `blur(${(z * (0.1 + 0.6 * sole().morb)).toFixed(1)}px)`; c.fillStyle = `rgba(12,10,28,${(0.75 * q.forza).toFixed(2)})`;
-      c.beginPath(); l.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](ox + p.x * z, oy + p.y * z)); c.closePath(); c.fill(); c.restore();
+      const l = curva(q, 0.2); c.save(); const g = sfoca(c, z * (0.1 + 0.6 * sole().morb), '#0c0a1c'); g.fillStyle = `rgba(12,10,28,${(0.75 * q.forza).toFixed(2)})`;
+      g.beginPath(); l.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](ox + p.x * z, oy + p.y * z)); g.closePath(); g.fill(); aFuoco(g); c.restore();
     }
   }
   // le luci della mappa (quelle messe a mano, fuochi, torce e lanterne): contano anche per le ombre
@@ -1188,7 +1240,7 @@
   function stendiOmbra(c, z, maschera, q, alfa) {
     const so = sole(), t = c.getTransform(), k = Math.hypot(t.a, t.b) || 1;
     q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#22140e'; q.fillRect(0, 0, maschera.width, maschera.height);
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = alfa; c.filter = `blur(${(z * k * (0.004 + 0.012 * so.morb)).toFixed(1)}px)`; c.drawImage(maschera, 0, 0); c.restore();
+    c.save(); c.globalAlpha = alfa; sfumaImmagine(c, maschera, z * k * (0.004 + 0.012 * so.morb), '#22140e'); c.restore();
   }
   // ombre e oggetti a terra cambiano solo quando cambia la scena: spostando la vista si riusano, con un po' di margine attorno.
   // Se un plugin ha sostituito una funzione si ridisegna sempre, perché non si sa da cosa dipenda
@@ -1240,8 +1292,9 @@
       const luci = fuochi();
       const alone = (g, f, col0, col1) => conZona(g, f, z, ox, oy, () => { const x = ox + f.x * z, y = oy + f.y * z, gr = g.createRadialGradient(x, y, 0, x, y, f.r * z); gr.addColorStop(0, col0); gr.addColorStop(0.45, col1); gr.addColorStop(1, col1.slice(0, 7) + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, f.r * z, 0, 7); g.fill(); });
       const [bordo, bq] = tela(c), k = Math.hypot(T0.a, T0.b) || 1;
-      bq.filter = `blur(${(z * k * 0.15).toFixed(1)}px)`; bq.strokeStyle = '#000'; bq.lineCap = 'round';
-      for (const m of D.muri) { bq.lineWidth = z * Math.max(0.2, (m.sp || 0) * 0.55); bq.beginPath(); bq.moveTo(ox + m.x1 * z, oy + m.y1 * z); bq.lineTo(ox + m.x2 * z, oy + m.y2 * z); bq.stroke(); }
+      const bv = sfoca(bq, z * k * 0.15, '#000'); bv.strokeStyle = '#000'; bv.lineCap = 'round';
+      for (const m of D.muri) { bv.lineWidth = z * Math.max(0.2, (m.sp || 0) * 0.55); bv.beginPath(); bv.moveTo(ox + m.x1 * z, oy + m.y1 * z); bv.lineTo(ox + m.x2 * z, oy + m.y2 * z); bv.stroke(); }
+      aFuoco(bv);
       const stendi = (su, modo, alfa, disegna) => {
         const [t, g] = tela(c); disegna(g);
         g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.drawImage(bordo, 0, 0);
@@ -3123,7 +3176,7 @@
     documentoDi: [() => documentoDi, v => { documentoDi = v; }], passa: [() => passa, v => { passa = v; }], riempiScene: [() => riempiScene, v => { riempiScene = v; }], vuota: [() => vuota, v => { vuota = v; }], salvaAuto: [() => salvaAuto, v => { salvaAuto = v; }], valido: [() => valido, v => { valido = v; }],
     sfumatura: [() => sfumatura, v => { sfumatura = v; }], disegnaTerreno: [() => disegnaTerreno, v => { disegnaTerreno = v; }], terrenoACaselle: [() => terrenoACaselle, v => { terrenoACaselle = v; }], edificio: [() => edificio, v => { edificio = v; }],
     ombraPortata: [() => ombraPortata, v => { ombraPortata = v; }], appoggiata: [() => appoggiata, v => { appoggiata = v; }], disegnaOggetti: [() => disegnaOggetti, v => { disegnaOggetti = v; }], disegnaMuri: [() => disegnaMuri, v => { disegnaMuri = v; }], effettoLuci: [() => effettoLuci, v => { effettoLuci = v; }],
-    disegnaMappa: [() => disegnaMappa, v => { disegnaMappa = v; }], ridisegna: [() => ridisegna, v => { ridisegna = v; }], scatta: [() => scatta, v => { scatta = v; }], visibile: [() => visibile, v => { visibile = v; }], tuttaNellaFoto: [() => tuttaNellaFoto, v => { tuttaNellaFoto = v; }], disegnaInMoto: [() => disegnaInMoto, v => { disegnaInMoto = v; }], chiaveSotto: [() => chiaveSotto, v => { chiaveSotto = v; }], tieniSotto: [() => tieniSotto, v => { tieniSotto = v; }], inSpostamento: [() => inSpostamento, v => { inSpostamento = v; }], mostraArea: [() => mostraArea, v => { mostraArea = v; }], fermata: [() => fermata, v => { fermata = v; }], evidenzia: [() => evidenzia, v => { evidenzia = v; }], anteprima: [() => anteprima, v => { anteprima = v; }],
+    disegnaMappa: [() => disegnaMappa, v => { disegnaMappa = v; }], ridisegna: [() => ridisegna, v => { ridisegna = v; }], conFiltro: [() => conFiltro, v => { conFiltro = v; }], ombrata: [() => ombrata, v => { ombrata = v; }], sfumaImmagine: [() => sfumaImmagine, v => { sfumaImmagine = v; }], sfoca: [() => sfoca, v => { sfoca = v; }], aFuoco: [() => aFuoco, v => { aFuoco = v; }], filtraColori: [() => filtraColori, v => { filtraColori = v; }], scatta: [() => scatta, v => { scatta = v; }], visibile: [() => visibile, v => { visibile = v; }], tuttaNellaFoto: [() => tuttaNellaFoto, v => { tuttaNellaFoto = v; }], disegnaInMoto: [() => disegnaInMoto, v => { disegnaInMoto = v; }], chiaveSotto: [() => chiaveSotto, v => { chiaveSotto = v; }], tieniSotto: [() => tieniSotto, v => { tieniSotto = v; }], inSpostamento: [() => inSpostamento, v => { inSpostamento = v; }], mostraArea: [() => mostraArea, v => { mostraArea = v; }], fermata: [() => fermata, v => { fermata = v; }], evidenzia: [() => evidenzia, v => { evidenzia = v; }], anteprima: [() => anteprima, v => { anteprima = v; }],
     contenuto: [() => contenuto, v => { contenuto = v; }], risolviBordi: [() => risolviBordi, v => { risolviBordi = v; }], cambiaMisura: [() => cambiaMisura, v => { cambiaMisura = v; }], latoVicino: [() => latoVicino, v => { latoVicino = v; }],
     disegnaBordi: [() => disegnaBordi, v => { disegnaBordi = v; }], chiudiMenuArea: [() => chiudiMenuArea, v => { chiudiMenuArea = v; }], gruppiSparpaglia: [() => gruppiSparpaglia, v => { gruppiSparpaglia = v; }], sparpaglia: [() => sparpaglia, v => { sparpaglia = v; }],
     azioneArea: [() => azioneArea, v => { azioneArea = v; }], apriMenuArea: [() => apriMenuArea, v => { apriMenuArea = v; }], cambiaOgg: [() => cambiaOgg, v => { cambiaOgg = v; }], sposta: [() => sposta, v => { sposta = v; }],
