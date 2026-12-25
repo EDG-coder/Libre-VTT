@@ -461,7 +461,7 @@
 
   // ---------- le impostazioni: al tavolo (Impostazioni › Voce e lettore dello schermo) ----------
   let riempiVoci = () => {};
-  const sect = TAVOLO && document.querySelector('.sect[data-sect="voce"]');
+  const sect = TAVOLO && document.getElementById('axVoce');
   if (sect) {
     const box = document.createElement('div'); box.className = 'voceSect';
     (sect.querySelector('.sectContent') || sect).append(box);

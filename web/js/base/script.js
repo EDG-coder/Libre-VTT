@@ -22,7 +22,7 @@ const K_MOSSE = 'libre-mosse-animate';
 const mosseAnimate = () => { try { return localStorage.getItem(K_MOSSE) !== '0'; } catch { return true; } };
 /** Fa scivolare «el» verso la posizione che gli si dà subito dopo (la transizione di .photo.torna). */
 function scivola(el) {
-  if (!mosseAnimate() || !el.isConnected) return;
+  if (!mosseAnimate() || !el.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   el.classList.add('torna'); clearTimeout(el._scivola);
   el._scivola = setTimeout(() => el.classList.remove('torna'), 600);
 }
@@ -1658,7 +1658,7 @@ function spiegazioniDietroI(content) {
   const SCHEDE = [['tuo', 'Per me'], ['campagna', 'Campagna'], ['scena', 'Scena']];
   // l'ordine dentro ogni scheda; senza nome = sezione da sola, fuori dai sottogruppi
   const GRUPPI = {
-    tuo: [['', ['look']], ['Audio e voce', ['voce', 'soundVol']], ['Chat e schede', ['chat', 'sheets', 'compendio', 'bambino']],
+    tuo: [['', ['accesso', 'look']], ['Audio', ['soundVol']], ['Chat e schede', ['chat', 'sheets', 'compendio', 'bambino']],
       ['Strumenti', ['tools', 'ordineStrumenti', 'ping']], ['Altro', ['controller', 'tastiera', 'mapmaker', 'discord', 'ore']]],
     campagna: [['Regole e segnalini', ['sistema', 'regole', 'caselle']], ['Mappa e nebbia', ['fog', 'hidden', 'res', 'gridDefault']], ['Salvataggi', ['livelli', 'backup']]],
     scena: [['', ['grid', 'map', 'border', 'sceneMov', 'sceneMusic']]]

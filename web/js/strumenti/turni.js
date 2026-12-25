@@ -157,8 +157,10 @@
     }));
   }
 
+  window.turniStato = () => { const st = stato(); return { on: !!st.on, round: st.round || 1, cur: st.cur, dopo: st.dopo, righe: st.righe.map(r => ({ nome: r.nome, pid: r.pid, sheet: r.sheet })) }; };
   function disegna() {
     const st = stato(), master = conduco();
+    queueMicrotask(() => dispatchEvent(new Event('turni')));
     disegnaBarra(st);
     box.classList.toggle('daGiocatore', !master);
     $('turniRound').textContent = tr('Round {n}', { n: st.round || 1 });

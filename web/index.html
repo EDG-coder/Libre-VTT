@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>LIBRE VTT</title>
+<script src="js/base/accessibilita.js"></script>
 <script src="js/plugins/base.js"></script>
 <script src="js/base/lingua-en.js"></script>
 <script src="js/strumenti/tutorial-en.js"></script>
@@ -39,6 +40,8 @@ try {
 <link rel="stylesheet" href="css/finestre.css">
 <link rel="stylesheet" href="css/map-maker.css">
 <link rel="stylesheet" href="css/libreria.css">
+<link rel="stylesheet" href="css/tema-chiaro.css">
+<link rel="stylesheet" href="css/accessibilita.css">
 <link rel="stylesheet" href="css/modalita-bambino.css">
 <script src="js/strumenti/tutorial-passi.js"></script>
 <script src="js/strumenti/tutorial.js"></script>
@@ -241,6 +244,40 @@ try {
       </div>
 
       <h3 class="impGruppo" data-gruppo="tuo"><span>Per me</span><small>Valgono per questo dispositivo: gli altri non li vedono cambiare.</small></h3>
+      <div class="sect" data-parole="accessibilità contrasto movimento colori daltonismo voce lettore schermo mappa puntatore tasti grandi" data-sect="accesso">
+        <h4><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="7" r="1.2" fill="currentColor"/><path d="M6.8 10l5.2 1 5.2-1M12 11v3.5l-2.4 4M12 14.5l2.4 4"/></svg> Accessibilità</h4>
+        <h5 class="axTit">Vedere</h5>
+        <label class="check"><input id="axContrasto" type="checkbox"> Alto contrasto</label>
+        <p class="note">Testi pieni, bordi visibili e contorni attorno ai segnalini, nel tema chiaro e in quello scuro. Segue «Aumenta contrasto» del dispositivo finché non lo cambi qui.</p>
+        <p class="axAuto"><button id="axContrastoAuto" type="button" class="btn ghost" hidden>Torna a seguire il dispositivo</button></p>
+        <label class="check"><input id="axSegni" type="checkbox"> Segnali non solo a colori</label>
+        <p class="note">La barra dei punti ferita ha le tacche e una parola (Ferito, Grave, A terra) e chi è di turno ha un cerchio tratteggiato. Vale per questo dispositivo.</p>
+        <label class="check"><input id="cursoreSempliceCk" type="checkbox"> Puntatore semplice (solo manina e freccia)</label>
+        <p class="note">Se sul tuo browser o console (per esempio Xbox) il puntatore del mouse sparisce sopra finestre, strumenti o maniglie, accendilo. Vale per questo dispositivo.</p>
+        <div class="row">Tasti degli strumenti a sinistra
+          <div class="seg" id="tastiStrSeg">
+            <button type="button" data-v="auto">Automatici</button>
+            <button type="button" data-v="52">Grandi</button>
+            <button type="button" data-v="42">Medi</button>
+            <button type="button" data-v="32">Piccoli</button>
+          </div>
+        </div>
+        <p class="note">Automatici: una sola colonna, con i tasti più piccoli se la finestra è bassa. Se scegli una dimensione e i tasti non entrano in una colonna, vanno su più file. Sul computer; vale per questo dispositivo.</p>
+        <h5 class="axTit">Movimento</h5>
+        <label class="check"><input id="axMoto" type="checkbox"> Riduci movimento</label>
+        <p class="note">Ferma le animazioni di finestre, pannelli e dadi. Segue «Riduci movimento» del dispositivo finché non lo cambi qui.</p>
+        <p class="axAuto"><button id="axMotoAuto" type="button" class="btn ghost" hidden>Torna a seguire il dispositivo</button></p>
+        <label class="check"><input id="mosseAnimate" type="checkbox"> Segnalini che scivolano quando si spostano</label>
+        <p class="note">Quando un altro giocatore (o il master) sposta un segnalino, lo vedi andare fino al nuovo posto invece di saltarci. Vale per questo dispositivo.</p>
+        <label class="check"><input id="sfondiAnimati" type="checkbox"> Sfondi animati in movimento</label>
+        <p class="note">GIF e video delle scene. Spento, si vede il primo fotogramma: consuma meno batteria. Vale per questo dispositivo.</p>
+        <h5 class="axTit">Ascoltare</h5>
+        <div id="axVoce"></div>
+        <h5 class="axTit">Mappa a voce</h5>
+        <p class="note">Alt+Maiusc+M: cosa c'è intorno. Alt+Maiusc+N: un segnalino alla volta. Alt+Maiusc+T: di chi è il turno. In chat: /mappa.</p>
+        <div class="row"><button id="axMappa" type="button" class="btn ghost">Leggi la mappa</button></div>
+      </div>
+
       <div class="sect" data-parole="tema scuro chiaro grafica cursore puntatore lingua language italiano english" data-sect="look">
         <h4>Aspetto</h4>
         <div class="row">Lingua
@@ -259,23 +296,8 @@ try {
           </div>
         </div>
         <label class="check"><input id="autoBg" type="checkbox"> Sfondo della pagina dal colore dello sfondo della scena</label>
-        <label class="check"><input id="sfondiAnimati" type="checkbox"> Sfondi animati in movimento</label>
-        <p class="note">GIF e video delle scene. Spento, si vede il primo fotogramma: consuma meno batteria. Vale per questo dispositivo.</p>
         <label class="check"><input id="graficaLeggera" type="checkbox"> Grafica leggera</label>
         <p class="note">Per tablet e telefoni lenti: zoom e spostamenti più fluidi, senza sfocature dietro i pannelli né ombre sotto i segnalini. Si accende da sola sui dispositivi con poca memoria. Vale per questo dispositivo.</p>
-        <label class="check"><input id="cursoreSempliceCk" type="checkbox"> Puntatore semplice (solo manina e freccia)</label>
-        <p class="note">Se sul tuo browser o console (per esempio Xbox) il puntatore del mouse sparisce sopra finestre, strumenti o maniglie, accendilo. Vale per questo dispositivo.</p>
-        <div class="row">Tasti degli strumenti a sinistra
-          <div class="seg" id="tastiStrSeg">
-            <button type="button" data-v="auto">Automatici</button>
-            <button type="button" data-v="52">Grandi</button>
-            <button type="button" data-v="42">Medi</button>
-            <button type="button" data-v="32">Piccoli</button>
-          </div>
-        </div>
-        <p class="note">Automatici: una sola colonna, con i tasti più piccoli se la finestra è bassa. Se scegli una dimensione e i tasti non entrano in una colonna, vanno su più file. Sul computer; vale per questo dispositivo.</p>
-        <label class="check"><input id="mosseAnimate" type="checkbox"> Segnalini che scivolano quando si spostano</label>
-        <p class="note">Quando un altro giocatore (o il master) sposta un segnalino, lo vedi andare fino al nuovo posto invece di saltarci. Vale per questo dispositivo.</p>
       </div>
 
       <div class="sect" data-parole="controller gamepad joypad xbox playstation steam deck levetta" data-sect="controller">
@@ -349,9 +371,6 @@ try {
         <div class="row"><button id="oreAzzera" type="button" class="btn ghost">Azzera il conteggio</button></div>
       </div>
 
-      <div class="sect" data-parole="voce lettore schermo accessibilità" data-sect="voce">
-        <h4>Voce e lettore dello schermo</h4>
-      </div>
 
       <div class="sect" data-parole="soundboard suoni effetti volume audio" data-sect="soundVol" id="sndVolSect">
         <h4>Volume della soundboard</h4>
@@ -616,6 +635,7 @@ try {
 <script src="js/strumenti/documenti-rete.js"></script>
 <script src="js/strumenti/documenti.js"></script>
 <script src="js/base/voce.js"></script>
+<script src="js/mappa/mappa-voce.js"></script>
 <script src="js/base/discord.js"></script>
 <script src="js/base/ore.js"></script>
 <script src="js/base/modalita-bambino.js"></script>
