@@ -470,7 +470,7 @@ body.menu-open #sideToggle svg { transform: rotate(180deg); }
 #guidaHome .ghTocca svg { color: #9b82ff; }
 #guidaHome button { font: inherit; color: inherit; cursor: pointer; }
 #guidaHome .ghX { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border: 0; background: none; font-size: 22px; }
-#guidaHome .ghAvanti { padding: 12px 22px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .06); }
+#guidaHome .ghAvanti { width: 100%; max-width: 340px; padding: 14px 22px; border: 0; border-radius: 26px; background: #7c5cff; color: #fff; font-weight: 600; }
 
 /* il tasto dello schermo intero, in barra */
 #schermoIntTasto {

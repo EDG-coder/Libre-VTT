@@ -18,23 +18,26 @@
   d.dataset.noi18n = '';
   d.tabIndex = -1;
   d.setAttribute('aria-labelledby', 'guidaHomeTitolo');
-  // Brave su iPhone non mette i siti sulla Home come app: lì si manda a Safari. Si riconosce da navigator.brave
-  const brave = !!navigator.brave;
+  // Non tutti i browser per iPhone sanno mettere un sito sulla Home: chi non è tra quelli che lo sanno fare
+  // (e i browser dentro le app) viene mandato a Safari. Brave ha lo user agent di un altro: si riconosce a parte
+  const ua = navigator.userAgent;
+  const sa = !navigator.brave && (/(CriOS|EdgiOS|FxiOS)\//.test(ua)
+    || (/Version\/[\d.]+.*Safari\//.test(ua) && !/(Ddg|OPT|GSA)\//.test(ua)));
   const scrivi = () => {
     d.innerHTML = '<button type="button" class="ghX">✕</button><img src="favicon.svg" alt="" width="96" height="96">'
       + '<h2 id="guidaHomeTitolo"></h2><p class="ghSotto"></p><p class="ghTocca"><span></span>' + CONDIVIDI + '<span></span></p>'
       + '<p class="ghDove"></p><button type="button" class="ghAvanti"></button>';
     const [prima, dopo] = d.querySelectorAll('.ghTocca span');
-    d.querySelector('h2').textContent = tr(brave ? 'Apri il link in Safari' : 'Aggiungi alla schermata Home');
-    d.querySelector('.ghSotto').textContent = tr(brave
-      ? 'Brave non può mettere il tavolo sulla schermata Home. Safari sì, e da lì occupa tutto lo schermo.'
-      : 'Aperto da lì, il tavolo occupa tutto lo schermo.');
-    prima.textContent = tr(brave ? 'In Safari tocca Condividi' : 'Tocca Condividi');
+    d.querySelector('h2').textContent = tr(sa ? 'Aggiungi alla schermata Home' : 'Apri il link in Safari');
+    d.querySelector('.ghSotto').textContent = tr(sa
+      ? 'Aperto da lì, il tavolo occupa tutto lo schermo.'
+      : 'Questo browser non può mettere il tavolo sulla schermata Home. Safari sì, e da lì occupa tutto lo schermo.');
+    prima.textContent = tr(sa ? 'Tocca Condividi' : 'In Safari tocca Condividi');
     dopo.textContent = tr('poi «Aggiungi alla schermata Home»');
-    d.querySelector('.ghDove').textContent = tr(brave
-      ? 'Condividi è dentro il menu ⋯ di Safari.'
-      : 'Non vedi Condividi? In Safari è dentro il menu ⋯, in Chrome accanto all\'indirizzo. Se la voce non c\'è, apri il link in Safari.');
-    d.querySelector('.ghAvanti').textContent = tr(brave ? 'Continua con Brave' : 'Continua nel browser');
+    d.querySelector('.ghDove').textContent = tr(sa
+      ? 'Non vedi Condividi? Cercalo nel menu del browser. Se la voce non c\'è, apri il link in Safari.'
+      : 'Condividi è dentro il menu ⋯ di Safari.');
+    d.querySelector('.ghAvanti').textContent = tr(sa ? 'Continua nel browser' : 'Continua con questo browser');
     d.querySelector('.ghX').setAttribute('aria-label', tr('Chiudi'));
     for (const b of d.querySelectorAll('button')) b.addEventListener('click', () => d.close());
   };
