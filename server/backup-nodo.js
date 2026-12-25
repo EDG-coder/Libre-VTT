@@ -53,7 +53,7 @@ function apriCartella(dir) {
 function crea(radice, { send, json }) {
   const C = cartella(radice);
   let automatico = null;
-  const errore = (res, e) => json(res, 409, { ok: false, errore: String(e && e.message || e) });
+  const errore = (res, e) => json(res, 409, { ok: false, errore: (e && e.message) || 'errore sconosciuto' });
   async function gestisci(req, res, route, q) {
     try {
       switch (route) {
