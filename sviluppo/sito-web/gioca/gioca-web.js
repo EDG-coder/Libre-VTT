@@ -117,21 +117,21 @@
     background: radial-gradient(circle at 30% 20%, #2a2350, #12151c 60%); color: #e8ecf3; font: 16px/1.5 system-ui, sans-serif;
     padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   .weBox[hidden] { display: none; }
-  .weBox form { width: min(440px, 100%); background: #1a1f2b; border: 1px solid #2a3040; border-radius: 14px; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+  .weBox form { width: min(440px, 100%); background: #1a1f2b; border-radius: 28px; padding: 28px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
   .weBox h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: .04em; }
   .weBox h1 span { color: #9b82ff; }
   .weBox p { margin: 0 0 14px; color: #c3cad8; font-size: 15px; }
   .weBox label { display: block; font-size: 14px; color: #c3cad8; margin: 12px 0 5px; }
-  .weBox input { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 8px; border: 1px solid #2a3040; background: #0c0e13; color: #e8ecf3; font: inherit; font-size: 16px; }
+  .weBox input { width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 16px; border: 0; background: rgba(255,255,255,.055); color: #e8ecf3; font: inherit; font-size: 16px; }
   .weBox input:focus { outline: 2px solid #7c5cff; outline-offset: 1px; }
-  .weBox button { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 9px; background: #7c5cff; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .weBox button { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 999px; background: #7c5cff; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   .weBox button:disabled { opacity: .6; cursor: default; }
   .weBox .err { color: #ff8a80; font-size: 14px; margin: 12px 0 0; min-height: 1em; }
   .weBox .piccolo { font-size: 13px; color: #9aa3b5; margin: 14px 0 0; }
   .weBox a { color: #b9a8ff; }
-  .weBox details { margin-top: 14px; border-top: 1px solid #2a3040; padding-top: 10px; }
+  .weBox details { margin-top: 14px; border-top: 1px solid rgba(255,255,255,.08); padding-top: 10px; }
   .weBox summary { cursor: pointer; color: #b9a8ff; font-size: 15px; }
-  .weBox .codice { font: 700 20px/1.3 ui-monospace, Menlo, monospace; letter-spacing: .08em; text-align: center; background: #0c0e13; border: 1px solid #2a3040; border-radius: 8px; padding: 10px; margin: 6px 0 4px; user-select: all; }
+  .weBox .codice { font: 700 20px/1.3 ui-monospace, Menlo, monospace; letter-spacing: .08em; text-align: center; background: rgba(255,255,255,.055); border-radius: 16px; padding: 10px; margin: 6px 0 4px; user-select: all; }
   .weBox .due { display: flex; gap: 10px; }
   .weBox .due button { margin-top: 18px; }
   .weBox button.secondo { background: #2a3040; }
@@ -141,6 +141,14 @@
   .weBox .stato::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #9b82ff; animation: wePulsa 1.2s ease-in-out infinite; }
   @keyframes wePulsa { 50% { opacity: .25; } }
   @media (prefers-reduced-motion: reduce) { .weBox .stato::before { animation: none; } }
+  :root[data-theme="light"] .weBox { background: radial-gradient(120% 70% at 50% 0%, #eeebfd, #f6f7fa 70%); color: #2a3142; }
+  :root[data-theme="light"] .weBox form { background: #fff; box-shadow: 0 8px 28px rgba(40,35,90,.1); }
+  :root[data-theme="light"] .weBox :is(p, label, .stato) { color: #4b5468; }
+  :root[data-theme="light"] .weBox :is(input, .codice) { background: #f0f1f7; color: #171c29; }
+  :root[data-theme="light"] .weBox :is(a, summary) { color: #5a3fd6; }
+  :root[data-theme="light"] .weBox details { border-color: #e7e9f1; }
+  :root[data-theme="light"] .weBox button.secondo { background: #e8eaf2; color: #2a3142; }
+  :root[data-theme="light"] .weBox .err { color: #b3261e; }
   .weSess { width: min(420px, calc(100vw - 32px)); background: #1a1f2b; color: #e8ecf3; border: 1px solid #2a3040; border-radius: 14px; padding: 20px; font: 15px/1.5 system-ui, sans-serif; }
   .weSess::backdrop { background: rgba(0,0,0,.55); }
   .weSess h2 { margin: 0 0 8px; font-size: 19px; }
