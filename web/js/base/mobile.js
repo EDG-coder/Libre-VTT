@@ -12,7 +12,8 @@
 // Gesti sulla mappa (con le dita):
 //   un dito su un punto libero      sposta la vista            due dita     zoom e spostamento
 //   un dito su un segnalino         lo sposta (come il mouse)  tocco lungo  il menu del clic destro
-//   tieni premuto su un punto libero: ping                     tocco con due dita: menu della mappa
+//   tieni premuto su un punto libero: menu della mappa (la prima voce è il ping)
+//   tocco con due dita: menu della mappa (scorciatoia)
 //   doppio tocco = doppio clic (apre la scheda del segnalino, modifica un testo…)
 
 (() => {
@@ -27,6 +28,7 @@
   let ultimo = null;          // l'ultimo modo usato davvero: 'touch' | 'mouse'
   const desktop = () => !!(NAT.info && (NAT.info.desktop || NAT.info.dex));
 
+  let largo = 0;
   function aggiorna() {
     const info = NAT.info || {};
     const tocco = ultimo ? ultimo === 'touch' : desktop() ? false : (mqGrosso.matches && !info.mouse);
@@ -38,6 +40,18 @@
     const w = innerWidth, h = innerHeight;
     R.classList.toggle('ui-tel', w < 600 || (h < 500 && w < 1000));
     R.classList.toggle('ui-vert', h >= w);
+    // telefono o tablet tenuto in verticale: barra di scena in alto e strumenti in un cassetto in basso. In
+    // orizzontale, e sul computer anche con la finestra stretta, resta la disposizione di sempre.
+    // Scrivendo, la tastiera di Android accorcia la finestra: non vuol dire che il dispositivo è stato girato
+    const a = document.activeElement, scrive = !!a && a.matches('input, textarea, [contenteditable="true"]') && w === largo;
+    const cassetto = !desktop() && mqGrosso.matches && h >= w && w <= 1100;
+    const gira = !scrive && cassetto !== R.classList.contains('ui-cassetto');
+    if (gira) R.classList.toggle('ui-cassetto', cassetto);
+    // telefono coricato: come il computer, ma con gli strumenti in un semicerchio al bordo (mobile.css) e la
+    // striscia della tacca lasciata nera
+    R.classList.toggle('ui-coricato', !desktop() && mqGrosso.matches && !R.classList.contains('ui-cassetto') && R.classList.contains('ui-tel'));
+    if (gira) dispatchEvent(new Event('libre-disposizione'));
+    largo = w;
     if (typeof netSyncForm === 'function') netSyncForm();        // «su questo computer» / «dispositivo»
   }
   aggiorna();
@@ -77,7 +91,57 @@
     if (ang != null) ang = ((ang % 360) + 360) % 360;
     const sx = lati && (ang === 90 || (ang !== 270 && m.l > 0)), dx = lati && (ang === 270 || (ang !== 90 && m.r > 0));
     R.classList.toggle('tacca-sx', sx); R.classList.toggle('tacca-dx', dx);
+    // coricato e con la tacca da una parte sola: dall'altra si arriva fino al bordo
+    if (R.classList.contains('ui-coricato') && sx !== dx) {
+      if (sx) { m.r = 0; R.style.setProperty('--sa-right', '0px'); } else { m.l = 0; R.style.setProperty('--sa-left', '0px'); }
+    }
     return m;
+  }
+  // Telefono coricato: gli strumenti su archi intorno al pulsante attaccato al bordo. Gli archi sono quanti ne
+  // servono: con pochi strumenti (chi gioca) uno solo, con tanti (plugin, schede messe nel menu) anche tre.
+  // Dentro i più usati, fuori gli altri; l'apertura la fa mobile.css partendo da queste misure.
+  const VICINI = ['dice', 'turni', 'token', 'pen', 'ruler'];
+  const RAGGI = [76, 134, 192];
+  let arco = '';
+  function file(vivi) {
+    if (vivi.length <= 6) return [vivi];
+    const vicini = vivi.filter(c => VICINI.includes(c.dataset.tool));
+    const dentro = vicini.length >= 3 ? vicini : vivi.slice(0, 5);
+    const altri = vivi.filter(c => !dentro.includes(c));
+    // oltre dieci, il secondo arco non basta: se ne apre un terzo e li si divide in proporzione
+    if (altri.length <= 10) return [dentro, altri];
+    const due = Math.min(10, Math.round(altri.length * 0.42));
+    return [dentro, altri.slice(0, due), altri.slice(due)];
+  }
+  function disponiArco(dr, sl, m) {
+    const man = dr.querySelector('.dhandle');
+    if (!man.querySelector('.arcoGriglia')) man.insertAdjacentHTML('beforeend',
+      '<svg class="arcoGriglia" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>' +
+      '<svg class="arcoX" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>');
+    const righe = file([...sl.children].filter(c => !c.classList.contains('hole') && !c.classList.contains('spento')));
+    const cy = Math.round((m.t + innerHeight - m.b) / 2);
+    const grande = RAGGI[righe.length - 1] + 25;
+    const k = Math.min(1, (Math.min(cy, innerHeight - cy) - 4) / grande);
+    const cx = Math.round(31 * k), mezza = 25 * k, H = grande * k;
+    dr.style.setProperty('--cx', cx + 'px'); dr.style.setProperty('--cy', cy + 'px'); dr.style.setProperty('--mezzo', H + 'px');
+    righe.forEach((fila, n) => {
+      const r = RAGGI[n] * k, passo = fila.length > 1 ? 180 / (fila.length - 1) : 0;
+      const d = Math.min(44 * k, passo ? 2 * r * Math.sin(passo * Math.PI / 360) - 2 : 44 * k);
+      fila.forEach((c, j) => {
+        c.style.setProperty('--a', (passo ? -90 + passo * j : 0) + 'deg');
+        c.style.setProperty('--r', r + 'px'); c.style.setProperty('--s', (d / 52).toFixed(3)); c.style.setProperty('--n', n); c.style.setProperty('--j', j);
+      });
+    });
+    const firma = [cx, k, H, righe.length].join();
+    if (firma === arco && dr.querySelector('.arcoFasce')) return;
+    arco = firma;
+    dr.querySelector('.arcoFasce')?.remove();
+    const fascia = (raggio, n) => {
+      const r = raggio * k, e = r + mezza, q = r - mezza, y = H;
+      // le fasce cominciano ben oltre il bordo: rimpicciolite durante l'apertura, non lasciano la mappa scoperta lì
+      return `<path class="arcoFascia" style="--n:${n}" d="M-300 ${y - e} H${cx} A${e} ${e} 0 0 1 ${cx} ${y + e} H-300 V${y + q} H${cx} A${q} ${q} 0 0 0 ${cx} ${y - q} H-300 Z"/>`;
+    };
+    dr.insertAdjacentHTML('afterbegin', `<svg class="arcoFasce" width="${cx + H + 2}" height="${H * 2}" aria-hidden="true">${RAGGI.slice(0, righe.length).map(fascia).reverse().join('')}</svg>`);
   }
   function dimensionaStrumenti() {
     const dr = document.getElementById('toolDrawer'), sl = dr && dr.querySelector('.slots');
@@ -87,15 +151,22 @@
       const el = c.firstElementChild;
       c.classList.toggle('spento', !c.classList.contains('hole') && !!el && getComputedStyle(el).display === 'none');
     }
-    if (!R.classList.contains('ui-tel')) {
+    if (R.classList.contains('ui-coricato')) {
+      dr.classList.remove('colonne', 'scalato');
+      dr.style.removeProperty('--k'); dr.style.removeProperty('--righe'); R.style.removeProperty('--dr-c');
+      disponiArco(dr, sl, m);
+      return;
+    }
+    if (!R.classList.contains('ui-cassetto')) {
+      const tel = R.classList.contains('ui-tel');             // telefono in orizzontale: tasti da almeno 40 px
       R.style.removeProperty('--dr-c');
       // sul computer: una sola colonna, con i tasti rimpiccioliti (fino a 28 px) se la finestra è bassa. Chi vuole
       // sceglie la dimensione dei tasti (Impostazioni › Aspetto): se non entrano tutti in una colonna vanno su più file
       dr.style.removeProperty('--k');
       const n = Math.max(1, [...sl.children].filter(c => getComputedStyle(c).display !== 'none').length);
-      let pref = 'auto'; try { pref = localStorage.getItem('libre-tasti-strumenti') || 'auto'; } catch {}
-      const alto = innerHeight - 24 - 22;                              // sopra e sotto 12 px liberi, 22 il bordo e il padding del menu
-      const MIN = 28 / 52;
+      let pref = 'auto'; if (!tel) try { pref = localStorage.getItem('libre-tasti-strumenti') || 'auto'; } catch {}
+      const alto = innerHeight - 24 - 22 - (tel ? m.t + m.b : 0);                              // sopra e sotto 12 px liberi, 22 il bordo e il padding del menu
+      const MIN = (tel ? 40 : 28) / 52;
       let k, righe = n;
       if (pref === 'auto') {
         k = Math.min(1, (alto - (n - 1) * 10) / (52 * n));
@@ -110,33 +181,19 @@
       dr.style.setProperty('--righe', Math.ceil(n / Math.ceil(n / righe)));
       return;
     }
+    // telefono: il menu è un cassetto in basso (mobile.css). La linguetta della chat a destra sta al centro
+    // della parte di schermo libera dalla tacca e dalla barra della home
     dr.classList.remove('colonne', 'scalato');
-    const n = Math.max(1, [...sl.children].filter(c => getComputedStyle(c).display !== 'none').length);
-    // Il menu sta al centro della parte di schermo libera: mai sotto la tacca o l'isola dinamica (sopra)
-    // né sopra la barra della home (sotto). Sale sopra la barra in basso solo se questa, al centro,
-    // arriva fin sotto il menu (schermi molto stretti). La linguetta della chat a destra si mette alla
-    // stessa altezza (--dr-c), così le due frecce sono una di fronte all'altra.
-    let sopra = m.t + 12, sotto = innerHeight - m.b - 12;
-    const dock = document.getElementById('dock');
-    if (dock) {
-      let sx = Infinity;
-      for (const c of dock.children) { const r = c.getBoundingClientRect(); if (r.width > 0 && getComputedStyle(c).display !== 'none') sx = Math.min(sx, r.left); }
-      if (sx < m.l + 8 + 52 + 10 + 8) sotto = Math.min(sotto, innerHeight - m.b - 8 - (parseFloat(getComputedStyle(R).getPropertyValue('--dock-h')) || 48) - 30);
-    }
-    const alto = sotto - sopra - 22;                                // 22: il bordo e il padding del menu
-    const passo = k => 60 * k;                                      // casella 52 + spazio 8, in scala
-    let k = Math.min(1, (alto + 8) / (n * 60)), righe = n;
-    if (k < 32 / 52) { k = 32 / 52; righe = Math.max(1, Math.floor((alto + 8 * k) / passo(k))); }
-    dr.style.setProperty('--k', k.toFixed(3));
-    dr.style.setProperty('--righe', Math.ceil(n / Math.ceil(n / righe)));
-    R.style.setProperty('--dr-c', Math.round((sopra + sotto) / 2) + 'px');
+    dr.style.removeProperty('--k'); dr.style.removeProperty('--righe');
+    R.style.setProperty('--dr-c', Math.round((m.t + innerHeight - m.b) / 2) + 'px');
   }
   addEventListener('resize', () => requestAnimationFrame(dimensionaStrumenti));
   if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => requestAnimationFrame(dimensionaStrumenti));
   addEventListener('load', dimensionaStrumenti);
   document.addEventListener('DOMContentLoaded', () => {
     const sl = document.querySelector('#toolDrawer .slots');
-    if (sl) new MutationObserver(dimensionaStrumenti).observe(sl, { childList: true });
+    // anche quando uno strumento esce dalla sua casella o ci torna (nel semicerchio i posti cambiano)
+    if (sl) new MutationObserver(ms => { if (ms.some(x => x.target === sl || x.target.classList.contains('slot'))) dimensionaStrumenti(); }).observe(sl, { childList: true, subtree: true });
     // la barra in basso cambia larghezza (nome della scena, livelli del master): si ricontrolla se tocca il menu
     const dk = document.getElementById('dock');
     if (dk && typeof ResizeObserver === 'function') {
@@ -155,9 +212,11 @@
 
   const toccoOra = () => R.classList.contains('ui-touch');
   const telefono = () => R.classList.contains('ui-tel');
+  // chiuso da subito, così la mappa si centra su tutto lo schermo (extras.js, afterBoardLoad)
+  if (R.classList.contains('ui-cassetto') || R.classList.contains('ui-coricato')) document.getElementById('toolDrawer')?.classList.add('closed');
 
   // ======================= Utilità =======================
-  const vibra = () => { try { if (NAT.disponibile) NAT.vibra(12); else if (navigator.vibrate) navigator.vibrate(12); } catch {} };
+  const vibra = () => { if (window.LibreAptico) LibreAptico.colpo(0.6, 0.4); };
   const NATIVI = 'input, textarea, select, [contenteditable="true"]';
   let mangiaClick = 0;                         // dopo un tocco lungo il «clic» che segue non conta
   addEventListener('click', e => {
@@ -201,9 +260,9 @@
 
   // ======================= Le dita sulla mappa =======================
   const dita = new Map();     // pointerId -> { x, y, x0, y0, t0 }
-  let pan = null;             // un dito su un punto libero: { id, vx, vy, pingTimer, ping }
+  let pan = null;             // un dito su un punto libero: { id, vx, vy, menuTimer, menu }
   let pz = null;              // due dita: lo zoom
-  let lungo = null;           // tocco lungo su un segnalino: { id, timer }
+  let lungo = null;           // tocco lungo (segnalino, o punto libero con «selezione» accesa): { id, timer }
   const ignora = new Set();   // dita già usate da un gesto: i loro eventi non vanno alla mappa
   let selezioneArea = false;  // il pulsante «selezione»: un dito disegna il rettangolo invece di spostare
 
@@ -245,7 +304,7 @@
     dita.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() });
 
     if (dita.size === 2) {                     // il secondo dito: zoom (quello che faceva il primo si annulla)
-      if (pan) { clearTimeout(pan.pingTimer); if (pan.ping && typeof livePing !== 'undefined' && livePing) { livePing.held = false; livePing = null; } }
+      if (pan) clearTimeout(pan.menuTimer);
       if (lungo) { clearTimeout(lungo.timer); lungo = null; }
       annullaGesto();
       pan = null;
@@ -257,6 +316,19 @@
     if (dita.size > 2) { ignora.add(e.pointerId); ferma(e); return; }
 
     // un dito solo
+    if (selezioneArea && !strumentoAttivo() && !suCornice(e) && !e.target.closest('.photo, .lPorta')) {
+      // «selezione» accesa: trascinando si fa il rettangolo, ma tenendo fermo si apre lo stesso il menu (e non parte il ping del mouse)
+      setTimeout(() => { if (typeof holdTimer !== 'undefined') { clearTimeout(holdTimer); holdTimer = 0; } }, 0);
+      lungo = { id: e.pointerId, timer: setTimeout(() => {
+        const d = dita.get(e.pointerId);
+        if (!d || Math.hypot(d.x - d.x0, d.y - d.y0) > SOGLIA) return;
+        annullaGesto();
+        ignora.add(e.pointerId);
+        lungo = null;
+        menuIn(d.x, d.y, viewport);
+      }, LUNGO) };
+      return;
+    }
     if (strumentoAttivo() || selezioneArea || suCornice(e) || e.target.closest('.lPorta')) return;   // penna, righello, nebbia, luci, rettangolo, porte: come col mouse
     const foto = typeof fotoDelClic === 'function' ? fotoDelClic(e) : e.target.closest('.photo');
     if (foto) {                                // un segnalino: lo muove la mappa; se resta fermo a lungo, il menu
@@ -270,20 +342,19 @@
       }, LUNGO) };
       return;
     }
-    // un punto libero: sposta la vista (o, se resta fermo, ping)
+    // un punto libero: sposta la vista (o, se resta fermo, il menu della mappa lì, con il ping in cima)
     ferma(e);
     try { viewport.setPointerCapture(e.pointerId); } catch {}
     stopTween();
     if (typeof select === 'function') select(null);
     if (typeof closeCtx === 'function') closeCtx();
-    pan = { id: e.pointerId, vx: view.x, vy: view.y, mosso: false, ping: false };
+    pan = { id: e.pointerId, vx: view.x, vy: view.y, mosso: false, menu: false };
     const x = e.clientX, y = e.clientY;
-    pan.pingTimer = setTimeout(() => {
+    pan.menuTimer = setTimeout(() => {
       if (!pan || pan.mosso || pan.id !== e.pointerId) return;
-      pan.ping = true;
-      vibra();
-      startPing(x, y);                         // cresce finché il dito resta giù
-    }, typeof PING_HOLD === 'number' ? PING_HOLD + 100 : 450);
+      pan.menu = true;
+      menuIn(x, y, viewport);                  // viewport: anche sopra un segnalino altrui (per chi gioca) è la mappa
+    }, LUNGO);
   }, true);
 
   addEventListener('pointermove', e => {
@@ -295,10 +366,10 @@
     if (lungo && lungo.id === e.pointerId && Math.hypot(d.x - d.x0, d.y - d.y0) > SOGLIA) { clearTimeout(lungo.timer); lungo = null; }
     if (pan && pan.id === e.pointerId) {
       ferma(e);
-      if (pan.ping) return;
+      if (pan.menu) return;
       const dx = d.x - d.x0, dy = d.y - d.y0;
       if (!pan.mosso && Math.hypot(dx, dy) <= SOGLIA) return;
-      pan.mosso = true; clearTimeout(pan.pingTimer);
+      pan.mosso = true; clearTimeout(pan.menuTimer);
       view.x = pan.vx + dx; view.y = pan.vy + dy;
       richiediVista();
     }
@@ -311,8 +382,7 @@
     if (lungo && lungo.id === e.pointerId) { clearTimeout(lungo.timer); lungo = null; }
     if (pan && pan.id === e.pointerId) {
       ferma(e);
-      clearTimeout(pan.pingTimer);
-      if (pan.ping && typeof livePing !== 'undefined' && livePing) { livePing.held = false; livePing = null; }
+      clearTimeout(pan.menuTimer);
       if (pan.mosso) scheduleBoardSave();
       pan = null;
       return;
@@ -478,9 +548,9 @@
     const li = document.createElement('li');
     li.className = 'soloTocco';
     li.innerHTML = '<b>Con le dita</b>: un dito su un punto libero sposta la mappa, due dita la ingrandiscono. ' +
-      '<b>Tocco lungo</b> su qualsiasi cosa = clic destro (il menu). Tieni premuto su un punto libero: ping. ' +
-      'Tocco con due dita: il menu della mappa. Doppio tocco = doppio clic. Il pallino sopra il segnalino selezionato lo ruota (doppio tocco: dritto). ⬚ in basso: selezione di più segnalini. ' +
-      'Negli assets e nelle schede basta un tocco per mettere l\'immagine o il personaggio sulla mappa. ' +
+      '<b>Tocco lungo</b> su qualsiasi cosa = clic destro (il menu). Su un punto libero apre il menu della mappa, con il ping in cima. ' +
+      'Doppio tocco = doppio clic. Il pallino sopra il segnalino selezionato lo ruota (doppio tocco: dritto). ⬚ in basso: selezione di più segnalini. ' +
+      'In Immagini e nelle Schede basta un tocco per mettere l\'immagine o il personaggio sulla mappa. ' +
       'Per spostare un pulsante del menu a sinistra <b>tienilo premuto</b> un attimo (si ingrandisce) e poi trascinalo; fuori dal menu si trascina subito.';
     guida.prepend(li);
   }

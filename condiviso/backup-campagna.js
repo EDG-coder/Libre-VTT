@@ -212,7 +212,7 @@
     await inFila(C, async () => {
       const attuali = await fileDaCopiare(C);
       for (const [f, b] of voci) await C.scrivi(f, b);
-      for (const [f] of attuali) if (f.startsWith('data/') && !nelBackup.has(f)) await C.togli(f);
+      for (const [f] of attuali) if (f.startsWith('data/') && f !== 'data/mapmaker.json' && !nelBackup.has(f)) await C.togli(f);   // le copie del map maker non si cancellano mai
     });
     return { ok: true, backup: resumeInfo(m), sicurezza: sic.fatto ? sic.backup : null };
   }
@@ -225,6 +225,16 @@
   }
   async function rinomina(C, id, nome) {
     return inFila(C, async () => { const m = await manifest(C, id); if (!m) return false; m.nome = String(nome || '').slice(0, 60); await scriviJ(C, CART + '/' + id + '/manifest.json', m); return true; });
+  }
+
+  /** Un file (un'immagine) è nominato in qualche backup? Serve a non buttare immagini che un ripristino rivorrebbe. */
+  async function usata(C, nome) {
+    const q = [JSON.stringify(String(nome)).slice(1, -1), encodeURIComponent(nome)];
+    for (const m of await elenca(C)) for (const [f] of m.file || []) {
+      const b = await C.leggi(CART + '/' + m.id + '/' + f); if (!b) continue;
+      const t = dec.decode(b); if (q.some(x => t.includes(x))) return true;
+    }
+    return false;
   }
 
   /** Tutto quello che serve alla finestra delle impostazioni. */
@@ -265,5 +275,5 @@
     return crea(C, { tipo: 'chiusura' });
   }
 
-  return { CART, PREDEFINITE, pulisciImpostazioni, leggiImpostazioni, salvaImpostazioni, stato, elenca, crea, ripristina, leggiPerRipristino, elimina, blocca, rinomina, pota, avvia, allaChiusura, fileDaCopiare, nomeId };
+  return { CART, PREDEFINITE, pulisciImpostazioni, leggiImpostazioni, salvaImpostazioni, stato, elenca, crea, ripristina, leggiPerRipristino, elimina, blocca, rinomina, pota, avvia, allaChiusura, fileDaCopiare, nomeId, usata };
 });

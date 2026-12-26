@@ -1,6 +1,6 @@
-// Effetti sui segnalini (pallini colorati, X rossa) e le tre caselle che compaiono sopra il
-// segnalino (dal clic destro del master: «✨ Effetti e caselle»). Li tocca solo chi conduce; i giocatori vedono pallini e X.
-//   dataset.fx      = "rosso,blu"   gli effetti accesi, nell'ordine in cui sono stati accesi
+// Effetti sui segnalini (pallini colorati, stati, X rossa) e le tre caselle che compaiono sopra il
+// segnalino (dal clic destro del master: «✨ Effetti e caselle»). Li tocca solo chi conduce; i giocatori vedono pallini, stati e X.
+//   dataset.fx      = "rosso,prono" pallini e stati (stati.js) accesi, nell'ordine in cui sono stati accesi
 //   dataset.crossed = "1"           la X rossa
 //   dataset.vals    = "12|3|"       le tre caselle (verde, rossa, blu); vuoto = niente
 (function () {
@@ -10,8 +10,10 @@
     ['blu', 'Blu', '#3d7bff', 'rombo'], ['verde', 'Verde', '#2ee66b', 'triangolo'],
     ['magenta', 'Magenta', '#ff3df2', 'esagono'], ['ciano', 'Ciano', '#2fe0ff', 'stella']
   ];
-  const PER_NOME = new Map(EFFETTI.map(e => [e[0], e]));
-  const MAX_PALLINI = 4;                       // oltre: «+N»
+  const STATI = window.STATI_SEGNALINO || [];
+  const eStato = new Set(STATI.map(s => s[0]));
+  const PER_NOME = new Map(EFFETTI.concat(STATI).map(e => [e[0], e]));
+  const MAX_PALLINI = 4;                       // pallini e stati insieme; oltre: «+N»
   const CASELLE = [['g', 'Verde'], ['r', 'Rossa'], ['b', 'Blu']];
   const tr = window.tr || (s => s);
   const $ = id => document.getElementById(id);
@@ -20,6 +22,52 @@
 
   const leggiFx = el => (el.dataset.fx || '').split(',').filter(k => PER_NOME.has(k));
   const leggiVals = el => { const v = (el.dataset.vals || '').split('|'); return [0, 1, 2].map(i => v[i] === undefined || v[i] === '' ? null : +v[i]); };
+
+  // ---------- il bordo del segnalino ----------
+  // Pallini e X stanno sul bordo di quello che si vede (tondo, quadrato, sagoma ritagliata), non sull'angolo del riquadro.
+  // Si legge la trasparenza dell'immagine lungo la diagonale verso l'alto a destra: 0 = centro, 1 = angolo del riquadro.
+  const LATO = 96, TONDO = Math.SQRT1_2;
+  const sagome = new Map();                    // immagine → trasparenze (o null se non si può leggere)
+  function sagoma(img) {
+    const url = img.currentSrc || img.src;
+    if (sagome.has(url)) return sagome.get(url);
+    let dati = null;
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = LATO;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0, LATO, LATO);
+      dati = g.getImageData(0, 0, LATO, LATO).data;
+    } catch {}
+    if (sagome.size > 300) sagome.clear();
+    sagome.set(url, dati);
+    return dati;
+  }
+  function bordo(el) {
+    const img = el.querySelector(':scope > img');
+    if (!img || !img.complete || !img.naturalWidth) return el.dataset.round ? TONDO : null;
+    const dati = sagoma(img);
+    if (!dati) return TONDO;
+    const a = (-45 - (+el.dataset.rot || 0)) * Math.PI / 180;   // l'immagine gira, i pallini no
+    const dx = Math.cos(a) * Math.SQRT2, dy = Math.sin(a) * Math.SQRT2;
+    const limite = el.dataset.round ? TONDO : 1;
+    for (let k = limite; k > 0.3; k -= 1 / LATO) {
+      const x = Math.floor((dx * k + 1) * LATO / 2), y = Math.floor((dy * k + 1) * LATO / 2);
+      if (x >= 0 && y >= 0 && x < LATO && y < LATO && dati[(y * LATO + x) * 4 + 3] > 128) return k;
+    }
+    return TONDO;
+  }
+  // --lk: a mappa rimpicciolita le icone smettono di restare uguali sullo schermo e seguono il segnalino
+  // (14 px di stato = al massimo il 18% del suo lato, cioè lato / 78)
+  const misura = el => el.style.setProperty('--lk', (Math.min(el.offsetWidth, el.offsetHeight) / 78).toFixed(3));
+  const misure = new ResizeObserver(l => l.forEach(e => misura(e.target)));
+  function posaFx(el) {
+    if (!eSegnalino(el)) return;               // anche senza effetti: --fx-bordo serve ad altre icone sul bordo
+    misure.observe(el);                        // anche quando lo si ridimensiona
+    const k = bordo(el);
+    if (k == null) return;                     // immagine non ancora arrivata: ci pensa il suo «load»
+    el.style.setProperty('--fx-bordo', (50 - 50 * k).toFixed(1) + '%');                    // dal lato del riquadro al bordo
+    el.style.setProperty('--fx-x', Math.min(130, 100 * Math.SQRT2 * k).toFixed(1) + '%');  // lunghezza dei bracci della X
+  }
 
   // ---------- sul segnalino ----------
   function disegnaFx(el) {
@@ -30,7 +78,9 @@
       const vis = fx.length > MAX_PALLINI ? fx.slice(0, MAX_PALLINI - 1) : fx;
       box.replaceChildren(...vis.map(k => {
         const [, nome, col, forma] = PER_NOME.get(k), d = document.createElement('span');
-        d.className = 'tfxD ' + forma; d.style.setProperty('--c', col); d.title = tr(nome);
+        if (eStato.has(k)) { d.className = 'tfxS'; d.dataset.stato = k; d.innerHTML = statoIcona(k); }
+        else { d.className = 'tfxD ' + forma; d.style.setProperty('--c', col); }
+        d.title = tr(nome);
         return d;
       }));
       if (vis.length < fx.length) {
@@ -39,11 +89,23 @@
         piu.title = fx.slice(vis.length).map(k => tr(PER_NOME.get(k)[1])).join(', ');
         box.append(piu);
       }
+      // metà dell'ultimo elemento: è quello che sta centrato sul bordo
+      box.style.setProperty('--meta', box.lastElementChild.classList.contains('tfxS') ? '7px' : '4.5px');
       box.title = fx.map(k => tr(PER_NOME.get(k)[1])).join(', ');
     } else if (box) box.remove();
     if (el.dataset.crossed) { if (!x) { x = document.createElement('div'); x.className = 'tcross'; el.appendChild(x); } }
     else if (x) x.remove();
+    posaFx(el);
   }
+  // tutto quello che il segnalino ha addosso, col nome: lo mostra in grande la vista ingrandita (anteprima-segnalino.js)
+  window.fxElenco = function (el) {
+    const voci = leggiFx(el).map(k => {
+      const [, nome, col, forma] = PER_NOME.get(k);
+      return { nome, html: eStato.has(k) ? statoIcona(k) : `<i class="tfxD ${forma}" style="--c:${col}"></i>` };
+    });
+    if (el.dataset.crossed) voci.unshift({ nome: 'Fuori combattimento', html: '<b class="thX">✕</b>' });
+    return voci.map(v => ({ nome: tr(v.nome), html: v.html }));
+  };
   // dai dati salvati (o arrivati dal server) al segnalino
   window.fxDaDati = function (el, p) {
     if (p.fx) el.dataset.fx = p.fx; else delete el.dataset.fx;
@@ -82,7 +144,9 @@
       `<div class="thFx" role="group" aria-label="Effetti">${EFFETTI.map(([k, nome, col, forma]) =>
         `<button type="button" data-fx="${k}" title="${nome}" aria-label="${nome}" aria-pressed="false"><span class="tfxD ${forma}" style="--c:${col}"></span></button>`).join('')}` +
       `<button type="button" data-x="1" title="X rossa sul segnalino" aria-label="X rossa sul segnalino" aria-pressed="false"><span class="thX">✕</span></button>` +
-      `<button type="button" data-cas="1" class="thCasBtn" aria-pressed="true"><span class="thTre"><i class="g"></i><i class="r"></i><i class="b"></i></span></button></div>`;
+      `<button type="button" data-cas="1" class="thCasBtn" aria-pressed="true"><span class="thTre"><i class="g"></i><i class="r"></i><i class="b"></i></span></button></div>` +
+      `<div class="thStati" role="group" aria-label="Stati">${STATI.map(([k, nome]) =>
+        `<button type="button" data-fx="${k}" aria-pressed="false">${statoIcona(k)}<span>${nome}</span></button>`).join('')}</div>`;
     document.body.appendChild(d);
     d.addEventListener('pointerdown', e => e.stopPropagation());
     d.addEventListener('mousedown', e => e.stopPropagation());
@@ -160,8 +224,14 @@
     const r = el.getBoundingClientRect(), h = d.offsetHeight, w = d.offsetWidth;
     let top = r.top - h - 10;
     const nome = el.dataset.name && el.dataset.nomevis ? 22 : 0;
-    if (top < 56) top = r.bottom + 12 + nome + (el.dataset.hp ? 8 : 0);
     let left = r.left + r.width / 2 - w / 2;
+    if (top < 56) {
+      top = r.bottom + 12 + nome + (el.dataset.hp ? 8 : 0);
+      if (top + h > innerHeight - 8) {               // non ci sta né sopra né sotto: di fianco
+        top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2));
+        left = r.right + 16 + w <= innerWidth - 8 ? r.right + 16 : r.left - w - 16;
+      }
+    }
     left = Math.max(8, Math.min(innerWidth - w - 8, left));
     d.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
     hud.raf = requestAnimationFrame(posiziona);       // segue il segnalino mentre lo sposti o fai zoom
@@ -198,6 +268,11 @@
     window.setSelection = function (list) { const r = prima(list); aggiorna(); return r; };
   }
 
-  // i segnalini già sulla mappa (campagna caricata prima di questo file)
-  if (typeof world !== 'undefined') world.querySelectorAll('.photo').forEach(disegnaFx);
+  if (typeof world !== 'undefined') {
+    // il bordo cambia se arriva o cambia l'immagine, se il segnalino diventa tondo o se gira
+    world.addEventListener('load', e => { const el = e.target.parentElement; if (el && el.classList.contains('photo')) posaFx(el); }, true);
+    new MutationObserver(l => l.forEach(m => posaFx(m.target))).observe(world, { subtree: true, attributeFilter: ['data-round', 'data-rot'] });
+    // i segnalini già sulla mappa (campagna caricata prima di questo file)
+    world.querySelectorAll('.photo').forEach(disegnaFx);
+  }
 })();

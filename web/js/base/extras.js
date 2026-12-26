@@ -12,11 +12,124 @@ const slotsEl = drawer.querySelector('.slots');
 const TOOLS = [];
 let drag = null;
 
+const colCassetto = () => document.documentElement.classList.contains('ui-cassetto');   // telefono o tablet in verticale
+const coricato = () => document.documentElement.classList.contains('ui-coricato');   // telefono in orizzontale: semicerchio
+const aScomparsa = () => colCassetto() || coricato();
 function setDrawer(open) {
   drawer.classList.toggle('closed', !open);
-  settings.drawerOpen = open;
+  if (!aScomparsa()) settings.drawerOpen = open;                 // cassetto e semicerchio partono sempre chiusi: non si salva
 }
-drawer.querySelector('.dhandle').addEventListener('click', () => { setDrawer(drawer.classList.contains('closed')); scheduleBoardSave(); });
+const maniglia = drawer.querySelector('.dhandle');
+let tiro = null, tirato = 0;
+// Semicerchio: il pulsante porta l'icona dell'ultimo strumento scelto; tenendolo premuto lo si apre o chiude
+let scelto = null, premuta = null;
+function mostraScelto() {
+  let ic = maniglia.querySelector('.arcoScelto');
+  const t = TOOLS.find(x => x.id === scelto && x.slot);
+  maniglia.classList.toggle('scelto', !!t);
+  if (!t) return;
+  if (!ic) ic = maniglia.appendChild(mk('span', 'arcoScelto'));
+  const svg = t.grip.querySelector('svg');
+  if (svg) ic.replaceChildren(svg.cloneNode(true)); else ic.textContent = t.grip.textContent.trim().slice(0, 2);
+}
+const smettiPremuta = () => { if (premuta) clearTimeout(premuta.timer); premuta = null; };
+maniglia.addEventListener('pointerdown', e => {
+  if (!coricato() || !drawer.classList.contains('closed') || !maniglia.classList.contains('scelto') || e.button !== 0) return;
+  smettiPremuta();
+  premuta = { x: e.clientX, y: e.clientY, timer: setTimeout(() => {
+    premuta = null; tirato = Infinity;                          // al rilascio non si apre il semicerchio
+    TOOLS.find(x => x.id === scelto && x.slot)?.grip.click();
+    if (window.LibreAptico) LibreAptico.colpo(0.7, 0.5);       // la pressione lunga è scattata
+  }, 350) };
+});
+maniglia.addEventListener('pointermove', e => { if (premuta && Math.hypot(e.clientX - premuta.x, e.clientY - premuta.y) > 12) smettiPremuta(); });
+for (const tipo of ['pointerup', 'pointercancel']) maniglia.addEventListener(tipo, () => { smettiPremuta(); if (tirato === Infinity) tirato = performance.now(); });
+maniglia.addEventListener('contextmenu', e => { if (coricato()) e.preventDefault(); });
+maniglia.addEventListener('click', () => {
+  if (performance.now() - tirato < 400) return;                 // era un trascinamento o una pressione lunga, non un tocco
+  setDrawer(drawer.classList.contains('closed')); scheduleBoardSave();
+});
+// Telefono: trascinando la barretta il cassetto si abbassa o si alza e resta dove lo si lascia (le icone
+// scorrono dentro); sotto il minimo si chiude. L'altezza scelta si ricorda su questo dispositivo
+const CHIAVE_ALTO = 'libre-cassetto-alto';
+const altoCassetto = h => h ? document.documentElement.style.setProperty('--alto-cassetto', h + 'px') : document.documentElement.style.removeProperty('--alto-cassetto');
+const altoSalvato = () => { try { return Math.max(0, parseInt(localStorage.getItem(CHIAVE_ALTO), 10) || 0); } catch { return 0; } };
+altoCassetto(altoSalvato());
+maniglia.addEventListener('pointerdown', e => {
+  if (!colCassetto() || drawer.classList.contains('closed') || e.button !== 0) return;
+  const st = getComputedStyle(drawer);
+  const tutto = slotsEl.scrollHeight + parseFloat(st.paddingTop) + parseFloat(st.paddingBottom) + parseFloat(st.borderTopWidth);
+  // il minimo: circa 140 px, ma sempre una fila intera di icone (sopra la barra della home servono di più)
+  const min = Math.max(140, 76 + tutto - slotsEl.scrollHeight);
+  tiro = { id: e.pointerId, min, y: e.clientY, h0: drawer.offsetHeight, h: drawer.offsetHeight, mosso: false,
+    tutto, max: Math.min(tutto, innerHeight * 0.75) };
+  try { maniglia.setPointerCapture(e.pointerId); } catch {}
+});
+maniglia.addEventListener('pointermove', e => {
+  if (!tiro || e.pointerId !== tiro.id) return;
+  const dy = e.clientY - tiro.y;
+  if (!tiro.mosso && Math.abs(dy) < 8) return;                  // un tocco: ci pensa il clic
+  tiro.mosso = true;
+  tiro.h = Math.min(tiro.max, tiro.h0 - dy);
+  drawer.classList.add('tirato');
+  altoCassetto(Math.round(Math.max(tiro.min, tiro.h)));
+  drawer.style.bottom = Math.min(0, tiro.h - tiro.min) + 'px';
+});
+function fineTiro(e) {
+  if (!tiro || e.pointerId !== tiro.id) return;
+  const { h, mosso, tutto, min } = tiro; tiro = null;
+  drawer.classList.remove('tirato'); drawer.style.bottom = '';
+  if (!mosso) return;
+  tirato = performance.now();
+  if (e.type !== 'pointerup') return altoCassetto(altoSalvato());
+  if (h < min - 24) { altoCassetto(altoSalvato()); setDrawer(false); return; }
+  // tutto aperto non è un'altezza scelta: se compaiono altri strumenti, il cassetto cresce con loro
+  const scelta = h >= tutto - 1 ? 0 : Math.round(Math.max(min, h));
+  try { localStorage.setItem(CHIAVE_ALTO, scelta); } catch {}
+  altoCassetto(scelta);
+}
+maniglia.addEventListener('pointerup', fineTiro);
+maniglia.addEventListener('pointercancel', fineTiro);
+// il nome sotto ogni icona (cassetto del telefono) e sulla linguetta
+const NOMI_CORTI = { luce: 'Visibilità', aree: 'Aree', folder: 'Schede', dice: 'Dadi', pen: 'Penna', token: 'Segnalino', calc: 'Calcolo', ruler: 'Righello', zoom: 'Zoom', sound: 'Suoni', note: 'Note', music: 'Musica', turni: 'Turni' };
+function nomiStrumenti() {
+  maniglia.dataset.testo = tr('Strumenti');
+  for (const t of TOOLS) if (t.slot) t.slot.dataset.nome = tr(NOMI_CORTI[t.id] || t.name);
+}
+addEventListener('lingua', nomiStrumenti);
+// girato il dispositivo a partita aperta: sul telefono cassetto e semicerchio partono chiusi, altrove il menu
+// a sinistra torna come era stato lasciato
+addEventListener('libre-disposizione', () => {
+  drawer.style.bottom = ''; drawer.classList.remove('tirato'); tiro = null;
+  nascondiNome();
+  if (aScomparsa()) drawer.classList.add('closed'); else setDrawer(settings.drawerOpen !== false);
+});
+// scelto uno strumento il cassetto (o il semicerchio) si richiude. Il semicerchio si richiude anche toccando la
+// mappa o la barra; il cassetto no toccando la mappa, che sopra di lui resta usabile
+slotsEl.addEventListener('click', e => {
+  if (!aScomparsa() || (coricato() && !window.LibreFinestre?.attivo())) return;   // nel tutorial il pannello sta nel semicerchio
+  const t = TOOLS.find(x => x.slot && x.slot.contains(e.target));
+  if (t && t.grip.contains(e.target)) {
+    if (coricato() && e.isTrusted) { scelto = t.id; mostraScelto(); }
+    setTimeout(() => setDrawer(false), 0);
+  }
+});
+addEventListener('pointerdown', e => {
+  if (aScomparsa() && !drawer.classList.contains('closed') && e.target.closest && e.target.closest(coricato() ? '#viewport, #dock' : '#dock')) setDrawer(false);
+}, true);
+
+// Nel semicerchio le icone non hanno il nome: compare tenendole premute, dalla parte opposta al pulsante
+let etichetta = null;
+function mostraNome(t) {
+  if (!coricato() || !t.slot || t.el.parentElement !== t.slot) return;
+  etichetta = etichetta || document.body.appendChild(mk('div', ''));
+  etichetta.id = 'arcoNome'; etichetta.textContent = t.slot.dataset.nome || t.name; etichetta.hidden = false;
+  const s = t.grip.getBoundingClientRect(), c = maniglia.getBoundingClientRect(), w = etichetta.offsetWidth, h = etichetta.offsetHeight;
+  const x = s.left + s.width / 2, y = s.top + s.height / 2, ux = x - (c.left + c.width / 2), uy = y - (c.top + c.height / 2), d = Math.hypot(ux, uy) || 1;
+  etichetta.style.left = clamp(x + ux / d * (30 + w / 2) - w / 2, 4, innerWidth - w - 4) + 'px';
+  etichetta.style.top = clamp(y + uy / d * (30 + h / 2) - h / 2, 4, innerHeight - h - 4) + 'px';
+}
+function nascondiNome() { if (etichetta) etichetta.hidden = true; }
 
 // Con il dito: uno strumento nel menu si stacca tenendolo premuto un attimo (così il menu si può
 // ancora scorrere col dito); uno già fuori si trascina subito. Finché lo si trascina, il browser
@@ -33,7 +146,8 @@ function startToolDrag(e, t) {
     if (drag !== d) return;
     d.presa = true; d.timer = null;
     t.el.classList.add('preso');
-    try { if (window.LIBRE_NATIVO && LIBRE_NATIVO.disponibile) LIBRE_NATIVO.vibra(15); else if (navigator.vibrate) navigator.vibrate(15); } catch {}
+    mostraNome(t);
+    if (window.LibreAptico) LibreAptico.colpo(0.7, 0.5);
   }, PRESA_DITO);
 }
 // mentre un dito tiene uno strumento, niente scorrimento della pagina
@@ -44,6 +158,7 @@ function registerTool(id, el, grip, name) {
   slotsEl.appendChild(slot); slot.appendChild(el);               // all'inizio tutti stanno nel menu
   const t = { id, el, grip, slot, name, docked: true };
   TOOLS.push(t);
+  nomiStrumenti();
   if (window.LibreFinestre) LibreFinestre.registra(t);           // sul computer il pannello si apre come finestra mobile (finestre.js)
   // si osserva il contenuto intero (non solo i pezzi che c'erano all'inizio): righe nuove dei turni,
   // finestre messe nella cartella, testi che vanno a capo… il pannello aperto si allunga da solo
@@ -77,7 +192,9 @@ function dockTool(t) {                                           // dentro il me
   if (!t.temp) settings.tools[t.id] = { docked: true };
 }
 function placeTool(t, x, y) {
-  x = clamp(x, 0, Math.max(0, innerWidth - t.el.offsetWidth)); y = clamp(y, 0, Math.max(0, innerHeight - t.el.offsetHeight));
+  const tacca = coricato() ? getComputedStyle(document.documentElement) : null;   // mai sotto la striscia nera
+  const sx = tacca ? parseFloat(tacca.getPropertyValue('--sa-left')) || 0 : 0, dx = tacca ? parseFloat(tacca.getPropertyValue('--sa-right')) || 0 : 0;
+  x = clamp(x, sx, Math.max(sx, innerWidth - dx - t.el.offsetWidth)); y = clamp(y, 0, Math.max(0, innerHeight - t.el.offsetHeight));
   t.el.style.left = x + 'px'; t.el.style.top = y + 'px';
   if (!t.temp) settings.tools[t.id] = { docked: false, x, y };
 }
@@ -101,6 +218,7 @@ addEventListener('pointermove', e => {
   if (!drag.on) {
     if (Math.hypot(dx, dy) < (drag.dito ? 3 : 6)) return;        // sotto i 6 px è ancora un clic
     drag.on = true; t.el.classList.add('dragging');
+    nascondiNome();
     t.docked = t.docked || (t.temp && !!t.slot && t.el.parentElement === t.slot);
     if (t.docked) floatTool(t, drag.ox, drag.oy);
     if (window.LibreFinestre && !t.temp) LibreFinestre.solleva(t, true);   // sopra le finestre aperte, non sotto
@@ -121,6 +239,7 @@ function dragEnd(e) {
   if (drag.timer) clearTimeout(drag.timer);
   drag = null;
   t.el.classList.remove('preso');
+  nascondiNome();
   const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };      // il rilascio non deve contare come clic
   if (!was) {
     if (preso) { addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 400); }
@@ -200,7 +319,7 @@ const penBox = mk('div', 'tool glass',
      <div class="trow" id="penSw"></div>
      <label class="trow">Spessore <input id="penW" type="range" min="1" max="24" step="1"> <output id="penWOut"></output> px</label>
      <label class="trow"><input id="penFill" type="checkbox"> Riempi le forme</label>
-     <div class="trow"><button id="penUndo" type="button">⟦rightArrowCurvingLeft⟧ Annulla</button><button id="penClear" type="button">⟦wastebasket⟧ Cancella livello</button></div>
+     <div class="trow"><button id="penUndo" type="button">⟦rightArrowCurvingLeft⟧ Annulla&#8288;</button><button id="penClear" type="button">⟦wastebasket⟧ Cancella livello</button></div>
    </div>`));
 penBox.id = 'penBox'; document.body.appendChild(penBox);        // serve nel documento per trovare i suoi elementi
 const penGrip = penBox.querySelector('.tgrip');
@@ -435,7 +554,8 @@ function openTextEditor(cx, cy, existing) {
 }
 function editText(el) { const r = el.getBoundingClientRect(); openTextEditor(r.left, r.top, el); }
 viewport.addEventListener('dblclick', e => {
-  const p = e.target.closest('.photo.shape');
+  const sotto = document.elementFromPoint(e.clientX, e.clientY) || e.target;   // il puntatore è «catturato» dalla mappa
+  const p = sotto.closest && sotto.closest('.photo.shape');
   if (p && p._shape.t === 'text') editText(p);
 });
 
@@ -604,7 +724,8 @@ function tokUrl() {
   const txt = esc(tok.name.trim().split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3).toUpperCase());
   const ring = tok.noRing ? '' : `stroke="${tok.ring}" stroke-width="8"`;
   const shape = tok.round ? `<circle cx="64" cy="64" r="60" fill="${tok.color}" ${ring}/>` : `<rect x="4" y="4" width="120" height="120" rx="14" fill="${tok.color}" ${ring}/>`;
-  return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">${shape}<text x="64" y="66" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-weight="700" font-size="${txt.length > 2 ? 40 : 52}" fill="${onColor(tok.color)}">${txt}</text></svg>`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">${shape}<text x="64" y="66" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-weight="700" font-size="${txt.length > 2 ? 40 : 52}" fill="${onColor(tok.color)}">${txt}</text></svg>`;
+  return 'data:image/svg+xml;base64,' + btoa(String.fromCharCode(...new TextEncoder().encode(svg)));   // la forma che il server accetta da un giocatore
 }
 function refreshTok() {
   $('tkRound').classList.toggle('on', tok.round); $('tkSquare').classList.toggle('on', !tok.round);
@@ -825,6 +946,22 @@ function setPublicScene(id) {
   sendToPlayers('scene', id ? sceneSummary(scenes.find(s => s.id === id)) : null);
   renderSceneUI(); scheduleBoardSave();
 }
+// «Mostra ai giocatori» da un'immagine: una scena cinematografica con quello sfondo (la stessa di prima, se c'è già)
+async function mostraImmagine(a) {
+  captureScene();
+  const url = rifImmagine(a.url);
+  let sc = scenes.find(s => s.type === 'cinematic' && s.bg && (s.bg.url === url || (a.id != null && s.bg.aid === a.id)));
+  if (!sc) {
+    const anim = a.anim === undefined ? await SFONDO_ANIM.tipoDaUrl(a.url, a.name) : a.anim;
+    const bg = await loadBg(a.url, a.id, anim);
+    if (!bg) { setStatus('⟦crossMark⟧ ' + tr('Non riesco a leggere questa immagine.')); return; }
+    sc = newScene(String(a.name).replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 40) || tr('Immagine'), 'cinematic');
+    sc.bg = { x: bg.x, y: bg.y, w: bg.w, h: bg.h, url, aid: a.id, anim: anim || undefined };
+    sc.board = { x: bg.x, y: bg.y, w: bg.w, h: bg.h };
+    scenes.push(sc);
+  }
+  setPublicScene(sc.id);
+}
 const badge = mk('button', '', ''); badge.id = 'publicBadge'; badge.type = 'button';
 $('dock').appendChild(badge);
 badge.addEventListener('click', () => { const p = getPublicScene(); if (p && p !== cur) switchScene(p.id); });
@@ -887,7 +1024,7 @@ function assetMenu(a) {
     { label: 'Aggiungi alla mappa', off: SFONDO_ANIM.eVideoNome(a.name), fn: () => addPhotoToMap(a.url, null, a.id) },
     { label: '⟦framedPicture⟧ Usa come sfondo della scena', fn: () => setBackground(a.url, a.id, { anim: a.anim, nome: a.name }) },
     { label: 'Sposta in', items: folders.map(f => ({ label: f.name || 'Principale', fn: () => act(() => store.move(a, f.name)) })) },
-    '-', { label: 'Elimina', danger: true, fn: () => confirm(`Eliminare «${a.name}» dagli assets?`) && act(() => store.remove(a)) }
+    '-', { label: 'Elimina', danger: true, fn: () => confirm(tr('Eliminare «{name}» dalle immagini?', { name: a.name })) && act(() => store.remove(a)) }
   ];
 }
 function folderMenu(name) {
@@ -916,7 +1053,7 @@ function sceneRowMenu(row) {
   ];
 }
 const sideMenu = () => [
-  ...[['chat', '⟦speechBalloon⟧ Chat'], ['assets', '⟦artistPalette⟧ Assets'], ['sheets', '⟦scroll⟧ Schede'], ['settings', '⟦gear⟧ Impostazioni']].map(([k, l]) => ({ label: 'Vai a ' + l, fn: () => document.querySelector(`.tab[data-tab="${k}"]`).click() })),
+  ...[['chat', '⟦speechBalloon⟧ Chat'], ['assets', '⟦artistPalette⟧ Immagini'], ['sheets', '⟦scroll⟧ Schede'], ['settings', '⟦gear⟧ Impostazioni']].map(([k, l]) => ({ label: 'Vai a ' + l, fn: () => document.querySelector(`.tab[data-tab="${k}"]`).click() })),
   '-', { label: 'Larghezza standard del menu', fn: () => setSideW(SIDE_DEFAULT, true) }, { label: 'Chiudi il menu laterale', fn: () => sideToggle.click() }
 ];
 function contextItems(t, e) {
@@ -1114,7 +1251,7 @@ const chatPaneMenu = () => [
 // Resta sempre apribile da Impostazioni › «Mostra la guida dei comandi». «Non mostrare più» è ancora accettato.
 const GUIDA_VERSIONE = 1;
 const guidaNascosta = () => { try { return +localStorage.getItem('vtt-help-nascosta') || 0; } catch { return 0; } };
-// (la guida non si apre più da sola a partita cominciata: si legge prima di entrare, vedi voce.js › LIBRE_PRIMA)
+// (la guida non si apre più da sola: i comandi stanno anche nel tutorial di chi gioca, vedi tappe.js)
 $('helpOk').addEventListener('click', () => $('helpDialog').close());
 if ($('helpMai')) $('helpMai').addEventListener('click', () => { try { localStorage.setItem('vtt-help-nascosta', String(GUIDA_VERSIONE)); } catch {} $('helpDialog').close(); });
 $('helpOpen').addEventListener('click', () => $('helpDialog').showModal());
@@ -1125,7 +1262,11 @@ function afterBoardLoad() {                                      // chiamata da 
   if (!PEN_TOOLS.some(t => t[0] === settings.pen.tool)) settings.pen.tool = 'pen';
   applySheetStyle(); syncSheetForm(); syncExtraForm(); syncPen(); rulerTitle(); applyHidden(); refreshPen();
   for (const t of TOOLS) { const st = settings.tools[t.id]; if (st && st.docked === false && t.docked) floatTool(t, st.x, st.y); }
-  setDrawer(settings.drawerOpen !== false); setDock(settings.dockOpen !== false);
+  // sul telefono il menu degli strumenti parte chiuso (la mappa ha tutto lo schermo): la scelta
+  // salvata nella campagna resta quella del computer
+  if (aScomparsa()) drawer.classList.add('closed');
+  else setDrawer(settings.drawerOpen !== false);
+  setDock(settings.dockOpen !== false);
   renderSceneUI(); renderChatTabs(); renderChat();
   loadSheets().then(() => { updateTokenBars(); if (typeof parkRestore === 'function') parkRestore(); });
   if (typeof musicRestore === 'function') musicRestore();

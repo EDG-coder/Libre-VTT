@@ -22,6 +22,7 @@ const SVG = require('../condiviso/svg-pulito.js');
 const { intestazioniPagina, segretoOk } = require('./csp.js');
 const DISCORD = require('./discord-presenza.js');
 const ORE = require('./ore-gioco.js');
+const LIBRERIA = require('./libreria.js');
 // ---------- Musica dal computer: le canzoni stanno nella cartella musica/ della campagna ----------
 const MUSICA = path.join(CAMP, 'musica');
 const MAX_MUSICA = 40 * 1024 * 1024;
@@ -34,17 +35,19 @@ const ASSET_MIME = new Set([...Object.keys(TYPE_EXT), 'application/json', ...new
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.bmp': 'image/bmp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.pdf': 'application/pdf'
+  '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.bmp': 'image/bmp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.pdf': 'application/pdf',
+  '.glb': 'model/gltf-binary', '.wasm': 'application/wasm'              // dadi 3D con modello (lib/dadi-modelli/ e plugin)
 };
 
 const DATA = path.join(CAMP, 'data');           // chat e stato della mappa (restano anche se spegni il server)
-const STATE_KEYS = new Set(['board', 'chat', 'sheets', 'chats', 'notes', 'docs']);
+const STATE_KEYS = new Set(['board', 'chat', 'sheets', 'chats', 'notes', 'docs', 'mapmaker']);
 // I plugin (Documenti › LIBRE VTT › Plugins): quali applicare lo decide la rotellina della home (vedi server/plugins.js)
 const PLUGINS = process.env.LIBRE_PLUGINS_DIR && process.env.LIBRE_PLUGINS_STATE
   ? require('./plugins.js').createPlugins({ dir: path.resolve(process.env.LIBRE_PLUGINS_DIR), stateFile: path.resolve(process.env.LIBRE_PLUGINS_STATE),
     appVersion: String((() => { try { return require('../package.json').version; } catch { return ''; } })()) })
   : null;
-const { cleanCss, hashFiles, MAX_SHARE } = require('./plugins.js');
+const { pulisci: cleanCss } = require('../condiviso/css-pulito.js');
+const { hashFiles, MAX_SHARE } = require('./plugins.js');
 // I plugin con accesso completo che il master di una partita ha condiviso e che chi gioca ha accettato: il tavolo
 // li riceve dal collegamento e li lascia qui, SOLO IN MEMORIA (spegnendo LIBRE VTT spariscono), perché il browser
 // possa importarli come un modulo con i loro file accanto. Si tengono solo se i file danno proprio l'impronta
@@ -74,6 +77,7 @@ function salvaRicevuto(req, res) {
     json(res, 200, { ok: true });
   });
 }
+let codiceSbagli = 0, codiceBloccoFino = 0;           // tentativi sbagliati del codice genitore (si aspetta 30 secondi dopo 3)
 const BOOT = Date.now();               // cambia a ogni avvio del server (serve per mostrare la guida una volta)
 
 fs.mkdirSync(ASSETS, { recursive: true });
@@ -386,6 +390,8 @@ function esportaSistema(res) {
 // stanno nella campagna (compendio/<id>/). Ogni pacchetto: pacchetto.json + voci/<tipo>.json (+ immagini/).
 // compendio/visibilita.json: { pacchetti: { id: 'tutti'|'master' }, voci: { 'pacchetto|voce': 'master'|'tutti' }, giocatoriImportano: bool }
 const COMP = path.join(CAMP, 'compendio');
+// da un pacchetto e dal sistema della campagna escono solo dati e immagini, mai pagine o codice
+const tipoDiDati = f => { const e = path.extname(f).toLowerCase(); return e === '.json' || IMG.has(e) ? MIME[e] : null; };
 // I manuali importati (letti da un PDF che l'utente possiede) non stanno nella campagna ma in un catalogo
 // privato dell'utente: vedi manuali-privati.js. Non si esportano e non vanno mai in rete.
 const MANUALI_P = require('./manuali-privati.js');
@@ -700,6 +706,14 @@ function handle(req, res) {
     if (route === 'DELETE /api/suoni') return eliminaBrano(res, q, SUONI);
     if (route === 'POST /api/folders') return createFolder(res, q);
     if (route === 'DELETE /api/folders') return deleteFolder(res, q);
+    // la libreria dei pacchetti extra (stili, mappe, suoni): server/libreria.js
+    if (route === 'GET /api/libreria') return LIBRERIA.stato().then(x => json(res, 200, x), e => send(res, 500, e.message));
+    if (route === 'GET /api/libreria/installati') return json(res, 200, { installati: LIBRERIA.installati() });
+    if (route === 'GET /api/libreria/progresso') return json(res, 200, LIBRERIA.progresso());
+    if (route === 'POST /api/libreria') return LIBRERIA.scarica(q.get('id')).then(x => json(res, 201, x), e => send(res, 502, e.message));
+    if (route === 'DELETE /api/libreria') {
+      try { LIBRERIA.rimuovi(q.get('id')); return json(res, 200, { ok: true }); } catch (e) { return send(res, 400, e.message); }
+    }
     if (route === 'GET /api/discord') return json(res, 200, DISCORD.stato());
     if (route === 'POST /api/discord') {
       const parti = []; let n = 0;
@@ -727,9 +741,25 @@ function handle(req, res) {
       if (!f) return send(res, 404, 'no', 'text/plain; charset=utf-8');
       let v = {}; try { v = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* ancora niente */ }
       const { attiva, parole, predefinite, immagini, soglia } = v;
-      return json(res, 200, { chiesto: true, attiva: !!attiva, parole: parole || [], predefinite: predefinite !== false, immagini: immagini !== false, soglia: soglia || 60 });
+      return json(res, 200, { chiesto: true, attiva: !!attiva, bambino: !!v.bambino, eta: v.eta | 0, salta: v.salta || {}, parole: parole || [], predefinite: predefinite !== false, immagini: immagini !== false, soglia: soglia || 60 });
     }
-    if (route === 'GET /api/backup' || route.startsWith('POST /api/backup') || route.startsWith('PUT /api/backup/') || route === 'DELETE /api/backup') return BACKUP.gestisci(req, res, route, q);
+    if (route === 'POST /api/bambino/codice') {        // il tavolo chiede se il codice genitore è giusto (l'impronta resta qui, nel programma)
+      const f = process.env.LIBRE_BAMBINO_FILE;
+      if (!f) return send(res, 404, 'no', 'text/plain; charset=utf-8');
+      const ora = Date.now();
+      if (ora < codiceBloccoFino) return json(res, 429, { ok: false, attesa: Math.ceil((codiceBloccoFino - ora) / 1000) });
+      let v = {}; try { v = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* ancora niente */ }
+      let corpo = ''; req.on('data', d => { if (corpo.length < 2000) corpo += d; });
+      return req.on('end', () => {
+        let c = ''; try { c = String((JSON.parse(corpo) || {}).codice || ''); } catch { /* vuoto */ }
+        let h = require('crypto').createHash('sha256').update(String(v.sale) + '|' + c).digest('hex');
+        for (let i = 0; i < 20000; i++) h = require('crypto').createHash('sha256').update(h + v.sale).digest('hex');
+        const giusto = !!v.hash && h === v.hash;
+        if (giusto) codiceSbagli = 0; else if (++codiceSbagli >= 3) { codiceBloccoFino = Date.now() + 30000; codiceSbagli = 0; }
+        json(res, 200, { ok: giusto });
+      });
+    }
+    if (route === 'GET /api/backup' || route === 'GET /api/backup/usata' || route.startsWith('POST /api/backup') || route.startsWith('PUT /api/backup/') || route === 'DELETE /api/backup') return BACKUP.gestisci(req, res, route, q);
     if (route === 'GET /api/state') return getState(res, q);
     if (route === 'PUT /api/state') return saveState(req, res, q);
     if (route === 'GET /api/miniatura') return getMini(res, q);
@@ -784,6 +814,14 @@ function handle(req, res) {
     if (!okBrano(n)) return send(res, 404, 'Non trovato');
     return mandaAudio(req, res, path.join(MUSICA, n), AUDIO[path.extname(n).toLowerCase()]);
   }
+  // i file dei pacchetti extra scaricati (solo immagini, audio e scene dell'elenco del pacchetto)
+  const extra = /^\/libreria\/([a-z0-9-]+)\/(.+)$/.exec(rel);
+  if (extra) {
+    const f = LIBRERIA.file(extra[1], extra[2]);
+    if (!f) return send(res, 404, 'Non trovato');
+    const est = path.extname(f).toLowerCase();
+    return fs.readFile(f, (err, d) => err ? send(res, 404, 'Non trovato') : send(res, 200, d, MIME[est] || AUDIO[est] || 'application/octet-stream'));
+  }
   // i suoni della soundboard (suoni/)
   if (rel.startsWith('/suoni/')) {
     const n = rel.slice(7);
@@ -832,14 +870,14 @@ function handle(req, res) {
   }
   // i pacchetti del compendio della campagna
   if (rel.startsWith('/compendio/')) {
-    const file = path.join(COMP, rel.slice(11)), type = MIME[path.extname(file).toLowerCase()];
+    const file = path.join(COMP, rel.slice(11)), type = tipoDiDati(file);
     if (!file.startsWith(COMP + path.sep) || !type || rel.includes('/.')) return send(res, 404, 'Non trovato');
     return fs.readFile(file, (err, d) => err ? send(res, 404, 'Non trovato') : send(res, 200, d, type));
   }
   // i file del sistema di gioco della campagna (sistema.json, formule.json, compendio, lingue)
   if (rel.startsWith('/sistema/')) {
     const dir = cartellaSistema().dir, file = path.join(dir, rel.slice(9));
-    const type = MIME[path.extname(file).toLowerCase()];
+    const type = tipoDiDati(file);
     if (!file.startsWith(dir + path.sep) || !type) return send(res, 404, 'Non trovato');
     return fs.readFile(file, (err, d) => err ? send(res, 404, 'Non trovato') : send(res, 200, d, type));
   }

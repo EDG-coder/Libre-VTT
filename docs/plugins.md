@@ -58,6 +58,8 @@ Code, field names and function names are in English; the texts players see can h
 | `name`, `description` | A text, or one text per language |
 | `version` | `1.0.0` |
 | `libreVtt` | The LIBRE VTT versions it works with: `>=3.8`, `>=3.8 <4`, `^3.8` |
+| `eta`, `etaMotivi` | Recommended age (`3`, `7`, `12`, `16`) and why, in `it` and `en`; used by child mode (criteria in [plugin-contributing-template.md](plugin-contributing-template.md)) |
+| `filtro` | 16+ only: `{ "salta": true, "motivo": {…} }` asks the player not to filter the texts the plugin writes |
 | `api` | The plugin API version (today `1`) |
 | `access` | `sandbox` (normal) or `full` (full access, with the two warnings) |
 | `permissions` | Only for `sandbox`: `chat.read`, `chat.write`, `chat.commands`, `ui.buttons`, `ui.notify`, `game.read`, `game.write`, `plugin.net` |
@@ -120,12 +122,36 @@ export function deactivate(vtt) {}
 | `vtt.on('scene.changed', fn)` | — | The scene changed: `{ id }` |
 | `vtt.chat.write(text)` | `chat.write` | Writes in chat on behalf of whoever uses the plugin |
 | `vtt.commands.add(name, fn, info)` | `chat.commands` | `/name arguments` in chat calls `fn(arguments, text)` instead of sending the message. `info` (optional, a string or `{ description, usage }`) is shown in the chat suggestions menu and in `/help` |
-| `vtt.ui.button({ label, title, onClick })` | `ui.buttons` | A button at the top centre of the table |
+| `vtt.ui.button({ label, title, onClick, haptic })` | `ui.buttons` | A button at the top centre of the table. `haptic` (optional) sets how it feels on phones, see [Haptic touch](#haptic-touch) |
 | `vtt.ui.notify(text)` | `ui.notify` | A notice that disappears after 5 seconds |
 | `vtt.storage.get(k)`, `vtt.storage.set(k, v)` | — | Plugin data on this computer |
+| `vtt.haptics.set(selector, how)`, `vtt.haptics.tap(how)` | full access only | Haptic touch of any button of the table (see below) |
 | `vtt.hook(name, { before, replace, after })` | full access only | Hooks into a table function (see below) |
 | `vtt.registry.list()` | full access only | All the functions you can hook into |
 | `vtt.onCleanup(fn)` | full access only | `fn` is called when the plugin is removed |
+
+### Haptic touch
+
+In the phone apps every button clicks under the finger, with a strength and sharpness computed from the button and the
+touch. A plugin can say how its buttons feel. `how` is:
+
+- `false`: silent;
+- `'light'`, `'medium'` or `'heavy'`;
+- `{ strength, sharpness }`, both from 0 to 1 (what you leave out stays computed).
+
+```js
+// both kinds: your own button
+vtt.ui.button({ label: '💥', onClick: boom, haptic: 'heavy' });
+
+// full access only: any button of the table, by CSS selector; the last rule wins
+const off = vtt.haptics.set('#diceTypes button', { sharpness: 1 });
+vtt.haptics.set('.myButton', (element, event) => ({ strength: event.width > 40 ? 0.9 : 0.4 }));   // decided on the spot
+vtt.haptics.tap({ strength: 0.8, sharpness: 0.3 });                                              // a tap of your own
+```
+
+In your own HTML (full access) `data-aptico="off"` or `data-aptico="strength,sharpness"` does the same. Rules go away
+with the plugin. The user's «Tocco aptico» switch always wins. `vtt.haptics` does not exist in older versions: check
+it (`vtt.haptics && …`).
 
 ### Events with a fixed name
 
@@ -201,6 +227,22 @@ The stable names, to prefer because they will not change: `chat.add`, `chat.send
 `scene.renderList`, `board.render`, `sheet.open`, `sheet.renderList`. Other functions are hooked by their internal
 name (`vtt.registry.list().functions`), which can change from one version to the next.
 
+### The map maker (full access)
+
+Nothing in the map maker is closed to a full-access plugin:
+
+- **Any function** can be hooked as `mapmaker.<name>`, generators as `mapmaker.gen.<name>`
+  (`vtt.registry.list().functions` lists them): drawing, tools, mouse and keys, export, apply to scene, copies.
+- **Any list or table** can be changed (`OGG` objects, `TERRENI`, `EDIF` buildings, `STRUMENTI` tools, `catalogo`…)
+  and the state read or set (`mm.stato.P` is the project: cliffs in `P.scogliere`, a wall's material and thickness
+  in `mat` and `sp`; `MATERIALI` and `TINTE_MURO` list the wall materials). `vtt.mapmaker.ready(mm => …)` gives them, for the map
+  maker in the table and for the one in the separate window; `mm.ricostruisci()` redraws the panels.
+- The page itself is `mm.documento` (add buttons, panels, styles).
+
+Events, also for sandbox plugins with `game.read`: `mapmaker.opened`, `mapmaker.closed`, `mapmaker.changed`
+(`{ project }`), `mapmaker.applied` (`{ scene }`). See `examples/plugins/map-maker-example`.
+Function names inside the map maker can change from one version to the next.
+
 When the plugin is removed, LIBRE VTT removes hooks, commands, buttons and listeners by itself. Whatever you changed
 by hand in the page must be put back in `deactivate()` (or with `vtt.onCleanup`).
 
@@ -248,6 +290,30 @@ What can run where:
 If a plugin you made necessary cannot run where a player is (a full-access one, from the website), they are told
 why and cannot join from there. Players with a LIBRE VTT from before this feature cannot receive plugins: if one is
 necessary they are told to update. A dedicated server (`--server`) does not share plugins yet.
+
+## 3D dice with your own model (.glb)
+
+A plugin can replace the look of the 3D dice with a 3D model. No code: just a **.glb** file.
+
+- **The quickest way**: ⚙ › Plugin › *Install from .zip, .glb, .obj or .dae…* (for .obj also pick the .mtl and images together) and pick the `.glb`. LIBRE VTT makes the plugin by itself
+  (`dadi-<name>`). Or, in the dice tray at the table, tick *3D dice model* and press *Choose file…*: the file stays saved in that
+  browser (it works on the website too, nothing is installed).
+- **In a plugin folder**: put one or more `.glb` files in the folder or in `dadi/` (up to 3), or list them in `plugin.json`:
+  `"dadi3d": ["dadi.glb"]`. The plugin is shared with the players like any other (optional or required to enter).
+- **Other formats**: at the table (*Choose file…*) you can also pick an **.obj** (select it together with its **.mtl** and the texture images) or a **.dae**: LIBRE VTT converts it to a .glb and keeps that. An archive (.zip/.rar) must be unpacked first. .blend, .c4d, .max and .skp are closed formats: export them as .glb or .obj from their program.
+- **Other formats**: at the table (*Choose file…*) you can also pick an **.obj** (select it together with its **.mtl** and the texture images) or a **.dae**: LIBRE VTT converts it to a .glb and keeps that. An archive (.zip/.rar) must be unpacked first. .blend, .c4d, .max and .skp are closed formats: export them as .glb or .obj from their program.
+- **The file**: one model with the dice as separate objects named `d4`, `d6`, `d8`, `d10`, `d12`, `d20` (`d100` uses the `d10`), or just one
+  die. An object without a recognisable name is identified by its shape (4, 6, 8, 10, 12 or 20 flat faces). A die that is not in
+  the file keeps the normal look.
+- **What LIBRE VTT does by itself**: finds the flat faces (also with rounded edges or engraved numbers), centres and scales the model,
+  puts the numbers on the right faces (opposite faces add up like on a real die) and keeps the result already rolled. Above
+  20,000 triangles the model is simplified, textures over 2048 px are shrunk, files over 24 MB are refused (a plugin shared
+  with the players: 8 MB). Draco and meshopt compression are supported.
+- **From Blender**: File › Export › glTF 2.0 (.glb), tick *Apply modifiers*, one object per die. Numbers drawn in the texture are
+  covered by the ones LIBRE VTT adds; model the dice without numbers, or with numbers engraved in the mesh.
+- **If the device can't cope** (no WebGL, or too slow) the normal dice come back and a notice appears in that player's chat only.
+
+The engine (three.js, `web/lib/dadi-modelli/`) is loaded only when a model is in use.
 
 ## Security
 

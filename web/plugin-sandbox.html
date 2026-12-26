@@ -48,7 +48,7 @@
       chat: Object.freeze({ write: text => call('chat.write', String(text)) }),
       ui: Object.freeze({
         notify: text => call('ui.notify', String(text)),
-        button: ({ label, title, onClick } = {}) => call('ui.button', { label: String(label || ''), title: String(title || '') })
+        button: ({ label, title, haptic, onClick } = {}) => call('ui.button', { label: String(label || ''), title: String(title || ''), haptic })
           .then(id => { buttons.set(id, onClick); return id; })
       }),
       commands: Object.freeze({

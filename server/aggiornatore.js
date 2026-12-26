@@ -488,7 +488,7 @@ ${envUser ? `<key>EnvironmentVariables</key><dict><key>LIBRE_USERDIR</key><strin
   }
   // Linux: un timer di systemd dell'utente; senza systemd, una riga di cron
   const cartella = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'systemd', 'user');
-  const haSystemd = spawnSync('systemctl', ['--user', '--version'], { encoding: 'utf8' }).status === 0;
+  const haSystemd = spawnSync('systemctl', ['--user', 'show-environment'], { encoding: 'utf8' }).status === 0;
   if (haSystemd) {
     fs.mkdirSync(cartella, { recursive: true });
     fs.writeFileSync(path.join(cartella, 'libre-vtt-aggiorna.service'), `[Unit]
@@ -547,7 +547,7 @@ function togliSistema() {
 }
 
 module.exports = { normalizza, leggiImpostazioni, leggiStato, programmaStanotte, annullaStanotte, prossimaNotte, registraSistema, togliSistema,
-  firmaPossibile, giro, notifica, ultimaRelease, aggiornaSoloFile, riapriFraPoco, confrontaVersioni, MODI, ORE_MIN, ORE_MAX, LOG_FILE, STATO_FILE };
+  firmaPossibile, sommeFirmate, giro, notifica, ultimaRelease, aggiornaSoloFile, riapriFraPoco, confrontaVersioni, MODI, ORE_MIN, ORE_MAX, LOG_FILE, STATO_FILE };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

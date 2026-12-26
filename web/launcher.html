@@ -97,7 +97,7 @@
   #novInstLista ul { margin: 0; padding-left: 20px; } #novInstLista li { margin-bottom: 5px; }
   #aggRiga { text-align: center; margin: 6px 0 0; font-size: .8rem; }
   #aggRiga a { color: var(--muted); }
-  #discordRiga { text-align: center; margin: 14px 0 0; font-size: 13px; }
+  #discordRiga { text-align: center; margin: 14px 0 0; font-size: 13px; text-wrap: balance; }   /* a capo senza lasciare una parola da sola */
   #discordRiga a { color: var(--muted); }
   #discordRiga a:hover { color: #5865f2; }
   #privacyRiga { text-align: center; margin: 6px 0 0; font-size: 13px; }
@@ -210,9 +210,17 @@
     /* sul telefono: icona a sinistra, titolo sopra e spiegazione sotto (come il Tutorial): il titolo non va più a capo */
     .card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 14px; row-gap: 2px; padding: 14px; text-align: left; }
     .card .ic { font-size: 1.9rem; grid-row: span 2; width: 2.4rem; text-align: center; }
-    .cards .card.tutCard { padding: 14px; }
     /* i pulsanti sotto l'elenco delle campagne: due colonne uguali invece di quattro larghezze diverse */
-    .row:has(> #campNuova) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row:has(> #campNuova) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
+    /* «Cosa vuoi fare?» ha l'icona accanto a un blocco solo: occupando due righe lasciava un vuoto sotto */
+    .cards .tutCard .ic { grid-row: auto; }
+    /* sul telefono il tutorial è una riga sola: titolo ed etichetta */
+    .cards .card.tutCard { padding: 8px 14px; min-height: 44px; }
+    .cards .tutCard .ic { font-size: 1.3rem; }
+    .cards .tutCard small { display: none; }
+    /* la campagna prende tutta la larghezza, i suoi pulsanti stanno in fila sotto */
+    .crow { flex-direction: column; }
+    .crow .cact { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; grid-auto-rows: 44px; gap: 6px; }
     .row:has(> #campNuova) > .sp { display: none; }
     .row:has(> #campNuova) > button { width: 100%; justify-content: center; text-align: center; }
     .card b { display: block; }
@@ -245,7 +253,6 @@
   label.spunta input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
   dialog.pref .nota { color: var(--muted); font-size: .8rem; margin: 6px 0 0; line-height: 1.4; }
   dialog.pref .piede { display: flex; justify-content: flex-end; margin-top: 16px; }
-  #sceltaLingua .lingue { flex-direction: column; gap: 8px; }
   /* ---------- plugin ---------- */
   #impPlugin { width: 100%; justify-content: space-between; display: flex; align-items: center; gap: 10px; }
   dialog.pref.plg { width: min(620px, calc(100vw - 24px)); }
@@ -289,14 +296,6 @@
   .avvisoPlg .bottoni { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
   .avvisoPlg button.rischio { background: transparent; border: 1px solid #b3261e; color: #ef6b62; }
   .avvisoPlg button.rischio:disabled { opacity: .4; }
-  #sceltaLingua .lingue button { min-height: 52px; font-size: 1.05rem; }
-  #sceltaAgg { width: min(520px, calc(100vw - 24px)); }
-  #sceltaAgg .scelte { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-  #sceltaAgg .scelte button { display: block; text-align: left; padding: 12px 14px; line-height: 1.35; white-space: normal; }
-  #sceltaAgg .scelte button b { display: block; font-size: 1rem; margin-bottom: 2px; }
-  #sceltaAgg .scelte button span { display: block; font-size: .8rem; color: var(--muted); font-weight: 400; }
-  #sceltaAgg .scelte button.go { border-color: var(--accent); }
-  #sceltaAgg .scelte button.go span { color: inherit; opacity: .85; }
   /* ---------- il tuo ID ---------- */
   .idRiga { display: flex; gap: 8px; }
   .idRiga input { flex: 1; min-width: 0; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; font: inherit; padding: 0 12px; }
@@ -305,44 +304,18 @@
   dialog.pref .nota.ok { color: #57c785; }
 </style>
 <script src="/nativo.js"></script>
+<script src="/aptico.js"></script>
 <link rel="stylesheet" href="/tutorial.css">
 <link rel="stylesheet" href="/modalita-bambino.css">
 <script src="/tutorial-passi.js"></script>
 <script src="/tutorial.js" data-pagina="home"></script>
+<script src="/benvenuto.js"></script>
 </head>
 <body>
 <script>try { window.ATTESA_HOME = LibreAttesa.schermata('Un momento…', { id: 'attesaHome' }); } catch (e) {}</script>
 <button id="ingranaggio" type="button" aria-label="Impostazioni" title="Impostazioni">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.650 1.650 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
 </button>
-
-<dialog class="pref" id="sceltaLingua" aria-labelledby="slTit">
-  <h2 id="slTit">Scegli la lingua</h2>
-  <div class="lingue seg" id="slLingue"></div>
-  <p class="nota">Puoi cambiarla quando vuoi dalla rotellina <svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="18.25 10.23 20.90 10.65 20.90 13.35 18.25 13.77 17.68 15.17 19.25 17.34 17.34 19.25 15.17 17.68 13.77 18.25 13.35 20.90 10.65 20.90 10.23 18.25 8.83 17.68 6.66 19.25 4.75 17.34 6.32 15.17 5.75 13.77 3.10 13.35 3.10 10.65 5.75 10.23 6.32 8.83 4.75 6.66 6.66 4.75 8.83 6.32 10.23 5.75 10.65 3.10 13.35 3.10 13.77 5.75 15.17 6.32 17.34 4.75 19.25 6.66 17.68 8.83"/><circle cx="12" cy="12" r="3"/></svg> nella home.</p>
-</dialog>
-
-<dialog class="pref" id="sceltaAgg" aria-labelledby="saTit">
-  <h2 id="saTit">Come vuoi gli aggiornamenti?</h2>
-  <p class="nota">Scegli una volta sola: quando esce una versione nuova di LIBRE VTT, l'aggiornamento scarica solo i file cambiati e il programma si riapre da solo.</p>
-  <div class="scelte" id="saScelte">
-    <button class="b" type="button" data-v="sempre"><b>Automatici</b><span>Con LIBRE VTT chiuso li scarica e li installa da solo. Mai durante una partita.</span></button>
-    <button class="b go" type="button" data-v="chiedi"><b>Chiedimi prima</b><span>Ti avvisa e tu scegli: subito o stanotte. Consigliato.</span></button>
-    <button class="b" type="button" data-v="mai"><b>Nessun controllo automatico</b><span>Li cerca solo quando apri LIBRE VTT.</span></button>
-  </div>
-  <p class="nota">Puoi cambiare idea quando vuoi dalla rotellina, sezione Aggiornamenti.</p>
-  <p class="nota err hide" id="saErr" role="status"></p>
-</dialog>
-
-<dialog class="pref" id="sceltaId" aria-labelledby="siTit">
-  <h2 id="siTit">Scegli il tuo ID</h2>
-  <p class="nota">È il tuo nome utente in LIBRE VTT, uguale in tutte le campagne: il master lo vede ma non lo può cambiare. Il nome con cui ti vedono al tavolo invece è di ogni campagna, e lo cambi lì.</p>
-  <form class="idRiga" id="siForm" style="margin-top:12px">
-    <input type="text" id="siId" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Es. pino_88" aria-label="Il tuo ID">
-    <button class="b go" type="submit">Va bene</button>
-  </form>
-  <p class="nota" id="siEsito" role="status">Da 3 a 24 caratteri: lettere, numeri, «_», «-» e «.». Puoi cambiarlo quando vuoi dalla rotellina <svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="18.25 10.23 20.90 10.65 20.90 13.35 18.25 13.77 17.68 15.17 19.25 17.34 17.34 19.25 15.17 17.68 13.77 18.25 13.35 20.90 10.65 20.90 10.23 18.25 8.83 17.68 6.66 19.25 4.75 17.34 6.32 15.17 5.75 13.77 3.10 13.35 3.10 10.65 5.75 10.23 6.32 8.83 4.75 6.66 6.66 4.75 8.83 6.32 10.23 5.75 10.65 3.10 13.35 3.10 13.77 5.75 15.17 6.32 17.34 4.75 19.25 6.66 17.68 8.83"/><circle cx="12" cy="12" r="3"/></svg>.</p>
-</dialog>
 
 <dialog class="pref" id="impostazioni" aria-labelledby="impTit">
   <h2 id="impTit">Impostazioni</h2>
@@ -368,7 +341,7 @@
   <div id="impAggBlocco">
     <h3>Aggiornamenti</h3>
     <div class="seg" id="impAggModo">
-      <button type="button" data-v="mai">Mai</button><button type="button" data-v="chiedi">Chiedi</button><button type="button" data-v="sempre">Sempre</button>
+      <button type="button" data-v="mai">All'apertura</button><button type="button" data-v="chiedi">Chiedi</button><button type="button" data-v="sempre">Sempre</button>
     </div>
     <p class="nota" id="impAggNota"></p>
     <h4>Ogni quanto controllare</h4>
@@ -441,9 +414,9 @@
   <div class="plgPiede">
     <div class="gruppo">
       <button class="b" type="button" id="plgApri"><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 19l2.5-8h15.5l-2.5 8z"/></svg> Apri la cartella</button>
-      <button class="b" type="button" id="plgZip">Installa da .zip…</button>
+      <button class="b" type="button" id="plgZip">Installa da .zip, .glb, .obj o .dae…</button>
       <button class="b" type="button" id="plgNessuno">Togli tutti</button>
-      <input type="file" id="plgZipFile" accept=".zip,application/zip" hidden>
+      <input type="file" id="plgZipFile" accept=".zip,.glb,.obj,.mtl,.dae,.png,.jpg,.jpeg,.webp,.tga,.bmp,application/zip,model/gltf-binary" multiple hidden>
     </div>
     <button class="b go" type="button" id="plgChiudi">Fatto</button>
   </div>
@@ -577,6 +550,7 @@
       <button class="b" id="campIndietro">Indietro</button>
     </div>
     <p class="note" id="campNota"></p>
+    <div class="soloPc hide" id="campCartelle" style="margin-top:10px"></div>
   </div>
 
   <div class="box hide" id="boxSfoglia">
@@ -815,13 +789,15 @@ $('impRelaySalva').onclick = async () => {
   carica();
 };
 
+// dalla cripta di prova: «Preparo una sessione»
+let stradaChiesta = new URLSearchParams(location.search).get('strada');
 async function carica() {
   try {
     const r = await fetch('/api/stato');
     S = await r.json();
     if (S.pref) prefDaServer(S.pref, S.finestraScala);
-    controllaId();
-    controllaAggPrimaVolta();
+    benvenuto();
+    if (stradaChiesta === 'tappe') { stradaChiesta = null; window._andato = true; history.replaceState(null, '', '/'); await scegliStrada('tappe'); window._andato = false; }
     if (S.log) { $('log').replaceChildren(); S.log.forEach(logLine); }
     disegna();
   } catch {}
@@ -954,6 +930,7 @@ function disegnaCampagne(r) {
       : 'Non hai ancora nessuna campagna: creane una nuova, oppure apri la cartella di una campagna che ti hanno dato.'));
     return;
   }
+  disegnaCartelle(r);
   r.lista.forEach((c, i) => {
     const ultima = !!r.ultima && c.path === r.ultima && c.esiste;
     const row = el('div', 'crow' + (ultima ? ' prima' : ''));
@@ -985,8 +962,8 @@ function disegnaCampagne(r) {
     cc.onclick = () => esporta(c.path, cc, true);
     act.append(ex, cc);
     const nrm = x => String(x || '').replace(/\\/g, '/').replace(/\/+$/, '');
-    const inCampagne = !!r.home && nrm(c.path).startsWith(nrm(r.home) + '/');
-    if (!c.vecchia && !inCampagne) {                 // fuori dalla cartella Campagne: si può solo togliere dall'elenco
+    const inCampagne = (r.cartelle || [r.home]).some(h => h && nrm(c.path).startsWith(nrm(h) + '/'));
+    if (!c.vecchia && (!inCampagne || !c.esiste)) {                 // fuori dalla cartella Campagne: si può solo togliere dall'elenco
       const via = el('button', '', '✕'); via.type = 'button'; via.title = 'Togli dall\'elenco (la cartella resta dov\'è)';
       via.onclick = async () => disegnaCampagne(await post('/api/campagna/dimentica', { path: c.path }));
       act.append(via);
@@ -999,6 +976,40 @@ function disegnaCampagne(r) {
     row.append(main, act);
     L.append(row);
   });
+}
+// Le cartelle dove si cercano le campagne (solo computer): si possono aggiungere altre, e scegliere dove vanno le nuove.
+function disegnaCartelle(r) {
+  const box = $('campCartelle'), tr = window.tr || (x => x);
+  box.replaceChildren();
+  if (NAT.disponibile || !r.cartelle) { box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  const det = el('details'), sm = el('summary', '', tr('Cartelle delle campagne'));
+  det.append(sm, el('p', 'note', tr('LIBRE VTT cerca le campagne in queste cartelle: ogni cartella che ci sta dentro è una campagna. Le campagne nuove vanno in quella segnata «per le nuove».')));
+  for (const d of r.cartelle) {
+    const riga = el('div', 'row'); riga.style.margin = '4px 0';
+    const t = el('bdi', '', d); t.dir = 'ltr'; t.style.flex = '1'; t.style.wordBreak = 'break-all';
+    riga.append(t);
+    if (nrm0(d) === nrm0(r.home)) riga.append(el('span', 'tag', tr('per le nuove')));
+    else { const n = el('button', 'b', tr('Per le nuove')); n.type = 'button'; n.onclick = async () => aggiornaCartelle({ nuove: d }); riga.append(n); }
+    if (nrm0(d) !== nrm0(r.base)) { const x = el('button', 'b', '✕'); x.type = 'button'; x.title = tr('Togli dall\'elenco (la cartella resta dov\'è)'); x.onclick = () => aggiornaCartelle({ togli: d }); riga.append(x); }
+    det.append(riga);
+  }
+  const add = el('button', 'b', tr('＋ Aggiungi una cartella…')); add.type = 'button';
+  add.onclick = async () => {
+    add.disabled = true;
+    try { const c = await post('/api/campagna/scegli', { titolo: 'Scegli una cartella che contiene campagne' }); if (c.path) await aggiornaCartelle({ aggiungi: c.path }); }
+    finally { add.disabled = false; }
+  };
+  det.append(add);
+  if (box.dataset.aperto) det.open = true;
+  det.ontoggle = () => { box.dataset.aperto = det.open ? '1' : ''; };
+  box.append(det);
+}
+const nrm0 = x => String(x || '').replace(/\\/g, '/').replace(/\/+$/, '');
+async function aggiornaCartelle(m) {
+  const r = await post('/api/campagna/cartelle', m);
+  if (r && r.errore) erroreCamp(r.errore); else erroreCamp('');
+  disegnaCampagne(r);
 }
 async function eliminaCampagna(c) {
   const tr = window.tr || (x => x);
@@ -1178,18 +1189,30 @@ $('prontoCampMostra').onclick = () => S.campagna && post('/api/campagna/mostra',
 // le porte le sceglie l'avviatore (se quelle di sempre sono occupate da altri programmi ne usa altre)
 const P = () => S.porte || {};
 const urlTavolo = () => `http://127.0.0.1:${P().web || 3000}/?gs=${S.mode === 'solo' ? 0 : (P().game || 4000)}&ui=${P().ui || location.port}`
-  + `&lang=${I18N.lingua}&pref=${encodeURIComponent(JSON.stringify(PREF))}` + (window.LIBRE_TUTORIAL ? LIBRE_TUTORIAL.param() : '');
+  + `&lang=${I18N.lingua}&pref=${encodeURIComponent(JSON.stringify(PREF))}` + (stradaProssima ? '&tut=' + stradaProssima : window.LIBRE_TUTORIAL ? LIBRE_TUTORIAL.param() : '');
+let stradaProssima = '';                     // con cosa si apre il tavolo: prova, tappe o giocatore
+// «Cosa vuoi fare?»: la scelta del primo avvio, e la stessa dalla card della home
+async function scegliStrada(k) {
+  if (k === 'prova') { stradaProssima = 'prova'; inPartenza = true; mostraSolo(null); azione({ what: 'prova' }); }
+  else if (k === 'tappe') {
+    let dir = null; try { dir = localStorage.getItem('libre-sessione'); } catch {}
+    const lista = await fetch('/api/campagne').then(r => r.json()).then(r => r.lista || []).catch(() => []);
+    if (!dir || !lista.some(c => c.path === dir && c.esiste)) {
+      // la campagna della guida nasce già con le regole, come dal modulo: se no la home le chiede alla riapertura
+      const r = await post('/api/campagna/nuova', { nome: (window.tr || (x => x))('La mia prima sessione'), lingua: I18N.lingua, sistema: 'dnd5e-2014' });
+      if (r.errore) { mostraSolo('boxCamp'); erroreCamp(r.errore); return; }
+      dir = r.path; try { localStorage.setItem('libre-sessione', dir); } catch {}
+    }
+    stradaProssima = 'tappe'; inPartenza = true; mostraSolo(null); azione({ what: 'solo', campagna: dir });
+  } else if (k === 'entro') { stradaProssima = 'giocatore'; $('scelte').classList.add('hide'); $('boxJoin').classList.remove('hide'); apriUnite(); $('codice').focus(); }
+}
+window.LIBRE_COSA_FARE = async () => scegliStrada(await LIBRE_BENVENUTO.cosaFare({ nome: S.idUtente, no: 'Chiudi' }));
 const passa = () => { try { fetch('/api/passaggio', { keepalive: true }).catch(() => {}); } catch {} };
-// Prima di entrare in una partita si risponde a tutto quello che serve (ID, guida, lettore dello schermo): dentro non si chiede più niente.
+// Prima di entrare in una partita serve l'ID (lo si sceglie nel benvenuto).
 async function primaDiEntrare(vai) {
   if (!S.idUtente && 'idUtente' in S) {
-    controllaId();
+    await benvenuto();
     await new Promise(ok => { const t = setInterval(() => { if (S.idUtente) { clearInterval(t); ok(); } }, 300); });
-  }
-  if (window.LIBRE_PRIMA) {
-    await LIBRE_PRIMA.assicura();
-    // la scelta della voce arriva al server un attimo dopo il clic: il tavolo la riceve nell'indirizzo, quindi si aspetta
-    for (let i = 0; i < 30 && !(window.LIBRE_VOCE && LIBRE_VOCE.modo && PREF.voce); i++) await new Promise(r => setTimeout(r, 100));
   }
   vai();
 }
@@ -1248,7 +1271,6 @@ function prefDaServer(p, fs) {
     if (!NAT.disponibile && !fs && Math.abs((p.dpr || 0) - devicePixelRatio) > .01) mandaPref({ dpr: devicePixelRatio });
     if (p.lingua && p.lingua !== I18N.lingua) I18N.imposta(p.lingua);
     else if (!p.lingua && I18N.scelta) mandaPref({ lingua: I18N.lingua });
-    else if (!p.lingua) chiediLingua();
   }
   applicaPref();
 }
@@ -1279,57 +1301,26 @@ function bottoniLingua(box, fn) {
 function scegliLingua(l) {
   I18N.imposta(l);
   mandaPref({ lingua: l });
-  premuto($('impLingua'), l); premuto($('slLingue'), l);
+  premuto($('impLingua'), l);
 }
-function chiediLingua() {
-  bottoniLingua($('slLingue'), l => { scegliLingua(l); $('sceltaLingua').close(); });
-  premuto($('slLingue'), I18N.lingua);
-  $('sceltaLingua').addEventListener('cancel', e => e.preventDefault());     // una lingua va scelta
-  try { $('sceltaLingua').showModal(); } catch { $('sceltaLingua').setAttribute('open', ''); }
-  const b = $('slLingue').querySelector(`[data-v="${I18N.lingua}"]`); if (b) b.focus();
+// ---------- la prima volta: benvenuto (lingua, voce, ID, filtro) e poi «Cosa vuoi fare?» ----------
+let benvenutoFatto = null;
+function benvenuto() {
+  if (benvenutoFatto) return benvenutoFatto;
+  if (!('idUtente' in S) || S.idUtente) return Promise.resolve();       // (un avviatore di prima non conosce l'ID)
+  return benvenutoFatto = (async () => {
+    if (window.BAMBINO) await window.BAMBINO.pronto();
+    await LIBRE_BENVENUTO.mostra({ id: S.idSuggerito || '', salvaId: (v, err) => salvaId(v, err),
+      lingua: l => { mandaPref({ lingua: l }); premuto($('impLingua'), l); } });
+    if (!LIBRE_BENVENUTO.proposta()) await scegliStrada(await LIBRE_BENVENUTO.cosaFare({ nome: S.idUtente }));
+  })();
 }
-// ---------- il tuo ID (uno per tutte le campagne) ----------
-let idChiesto = false;
-function controllaId() {
-  if (S.idUtente || idChiesto || !('idUtente' in S)) return;   // (un avviatore di prima non lo conosce)
-  if ($('sceltaLingua').open) { $('sceltaLingua').addEventListener('close', controllaId, { once: true }); return; }
-  idChiesto = true;
-  $('siId').value = S.idSuggerito || '';
-  $('sceltaId').addEventListener('cancel', e => e.preventDefault());     // un ID va scelto
-  try { $('sceltaId').showModal(); } catch { $('sceltaId').setAttribute('open', ''); }
-  setTimeout(() => $('siId').focus(), 0);
-}
-// ---------- aggiornamenti: la scelta della prima volta ----------
-let aggChiesto = false;
-async function controllaAggPrimaVolta() {
-  if (aggChiesto || NAT.disponibile) return;     // sui telefoni gli aggiornamenti li dà lo store
-  for (const id of ['sceltaLingua', 'sceltaId']) if ($(id).open) { $(id).addEventListener('close', () => setTimeout(controllaAggPrimaVolta, 50), { once: true }); return; }
-  aggChiesto = true;       // si controlla una volta per apertura
-  await caricaAuto();
-  if (!AUTO || AUTO.errore || AUTO.scelto !== false) return;
-  $('sceltaAgg').addEventListener('cancel', e => e.preventDefault());     // la scelta si fa una volta, poi si cambia dalle impostazioni
-  try { $('sceltaAgg').showModal(); } catch { $('sceltaAgg').setAttribute('open', ''); }
-  const b = $('saScelte').querySelector('[data-v="chiedi"]'); if (b) b.focus();
-}
-$('saScelte').onclick = async e => {
-  const b = e.target.closest('button'); if (!b) return;
-  $('saErr').classList.add('hide');
-  try {
-    const r = await post('/api/aggiornamento/auto', { modo: b.dataset.v });
-    if (r && r.errore) { IC.rich($('saErr'), '⟦warning⟧ ' + trA(r.errore)); $('saErr').classList.remove('hide'); return; }
-    AUTO = r; disegnaAuto(); $('sceltaAgg').close();
-  } catch (x) { IC.rich($('saErr'), '⟦warning⟧ ' + x.message); $('saErr').classList.remove('hide'); }
-};
 async function salvaId(valore, esito) {
   const r = await post('/api/id', { id: valore.trim() });
   if (!r || r.errore) { IC.rich(esito, '⟦warning⟧ ' + (window.tr || (x => x))((r && r.errore) || 'Non sono riuscito a salvarlo: riprova.')); esito.className = 'nota err'; return false; }
   S.idUtente = r.idUtente;
   return true;
 }
-$('siForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  if (await salvaId($('siId').value, $('siEsito'))) $('sceltaId').close();
-});
 $('impIdForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (await salvaId($('impId').value, $('impIdEsito'))) { $('impIdEsito').textContent = (window.tr || (x => x))('Salvato. Vale dalla prossima partita che apri.'); $('impIdEsito').className = 'nota ok'; }
@@ -1363,6 +1354,7 @@ async function caricaAuto() {
 function disegnaAuto() {
   if (!AUTO || AUTO.errore) return;
   premuto($('impAggModo'), AUTO.modo);
+  const spento = !AUTO.registrato && AUTO.modo !== 'mai';      // nessuno ha ancora scelto: niente controlli a programma chiuso
   const noti = [1, 6, 24, 168];
   $('impAggFreq').value = noti.includes(AUTO.ore) ? String(AUTO.ore) : 'custom';
   $('impAggCustom').classList.toggle('hide', $('impAggFreq').value !== 'custom');
@@ -1375,14 +1367,15 @@ function disegnaAuto() {
   const nota = { mai: 'LIBRE VTT cerca gli aggiornamenti solo quando lo apri.',
     chiedi: 'Anche a LIBRE VTT chiuso arriva una notifica: cliccala per scegliere come aggiornare (subito o stanotte).',
     sempre: 'A LIBRE VTT chiuso scarica, controlla e installa da solo, senza avvisarti. Mai mentre è aperto.' }[AUTO.modo];
-  IC.rich($('impAggNota'), trA(nota) + (AUTO.modo === 'sempre' && !AUTO.firma ? ' ' + trA('⟦warning⟧ In questa versione manca ancora la chiave che controlla gli aggiornamenti: per ora ti chiede invece di installare da solo.') : ''));
+  IC.rich($('impAggNota'), spento ? trA('Per ora LIBRE VTT cerca gli aggiornamenti quando lo apri. Premi «Chiedi» per essere avvisato anche a programma chiuso.') :
+    trA(nota) + (AUTO.modo === 'sempre' && !AUTO.firma ? ' ' + trA('⟦warning⟧ In questa versione manca ancora la chiave che controlla gli aggiornamenti: per ora ti chiede invece di installare da solo.') : ''));
 }
 async function mandaAuto(m) {
   $('impAggEsito').className = 'nota';
   try {
     const r = await post('/api/aggiornamento/auto', m);
     if (r && r.errore) { IC.rich($('impAggEsito'), '⟦warning⟧ ' + trA(r.errore)); $('impAggEsito').className = 'nota err'; }
-    else { AUTO = r; disegnaAuto(); $('impAggEsito').textContent = trA('Salvato.'); $('impAggEsito').className = 'nota ok'; }
+    else { AUTO = r; disegnaAuto(); $('impAggEsito').textContent = trA(r.avviso || 'Salvato.'); $('impAggEsito').className = r.avviso ? 'nota' : 'nota ok'; }
   } catch (e) { IC.rich($('impAggEsito'), '⟦warning⟧ ' + e.message); $('impAggEsito').className = 'nota err'; }
 }
 if (NAT.disponibile) $('impAggBlocco').classList.add('hide');    // sui telefoni gli aggiornamenti li dà lo store
@@ -1448,6 +1441,7 @@ function disegnaPlugin() {
     const chip = (testo, cls) => { const c = document.createElement('span'); c.className = 'chip' + (cls ? ' ' + cls : ''); IC.rich(c, plgTr(testo)); return c; };
     const k = p.kinds || [];
     if (k.includes('theme')) mezzo.append(chip('Tema'));
+    if (k.includes('dadi')) mezzo.append(chip('Dadi 3D'));
     if (k.includes('data')) mezzo.append(chip('Compendio'));
     if (p.access === 'sandbox') mezzo.append(chip('Codice in sandbox'));
     if (p.access === 'full') mezzo.append(chip('⟦warning⟧ Accesso completo', 'rosso'));
@@ -1515,7 +1509,13 @@ function disegnaPlugin() {
 }
 // accesso completo: due avvisi, il secondo con il nome da scrivere e il pulsante che si sblocca dopo 5 secondi
 let plgAttesa = null;
+const plgTesto = v => typeof v === 'string' ? v : (v && (v[I18N.lingua] || v.en || v.it || Object.values(v)[0])) || '';
 async function applicaPlugin(p) {
+  // modalità bambino: codice (se c'è l'età) e avviso se il plugin è per un'età maggiore; i plugin 16+ possono chiedere di non filtrare i loro testi
+  if (window.BAMBINO && window.BAMBINO.plugin) {
+    const via = await new Promise(r => window.BAMBINO.plugin({ id: p.id, hash: p.hash, nome: plgNome(p), eta: p.eta || 0, motivi: plgTesto(p.etaMotivi), saltaFiltro: !!p.saltaFiltro, saltaFiltroMotivo: plgTesto(p.saltaFiltroMotivo) }, () => r(true), () => r(false)));
+    if (!via) { disegnaPlugin(); return; }
+  }
   if (p.access === 'full' && !p.consented) {
     plgAttesa = p;
     $('plgA1Nome').textContent = plgNome(p) + ' v' + (p.version || '?');
@@ -1555,9 +1555,20 @@ $('plgCrea').onclick = async () => { const j = await plgChiama('crea', { modello
 $('plgNessuno').onclick = async () => { for (const p of PLG.plugins.filter(x => x.applied)) await plgChiama('applica', { id: p.id, on: false }); };
 $('plgZip').onclick = () => $('plgZipFile').click();
 $('plgZipFile').onchange = async () => {
-  const f = $('plgZipFile').files[0]; $('plgZipFile').value = '';
-  if (!f) return;
-  const r = await fetch('/api/plugins/installa', { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: f }).then(x => x.json()).catch(() => ({ errore: 'Installazione non riuscita' }));
+  const scelti = [...$('plgZipFile').files]; $('plgZipFile').value = '';
+  if (!scelti.length) return;
+  let f = scelti[0];
+  if (scelti.some(x => /\.(obj|dae)$/i.test(x.name))) {   // modello 3D in un altro formato: lo converto in .glb (per i dadi)
+    try {
+      const { converti } = await import('/lib/dadi-modelli/convertitori.js');
+      const c = await converti(scelti);
+      f = new File([c.buf], c.nome);
+    } catch (e) { alert(plgTr((e && e.message) || 'Non sono riuscito a leggere il modello.')); return; }
+  } else if (scelti.length > 1 || /\.(mtl|png|jpe?g|webp|tga|bmp)$/i.test(f.name)) {
+    alert(plgTr('Per un modello .obj o .dae scegli anche il file .obj (o .dae) insieme agli altri.')); return;
+  }
+  const glb = /\.glb$/i.test(f.name);       // un solo modello 3D di dadi: il VTT ne fa un plugin da solo
+  const r = await fetch('/api/plugins/installa', { method: 'POST', headers: glb ? { 'Content-Type': 'model/gltf-binary', 'X-Nome-File': encodeURIComponent(f.name) } : { 'Content-Type': 'application/zip' }, body: f }).then(x => x.json()).catch(() => ({ errore: 'Installazione non riuscita' }));
   if (r.plugins) PLG = r;
   if (r.errore) alert(plgTr(r.errore));
   disegnaPlugin();

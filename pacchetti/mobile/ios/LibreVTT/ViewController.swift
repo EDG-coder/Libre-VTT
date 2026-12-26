@@ -1,3 +1,4 @@
+import CoreHaptics
 import UIKit
 import WebKit
 import GameController
@@ -15,6 +16,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private var timer: Timer?
     private var importaId: Int?
     private var importaCartella = false
+    private var motoreAptico: CHHapticEngine?
     /// Il selettore dei documenti serve a tre cose: importare una campagna, salvare o aprire una scheda.
     private enum Scelta { case importa, salva(Int), apri(Int) }
     private var scelta: Scelta = .importa
@@ -147,6 +149,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         let versione = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         return [
             "piattaforma": "ios",
+            "aptico": CHHapticEngine.capabilitiesForHardware().supportsHaptics,
             "dex": false,
             "desktop": mac,
             "tablet": pad || mac,
@@ -309,6 +312,10 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
             condividi([m["testo"] as? String ?? ""])
         case "vibra":
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        case "colpo":
+            colpo(forza: (m["f"] as? NSNumber)?.floatValue ?? 0.5, secco: (m["s"] as? NSNumber)?.floatValue ?? 0.5)
+        case "avviso":
+            avviso((m["passi"] as? [[NSNumber]]) ?? [])
         case "schermoAcceso":
             UIApplication.shared.isIdleTimerDisabled = (m["si"] as? NSNumber)?.boolValue ?? false
         case "apriEsterno":
@@ -317,6 +324,44 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
             NSLog("LIBRE VTT: comando sconosciuto \(m["cmd"] ?? "")")
         }
         rispondi(id, true)
+    }
+
+    // MARK: - tocco aptico e vibrazione (Core Haptics)
+
+    private func colpo(forza: Float, secco: Float) {
+        suona([CHHapticEvent(eventType: .hapticTransient, parameters: parametri(forza, secco), relativeTime: 0)])
+    }
+
+    /// passi: [inizio ms, forza 0..1, durata ms]
+    private func avviso(_ passi: [[NSNumber]]) {
+        suona(passi.filter { $0.count == 3 }.map {
+            CHHapticEvent(eventType: .hapticContinuous, parameters: parametri($0[1].floatValue, 0.4),
+                          relativeTime: $0[0].doubleValue / 1000, duration: $0[2].doubleValue / 1000)
+        })
+    }
+
+    private func parametri(_ forza: Float, _ secco: Float) -> [CHHapticEventParameter] {
+        [CHHapticEventParameter(parameterID: .hapticIntensity, value: forza),
+         CHHapticEventParameter(parameterID: .hapticSharpness, value: secco)]
+    }
+
+    private func suona(_ eventi: [CHHapticEvent]) {
+        guard !eventi.isEmpty, CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
+        do {
+            if motoreAptico == nil {
+                let m = try CHHapticEngine()
+                m.playsHapticsOnly = true              // non tocca la musica
+                m.isAutoShutdownEnabled = true
+                m.resetHandler = { [weak self] in DispatchQueue.main.async { self?.motoreAptico = nil } }
+                motoreAptico = m
+            }
+            try motoreAptico?.start()
+            let p = try CHHapticPattern(events: eventi, parameters: [])
+            try motoreAptico?.makePlayer(with: p).start(atTime: CHHapticTimeImmediate)
+        } catch {
+            motoreAptico = nil
+            NSLog("LIBRE VTT: aptico \(error)")
+        }
     }
 
     private func rispondi(_ id: Int, _ dati: Any?) {

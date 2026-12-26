@@ -69,7 +69,8 @@ function fogApply() {
   // un pixel del canvas per casella: lo stiriamo con il css, resta leggerissimo
   if (fogCanvas.width !== f.cols || fogCanvas.height !== f.rows) { fogCanvas.width = f.cols; fogCanvas.height = f.rows; }
   Object.assign(fogCanvas.style, { left: f.x + 'px', top: f.y + 'px', width: w + 'px', height: h + 'px' });
-  fogCanvas.style.opacity = mine ? fogVelo() : 1;
+  // con l'anteprima dei giocatori accesa la nebbia è piena, come la vedono loro
+  fogCanvas.style.opacity = mine && !(window.anteprimaGiocatori && window.anteprimaGiocatori()) ? fogVelo() : 1;
   const ctx = fogCanvas.getContext('2d');
   ctx.clearRect(0, 0, f.cols, f.rows);
   ctx.fillStyle = fogColore();
@@ -85,8 +86,11 @@ function fogApply() {
 
 function fogPush() {
   const f = fogOf(false);
+  // quando è cambiata: riaprendo la partita vale la più recente fra quella del file e quella del server
+  if (f) f.t = Math.max(Date.now(), (+f.t || 0) + 1);
   if (typeof NET !== 'undefined' && NET.on && typeof intent === 'function') intent('fog.set', { scene: cur.id, fog: f });
   scheduleBoardSave();
+  if (window.anteprimaGiocatori && window.anteprimaGiocatori() && typeof luceRidisegna === 'function') luceRidisegna();
 }
 
 // ---------- Il pennello ----------
@@ -240,7 +244,7 @@ const fogBox = mk('div', 'tool glass',
      <label class="trow">Finezza <select id="fogRes"></select></label>
      <div class="trow"><button id="fogAll" type="button">Scopri tutto</button><button id="fogNone" type="button">Copri tutto</button></div>
      <div class="trow"><button id="fogFit" type="button" title="Se hai cambiato la mappa, riadatta la nebbia al rettangolo">⤢ Adatta alla mappa</button></div>
-     <p class="tnote">Per i giocatori la parte coperta è nera, e i segnalini che ci stanno sotto non gli vengono nemmeno mandati.</p>
+     <p class="tnote">Per i giocatori la parte coperta non si vede, e i segnalini che ci stanno sotto non gli vengono nemmeno mandati.</p>
    </div>`));
 fogBox.id = 'fogBox';
 document.body.appendChild(fogBox);

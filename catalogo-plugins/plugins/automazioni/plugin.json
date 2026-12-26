@@ -1,0 +1,27 @@
+{
+  "id": "automazioni",
+  "name": {
+    "it": "Automazioni di combattimento",
+    "en": "Combat automations"
+  },
+  "description": {
+    "it": "Stile Midi-QOL: tiro per colpire contro la CA, danni in un clic, salvezze degli incantesimi, ricariche, condizioni ed effetti con durata, aree. Gira sul tavolo del master.",
+    "en": "Midi-QOL style: attack rolls against AC, damage in one click, spell saving throws, recharges, conditions and effects with a duration, areas. Runs on the GM's table."
+  },
+  "version": "1.4.4",
+  "beta": true,
+  "forum": "https://discord.com/channels/1576739030299578539/1586074060037689406",
+  "author": "EDG-coder",
+  "license": "AGPL-3.0-or-later",
+  "eta": 12,
+  "etaMotivi": {
+    "it": "tiri di danno e condizioni e incantesimi della scheda (violenza fantasy); usa la chat per i tiri",
+    "en": "damage rolls and conditions and the spells of the sheet (fantasy violence); uses the chat for the rolls"
+  },
+  "source": "https://github.com/EDG-coder/Libre-VTT",
+  "libreVtt": ">=3.8",
+  "access": "full",
+  "fullAccessReason": "It hooks the table's own functions (addChat, rollExpr, the token menu) and writes damage, conditions and resources into the sheets, which the sandbox cannot do.",
+  "client": "client.js",
+  "style": "style.css"
+}

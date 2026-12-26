@@ -1,0 +1,45 @@
+{
+  "id": "mappe-faro-e-guado",
+  "tipo": "mappe",
+  "versione": "1",
+  "nome": {
+    "it": "Il faro e il guado",
+    "en": "The lighthouse and the ford"
+  },
+  "descrizione": {
+    "it": "Un faro sulla scogliera, la cripta che ci sta sotto e una locanda al guado.",
+    "en": "A lighthouse on the cliff, the crypt beneath it and an inn at the ford."
+  },
+  "autore": "LIBRE VTT",
+  "licenza": "CC BY 4.0",
+  "contenuto": [
+    {
+      "tipo": "mappa",
+      "file": "la-cripta-del-faro.libre-scena.zip",
+      "nome": {
+        "it": "La cripta del faro",
+        "en": "The lighthouse crypt"
+      },
+      "anteprima": "la-cripta-del-faro.webp"
+    },
+    {
+      "tipo": "mappa",
+      "file": "la-scogliera-del-faro.libre-scena.zip",
+      "nome": {
+        "it": "La scogliera del faro",
+        "en": "The lighthouse cliff"
+      },
+      "anteprima": "la-scogliera-del-faro.webp"
+    },
+    {
+      "tipo": "mappa",
+      "file": "la-locanda-al-guado.libre-scena.zip",
+      "nome": {
+        "it": "La locanda al guado",
+        "en": "The inn at the ford"
+      },
+      "anteprima": "la-locanda-al-guado.webp"
+    }
+  ],
+  "anteprima": "la-cripta-del-faro.webp"
+}

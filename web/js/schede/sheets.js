@@ -169,7 +169,7 @@ const iconOf = s => resolveUrl(s.icon) || makeIcon(s);
 
 function pickAsset(cb) {                     // finestra con le immagini degli assets
   const dlg = $('pickDialog'), pg = $('pickGrid');
-  if (!data.items.length) pg.textContent = 'Nessuna immagine negli assets: caricane una nella scheda Assets.';
+  if (!data.items.length) pg.textContent = 'Nessuna immagine: caricane una nella scheda Immagini.';
   else pg.replaceChildren(...data.items.map(a => {
     const b = document.createElement('button'), im = new Image();
     b.type = 'button'; b.title = a.name; im.src = a.url; im.alt = a.name; b.append(im);
@@ -338,6 +338,7 @@ const sheetItemMenu = id => {
       { label: (s.tpl === 'dnd5e' ? '✓ ' : '') + '⟦clipboard⟧ Mostra come scheda Open', fn: () => cambiaTipoScheda(s, 'dnd5e') }
     ] : []),
     { label: '⟦framedPicture⟧ Cambia icona…', fn: () => (typeof scegliIconaScheda === 'function' ? scegliIconaScheda(s) : pickAsset(a => setSheetIcon(s, a))) },
+    ...(s && mia && (s.tpl === 'standard' || s.tpl === 'dnd5e') && typeof creaCompleta === 'function' ? [{ label: '⟦compass⟧ Completa con la creazione guidata…', fn: () => creaCompleta(id) }] : []),
     { label: 'Duplica', fn: () => duplicateSheet(id) },
     ...(typeof menuCartellaPerScheda === 'function' ? menuCartellaPerScheda(id) : []),
     '-', mia ? { label: 'Elimina', danger: true, fn: () => deleteSheet(id) } : { label: '⟦seeNoEvilMonkey⟧ Nascondi dalla mia lista', fn: () => nascondiScheda(id) }
@@ -345,10 +346,16 @@ const sheetItemMenu = id => {
 };
 
 // ---------- Segnalini collegati ----------
+// quante caselle di lato occupa un mostro, dalla sua taglia (Grande 2, Enorme 3, Mastodontico 4); gli altri 1
+function latoTaglia(s) {
+  let t = '';
+  try { t = String(JSON.parse(s.f.mz).taglia || '').toLowerCase(); } catch {}
+  return /^(mastodont|gargantu)/.test(t) ? 4 : /^(enorme|huge)/.test(t) ? 3 : /^(grande|large)/.test(t) ? 2 : 1;
+}
 function tokenFromSheet(s, wx, wy) {
   if (!s) return;
   if (layer === 'map') setLayer('tokens');
-  const fit = grid.show && grid.fitToken, size = fit ? grid.size : 60;
+  const fit = grid.show && grid.fitToken, size = (fit ? grid.size : 60) * latoTaglia(s);
   let l = wx - size / 2, t = wy - size / 2;
   if (fit && grid.snap) ({ x: l, y: t } = cellFit(wx, wy, size, size));
   else { const p = snapPoint(l, t, size, size); l = p.x; t = p.y; }
@@ -366,7 +373,9 @@ viewport.addEventListener('drop', e => {
   tokenFromSheet(sheets.find(s => s.id === id), (e.clientX - view.x) / view.s, (e.clientY - view.y) / view.s);
 });
 viewport.addEventListener('dblclick', e => {
-  const p = e.target.closest('.photo');
+  // con il puntatore «catturato» dalla mappa il bersaglio del doppio clic è la mappa stessa: conta il punto
+  const sotto = document.elementFromPoint(e.clientX, e.clientY) || e.target;
+  const p = sotto.closest && sotto.closest('.photo');
   if (p && p.dataset.sheet && layer === 'tokens') openSheet(p.dataset.sheet);
 });
 function linkToken(el, id) {
@@ -390,6 +399,7 @@ function tokenMenu(el) {
   const pickSheet = fn => sheets.length ? sheets.map(x => ({ label: x.name, fn: () => fn(x) })) : [{ label: 'Nessuna scheda: creane una', off: true }];
   const items = [];
   if (!el._shape) {
+    if (typeof anteprimaSegnalino === 'function' && el.querySelector(':scope > img')) items.push({ label: '⟦eye⟧ Guarda da vicino', fn: () => anteprimaSegnalino(el) });
     items.push(s ? { label: `⟦scroll⟧ Apri la scheda «${s.name}»`, fn: () => openSheet(s.id) }
       : { label: '⟦scroll⟧ Apri una scheda…', items: pickSheet(x => { linkToken(el, x.id); openSheet(x.id); }) });
     items.push({ label: '⟦link⟧ Collega a una scheda', items: pickSheet(x => linkToken(el, x.id)) });

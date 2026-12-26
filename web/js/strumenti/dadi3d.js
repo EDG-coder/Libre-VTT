@@ -11,7 +11,7 @@
   const PREF = 'libre-dadi3d';
   const leggiPref = () => { try { return JSON.parse(localStorage.getItem(PREF)) || {}; } catch { return {}; } };
   const scriviPref = p => { try { localStorage.setItem(PREF, JSON.stringify(p)); } catch {} };
-  const pref = Object.assign({ miei: false, altri: true }, leggiPref());
+  const pref = Object.assign({ miei: false, altri: true, modelli: false, scelte: {}, senzaNumeri: {}, corr: {} }, leggiPref());
 
   // ---------- geometria ----------
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -110,7 +110,7 @@
 
   // ---------- un dado: forma, etichette, faccia da portare davanti ----------
   const COLORI = { 4: [96, 189, 99], 6: [212, 78, 78], 8: [82, 142, 230], 10: [150, 104, 220], 12: [225, 160, 56], 20: [92, 70, 150], 100: [150, 104, 220], 0: [70, 70, 90] };
-  function nuovoDado(facceN, valore) {
+  function nuovoDado(facceN, valore, setId) {
     let tipo = [4, 6, 8, 10, 12, 20].includes(facceN) ? facceN : (facceN === 100 ? 100 : 0);
     let sagoma, lab, bersaglio, extra = null, colore;
     const rnd = n => 1 + Math.floor(Math.random() * n);
@@ -135,7 +135,17 @@
       colore = COLORI[0];
     }
     if (bersaglio < 0) bersaglio = 0;
-    const mk = (s, l, b, ofs) => ({ sagoma: s, lab: l, bersaglio: b, colore, ofs });
+    const modTipo = tipo === 100 ? 10 : tipo || 20;                  // il modello personalizzato da usare (il d100 sono due d10)
+    // numeri corretti a mano su un modello: solo le facce toccate cambiano, le altre restano come le ha dedotte il VTT
+    const corr = Modelli.corrScelta(modTipo, setId);
+    const mk = (s, l, b, ofs) => {
+      if (corr) {
+        const t = l[b];
+        l = l.map((x, p) => { const o = corr.ov[corr.abbina[p]]; if (o == null) return x; return tipo === 100 ? (ofs ? (o === '10' ? '00' : o + '0') : (o === '10' ? '0' : o)) : o; });
+        const i = l.indexOf(t); if (i >= 0) b = i;
+      }
+      return { sagoma: s, lab: l, bersaglio: b, colore, ofs, modTipo };
+    };
     const corpi = [mk(sagoma, lab, bersaglio, 0)];
     if (extra) corpi.push(mk(extra.sagoma, extra.lab, extra.bersaglio, 1));
     return corpi;
@@ -150,6 +160,257 @@
   }
   /** Rotazione che porta la faccia verso chi guarda, con il numero dritto. */
   const verso = f => [f.r[0], f.r[1], f.r[2], f.u[0], f.u[1], f.u[2], f.n[0], f.n[1], f.n[2]];
+
+  // ---------- dadi con un modello 3D personalizzato (.glb) ----------
+  // Il motore (three.js, lib/dadi-modelli/) si carica solo quando c'è un modello e la casella è accesa; se il
+  // dispositivo non lo regge si torna ai dadi di sempre e chi ha il problema lo legge in chat (solo lui).
+  const Modelli = {
+    fonti: new Map(),          // id -> { buf, nome }: i modelli disponibili (plugin, file salvato nel browser, master)
+    dadi: {},                  // tipo -> { dado, ab, id }
+    avvisi: [],
+    motore: null, vista: null, glCanvas: null, stato: 'spento', avvisato: false, ver: 0,
+    // acceso dalla casella, oppure da un modello che il master ha mandato e questo giocatore ha accettato
+    voluto() { return !!pref.modelli || [...this.fonti.values()].some(f => f.daMaster); },
+    attivo() { return this.voluto() && this.fonti.size > 0 && this.stato !== 'errore'; },
+    /** Il dado da usare per un tipo: quello scelto nel vassoio («standard» = di serie), o il più recente che c'è. */
+    per(tipo) {
+      return this.vista ? this.sceltoDi(tipo) : null;
+    },
+    /** Per il vassoio: i tipi con almeno un modello, e i set fra cui scegliere. */
+    scelte() {
+      return Object.keys(this.dadi).map(Number).sort((a, b) => a - b).map(t => ({ tipo: t, set: this.dadi[t].map(x => ({ id: x.id, nome: x.nome })), scelto: this.dadi[t].length ? (pref.scelte && pref.scelte[t]) || '' : '' }));
+    },
+    /** Un set con i numeri già scritti o incisi sul modello: si può togliere il numero digitale che il VTT ci disegna sopra. */
+    /** La correzione dei numeri per il set scelto (o per setId): { ov: faccia del modello -> numero, abbina }, o null. */
+    corrScelta(tipo, setId) {
+      const e = setId === undefined ? this.sceltoDi(tipo) : (this.dadi[tipo] || []).find(x => x.id === setId);
+      let ov = e && pref.corr && pref.corr[e.id + '|' + tipo]; if (Array.isArray(ov)) ov = null;     // le correzioni della prima versione (una lista) non valgono più
+      return ov && Object.keys(ov).length ? { ov, abbina: e.ab.abbina } : null;
+    },
+    sceltoDi(tipo) {
+      if (!this.attivo()) return null;
+      const l = this.dadi[tipo]; if (!l || !l.length) return null;
+      const c = pref.scelte && pref.scelte[tipo];
+      if (c === 'std') return null;
+      return l.find(x => x.id === c) || l[l.length - 1];
+    },
+    _apDado(tipo, id, senza) {
+      const chiave = tipo + '|' + id + '|' + (this.senzaNumeri(id) || senza ? 1 : 0) + '|' + JSON.stringify((pref.corr && pref.corr[id + '|' + tipo]) || 0);
+      let c = this._ap.get(chiave);
+      if (!c) { c = Object.assign({}, nuovoDado(tipo, 1, id)[0]); this._ap.set(chiave, c); }
+      return c;
+    },
+    _azzera() { this._ap.clear(); if (this._apVista) this._apVista.pulisci(); },
+    /** Facce del modello che si vedono nell'anteprima grande: posizione sul canvas e numero che il VTT crede sia. */
+    facceVisibili(tipo, id, w, h, rot) {
+      const e = (this.dadi[tipo] || []).find(x => x.id === id); if (!e) return [];
+      const c = this._apDado(tipo, id), M = mul(asse([1, 0, 0], rot.pitch), asse([0, 1, 0], rot.yaw)), S = Math.min(w, h) * 0.4, R = e.ab.R;
+      const Q = mul(M, [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]]);
+      const ap = v => [Q[0] * v[0] + Q[1] * v[1] + Q[2] * v[2], Q[3] * v[0] + Q[4] * v[1] + Q[5] * v[2], Q[6] * v[0] + Q[7] * v[1] + Q[8] * v[2]];
+      const out = [];
+      if (tipo === 4 && c.sagoma.fs.length === 4 && this.motore && this.motore.vertici4) {
+        // d4: si correggono le punte; una punta ha lo stesso numero su tutte le facce che la toccano
+        const pv = this.motore.vertici4(c.sagoma), per = new Map();
+        c.sagoma.fs.forEach((fs, p) => {
+          const mf = e.dado.facce[e.ab.abbina[p]]; if (!mf) return;
+          const nz = ap(mf.n)[2]; if (nz < 0.05) return;
+          fs.v.forEach((vs, q) => {
+            const j = pv[p][q];
+            const dm = [vs[0] - fs.c[0], vs[1] - fs.c[1], vs[2] - fs.c[2]];
+            const dmm = [R[0] * dm[0] + R[1] * dm[1] + R[2] * dm[2], R[3] * dm[0] + R[4] * dm[1] + R[5] * dm[2], R[6] * dm[0] + R[7] * dm[1] + R[8] * dm[2]];
+            const q3 = ap([mf.c[0] + dmm[0] * 0.58, mf.c[1] + dmm[1] * 0.58, mf.c[2] + dmm[2] * 0.58]);
+            const vecchio = per.get(j);
+            if (!vecchio || nz > vecchio.nz) per.set(j, { nz, k: e.ab.abbina[j], x: w / 2 + q3[0] * S, y: h / 2 - q3[1] * S, num: c.lab[j] });
+          });
+        });
+        for (const v of per.values()) out.push({ k: v.k, x: v.x, y: v.y, num: v.num });
+        return out;
+      }
+      e.dado.facce.forEach((f, k) => {
+        const n = ap(f.n); if (n[2] < 0.2) return;
+        const q = ap(f.c), p = e.ab.abbina.indexOf(k);
+        out.push({ k, x: w / 2 + q[0] * S, y: h / 2 - q[1] * S, num: p >= 0 ? c.lab[p] : '' });
+      });
+      return out;
+    },
+    /** «Questa faccia del modello è il numero txt». Tocca solo quella faccia (e, se chiesto, la sua opposta). */
+    assegna(tipo, id, k, txt, opposta) {
+      const e = (this.dadi[tipo] || []).find(x => x.id === id); if (!e) return false;
+      txt = String(txt).trim(); if (tipo === 10 && txt === '0') txt = '10';
+      const n = +txt, max = tipo || 20;
+      if (!/^\d{1,3}$/.test(txt) || n < 1 || n > max) return false;
+      const p = e.ab.abbina.indexOf(k); if (p < 0) return false;
+      const prec = pref.corr && pref.corr[id + '|' + tipo], ov = Object.assign({}, Array.isArray(prec) ? null : prec); ov[k] = String(n);
+      const po = forma(tipo).op[p];
+      if (opposta && tipo !== 4 && po >= 0) { const ko = e.ab.abbina[po]; if (ko != null) ov[ko] = String(tipo + 1 - n); }
+      pref.corr = Object.assign({}, pref.corr, { [id + '|' + tipo]: ov }); scriviPref(pref); this._azzera();
+      return true;
+    },
+    /** Numeri che si ripetono o che mancano, con le correzioni fatte (per avvisare chi corregge). */
+    controlloNumeri(tipo, id) {
+      const c = this._apDado(tipo, id), conta = {}, doppi = [], mancano = [];
+      for (const x of c.lab) conta[x] = (conta[x] || 0) + 1;
+      for (let n = 1; n <= (tipo || 20); n++) { const t = String(n); if (!conta[t]) mancano.push(t); else if (conta[t] > 1) doppi.push(t); }
+      return { doppi, mancano };
+    },
+    /** Porta su un set i numeri già sistemati su un altro (stesso modello, magari rifatto o alleggerito): faccia per faccia, per direzione. */
+    copiaNumeri(tipo, daId, aId) {
+      const l = this.dadi[tipo] || [], da = l.find(x => x.id === daId), a = l.find(x => x.id === aId);
+      if (!da || !a || da === a) return 0;
+      const c = this._apDado(tipo, daId), num = da.dado.facce.map((f, k) => { const p = da.ab.abbina.indexOf(k); return p >= 0 ? c.lab[p] : null; });
+      const ov = {}; let n = 0;
+      a.dado.facce.forEach((f, k) => {
+        let best = -1, bd = 0.8;
+        da.dado.facce.forEach((g, j) => { const d = f.n[0] * g.n[0] + f.n[1] * g.n[1] + f.n[2] * g.n[2]; if (d > bd && num[j] != null) { bd = d; best = j; } });
+        if (best >= 0) { ov[k] = String(num[best]); n++; }
+      });
+      if (!n) return 0;
+      pref.corr = Object.assign({}, pref.corr, { [aId + '|' + tipo]: ov }); scriviPref(pref); this._azzera();
+      return n;
+    },
+    ripristinaNumeri(tipo, id) { const n = Object.assign({}, pref.corr); delete n[id + '|' + tipo]; pref.corr = n; scriviPref(pref); this._azzera(); },
+    senzaNumeri(id) { return !!(pref.senzaNumeri && pref.senzaNumeri[id]); },
+    impostaSenzaNumeri(id, on) { const n = Object.assign({}, pref.senzaNumeri); if (on) n[id] = true; else delete n[id]; pref.senzaNumeri = n; scriviPref(pref); this._ap.clear(); if (this._apVista) this._apVista.pulisci(); },
+    scegliDado(tipo, id) { pref.scelte = Object.assign({}, pref.scelte, { [tipo]: id }); scriviPref(pref); },
+    avvisa(testo) {
+      if (this.avvisato) return; this.avvisato = true;
+      try { if (typeof addChat === 'function') addChat({ kind: 'text', text: (window.tr ? window.tr(testo) : testo) }); } catch {}
+    },
+    errore(testo) { this.stato = 'errore'; this.avvisa(testo); this.spegniVista(); avvisaUI(); },
+    spegniVista() {
+      if (this.vista) { try { this.vista.chiudi(); } catch {} this.vista = null; }
+      if (this.glCanvas) { this.glCanvas.remove(); this.glCanvas = null; }
+    },
+    aggiungi(id, buf, nome, opz) { this.fonti.set(id, Object.assign({ buf, nome, etichetta: nome }, opz)); return this.ricarica(); },
+    rimuovi(id) { if (this.fonti.delete(id)) return this.ricarica(); },
+    async ricarica() {
+      const v = ++this.ver;
+      this.dadi = {}; this.avvisi = [];
+      if (this.voluto() && this.fonti.size && this.stato !== 'errore') { this.stato = 'caricamento'; avvisaUI(); }
+      if (!this.voluto() || !this.fonti.size) { this.stato = this.stato === 'errore' ? 'errore' : 'spento'; return; }
+      if (this.stato === 'errore') return;
+      try {
+        if (!this.motore) {
+          this.motore = await import('../../lib/dadi-modelli/motore.js');
+          if (!this.motore.webglOk()) { this.errore('Questo dispositivo non riesce a mostrare i dadi 3D personalizzati: uso quelli normali.'); return; }
+        }
+        const nuovi = {}, avvisi = [];
+        for (const [id, f] of this.fonti) {
+          const r = await this.motore.prepara(f.buf, f.nome);
+          if (v !== this.ver) return;
+          avvisi.push(...r.avvisi);
+          for (const [t, dado] of Object.entries(r.dadi)) {
+            const ab = this.motore.collega(dado, forma(+t));
+            if (ab) (nuovi[t] = nuovi[t] || []).push({ dado, ab, id, nome: f.etichetta || f.nome }); else avvisi.push(window.tr ? window.tr('d{tipo}: le facce non combaciano, uso il dado di serie', { tipo: t }) : 'd' + t + ': le facce non combaciano');
+          }
+        }
+        if (v !== this.ver) return;
+        this.dadi = nuovi; this.avvisi = avvisi; this.stato = Object.keys(nuovi).length ? 'pronto' : 'vuoto'; avvisaUI();
+      } catch (e) {
+        this.errore('Questo dispositivo non riesce a mostrare i dadi 3D personalizzati: uso quelli normali.');
+      }
+    },
+    // ---- il file scelto da chi gioca: resta in questo browser (IndexedDB), vale anche dal sito ----
+    locale: null,
+    _db() { return new Promise((ok, no) => { try { const r = indexedDB.open('libre-dadi3d-modelli', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }); },
+    async _leggiLocale() {
+      try {
+        const db = await this._db();
+        const v = await new Promise((ok, no) => { const q = db.transaction('f').objectStore('f').get('locale'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+        db.close();
+        if (v && v.buf) { this.locale = { nome: v.nome }; await this.aggiungi('locale', v.buf, v.nome); }
+      } catch {}
+      avvisaUI();
+    },
+    /** Sceglie un file .glb dal computer. Ritorna un testo d'errore (in italiano) o null. */
+    async scegli(scelti) {
+      const files = scelti ? [...(scelti.length != null && !scelti.name ? scelti : [scelti])] : [];
+      let file = files.find(f => /\.glb$/i.test(f.name)), buf;
+      if (!file) {
+        // .obj (+ .mtl e immagini) o .dae: si convertono in .glb, e quello resta salvato
+        if (!files.some(f => /\.(obj|dae)$/i.test(f.name))) return 'Serve un file .glb, .obj o .dae.';
+        try {
+          const conv = await import('../../lib/dadi-modelli/convertitori.js');
+          const r = await conv.converti(files);
+          buf = r.buf; file = { name: r.nome, size: buf.byteLength };
+        } catch (e) { return (e && e.message) || 'Non riesco a leggere il file.'; }
+      }
+      if (file.size > 24 * 1024 * 1024) return 'Il file supera i 24 MB.';
+      if (!buf) buf = await file.arrayBuffer();
+      if (new DataView(buf).getUint32(0, true) !== 0x46546C67) return 'Non è un file .glb valido.';
+      try {
+        const db = await this._db();
+        await new Promise((ok, no) => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put({ buf, nome: file.name }, 'locale'); t.oncomplete = ok; t.onerror = () => no(t.error); });
+        db.close();
+      } catch { /* senza spazio nel browser vale solo per questa visita */ }
+      this.locale = { nome: file.name };
+      this.avvisato = false; if (this.stato === 'errore') this.stato = 'spento';
+      pref.modelli = true; scriviPref(pref);
+      await this.aggiungi('locale', buf, file.name);
+      avvisaUI();
+      return null;
+    },
+    async togliLocale() {
+      try { const db = await this._db(); db.transaction('f', 'readwrite').objectStore('f').delete('locale'); db.close(); } catch {}
+      this.locale = null; await this.rimuovi('locale'); avvisaUI();
+    },
+    /** Che cosa dire a chi guarda le impostazioni. */
+    riassunto() {
+      if (!this.fonti.size) return { testo: '', avvisi: [] };
+      const tr = window.tr || (x => x);
+      if (this.stato === 'errore') return { testo: tr('Questo dispositivo non regge i dadi 3D personalizzati: uso quelli normali.'), avvisi: this.avvisi };
+      if (this.stato === 'caricamento' || (this.voluto() && this.stato === 'spento')) return { testo: tr('Leggo il modello…'), avvisi: [] };
+      const tipi = Object.keys(this.dadi).sort((a, b) => a - b).map(t => 'd' + t);
+      const base = this.stato === 'pronto' ? tr('Dadi del modello: {lista}. Gli altri restano di serie.', { lista: tipi.join(', ') }) : this.voluto() ? tr('Nel modello non ho trovato dadi che riconosco: uso quelli di serie.') : '';
+      return { testo: [base].concat(this.avvisi).filter(Boolean).join(' '), avvisi: this.avvisi };
+    },
+    /** Anteprima di un solo dado in un canvas 2D (per i menu): id = 'std' o un set. t = millisecondi, il dado ruota piano. */
+    _ap: new Map(), _apVista: null,
+    anteprima(cv, tipo, id, t, rot) {
+      const w = cv.width, h = cv.height, g = cv.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+      const c = this._apDado(tipo, id, rot && rot.senza);
+      const M = rot ? mul(asse([1, 0, 0], rot.pitch), asse([0, 1, 0], rot.yaw)) : mul(asse([1, 0, 0], -0.55), asse([0, 1, 0], (t || 0) * 0.0009)), S = Math.min(w, h) * 0.4;
+      const e = id !== 'std' && this.motore && (this.dadi[tipo] || []).find(x => x.id === id);
+      if (e) {
+        try {
+          if (!this._apVista) this._apVista = new this.motore.Vista(document.createElement('canvas'));
+          const v = this._apVista;
+          if (v.w !== w || v.h !== h) v.misura(w, h, 1);
+          v.disegna([{ c, dado: e.dado, ab: e.ab, sagoma: c.sagoma, M, cx: w / 2, cy: h / 2, S, alfa: 1, senza: this.senzaNumeri(id) || !!(rot && rot.senza) }]);
+          g.drawImage(v.r.domElement, 0, 0, w, h);
+          return;
+        } catch (err) { /* ripiego: il dado di serie */ }
+      }
+      const vecchio = ctx; ctx = g; forzaStd = true;
+      try { disegnaCorpo(c, M, w / 2, h / 2, S, 1); } finally { ctx = vecchio; forzaStd = false; }
+    },
+    /** Il canvas WebGL sopra a quello 2D (si crea una volta, si nasconde a fine tiro). */
+    preparaVista() {
+      if (!this.attivo() || this.stato !== 'pronto' || !this.motore) return false;
+      try {
+        if (!this.vista) {
+          this.glCanvas = document.createElement('canvas');
+          this.glCanvas.id = 'dadi3dGL'; this.glCanvas.setAttribute('aria-hidden', 'true');
+          this.vista = new this.motore.Vista(this.glCanvas);
+        }
+        if (!this.glCanvas.isConnected) document.body.appendChild(this.glCanvas);
+        this.glCanvas.style.display = '';
+        const { w, h, dpr } = dimensioni(); this.vista.misura(w, h, dpr);
+        return true;
+      } catch (e) { this.errore('Questo dispositivo non riesce a mostrare i dadi 3D personalizzati: uso quelli normali.'); return false; }
+    },
+    // il dispositivo non regge se le immagini arrivano troppo distanziate (media oltre 45 ms su 40 immagini)
+    dts: [], ultimo: 0,
+    scatta(ts) {
+      if (this.ultimo) { this.dts.push(ts - this.ultimo); if (this.dts.length > 40) this.dts.shift(); }
+      this.ultimo = ts;
+      return this.dts.length >= 40 && this.dts.reduce((s, x) => s + x, 0) / this.dts.length > 45;
+    },
+    nascondi() { this.dts.length = 0; this.ultimo = 0; if (this.glCanvas) { this.vista && this.vista.pulisci(); this.glCanvas.style.display = 'none'; } }
+  };
+  let listaGL = [], forzaStd = false;
+  const avvisaUI = () => { try { dispatchEvent(new Event('libre-dadi-modelli')); } catch {} };
 
   // ---------- la scena ----------
   const prefersMoto = () => { try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return true; } };
@@ -173,11 +434,12 @@
     const { w, h, dpr } = dimensioni();
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    if (Modelli.vista) Modelli.vista.misura(w, h, dpr);
   }
   addEventListener('resize', adatta);
 
   /** Prepara l'animazione di un tiro: i dadi (al massimo 12), dove si fermano, da dove partono. */
-  function scena(msg) {
+  function scena(msg, proprio) {
     const { w, h } = dimensioni();
     const rolls = (msg.rolls || []).slice(0, 12);
     const drop = new Set(msg.drop || []);
@@ -201,11 +463,34 @@
       d.asseR = norm([Math.random() - .5, Math.random() - .5, Math.random() - .5 + 0.2]);
       d.giri = (2.2 + Math.random() * 1.6) * (Math.random() < .5 ? -1 : 1) * Math.PI * 2;
       d.rimbalzi = 2 + Math.floor(Math.random() * 2);
-      d.parti = d.cs.map(c => ({ c, fin: verso(c.sagoma.fs[c.bersaglio]) }));
+      d.parti = d.cs.map(c => {
+        const f = c.sagoma.fs[c.bersaglio];
+        // il d4 con modello: il numero è sulla punta, quindi davanti a chi guarda sta la punta opposta alla faccia scelta
+        if (c.modTipo === 4 && c.sagoma.fs.length === 4 && Modelli.sceltoDi(4)) {
+          const n = f.n.map(x => -x), u = f.u, r = [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]];
+          return { c, fin: [r[0], r[1], r[2], u[0], u[1], u[2], n[0], n[1], n[2]] };
+        }
+        return { c, fin: verso(f) };
+      });
     });
     let fine = corpi.reduce((m, d) => Math.max(m, d.ritardo), 0) + (moto ? TEMPO_VOLO : 0), fisica = false;
-    if (moto && !leggera()) { const nf = simula(corpi, S, w, h); fisica = true; fine = nf * 1000 / 60; }
-    return { corpi, moto, fisica, fine, durata: fine + TENUTA + DISSOLVENZA, t0: 0, msg };
+    let urti = [];
+    if (moto && !leggera()) { const r = simula(corpi, S, w, h); urti = r.urti; fisica = true; fine = r.nf * 1000 / 60; }
+    else if (moto) {                                    // animazione semplice: i rimbalzi stanno a intervalli uguali
+      for (const d of corpi) for (let k = 1; k <= d.rimbalzi; k++) urti.push(urto(d, d.ritardo + TEMPO_VOLO * k / d.rimbalzi, k === d.rimbalzi ? 0.15 : 1 - k / d.rimbalzi));
+    }
+    // il tocco aptico segue solo i propri dadi
+    urti = proprio ? urti.sort((a, b) => a.t - b.t) : [];
+    return { corpi, moto, fisica, fine, urti, prossimo: 0, durata: fine + TENUTA + DISSOLVENZA, t0: 0, msg };
+  }
+
+  // ---------- il tocco aptico di un urto ----------
+  // forza = quanto va veloce il dado nell'urto (0..1) per il suo «peso»; secchezza = la sua forma (il d4 punge,
+  // il d20 quasi rotola). Contro bordi e altri dadi il colpo è più secco che sul tavolo.
+  const TATTO = { 4: [0.8, 0.9], 6: [0.9, 0.7], 8: [0.85, 0.65], 10: [0.9, 0.55], 12: [0.95, 0.45], 20: [1, 0.35] };
+  function urto(d, t, v, secco = 0) {
+    const [peso, s] = TATTO[d.cs[0].modTipo] || TATTO[20];
+    return { t, f: (0.15 + 0.85 * Math.pow(Math.max(0, Math.min(1, v)), 0.8)) * peso, s: Math.min(1, s + secco) };
   }
 
   // ---------- la fisica (grafica normale): i dadi si lanciano, rimbalzano a caso e si scontrano ----------
@@ -229,11 +514,13 @@
       const x0 = lato < 0 ? xmin - r * 2.5 : xmax + r * 2.5, y0 = R_(ymin, ymax);
       const dir = Math.atan2((ymin + ymax) / 2 - y0 + R_(-90, 90), (xmin + xmax) / 2 - x0 + R_(-w * .15, w * .15));
       const sp = R_(900, 1500) * Math.min(1.2, w / 900 + 0.3);
-      return { r, x: x0, y: y0, vx: Math.cos(dir) * sp, vy: Math.sin(dir) * sp, hz: R_(60, 160), vz: R_(150, 420), e: R_(.38, .62),
+      return { d, r, x: x0, y: y0, vx: Math.cos(dir) * sp, vy: Math.sin(dir) * sp, hz: R_(60, 160), vz: R_(150, 420), e: R_(.38, .62),
         R: asse(norm([R_(-1, 1), R_(-1, 1), R_(-1, 1)]), R_(0, 6.28)), wf: [R_(-9, 9), R_(-9, 9), R_(-9, 9)],
         t0: k * 0.07 + R_(0, 0.06), dentro: false, fr: [] };
     });
     const maxT = 2.7; let nf = 0;
+    const urti = [];
+    const batte = (q, v, da, secco) => { if (v > da) urti.push(urto(q.d, nf * 1000 / 60, (v - da) / 1000, secco)); };
     for (let st = 0; st < maxT * FPS * SUB; st++) {
       const t = st * dt;
       for (const q of D) {
@@ -242,6 +529,7 @@
         if (q.hz <= 0) {
           q.hz = 0;
           if (Math.abs(q.vz) > 70) {                                   // rimbalzo: un calcio a caso in avanti e di lato, e un giro
+            batte(q, -q.vz, 70);
             q.vz = -q.vz * q.e;
             const sp = Math.hypot(q.vx, q.vy);
             q.vx += R_(-1, 1) * (90 + sp * .28); q.vy += R_(-1, 1) * (90 + sp * .28);
@@ -255,11 +543,11 @@
         // pareti (solo dopo essere entrati nel tavolo)
         if (!q.dentro && q.x > xmin + q.r && q.x < xmax - q.r) q.dentro = true;
         if (q.dentro) {
-          if (q.x < xmin + q.r) { q.x = xmin + q.r; q.vx = Math.abs(q.vx) * .62; q.vy += R_(-1, 1) * 60; }
-          if (q.x > xmax - q.r) { q.x = xmax - q.r; q.vx = -Math.abs(q.vx) * .62; q.vy += R_(-1, 1) * 60; }
+          if (q.x < xmin + q.r) { batte(q, -q.vx, 40, 0.15); q.x = xmin + q.r; q.vx = Math.abs(q.vx) * .62; q.vy += R_(-1, 1) * 60; }
+          if (q.x > xmax - q.r) { batte(q, q.vx, 40, 0.15); q.x = xmax - q.r; q.vx = -Math.abs(q.vx) * .62; q.vy += R_(-1, 1) * 60; }
         }
-        if (q.y < ymin + q.r) { q.y = ymin + q.r; q.vy = Math.abs(q.vy) * .62; q.vx += R_(-1, 1) * 60; }
-        if (q.y > ymax - q.r) { q.y = ymax - q.r; q.vy = -Math.abs(q.vy) * .62; q.vx += R_(-1, 1) * 60; }
+        if (q.y < ymin + q.r) { batte(q, -q.vy, 40, 0.15); q.y = ymin + q.r; q.vy = Math.abs(q.vy) * .62; q.vx += R_(-1, 1) * 60; }
+        if (q.y > ymax - q.r) { batte(q, q.vy, 40, 0.15); q.y = ymax - q.r; q.vy = -Math.abs(q.vy) * .62; q.vx += R_(-1, 1) * 60; }
       }
       // scontri fra dadi: cerchi uguali, urto quasi elastico, un po' di giro a caso
       for (let i = 0; i < D.length; i++) for (let j = i + 1; j < D.length; j++) {
@@ -271,6 +559,7 @@
         a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
         const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
         if (rv < 0) {
+          batte(a, -rv, 60, 0.3);
           const imp = -(1 + 0.78) * rv / 2;
           a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
           if (-rv > 120) { a.wf = [R_(-1, 1) * 10, R_(-1, 1) * 10, R_(-1, 1) * 10]; b.wf = [R_(-1, 1) * 10, R_(-1, 1) * 10, R_(-1, 1) * 10]; a.vz += 120; b.vz += 120; a.hz += 1; b.hz += 1; }
@@ -300,7 +589,7 @@
       d.f0 = Math.max(1, Math.floor(sf * 0.5));
       d.corr = d.parti.map(pt => inAsse(mul(pt.fin, transp(fr[sf].R))));
     });
-    return nf;
+    return { nf, urti };
   }
   const indovina = v => [4, 6, 8, 10, 12, 20].find(s => s >= v) || 100;
   const ease = t => 1 - Math.pow(1 - t, 3);
@@ -356,6 +645,8 @@
     });
   }
   function disegnaCorpo(c, M, cx, cy, S, alfa) {
+    const mo = !forzaStd && Modelli.vista && Modelli.per(c.modTipo);
+    if (mo) { listaGL.push({ c, dado: mo.dado, ab: mo.ab, sagoma: c.sagoma, M, cx, cy, S, alfa, senza: Modelli.senzaNumeri(mo.id) }); return; }
     const L = norm([-0.35, 0.55, 0.75]), [r0, g0, b0] = c.colore;
     ctx.save();
     ctx.globalAlpha = alfa;
@@ -395,24 +686,35 @@
     if (!corrente) return;
     if (!corrente.t0) corrente.t0 = ts;
     const t = ts - corrente.t0;
+    // gli urti arrivati in questa immagine: si sente il più forte
+    let forte = null;
+    for (const u = corrente.urti; corrente.prossimo < u.length && u[corrente.prossimo].t <= t; corrente.prossimo++) if (!forte || u[corrente.prossimo].f > forte.f) forte = u[corrente.prossimo];
+    if (forte && window.LibreAptico) LibreAptico.colpo(forte.f, forte.s);
     const { w, h, dpr } = dimensioni();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const resto = corrente.durata - t;
     const alfa = resto < DISSOLVENZA ? Math.max(0, resto / DISSOLVENZA) : 1;
+    listaGL = [];
     for (const d of corrente.corpi) disegnaDado(d, t, alfa);
+    if (Modelli.vista) {
+      try { Modelli.vista.disegna(listaGL); } catch (e) { Modelli.errore('Questo dispositivo non riesce a mostrare i dadi 3D personalizzati: uso quelli normali.'); }
+      if (Modelli.vista && Modelli.scatta(ts)) Modelli.errore('I dadi 3D personalizzati vanno a scatti su questo dispositivo: uso quelli normali.');
+    }
     if (t >= corrente.durata) { fineScena(); return; }
     raf = requestAnimationFrame(giro);
   }
   function fineScena() {
     corrente = null;
+    Modelli.nascondi();
     if (ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); }
     if (coda.length) { avvia(coda.shift()); return; }
     if (canvas) { canvas.remove(); canvas = null; ctx = null; }
   }
-  function avvia(msg) {
+  function avvia({ msg, proprio }) {
     preparaCanvas();
-    corrente = scena(msg);
+    Modelli.preparaVista();
+    corrente = scena(msg, proprio);
     if (coda.length) corrente.durata = Math.min(corrente.durata, corrente.fine + 700 + DISSOLVENZA);   // c'è altro in coda: tenuta più corta
     if (!raf) raf = requestAnimationFrame(giro);
   }
@@ -426,7 +728,7 @@
         if (!proprio && !pref.altri) return false;
         if (document.hidden) return false;
         if (coda.length >= 3) coda.shift();
-        if (corrente) coda.push(msg); else avvia(msg);
+        if (corrente) coda.push({ msg, proprio }); else avvia({ msg, proprio });
         return true;
       } catch (e) { return false; }
     },
@@ -436,9 +738,11 @@
       if (!leggera()) return 1900;                       // con la fisica i dadi si fermano dopo un paio di secondi
       return Math.min(TEMPO_VOLO + 70 * Math.min(11, (msg.rolls || []).length) , 2000);
     },
-    imposta(chiave, valore) { pref[chiave] = !!valore; scriviPref(pref); },
+    imposta(chiave, valore) { pref[chiave] = !!valore; scriviPref(pref); if (chiave === 'modelli') { Modelli.avvisato = false; if (Modelli.stato === 'errore') Modelli.stato = 'spento'; Modelli.ricarica(); } },
+    modelli: Modelli,
     // per le prove: geometria e disegno di un solo dado, senza animazione
     _prova: { forma, nuovoDado, scena },
   };
   window.Dadi3D = Dadi3D;
+  Modelli._leggiLocale();
 })();

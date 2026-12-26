@@ -11,8 +11,15 @@ today, what does not, and how to report it.
 
 ## What is already there
 
-- Dark, light or system theme.
-- With «Reduce motion» on in the system, animations stop.
+- Everything below is gathered in Settings › For me › **Accessibility**.
+- Dark, light or system theme. In the light theme the toolbars and tool windows are light too.
+- **High contrast**: follows the device’s «Increase contrast» until you change it by hand.
+- **Reduce motion**: follows the device until you change it by hand.
+- **Signals that do not rely on colour** (off by default): notches and a word on the hit point bar, a dashed circle
+  on whoever has the turn.
+- **Spoken map**: Alt+Shift+M says who is around, at what distance and in which direction; Alt+Shift+N goes
+  through the tokens one at a time; Alt+Shift+T says whose turn it is; `/mappa` in chat. It only reads what you can
+  see: fog, darkness and the hidden layer stay secret.
 - Many commands have keyboard shortcuts: arrows to move tokens, Delete, Ctrl/Cmd+C and V, Ctrl/Cmd+Z; dice can
   also be rolled by typing in chat (`/r 1d20+5`).
 - The main buttons and panels have a label readable by screen readers.
@@ -28,11 +35,11 @@ today, what does not, and how to report it.
 
 ## Known limits
 
-- **The map is graphical**: tokens, fog and lights are not read by a screen reader. Someone who cannot see the map
-  can follow the game from the chat and the sheets.
+- **The map is graphical**: the spoken map reads tokens, not walls, doors, drawings or the picture itself.
 - Some actions need dragging with the mouse or a finger (moving windows, drawing fog, resizing).
-- Some states use colour only (for example the hit point bar on tokens).
-- The parchment-style sheets have small text on a light background; there is no high-contrast theme yet.
+- Some states still use colour only unless you turn on the signals that do not rely on colour.
+- The parchment-style sheets have small text on a light background; high contrast does not restyle the sheets, and
+  does not apply to the home screen yet.
 
 ## Reporting a barrier
 

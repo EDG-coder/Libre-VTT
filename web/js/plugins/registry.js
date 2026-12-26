@@ -30,10 +30,36 @@
   const realName = n => ALIASES[n] || n;
   const hookable = n => typeof window[n] === 'function' && !BASE.has(n) && !/^[A-Z]/.test(n) && n !== 'LIBRE';
 
-  function makeWrapper(name) {
+  // ---------- il map maker: le sue funzioni non stanno su window; si agganciano come «mapmaker.<nome>» ----------
+  // Un bersaglio per ogni map maker (quello nel tavolo e quello nella finestra a parte): { get, set, nomi, pronti }.
+  const targets = new Set(), onTargets = new Set();
+  const MM = 'mapmaker.';
+  function wrapTarget(t, key) {
+    const n = key.slice(MM.length), fn = t.get(n);
+    if (typeof fn !== 'function' || t.originali.has(key)) return;    // i generatori compaiono quando il map maker si apre
+    t.originali.set(key, fn);
+    t.set(n, makeWrapper(key, fn));
+  }
+  function addTarget(t) {
+    t.originali = new Map();
+    targets.add(t);
+    const wrapAll = () => { for (const key of hooks.keys()) if (key.startsWith(MM)) wrapTarget(t, key); };
+    t.pronti = () => { for (const key of [...t.originali.keys()]) if (key.startsWith(MM + 'gen.')) t.originali.delete(key); wrapAll(); };
+    wrapAll();
+    for (const f of onTargets) { try { f(t); } catch (e) { onError(f.owner, e, 'mapmaker.ready'); } }
+    return () => targets.delete(t);
+  }
+  /** fn(mm) per ogni map maker, di adesso e di dopo. */
+  function onMapMaker(owner, fn) {
+    const f = t => fn(t); f.owner = owner; onTargets.add(f);
+    for (const t of targets) { try { f(t); } catch (e) { onError(owner, e, 'mapmaker.ready'); } }
+    return () => onTargets.delete(f);
+  }
+
+  function makeWrapper(name, fisso) {
     const w = function (...args) {
       const list = hooks.get(name) || [];
-      const original = originals.get(name);
+      const original = fisso || originals.get(name);
       let a = args;
       for (const h of list) {
         if (!h.before) continue;
@@ -61,12 +87,21 @@
       return result;
     };
     Object.defineProperty(w, 'name', { value: name });
-    w.__libreOriginal = originals.get(name);
+    w.__libreOriginal = fisso || originals.get(name);
     return w;
   }
 
   function hook(name, owner, spec) {
     const n = realName(String(name));
+    if (n.startsWith(MM)) {
+      if (!spec || !(spec.before || spec.after || spec.replace)) throw new Error('hook needs before, after or replace');
+      const short = n.slice(MM.length);
+      if (targets.size && !short.startsWith('gen.') && ![...targets].some(t => typeof t.get(short) === 'function')) throw new Error(`no hookable function called «${name}»`);
+      const h = { owner, before: spec.before, after: spec.after, replace: spec.replace };
+      hooks.set(n, [...(hooks.get(n) || []), h]);
+      for (const t of targets) wrapTarget(t, n);
+      return () => remove(n, h);
+    }
     if (!hookable(n) && !originals.has(n)) throw new Error(`no hookable function called «${name}»`);
     if (!spec || !(spec.before || spec.after || spec.replace)) throw new Error('hook needs before, after or replace');
     if (!originals.has(n)) {
@@ -83,6 +118,7 @@
     const left = (hooks.get(n) || []).filter(x => x !== h);
     if (left.length) { hooks.set(n, left); return; }
     hooks.delete(n);
+    if (n.startsWith(MM)) { for (const t of targets) if (t.originali.has(n)) { t.set(n.slice(MM.length), t.originali.get(n)); t.originali.delete(n); } return; }
     if (window[n] === wrappers.get(n)) window[n] = originals.get(n);   // nobody else replaced it meanwhile
     originals.delete(n); wrappers.delete(n);
   }
@@ -91,7 +127,8 @@
   }
   function list() {
     const names = Object.getOwnPropertyNames(window).filter(hookable);
-    return { aliases: { ...ALIASES }, descriptions: { ...DESCRIPTIONS }, functions: [...new Set([...names, ...originals.keys()])].sort() };
+    const mm = [...targets].flatMap(t => t.nomi().map(n => MM + n));
+    return { aliases: { ...ALIASES }, descriptions: { ...DESCRIPTIONS }, functions: [...new Set([...names, ...originals.keys(), ...mm])].sort() };
   }
   /** Who hooks what (shown in the plugin manager's details). */
   function usage() {
@@ -112,10 +149,13 @@
     'spell.cast': 'event: a spell line is rolled or sent { sheet, name, level }', 'attack.rolled': 'event: an attack roll { by, label, total, rolls, mod, crit }',
     'damage.rolled': 'event: a damage roll { by, label, total, rolls, mod, types }', 'sheet.changed': 'event: a sheet field changed { id, name, fields }',
     'hp.changed': 'event: hit points changed { id, name, hp, hpMax, hpTemp, before }', 'slot.changed': 'event: a spell slot changed { id, name, level, used, total }',
+    'mapmaker.opened': 'event: the map maker is open { window }', 'mapmaker.closed': 'event: the map maker is closed { window }', 'mapmaker.changed': 'event: the map was edited { project }', 'mapmaker.applied': 'event: the map was applied to a scene { scene }',
     'turn.changed': 'event: the turn or the round changed { on, round, current, order }', 'token.moved': 'event: a token stopped { id, name, x, y, sheet }'
   };
   const describe = name => DESCRIPTIONS[name] || (ALIASES[name] ? 'alias of ' + ALIASES[name] : null);
 
   window.LIBRE = window.LIBRE || {};
-  window.LIBRE.registry = Object.freeze({ log, describe, descriptions: DESCRIPTIONS, hook, unhookAll, list, usage, aliases: ALIASES, setErrorHandler: f => { onError = f; } });
+  window.LIBRE.registry = Object.freeze({ addTarget, onMapMaker, log, describe, descriptions: DESCRIPTIONS, hook, unhookAll, list, usage, aliases: ALIASES, setErrorHandler: f => { onError = f; } });
+  // il map maker del tavolo si è caricato prima di questo file
+  if (window.LibreMapMaker && window.LibreMapMaker.interni) addTarget(window.LibreMapMaker.interni);
 })();

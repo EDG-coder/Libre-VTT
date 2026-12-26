@@ -93,6 +93,7 @@ function netChiave(op, x) {
   switch (op) {
     case 'token.move': return 'mv:' + x.scene + ':' + x.id;
     case 'scatta': return 'sc:' + x.scene + ':' + x.id;
+    case 'token.luce': return 'tl:' + x.scene + ':' + x.id;
     case 'sheet.save': return 'sh:' + x.id;
     case 'board': return 'board';
     case 'music': return 'music';
@@ -419,14 +420,14 @@ function netHandle(m) {
       // Dopo (rientrando da una caduta) si continua come un master qualsiasi.
       if (m.world && masterRemoto() && !NET.adottato) {
         netAdotta(m.world, m.ver);
-        if (m.needName) askName('Scegli il nome con cui ti vedranno gli altri.');
+        if (m.needName && !window.LIBRE_PROVA) askName('Scegli il nome con cui ti vedranno gli altri.');
         return;
       }
       applyRole();
       if (m.world) netMondoPieno(m.world, m.ver);
       else if (m.riprendi) netRiprendi(m);       // rientrato dopo una caduta: solo quello che ci si è persi
       if (isMaster()) netPushBoard();            // da adesso il server ha il mondo del master
-      if (m.needName) askName('Scegli il nome con cui ti vedranno gli altri.');
+      if (m.needName && !window.LIBRE_PROVA) askName('Scegli il nome con cui ti vedranno gli altri.');
       return;
     }
     case 'account':                              // (dal sito) il master ti ha dato un account, o la password è stata scelta
@@ -461,7 +462,7 @@ function netHandle(m) {
       netRicordaNome(m.you.name);
       applyRole();
       if (before && before.name !== m.you.name) netSay('Adesso ti chiami «' + m.you.name + '».');
-      else netSay('I tuoi permessi sono cambiati.', 'warn');
+      else if (!window.LIBRE_PROVA) netSay('I tuoi permessi sono cambiati.', 'warn');
       if (typeof netSyncForm === 'function') netSyncForm();
       return;
     }
@@ -787,7 +788,7 @@ function normScene(s) {
     id: s.id, name: s.name || 'Scena', type: s.type === 'cinematic' ? 'cinematic' : 'map',
     bg: s.bg || null, grid: { ...DEFAULT_GRID, ...s.grid }, photos: s.photos || [],
     view: s.view || null, draw: s.draw || null, board: s.board || { ...DEFAULT_RECT },
-    fog: s.fog || null, luce: s.luce || null, vista: s.vista || null, vistoParty: s.vistoParty || null
+    fog: s.fog || null, luce: s.luce || null, vista: s.vista || null, vistoParty: s.vistoParty || null, mm: s.mm || undefined
   };
 }
 
@@ -967,6 +968,11 @@ function mergeIntoCurrent(w) {
     if (Math.abs(num(el, 'left') - p.l) > 0.5) el.style.left = p.l + 'px';
     if (Math.abs(num(el, 'top') - p.t) > 0.5) el.style.top = p.t + 'px';
     if (!p.shape && (+p.rot || 0) !== (+el.dataset.rot || 0)) ruotaSegnalino(el, p.rot);   // girato da un giocatore
+    // la torcia accesa o spenta da un giocatore (solo se è cambiata là: quella appena data qui resta)
+    if (!p.shape && NET.photosById.has(id) && typeof luceDalServer === 'function') {
+      const era = NET.photosById.get(id).luce, ora = JSON.stringify(p.luce || null);
+      if (era !== ora) luceDalServer(el, p.luce);
+    }
     // l'immagine cambiata da un giocatore (la sua icona nuova): la prende anche il master
     const prima = NET.photosById.get(id), img = el.querySelector('img');
     if (img && prima && prima.url !== p.url && String(p.url || '').startsWith('gs:')) {
@@ -986,7 +992,8 @@ function mergeIntoCurrent(w) {
     if (typeof applyLook === 'function') applyLook(el);
     if (typeof fxDaDati === 'function') fxDaDati(el, p);
   }
-  if (sc.fog !== undefined) cur.fog = sc.fog;
+  // la nebbia del server, se non ne abbiamo qui una più recente (preparata da soli: sta per partire con il mondo)
+  if (sc.fog !== undefined && !(cur.fog && sc.fog && (+cur.fog.t || 0) > (+sc.fog.t || 0))) cur.fog = sc.fog;
   // le porte aperte o chiuse dai giocatori
   if (sc.luce && Array.isArray(sc.luce.muri) && cur.luce && Array.isArray(cur.luce.muri)) {
     const porte = new Map(sc.luce.muri.filter(m => m.porta).map(m => [m.id, !!m.aperta]));
@@ -998,13 +1005,13 @@ function mergeIntoCurrent(w) {
 function rememberPhotos() {
   NET.photosById = new Map();
   const sc = NET.world && (NET.world.scenes || []).find(s => s.id === (cur && cur.id));
-  for (const p of (sc && sc.photos) || []) NET.photosById.set(p.id, { l: p.l, t: p.t, w: p.w, h: p.h, rot: +p.rot || 0, url: p.url });
+  for (const p of (sc && sc.photos) || []) NET.photosById.set(p.id, { l: p.l, t: p.t, w: p.w, h: p.h, rot: +p.rot || 0, url: p.url, luce: JSON.stringify(p.luce || null) });
 }
 
 // ---------- Quello che manda il browser ----------
 // Il master manda tutto il mondo; il giocatore manda solo quello che ha cambiato.
 async function netPushBoard() {
-  if (!NET.on || !isMaster() || NET.applying || NET.pushing) return;
+  if (!NET.on || !isMaster() || NET.applying || NET.pushing || !cur) return;   // !cur: il tavolo si sta ancora aprendo
   NET.pushing = true;
   try {
     const b = boardState();

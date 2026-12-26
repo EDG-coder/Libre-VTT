@@ -44,7 +44,7 @@
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d');
     const css = getComputedStyle(document.documentElement);
-    g.fillStyle = (css.getPropertyValue('--page-bg') || css.getPropertyValue('--bg') || '#1a1d26').trim() || '#1a1d26';
+    g.fillStyle = css.getPropertyValue('--bg').trim() || '#1a1d26';
     g.fillRect(0, 0, W, H);
     // l'inquadratura: il rettangolo della mappa (o lo sfondo), con un po' di margine
     const r = sc.board && sc.board.w > 0 ? sc.board : sc.bg && sc.bg.w > 0 ? sc.bg : { x: 0, y: 0, w: 1600, h: 1000 };
@@ -224,6 +224,7 @@
       const ic = pick.querySelector('span'); if (ic) ic.classList.add('scIcona');
       row.addEventListener('mouseenter', () => { if (!tocco()) mostraAnteprima(row); });
       row.addEventListener('mouseleave', nascondiAnteprima);
+      row.addEventListener('click', nascondiAnteprima);      // scelta la scena (il menu si chiude) l'anteprima va via
     });
     ridisegnaMiniature();
     disegnaPillola();

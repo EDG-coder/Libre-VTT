@@ -14,6 +14,7 @@
 // nelle schede o nei file da tradurre: solo nomi e numeri del gioco. Ognuno importa il suo manuale.
 (function () {
   const tr = window.tr || (s => s);
+  const pc = window.parolaCompendio || (s => s);     // le parole fisse delle voci (taglia, danni…) nella lingua scelta
   const $ = id => document.getElementById(id);
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const conduco = () => typeof isMaster !== 'function' || isMaster();
@@ -274,7 +275,7 @@
     const box = $('compFiltri'); box.replaceChildren();
     const sel = (k, nome, opz) => {
       const s = document.createElement('select'); s.dataset.k = k; s.setAttribute('aria-label', tr(nome));
-      s.append(new Option(tr(nome) + ': ' + tr('tutti'), ''), ...opz.map(o => Array.isArray(o) ? new Option(o[1], o[0]) : new Option(o, o)));
+      s.append(new Option(tr(nome) + ': ' + tr('tutti'), ''), ...opz.map(o => Array.isArray(o) ? new Option(o[1], o[0]) : new Option(pc(o), o)));
       s.value = F.extra[k] || '';
       s.addEventListener('change', () => { F.extra[k] = s.value; disegna(); });
       box.append(s);
@@ -381,11 +382,11 @@
     });
   }
   function riassunto(v) {
-    if (v.tipo === 'mostro') return `${tr('GS')} ${v.gs} · ${v.taglia || ''} ${v.tipoCreatura || ''}`.trim();
-    if (v.tipo === 'incantesimo') return (v.livello ? tr('Livello {n}', { n: v.livello }) : tr('Trucchetto')) + ' · ' + (v.scuola || '');
-    if (v.tipo === 'oggetto') return [v.categoria, v.rarita, v.costo].filter(Boolean).join(' · ');
-    if (v.tipo === 'sottoclasse') return v.classe || '';
-    if (v.tipo === 'talento') return v.categoria || '';
+    if (v.tipo === 'mostro') return `${tr('GS')} ${v.gs} · ${pc(v.taglia) || ''} ${pc(v.tipoCreatura) || ''}`.trim();
+    if (v.tipo === 'incantesimo') return (v.livello ? tr('Livello {n}', { n: v.livello }) : tr('Trucchetto')) + ' · ' + (pc(v.scuola) || '');
+    if (v.tipo === 'oggetto') return [v.categoria, v.rarita, v.costo].filter(Boolean).map(pc).join(' · ');
+    if (v.tipo === 'sottoclasse') return pc(v.classe) || '';
+    if (v.tipo === 'talento') return pc(v.categoria) || '';
     return nomeTipo(v.tipo);
   }
   const MAX = 250;
@@ -450,44 +451,44 @@
     const azioni = (titolo, arr) => arr && arr.length ? IC.h(`<h4>${esc(tr(titolo))}</h4>`) + arr.map(a => {
       let bt = '';
       if (Number.isFinite(a.colpire)) bt += tira('1d20' + (a.colpire >= 0 ? '+' : '') + a.colpire, a.nome);
-      for (const d of a.danni || []) bt += tira(d.dadi, `${a.nome}: ${d.tipo || tr('danni')}`);
-      if (a.cd) bt += IC.h(`<span class="cvCd">${esc(tr('CD {n}', { n: a.cd.valore }))}${a.cd.car ? ' ' + esc(CARN[a.cd.car] || '') : ''}</span>`);
-      return IC.h(`<div class="cvAz"><p><b><i>${esc(a.nome)}${a.uso ? ` (${esc(a.uso)})` : ''}.</i></b> ${md(a.testo).replace(/^<p>|<\/p>$/g, '')}</p>${bt ? `<div class="cvTiri">${bt}</div>` : ''}</div>`);
+      for (const d of a.danni || []) bt += tira(d.dadi, `${a.nome}: ${pc(d.tipo) || tr('danni')}`);
+      if (a.cd) bt += IC.h(`<span class="cvCd">${esc(tr('CD {n}', { n: a.cd.valore }))}${a.cd.car ? ' ' + esc(tr(CARN[a.cd.car] || '')) : ''}</span>`);
+      return IC.h(`<div class="cvAz"><p><b><i>${esc(a.nome)}${a.uso ? ` (${esc(pc(a.uso))})` : ''}.</i></b> ${md(a.testo).replace(/^<p>|<\/p>$/g, '')}</p>${bt ? `<div class="cvTiri">${bt}</div>` : ''}</div>`);
     }).join('') : '';
     switch (v.tipo) {
       case 'mostro': {
-        h += IC.h(`<p class="cvSott">${esc([v.taglia, v.tipoCreatura, v.sottotipo ? `(${v.sottotipo})` : ''].filter(Boolean).join(' '))}${v.allineamento ? ', ' + esc(v.allineamento) : ''}</p>`);
-        h += '<div class="cvGriglia">' + riga('Classe armatura', `${v.ca ?? ''}${v.caNota ? ` (${v.caNota})` : ''}`) +
-          riga('Punti ferita', v.dadiPf ? gia(IC.h(`<span>${esc(v.pf)} ${tira(v.dadiPf, tr('PF'))}</span>`)) : v.pf) + riga('Velocità', v.velocita) + riga('Grado di sfida', `${v.gs}${v.px != null ? ` (${v.px} ${tr('PE')})` : ''}`) + '</div>';
-        if (v.car) h += '<div class="cvCar">' + Object.entries(v.car).map(([k, n]) => IC.h(`<button type="button" class="cvCarB" data-tiro="1d20${mod(+n) >= 0 ? '+' : ''}${mod(+n) || 0}" data-nome="${esc(tr('Prova di {c}', { c: CARN[k] }))}"><small>${esc(CARN[k] || k)}</small><b>${esc(n)}</b><span>${esc(sg(mod(+n)))}</span></button>`)).join('') + '</div>';
+        h += IC.h(`<p class="cvSott">${esc([pc(v.taglia), pc(v.tipoCreatura), v.sottotipo ? `(${v.sottotipo})` : ''].filter(Boolean).join(' '))}${v.allineamento ? ', ' + esc(v.allineamento) : ''}</p>`);
+        h += '<div class="cvGriglia">' + riga('Classe armatura', `${v.ca ?? ''}${v.caNota ? ` (${pc(v.caNota)})` : ''}`) +
+          riga('Punti ferita', v.dadiPf ? gia(IC.h(`<span>${esc(v.pf)} ${tira(v.dadiPf, tr('PF'))}</span>`)) : v.pf) + riga('Velocità', pc(v.velocita)) + riga('Grado di sfida', `${v.gs}${v.px != null ? ` (${v.px} ${tr('PE')})` : ''}`) + '</div>';
+        if (v.car) h += '<div class="cvCar">' + Object.entries(v.car).map(([k, n]) => IC.h(`<button type="button" class="cvCarB" data-tiro="1d20${mod(+n) >= 0 ? '+' : ''}${mod(+n) || 0}" data-nome="${esc(tr('Prova di {c}', { c: tr(CARN[k]) }))}"><small>${esc(tr(CARN[k] || k))}</small><b>${esc(n)}</b><span>${esc(sg(mod(+n)))}</span></button>`)).join('') + '</div>';
         h += '<div class="cvGriglia">' +
-          riga('Tiri salvezza', v.ts ? Object.entries(v.ts).map(([k, n]) => `${CARN[k]} ${sg(n)}`).join(', ') : '') +
-          riga('Abilità', v.abilita ? Object.entries(v.abilita).map(([k, n]) => `${k} ${sg(n)}`).join(', ') : '') +
-          riga('Vulnerabilità', v.vulnerabilita) + riga('Resistenze', v.resistenze) + riga('Immunità', v.immunita) + riga('Immunità alle condizioni', v.immCondizioni) +
-          riga('Sensi', v.sensi) + riga('Linguaggi', v.lingue) + '</div>';
+          riga('Tiri salvezza', v.ts ? Object.entries(v.ts).map(([k, n]) => `${tr(CARN[k])} ${sg(n)}`).join(', ') : '') +
+          riga('Abilità', v.abilita ? Object.entries(v.abilita).map(([k, n]) => `${pc(k)} ${sg(n)}`).join(', ') : '') +
+          riga('Vulnerabilità', pc(v.vulnerabilita)) + riga('Resistenze', pc(v.resistenze)) + riga('Immunità', pc(v.immunita)) + riga('Immunità alle condizioni', pc(v.immCondizioni)) +
+          riga('Sensi', pc(v.sensi)) + riga('Linguaggi', v.lingue) + '</div>';
         h += azioni('Tratti', v.tratti) + azioni('Azioni', v.azioni) + azioni('Azioni bonus', v.azioniBonus) + azioni('Reazioni', v.reazioni) + azioni('Azioni leggendarie', v.leggendarie);
         if (v.testo) h += md(v.testo);
         break;
       }
       case 'incantesimo':
-        h += IC.h(`<p class="cvSott">${esc(v.livello ? tr('Livello {n}', { n: v.livello }) + ' · ' + (v.scuola || '') : tr('Trucchetto') + ' · ' + (v.scuola || ''))}${v.rituale ? ' · ' + esc(tr('rituale')) : ''}</p>`);
-        h += '<div class="cvGriglia">' + riga('Tempo di lancio', v.tempo) + riga('Gittata', v.gittata) + riga('Componenti', v.componenti) + riga('Durata', (v.concentrazione ? tr('Concentrazione') + ', ' : '') + (v.durata || '')) + riga('Classi', (v.classi || []).join(', ')) + '</div>';
-        if (v.danni) h += IC.h(`<div class="cvTiri">${tira(v.danni, v.nome + (v.tipoDanno ? ' (' + v.tipoDanno + ')' : ''))}</div>`);
+        h += IC.h(`<p class="cvSott">${esc(v.livello ? tr('Livello {n}', { n: v.livello }) + ' · ' + (pc(v.scuola) || '') : tr('Trucchetto') + ' · ' + (pc(v.scuola) || ''))}${v.rituale ? ' · ' + esc(tr('rituale')) : ''}</p>`);
+        h += '<div class="cvGriglia">' + riga('Tempo di lancio', v.tempo) + riga('Gittata', v.gittata) + riga('Componenti', v.componenti) + riga('Durata', (v.concentrazione ? tr('Concentrazione') + ', ' : '') + (v.durata || '')) + riga('Classi', (v.classi || []).map(pc).join(', ')) + '</div>';
+        if (v.danni) h += IC.h(`<div class="cvTiri">${tira(v.danni, v.nome + (v.tipoDanno ? ' (' + pc(v.tipoDanno) + ')' : ''))}</div>`);
         h += md(v.testo);
         if (v.superiore) h += IC.h(`<h4>${esc(tr('A livelli superiori'))}</h4>`) + md(v.superiore);
         break;
       case 'oggetto':
-        h += IC.h(`<p class="cvSott">${esc([v.categoria, v.sottocategoria, v.rarita, v.sintonia ? tr('richiede sintonia') : ''].filter(Boolean).join(' · '))}</p>`);
-        h += '<div class="cvGriglia">' + riga('Costo', v.costo) + riga('Peso', v.peso != null ? lbKg(v.peso) : '') +
-          riga('Danni', v.danno ? gia(IC.h(`<span>${tira(v.danno, v.nome)} ${esc(v.tipoDanno || '')}${v.dueMani ? ` · ${esc(tr('a due mani'))} ${esc(v.dueMani)}` : ''}</span>`)) : '') +
-          riga('Proprietà', (v.proprieta || []).join(', ')) + riga('Maestria', v.maestria) + riga('Gittata', v.gittata || v.lancio) + riga('Portata', v.portata) +
-          riga('Classe armatura', v.ca != null ? `${v.ca}${v.caDes === 'sì' ? ' + DES' : v.caDes && v.caDes.startsWith('max') ? ` + DES (${v.caDes})` : ''}` : '') +
+        h += IC.h(`<p class="cvSott">${esc([pc(v.categoria), pc(v.sottocategoria), pc(v.rarita), v.sintonia ? tr('richiede sintonia') : ''].filter(Boolean).join(' · '))}</p>`);
+        h += '<div class="cvGriglia">' + riga('Costo', pc(v.costo)) + riga('Peso', v.peso != null ? lbKg(v.peso) : '') +
+          riga('Danni', v.danno ? gia(IC.h(`<span>${tira(v.danno, v.nome)} ${esc(pc(v.tipoDanno) || '')}${v.dueMani ? ` · ${esc(tr('a due mani'))} ${esc(v.dueMani)}` : ''}</span>`)) : '') +
+          riga('Proprietà', (v.proprieta || []).map(pc).join(', ')) + riga('Maestria', pc(v.maestria)) + riga('Gittata', v.gittata || v.lancio) + riga('Portata', v.portata) +
+          riga('Classe armatura', v.ca != null ? `${v.ca}${v.caDes === 'sì' ? ' + ' + tr('DES') : v.caDes && v.caDes.startsWith('max') ? ` + ${tr('DES')} (${v.caDes})` : ''}` : '') +
           riga('Forza minima', v.forzaMin) + riga('Furtività', v.svantaggioFurtivita ? tr('svantaggio') : '') + riga('Contenuto', v.contenuto) + '</div>';
         if (v.testo) h += md(v.testo);
         break;
       case 'classe':
-        h += '<div class="cvGriglia">' + riga('Dado vita', v.dadoVita ? 'd' + v.dadoVita : '') + riga('Tiri salvezza', (v.ts || []).map(k => CARN[k]).join(', ')) +
-          riga('Caratteristica da incantatore', v.incantatore ? CARN[v.incantatore] : '') + riga('Competenze', (v.competenze || []).join(', ')) + riga('Sottoclassi', (v.sottoclassi || []).join(', ')) + '</div>';
+        h += '<div class="cvGriglia">' + riga('Dado vita', v.dadoVita ? 'd' + v.dadoVita : '') + riga('Tiri salvezza', (v.ts || []).map(k => tr(CARN[k])).join(', ')) +
+          riga('Caratteristica da incantatore', v.incantatore ? tr(CARN[v.incantatore]) : '') + riga('Competenze', (v.competenze || []).join(', ')) + riga('Sottoclassi', (v.sottoclassi || []).join(', ')) + '</div>';
         if (v.testo) h += md(v.testo);
         if (v.equipaggiamento) h += IC.h(`<h4>${esc(tr('Equipaggiamento'))}</h4>`) + md(v.equipaggiamento.split('\n').map(x => '- ' + x).join('\n'));
         if (v.livelli) {
@@ -498,24 +499,24 @@
         }
         break;
       case 'sottoclasse':
-        h += IC.h(`<p class="cvSott">${esc([v.classe, v.famiglia].filter(Boolean).join(' · '))}</p>`) + md(v.testo);
+        h += IC.h(`<p class="cvSott">${esc([v.classe, v.famiglia].filter(Boolean).map(pc).join(' · '))}</p>`) + md(v.testo);
         for (const p of v.privilegi || []) h += IC.h(`<details class="cvPriv" open><summary>${esc(p.nome)} <small>(${esc(tr('livello {n}', { n: p.livello }))})</small></summary>${md(p.testo)}</details>`);
         break;
       case 'specie':
-        h += '<div class="cvGriglia">' + riga('Taglia', v.taglia) + riga('Velocità', v.velocita ? v.velocita + ' ft' : '') +
-          riga('Aumenti', (v.aumenti || []).map(a => `${CARN[a.car]} +${a.bonus}`).join(', ')) + riga('Linguaggi', (v.lingue || []).join(', ')) + '</div>';
+        h += '<div class="cvGriglia">' + riga('Taglia', pc(v.taglia)) + riga('Velocità', v.velocita ? v.velocita + ' ft' : '') +
+          riga('Aumenti', (v.aumenti || []).map(a => `${tr(CARN[a.car])} +${a.bonus}`).join(', ')) + riga('Linguaggi', (v.lingue || []).join(', ')) + '</div>';
         if (v.testo) h += md(v.testo);
         for (const t of v.tratti || []) h += IC.h(`<details class="cvPriv" open><summary>${esc(t.nome)}</summary>${md(t.testo)}</details>`);
-        for (const s of v.sottospecie || []) h += IC.h(`<details class="cvPriv"><summary>${esc(s.nome)}${s.aumenti && s.aumenti.length ? ' · ' + esc(s.aumenti.map(a => `${CARN[a.car]} +${a.bonus}`).join(', ')) : ''}</summary>${md(s.testo || '')}${(s.tratti || []).map(t => `<p><b>${esc(t.nome)}.</b></p>${md(t.testo)}`).join('')}</details>`);
+        for (const s of v.sottospecie || []) h += IC.h(`<details class="cvPriv"><summary>${esc(s.nome)}${s.aumenti && s.aumenti.length ? ' · ' + esc(s.aumenti.map(a => `${tr(CARN[a.car])} +${a.bonus}`).join(', ')) : ''}</summary>${md(s.testo || '')}${(s.tratti || []).map(t => `<p><b>${esc(t.nome)}.</b></p>${md(t.testo)}`).join('')}</details>`);
         break;
       case 'background':
-        h += '<div class="cvGriglia">' + riga('Competenze', (v.competenze || []).join(', ')) + riga('Aumenti (una tra)', (v.caratteristiche || []).map(k => CARN[k]).join(', ')) + riga('Talento', v.talento) + '</div>';
+        h += '<div class="cvGriglia">' + riga('Competenze', (v.competenze || []).join(', ')) + riga('Aumenti (una tra)', (v.caratteristiche || []).map(k => tr(CARN[k])).join(', ')) + riga('Talento', v.talento) + '</div>';
         if (v.equipaggiamento) h += IC.h(`<h4>${esc(tr('Equipaggiamento'))}</h4>`) + md(v.equipaggiamento);
         if (v.privilegio) h += IC.h(`<h4>${esc(v.privilegio.nome)}</h4>`) + md(v.privilegio.testo);
         if (v.testo) h += md(v.testo);
         break;
       default:
-        if (v.categoria || v.prerequisiti) h += IC.h(`<p class="cvSott">${esc([v.categoria, v.prerequisiti ? tr('Prerequisito: {p}', { p: v.prerequisiti }) : ''].filter(Boolean).join(' · '))}</p>`);
+        if (v.categoria || v.prerequisiti) h += IC.h(`<p class="cvSott">${esc([pc(v.categoria), v.prerequisiti ? tr('Prerequisito: {p}', { p: v.prerequisiti }) : ''].filter(Boolean).join(' · '))}</p>`);
         h += md(v.testo);
     }
     const p = C.pacchetti.find(x => x.id === v._p);
@@ -542,7 +543,7 @@
     if (vecchia && vecchia.isConnected) { bringWin(vecchia); return vecchia; }
     const w = makeFrame('voce:' + k, 'vocWin');
     w._name.textContent = v.nome;
-    w._ic.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#3db8ff"/>${IC.g(({ mostro: 'dragon', incantesimo: 'sparkles', oggetto: 'dagger', talento: 'star', classe: 'shield', sottoclasse: 'shield', specie: 'elf', background: 'scroll', condizione: 'warning', regola: 'openBook' })[v.tipo] || 'openBook', 8, 8, 24, '#fff')}</svg>`);
+    w._ic.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#7c5cff"/>${IC.g(({ mostro: 'dragon', incantesimo: 'sparkles', oggetto: 'dagger', talento: 'star', classe: 'shield', sottoclasse: 'shield', specie: 'elf', background: 'scroll', condizione: 'warning', regola: 'openBook' })[v.tipo] || 'openBook', 8, 8, 24, '#fff')}</svg>`);
     const barra = document.createElement('div'); barra.className = 'cvBarra';
     for (const [ic, nome, fn] of pulsantiVoce(v)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; IC.rich(b, ic + ' ' + tr(nome)); b.addEventListener('click', fn); barra.append(b); }
     const corpo = document.createElement('div'); corpo.className = 'cvCorpo'; corpo.innerHTML = corpoVoce(v);
@@ -697,6 +698,20 @@
 
   // ---------- un oggetto o un incantesimo su una scheda ----------
   const iv = x => parseInt(x, 10) || 0;
+  /** Un'arma nella prima riga libera degli attacchi, con bonus per colpire e danni già calcolati. */
+  function attaccoSuScheda(s, v) {
+    const f = s.f;
+    const accurata = (v.proprieta || []).some(p => /accurata|finesse/i.test(p));
+    const distanza = /distanza|ranged/i.test((v.sottocategoria || '') + ' ' + (v.categoria || ''));
+    const md = accurata ? Math.max(abMod(s, 'str'), abMod(s, 'dex')) : distanza ? abMod(s, 'dex') : abMod(s, 'str');
+    const piu = iv(v.bonus);                              // armi +1, +2, +3: a colpire e ai danni
+    const ab = md + profB(s) + piu, mdd = md + piu;
+    let a = 0; while (a < 200 && ((f['an' + a] || '').trim() || (f['ab' + a] || '').trim() || (f['ad' + a] || '').trim())) a++;
+    f['an' + a] = v.nome; f['ab' + a] = (ab >= 0 ? '+' : '') + ab;
+    f['ad' + a] = v.danno + (mdd ? (mdd > 0 ? '+' : '') + mdd : '') + (v.tipoDanno ? ' ' + v.tipoDanno.toLowerCase() : '');
+  }
+  window.compendioAttacco = attaccoSuScheda;
+
   function aggiungiAScheda(s, v) {
     const f = s.f;
     // già nella scheda? Si chiede prima, così non nascono doppioni
@@ -708,16 +723,8 @@
     if (v.tipo === 'oggetto') {
       let i = 0; while (i < 200 && (f['iv' + i + 'n'] || '').trim()) i++;
       f['iv' + i + 'n'] = v.nome; if (v.peso != null) f['iv' + i + 'w'] = String(Math.round(v.peso * 0.5 * 100) / 100).replace('.', ',');
-      if (v.arma && v.danno) {                              // anche negli attacchi, con bonus e danni già fatti
-        const accurata = (v.proprieta || []).some(p => /accurata|finesse/i.test(p));
-        const distanza = /distanza|ranged/i.test((v.sottocategoria || '') + ' ' + (v.categoria || ''));
-        const md = accurata ? Math.max(abMod(s, 'str'), abMod(s, 'dex')) : distanza ? abMod(s, 'dex') : abMod(s, 'str');
-        const piu = iv(v.bonus);                              // armi +1, +2, +3: a colpire e ai danni
-        const ab = md + profB(s) + piu, mdd = md + piu;
-        let a = 0; while (a < 200 && ((f['an' + a] || '').trim() || (f['ab' + a] || '').trim() || (f['ad' + a] || '').trim())) a++;
-        f['an' + a] = v.nome; f['ab' + a] = (ab >= 0 ? '+' : '') + ab;
-        f['ad' + a] = v.danno + (mdd ? (mdd > 0 ? '+' : '') + mdd : '') + (v.tipoDanno ? ' ' + v.tipoDanno.toLowerCase() : '');
-      } else if (!v.arma && iv(v.bonus) && (f.ac || '').trim()) {
+      if (v.arma && v.danno) attaccoSuScheda(s, v);        // anche negli attacchi, con bonus e danni già fatti
+      else if (!v.arma && iv(v.bonus) && (f.ac || '').trim()) {
         f.ac = String(iv(f.ac) + iv(v.bonus));                // armature +1, +2, +3: alla CA
       }
     } else if (v.tipo === 'incantesimo') {
@@ -972,7 +979,7 @@
   // ---------- filtri compressi mentre scorri ----------
   // Scorrendo l'elenco verso il basso, filtri, ordine e pulsanti si chiudono: resta la barra con ricerca,
   // tipo e «Filtri ▾» (che li riapre). Tornando in cima si riaprono da soli.
-  // Sul telefono in orizzontale (mobile.css) restano chiusi anche in cima, finché non tocchi «Filtri ▾».
+  // Sul telefono invece c'è una fila di icone (lente, imbuto e i pulsanti): vedi sistemaIcone.
   const pane = $('tab-comp'), lista = $('compLista'), btnF = $('compFiltriBtn');
   let apertiA = 0;                              // dove eri quando li hai riaperti a mano
   function etichettaFiltri() {
@@ -983,7 +990,34 @@
     if (n) { const b = document.createElement('span'); b.className = 'compNF'; b.textContent = n; b.title = tr('Filtri attivi: {n}', { n }); btnF.append(b); }
   }
   function apriFiltri(si) { pane.classList.toggle('filtriAperti', si); apertiA = lista.scrollTop; etichettaFiltri(); }
-  btnF.addEventListener('click', () => apriFiltri(!pane.classList.contains('filtriAperti')));
+  btnF.addEventListener('click', () => { apriCerca(false); apriFiltri(!pane.classList.contains('filtriAperti')); });
+  // ---------- telefono: le icone in alto ----------
+  const lente = $('compLenteBtn'), campo = $('compQ');
+  function apriCerca(si) {
+    if (pane.classList.contains('cercaAperta') === si) return;
+    pane.classList.toggle('cercaAperta', si);
+    lente.setAttribute('aria-expanded', String(si));
+    if (!si && campo.value) { campo.value = ''; F.q = ''; disegna(); }   // chiusa la lente, niente ricerca nascosta
+  }
+  lente.addEventListener('click', () => {
+    const si = !pane.classList.contains('cercaAperta');
+    if (si) apriFiltri(false);
+    apriCerca(si);
+    if (si) campo.focus();
+  });
+  // i pulsanti passano nella fila di icone sul telefono, e tornano al loro posto se la finestra si allarga
+  const fila = $('compIcone'), azioni = pane.querySelector('.compAzioni'), cerca = pane.querySelector('.compCerca'), statoEl = $('compStato');
+  const telefono = () => document.documentElement.classList.contains('ui-tel');
+  function sistemaIcone() {
+    const inFila = btnF.parentElement === fila;
+    if (telefono() === inFila) return;
+    const pulsantiAz = ['compNuova', 'compImporta', 'compOpen5e', 'compPacchetti'].map($);
+    if (!inFila) { fila.append(btnF, ...pulsantiAz); pane.insertBefore(statoEl, lista); }
+    else { cerca.append(btnF); azioni.append(...pulsantiAz); pane.querySelector('.compPiegaIn').append(statoEl); apriCerca(false); }
+  }
+  const sistemaPoi = () => requestAnimationFrame(sistemaIcone);      // dopo che mobile.js ha messo «ui-tel»
+  addEventListener('resize', sistemaPoi);
+  addEventListener('DOMContentLoaded', sistemaPoi);
   function comprimi(si) {
     if (pane.classList.contains('compatto') === si) return;
     pane.classList.toggle('compatto', si);
@@ -992,6 +1026,10 @@
   }
   lista.addEventListener('scroll', () => {
     const y = lista.scrollTop;
+    if (telefono()) {                                                 // telefono: i filtri si chiudono scendendo
+      if (pane.classList.contains('filtriAperti') && y > apertiA + 60) apriFiltri(false);
+      return;
+    }
     if (y <= 2) { comprimi(false); return; }
     if (pane.classList.contains('compatto')) {
       if (pane.classList.contains('filtriAperti') && y > apertiA + 60) apriFiltri(false);   // riaperti a mano: si richiudono se continui a scendere
@@ -1019,6 +1057,7 @@
     $('compImporta').hidden = !(m || C.vis.giocatoriImportano);
   }
   addEventListener('libre-compendio', pulsanti);
+  addEventListener('lingua', () => { if (C.pronto) { riempiFiltri(); disegna(); etichettaFiltri(); } });     // le parole delle voci seguono la lingua
   // si carica la prima volta che apri la scheda «Compendio» (o quando serve per @ in chat)
   document.querySelector('.tab[data-tab=comp]').addEventListener('click', () => { pulsanti(); if (!C.pronto) carica(); });
   addEventListener('libre-sistema', () => { if (C.pronto && !giocatore()) ricaricaCompendio(); });

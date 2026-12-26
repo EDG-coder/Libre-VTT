@@ -20,7 +20,7 @@
   const lang = () => (window.LIBRE_I18N && window.LIBRE_I18N.lingua) || 'it';
   const PERM = { 'chat.write': 'chat.write', 'commands.add': 'chat.commands', 'ui.button': 'ui.buttons', 'ui.notify': 'ui.notify', 'storage.set': null };
   const PLUGIN_API = 1;         // the version of the API a plugin gets (manifest field «api»)
-  const GAME_EVENTS = ['spell.cast', 'attack.rolled', 'damage.rolled', 'sheet.changed', 'hp.changed', 'slot.changed', 'turn.changed', 'token.moved'];
+  const GAME_EVENTS = ['spell.cast', 'attack.rolled', 'damage.rolled', 'sheet.changed', 'hp.changed', 'slot.changed', 'turn.changed', 'token.moved', 'mapmaker.opened', 'mapmaker.closed', 'mapmaker.changed', 'mapmaker.applied'];
   const EVENT_PERM = { 'chat.message': 'chat.read', 'scene.changed': null };
   for (const n of GAME_EVENTS) EVENT_PERM[n] = 'game.read';
   EVENT_PERM['net.message'] = 'plugin.net';
@@ -50,11 +50,13 @@
     document.body.appendChild(dock);
     return dock;
   }
-  function notify(owner, text) {
+  // i testi dei plugin passano dal filtro dei contenuti (salvo i plugin 16+ a cui chi gioca l'ha tolto): vedi modalita-bambino.js
+  const filtra = (info, t) => (window.BAMBINO && info ? window.BAMBINO.testoPlugin(info.id, info.hash, t) : t);
+  function notify(owner, text, info) {
     const n = document.createElement('div');
     n.className = 'plgNote';
     n.dataset.noi18n = '';
-    n.textContent = (owner ? owner + ': ' : '') + String(text).slice(0, 300);
+    n.textContent = filtra(info, (owner ? owner + ': ' : '') + String(text).slice(0, 300));
     dockEl().querySelector('.plgNotes').appendChild(n);
     setTimeout(() => n.remove(), 5000);
   }
@@ -194,18 +196,23 @@
   // ---------- what a plugin can do (shared by both kinds) ----------
   function storageOf(id) { try { return JSON.parse(localStorage.getItem('libre-plugin:' + id) || '{}') || {}; } catch { return {}; } }
   function saveStorage(id, obj) { try { localStorage.setItem('libre-plugin:' + id, JSON.stringify(obj).slice(0, 500000)); } catch {} }
-  function addButton(a, { label, title }, onClick) {
+  function addButton(a, { label, title, haptic }, onClick) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'plgBtn'; b.dataset.noi18n = '';
-    b.textContent = String(label || '★').slice(0, 24);
+    b.textContent = filtra(a.info, String(label || '★').slice(0, 24));
     b.title = (title ? String(title).slice(0, 120) + ' · ' : '') + tr('plugin «{nome}»', { nome: nameOf(a.info) });
     const bid = a.info.id + ':' + (a.buttons.length + 1);
+    if (haptic !== undefined && window.LibreAptico) window.LibreAptico.segna(b, haptic);
     b.onclick = () => onClick(bid);
     dockEl().querySelector('.plgBtns').appendChild(b);
     a.buttons.push(b);
     return bid;
   }
-  function chatWrite(text) { if (typeof addChat === 'function') addChat({ kind: 'text', text: String(text).slice(0, 4000) }); }
+  function chatWrite(text, info) {
+    if (typeof addChat !== 'function') return;
+    const scrivi = () => addChat({ kind: 'text', text: String(text).slice(0, 4000) });
+    if (window.BAMBINO && info) window.BAMBINO.saltaChat(info.id, info.hash, scrivi); else scrivi();
+  }
 
   // ---------- the free channel between the plugins of the GM and of the players ----------
   // Only for a plugin the GM shares (and has applied) and a player accepted: the game server checks it too and
@@ -250,10 +257,16 @@
         catch (e) { notify(nameOf(a.info), tr('«{nome}» non esiste più in questa versione di LIBRE VTT: il plugin lavora senza', { nome: name })); console.warn('[plugin ' + id + '] hook ' + name, e); return () => {}; }
       },
       registry: REG,
-      chat: Object.freeze({ write: chatWrite }),
-      ui: Object.freeze({ notify: text => notify(nameOf(a.info), text), button: ({ label, title, onClick } = {}) => addButton(a, { label, title }, () => { try { onClick && onClick(); } catch (e) { reportError(id, e, 'button'); } }) }),
+      mapmaker: Object.freeze({ ready(fn) { if (typeof fn === 'function' && REG) a.unhooks.push(REG.onMapMaker(id, mm => { try { fn(mm); } catch (e) { reportError(id, e, 'mapmaker.ready'); } })); } }),
+      chat: Object.freeze({ write: t => chatWrite(t, a.info) }),
+      ui: Object.freeze({ notify: text => notify(nameOf(a.info), text, a.info), button: ({ label, title, haptic, onClick } = {}) => addButton(a, { label, title, haptic }, () => { try { onClick && onClick(); } catch (e) { reportError(id, e, 'button'); } }) }),
       commands: Object.freeze({ add: (name, fn, info) => { const k = String(name).replace(/^\//, '').toLowerCase(); a.commands.set(k, fn); descCmd(a, k, info); } }),
       storage: Object.freeze({ get: k => store[k], set: (k, v) => { store[k] = v; saveStorage(id, store); } }),
+      // tocco aptico: qualunque tasto del tavolo (anche non del plugin) e colpetti a richiesta
+      haptics: Object.freeze({
+        set: (selector, how) => { const off = window.LibreAptico ? window.LibreAptico.regola(selector, how) : () => {}; a.unhooks.push(off); return off; },
+        tap: how => { if (window.LibreAptico) window.LibreAptico.tocca(how); }
+      }),
       onCleanup: fn => a.cleanups.push(fn)
     });
   }
@@ -283,8 +296,8 @@
         if (need && !a.info.permissions.includes(need)) return reply(false, null, `permission «${need}» not declared in plugin.json`);
         const [x, y] = m.args || [];
         try {
-          if (m.method === 'chat.write') chatWrite(x);
-          else if (m.method === 'ui.notify') notify(nameOf(a.info), x);
+          if (m.method === 'chat.write') chatWrite(x, a.info);
+          else if (m.method === 'ui.notify') notify(nameOf(a.info), x, a.info);
           else if (m.method === 'ui.button') return reply(true, addButton(a, x || {}, bid => a.frame.contentWindow.postMessage({ type: 'event', name: 'ui.click', data: bid }, '*')));
           else if (m.method === 'commands.add') { const k = String(x).replace(/^\//, '').toLowerCase(); a.commands.set(k, true); descCmd(a, k, y); }
           else if (m.method === 'storage.set') { const s = storageOf(id); s[x] = y; saveStorage(id, s); }
@@ -322,6 +335,16 @@
       L.css.dataset.plugin = info.id;
       L.css.textContent = await get(info.style);
     }
+    // modelli 3D dei dadi (.glb): file binari, restano in memoria e li prende dadi3d.js se la casella è accesa
+    if (Array.isArray(info.dadi) && info.dadi.length) {
+      L.dadi = [];
+      for (const f of info.dadi.slice(0, 3)) {
+        let buf;
+        if (rec) { const b = rec.files.get(f); if (!b) throw new Error(f + ': 404'); buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }
+        else { const r = await fetch(base + f + '?v=' + info.hash.slice(0, 12), { cache: 'no-store' }); if (!r.ok) throw new Error(f + ': ' + r.status); buf = await r.arrayBuffer(); }
+        L.dadi.push({ nome: f, buf });
+      }
+    }
     if (info.client && info.access === 'sandbox') L.code = await get(info.client);
     if (info.client && info.access === 'full') {
       if (rec && !fullFromMaster) throw new Error(tr('qui i plugin con accesso completo del master non si possono usare'));
@@ -343,6 +366,7 @@
     a.strings = () => L.strings[lang()] || L.strings.en || L.strings.it || Object.values(L.strings)[0] || {};
     applied.set(info.id, a);
     if (L.css) applyCss();
+    if (L.dadi && window.Dadi3D) for (const d of L.dadi) window.Dadi3D.modelli.aggiungi('plugin:' + info.id + ':' + d.nome, d.buf, d.nome, { daMaster: !!info.fromMaster, obbligatorio: !!info.required, etichetta: nameOf(info) + (info.dadi.length > 1 ? ' · ' + d.nome.replace(/^dadi\//, '').replace(/\.glb$/i, '') : '') });
     if (info.access === 'sandbox' && L.code) {
       a.code = L.code;
       const f = document.createElement('iframe');
@@ -371,6 +395,7 @@
       try { a.frame.contentWindow.postMessage({ type: 'deactivate' }, '*'); } catch {}
       const f = a.frame; setTimeout(() => f.remove(), 400);
     }
+    if (L && L.dadi && window.Dadi3D) for (const d of L.dadi) window.Dadi3D.modelli.rimuovi('plugin:' + id + ':' + d.nome);
     if (L && L.module && typeof L.module.deactivate === 'function') { try { await L.module.deactivate(); } catch (e) { console.error(e); } }
     for (const fn of a.cleanups) { try { fn(); } catch {} }
     for (const off of a.unhooks) { try { off(); } catch {} }
@@ -511,13 +536,8 @@
       applyCss();
     } catch {} finally { busy = false; if (again) { again = false; sync(); } }
   }
-  // CSS from the master: the same cleaning the server does for this computer's plugins (server/plugins.js)
-  function cleanCss(text) {
-    return String(text)
-      .replace(/@import[^;]*;?/gi, '/* @import removed */')
-      .replace(/url\(\s*(['"]?)\s*((?:https?:|\/\/|javascript:|file:)[^)'"]*)\1\s*\)/gi, 'url("")')
-      .replace(/expression\s*\(/gi, 'removed(');
-  }
+  // CSS from the master: the same cleaning the server does for this computer's plugins (condiviso/css-pulito.js)
+  const cleanCss = t => window.CSS_PULITO.pulisci(t);
   window.LIBRE = window.LIBRE || {};
   if (new URLSearchParams(location.search).has('noplugins')) { window.LIBRE.plugins = { disabled: true }; return; }
   sync();

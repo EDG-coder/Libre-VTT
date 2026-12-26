@@ -1,0 +1,40 @@
+/* La finestra della libreria dei pacchetti extra (js/strumenti/libreria.js) */
+#sceneLibreria { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; border: 1px dashed var(--line); border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+#sceneLibreria:hover { background: var(--panel-3); }
+#libreriaDlg { width: min(720px, calc(100vw - 24px)); height: min(640px, calc(100dvh - 32px)); padding: 16px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); }
+#libreriaDlg[open] { display: flex; flex-direction: column; gap: 10px; }
+#libreriaDlg::backdrop { background: rgb(0 0 0 / .55); }
+.lbTesta { display: flex; align-items: center; justify-content: space-between; }
+.lbTesta h3 { margin: 0; }
+.lbSotto { margin: 0; color: var(--muted); font-size: 13px; }
+.lbSchede { display: flex; flex-wrap: wrap; gap: 6px; }
+.lbSchede button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-3); color: var(--text-soft); font: inherit; font-size: 13px; cursor: pointer; }
+.lbSchede button[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); color: #fff; }
+.lbMsg { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--panel-3); font-size: 13px; }
+.lbMsg[hidden] { display: none; }
+.lbLista { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.lbCard { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+.lbImg { flex: 0 0 132px; height: 96px; border-radius: 8px; overflow: hidden; background: var(--panel-3); }
+.lbImg { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.lbImg svg { width: 36px; height: 36px; }
+.lbImg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lbInfo { flex: 1; min-width: 0; }
+.lbInfo h4 { margin: 0 0 4px; font-size: 15px; }
+.lbInfo p { margin: 0 0 4px; font-size: 13px; }
+.lbDati { color: var(--muted); }
+.lbStato { color: #2ee6a6; }
+:root[data-theme="light"] .lbStato { color: #0b7a57; }
+.lbNota { color: var(--text-soft); }
+.lbAzioni { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.lbAzioni progress { flex: 1; min-width: 120px; accent-color: var(--accent); }
+#libreriaDlg .btn { padding: 7px 14px; font-size: 13px; }
+.lbVoci { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.lbVoce { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.lbVoceNome { flex: 1; min-width: 120px; font-size: 14px; }
+.lbVoceNome small { display: block; color: var(--muted); font-size: 12px; }
+.lbPubblica { margin: 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.45; }
+.lbPubblica a { color: var(--accent); white-space: nowrap; }
+:root:not([data-theme="light"]) .lbPubblica a { color: #a996ff; }
+@media (max-width: 520px) { .lbCard { flex-direction: column; } .lbImg { flex-basis: auto; width: 100%; height: 120px; } }
+#sbAddRow { flex-wrap: wrap; }
+#sbLibreria { flex: 1 0 100%; }

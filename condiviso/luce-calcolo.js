@@ -30,10 +30,11 @@
       condivisa: l.condivisa !== false,            // tutti vedono quello che vede il party (o ognuno il suo)
       muri: (Array.isArray(l.muri) ? l.muri : []).slice(0, 4000).map(w => ({
         // una porta chiusa a chiave (dal master) resta chiusa
-        id: s(w.id, 40), x1: num(w.x1), y1: num(w.y1), x2: num(w.x2), y2: num(w.y2), porta: !!w.porta, aperta: !!w.aperta && !(w.porta && w.chiave), chiave: !!(w.porta && w.chiave)
+        id: s(w.id, 40), x1: num(w.x1), y1: num(w.y1), x2: num(w.x2), y2: num(w.y2), porta: !!w.porta, aperta: !!w.aperta && !(w.porta && w.chiave), chiave: !!(w.porta && w.chiave), disegnata: !!(w.porta && w.disegnata) || undefined, segreta: !!(w.porta && w.segreta) || undefined,
+        sp: w.sp > 0 && w.sp <= 2 ? num(w.sp) : undefined   // spessore disegnato, in caselle (mappe del map maker)
       })).filter(w => Math.hypot(w.x2 - w.x1, w.y2 - w.y1) > 0.5),
       luci: (Array.isArray(l.luci) ? l.luci : []).slice(0, 500).map(x => ({
-        id: s(x.id, 40), x: num(x.x), y: num(x.y), r: Math.max(0, Math.min(200, num(x.r, 4))), rf: Math.max(0, Math.min(200, num(x.rf, 4))), col: col(x.col)
+        id: s(x.id, 40), x: num(x.x), y: num(x.y), r: Math.max(0, Math.min(200, num(x.r, 4))), rf: Math.max(0, Math.min(200, num(x.rf, 4))), col: col(x.col), fissa: !!x.fissa || undefined
       })),
       passaggi: passaggiPuliti(l.passaggi)
     };
@@ -180,6 +181,19 @@
     return migliore;
   }
 
+  /** Dove il muro attraversa il bordo del quadrato, come «muri» lunghi zero: [x, y, x, y]. */
+  function traversate(s, x0, y0, x1, y1) {
+    const out = [], dx = s[2] - s[0], dy = s[3] - s[1];
+    for (const [d, da, a] of [[dx, s[0], x0], [dx, s[0], x1], [dy, s[1], y0], [dy, s[1], y1]]) {
+      if (!d) continue;
+      const t = (a - da) / d;
+      if (t <= 0 || t >= 1) continue;
+      const x = s[0] + dx * t, y = s[1] + dy * t;
+      if (x >= x0 - 0.01 && x <= x1 + 0.01 && y >= y0 - 0.01 && y <= y1 + 0.01) out.push([x, y, x, y]);
+    }
+    return out;
+  }
+
   /**
    * Il poligono di quello che si vede da (ox, oy): un raggio verso ogni estremo di ogni segmento
    * (e appena a destra e a sinistra), fermato dal segmento più vicino. Con «raggio» si guarda solo
@@ -199,7 +213,10 @@
     // i due raggi appena a destra e a sinistra solo se l'estremo si vede: uno nascosto dietro un altro muro
     // non cambia il contorno (con tanti muri sono quasi tutti nascosti, ed erano due terzi del lavoro)
     const estremi = new Set(), raggi = [];
-    for (const s of usati) for (let k = 0; k < 4; k += 2) {
+    // con un raggio limitato, anche i punti dove i muri escono dal quadrato valgono come estremi: senza, il
+    // contorno tagliava di sbieco un muro lungo (l'estremo lontano sta oltre il bordo e non dà un angolo)
+    const tagli = raggio > 0 ? usati.slice(0, -4).flatMap(s => traversate(s, ox - raggio, oy - raggio, ox + raggio, oy + raggio)) : [];
+    for (const s of tagli.length ? usati.concat(tagli) : usati) for (let k = 0; k < 4; k += 2) {
       const px = s[k], py = s[k + 1], chiave = px + ',' + py;
       if (estremi.has(chiave)) continue;
       estremi.add(chiave);
@@ -478,6 +495,80 @@
     return best;
   }
 
+  // ---------- I muri disegnati si vedono in tutto il loro spessore ----------
+  // La linea che ferma vista e luce sta in mezzo al muro disegnato: se ne vedrebbe solo metà. Dove un muro con
+  // uno spessore si vede, si aggiungono al poligono delle «facce»: i pezzetti fino alla sua faccia di là (solo
+  // lo spessore del muro, mai oltre la sua fine, e solo nei tratti in vista). Valgono per il disegno: quali
+  // segnalini e porte si vedono lo decide sempre il poligono fino alla linea di mezzo.
+  const ORLO = 0.045;                                        // il contorno disegnato attorno al muro
+  const ANTA = 0.155;                                        // metà dello spessore del battente disegnato (luce.js)
+  function muriSpessi(luce, cs) {
+    return (luce.muri || []).filter(w => w.sp > 0 && !(w.porta && w.aperta))
+      .map(w => {
+      // di una porta disegnata dal tavolo, chiusa, si scopre solo il battente: oltre c'è il vano, che è «dietro»
+      const h = w.porta && w.disegnata ? Math.min(w.sp / 2 + ORLO, ANTA) : w.sp / 2 + ORLO;
+      return { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, h: h * cs };
+    });
+  }
+  const giro = q => { let a = 0; for (let i = 0, n = q.length / 2, j = n - 1; i < n; j = i++) a += q[j * 2] * q[i * 2 + 1] - q[i * 2] * q[j * 2 + 1]; return a; };
+  // le facce di un poligono: «su» oltre la linea (dalla parte opposta a chi guarda), «giu» di qua (quando vale()
+  // dice di no: per le luci, vedi vista). Girate tutte come il poligono, così il canvas le unisce senza buchi
+  function facce(poly, ox, oy, muri, vale) {
+    const out = { su: [], giu: [] };
+    if (!muri.length) return out;
+    const lati = [];                                       // i lati del poligono, spezzati dove comincia e finisce un muro
+    for (let i = 0, n = poly.length; i < n; i += 2) {
+      const ax = poly[i], ay = poly[i + 1], bx = poly[(i + 2) % n], by = poly[(i + 3) % n];
+      const L = Math.hypot(bx - ax, by - ay);
+      if (L < 0.2) continue;
+      const ux = (bx - ax) / L, uy = (by - ay) / L, occhio = ux * (oy - ay) - uy * (ox - ax);
+      const tratti = [];
+      if (Math.abs(occhio) > 1.5) for (const w of muri) {
+        if (Math.abs(ux * (w.y1 - ay) - uy * (w.x1 - ax)) > 1 || Math.abs(ux * (w.y2 - ay) - uy * (w.x2 - ax)) > 1) continue;
+        const s = (w.x1 - ax) * ux + (w.y1 - ay) * uy, e = (w.x2 - ax) * ux + (w.y2 - ay) * uy;
+        const da = Math.max(0, Math.min(s, e)), a = Math.min(L, Math.max(s, e));
+        if (a - da > 0.2) tratti.push([da, a, w.h]);
+      }
+      const tagli = [...new Set([0, L, ...tratti.flatMap(t => [t[0], t[1]])])].sort((p, q) => p - q);
+      for (let k = 0; k + 1 < tagli.length; k++) {
+        const s = tagli[k], e = tagli[k + 1], m = (s + e) / 2;
+        if (e - s < 0.2) continue;
+        let h = 0;
+        for (const t of tratti) if (m > t[0] && m < t[1]) h = Math.max(h, t[2]);
+        const lato = occhio > 0 ? 1 : -1;
+        const nx = uy * lato, ny = -ux * lato;            // dalla parte opposta a chi guarda
+        const giu = !!(h && vale && !vale(ax + ux * s, ay + uy * s, ux * (e - s), uy * (e - s), nx, ny));
+        if (giu) h = Math.min(h, Math.abs(occhio));
+        lati.push({ x: ax + ux * s, y: ay + uy * s, x2: ax + ux * e, y2: ay + uy * e, ux, uy, h, giu, dx: nx * (giu ? -h : h), dy: ny * (giu ? -h : h) });
+      }
+    }
+    const verso = giro(poly) < 0 ? -1 : 1;
+    // c'è un muro che da (x, y) va avanti nella direzione (ux, uy)?
+    const prosegue = (x, y, ux, uy) => muri.some(w => {
+      const px = x + ux * 3, py = y + uy * 3, ex = w.x2 - w.x1, ey = w.y2 - w.y1, t = ((px - w.x1) * ex + (py - w.y1) * ey) / (ex * ex + ey * ey);
+      return t >= 0 && t <= 1 && Math.hypot(px - w.x1 - ex * t, py - w.y1 - ey * t) < 1;
+    });
+    const metti = (l, q) => {
+      if (giro(q) * verso < 0) for (let i = 0, j = q.length - 2; i < j; i += 2, j -= 2) [q[i], q[i + 1], q[j], q[j + 1]] = [q[j], q[j + 1], q[i], q[i + 1]];
+      (l.giu ? out.giu : out.su).push(q.map(arrot));
+    };
+    for (let i = 0; i < lati.length; i++) {
+      const p = lati[(i + lati.length - 1) % lati.length], q = lati[i];
+      if (!q.h) continue;
+      metti(q, [q.x, q.y, q.x2, q.y2, q.x2 + q.dx, q.y2 + q.dy, q.x + q.dx, q.y + q.dy]);
+      // l'angolo fra due muri: lo spicchio fra le due facce, tondo come è disegnato il muro (quadrato dove uno
+      // dei due prosegue dritto oltre l'incrocio: lì il muro disegnato non ha l'angolo tondo)
+      const den = p.ux * q.uy - p.uy * q.ux;
+      if (!p.h || p.giu !== q.giu || Math.abs(den) < 0.3 || Math.hypot(p.x2 - q.x, p.y2 - q.y) > 0.5) continue;
+      if (prosegue(q.x, q.y, -q.ux, -q.uy) || prosegue(q.x, q.y, p.ux, p.uy)) { metti(q, [q.x, q.y, q.x + p.dx, q.y + p.dy, q.x + p.dx + q.dx, q.y + p.dy + q.dy, q.x + q.dx, q.y + q.dy]); continue; }
+      const da = Math.atan2(p.dy, p.dx), r0 = Math.hypot(p.dx, p.dy), r1 = Math.hypot(q.dx, q.dy);
+      const ampio = Math.atan2(p.dx * q.dy - p.dy * q.dx, p.dx * q.dx + p.dy * q.dy), arco = [q.x, q.y];
+      for (let k = 0; k <= 6; k++) { const g = da + ampio * k / 6, r = r0 + (r1 - r0) * k / 6; arco.push(q.x + Math.cos(g) * r, q.y + Math.sin(g) * r); }
+      metti(q, arco);
+    }
+    return out;
+  }
+
   /**
    * La vista del party: per ogni segnalino del party (occhi = [{x, y, scuro}], scuro in caselle)
    * il suo poligono; per ogni luce (anche quelle portate dai segnalini) il suo poligono, ma solo se
@@ -493,9 +584,10 @@
       return [x0, y0, x1, y1];
     };
     const conPassaggi = !!(luce.passaggi && luce.passaggi.length);
+    const spessi = muriSpessi(luce, cs);
     for (const o of occhi) {
-      const poly = visuaSicura(o.x, o.y, segs), scuro = arrot((o.scuro || 0) * cs);
-      out.occhi.push({ x: arrot(o.x), y: arrot(o.y), scuro, poly, box: scatola(poly) });
+      const poly = visuaSicura(o.x, o.y, segs), scuro = arrot((o.scuro || 0) * cs), su = facce(poly, o.x, o.y, spessi).su;
+      out.occhi.push({ x: arrot(o.x), y: arrot(o.y), scuro, poly, ...(su.length ? { facce: su } : {}), box: scatola(su.length ? poly.concat(...su) : poly) });
       // attraverso i passaggi: un «occhio» in più dall'altra parte (v = non è un segnalino vero)
       if (conPassaggi) for (const q of attraverso(luce, o.x, o.y, poly, segs)) out.occhi.push({ x: q.x, y: q.y, scuro, poly: q.poly, box: scatola(q.poly), v: 1 });
     }
@@ -504,15 +596,40 @@
     for (const l of tutte) {
       const R = (l.r + l.rf) * cs;
       if (!(R > 0)) continue;
-      const luce1 = { r: arrot(l.r * cs), rf: arrot(l.rf * cs), col: l.col };
+      // m = luce che fa ombre nuove (di un segnalino, aggiunta al tavolo o spostata): quelle del map maker le hanno già dipinte
+      const luce1 = { r: arrot(l.r * cs), rf: arrot(l.rf * cs), col: l.col, ...(l.fissa ? {} : { m: 1 }) };
       // la luce si calcola solo se illumina qualcosa che il party vede, o se arriva a un passaggio
       // (attraverso() guarda solo i passaggi entro R): le altre, lontane, non costano niente
       const poly = utile(l.x, l.y, R) || (conPassaggi && vicinoAPassaggio(luce, l.x, l.y, R)) ? visuaSicura(l.x, l.y, segs, R + 1) : null;
-      if (poly && utile(l.x, l.y, R)) out.luci.push({ x: arrot(l.x), y: arrot(l.y), ...luce1, poly });
+      // un muro prende tutto la luce della faccia che si guarda: la luce di chi è dalla stessa parte di un occhio
+      // arriva anche alla faccia di là; quella della stanza accanto (nessun occhio che veda quel lato) si ferma
+      // alla sua faccia del muro, se no chi sta al buio capirebbe che di là c'è una luce
+      const conChiGuarda = (x, y, dx, dy, nx, ny) => out.occhi.some(o => [0.1, 0.5, 0.9].some(t => dentro(o.poly, x + dx * t - nx * 2, y + dy * t - ny * 2)));
+      if (poly && utile(l.x, l.y, R)) {
+        const f = facce(poly, l.x, l.y, spessi, conChiGuarda);
+        out.luci.push({ x: arrot(l.x), y: arrot(l.y), ...luce1, poly, ...(f.su.length ? { facce: f.su } : {}), ...(f.giu.length ? { togli: f.giu } : {}) });
+      }
       // la luce che passa per un passaggio illumina anche dall'altra parte
       if (poly && conPassaggi) for (const q of attraverso(luce, l.x, l.y, poly, segs, R)) if (utile(q.x, q.y, R)) out.luci.push({ x: q.x, y: q.y, ...luce1, poly: q.poly });
     }
     return out;
+  }
+
+  /** Le stesse luci «nuove» (vedi vista) con il loro poligono, senza bisogno di chi guarda: per le ombre di chi conduce. */
+  function luciMobili(luce, board, cella, luciSegnalini) {
+    const segs = segmenti(luce, board), cs = cella > 0 ? cella : 50;
+    return [...(luce.luci || []).filter(l => !l.fissa), ...(luciSegnalini || [])].filter(l => l.r + l.rf > 0).map(l => (
+      { x: arrot(l.x), y: arrot(l.y), r: arrot(l.r * cs), rf: arrot(l.rf * cs), poly: visuaSicura(l.x, l.y, segs, (l.r + l.rf) * cs + 1), m: 1 }));
+  }
+
+  /** Gli oggetti che fanno ombra con le luci nuove: con «vedi», solo quelli che il party vede adesso. */
+  function oggettiInLuce(luci, ombre, vedi) {
+    const mobili = luci.filter(l => l.m);
+    return (ombre || []).filter(o => {
+      const q = Math.max(o.w, o.h) / 2;
+      if (!mobili.some(l => Math.hypot(o.x - l.x, o.y - l.y) < l.r + l.rf + q)) return false;
+      return !vedi || [[0, 0], [-q, 0], [q, 0], [0, -q], [0, q]].some(([dx, dy]) => vedi(o.x + dx, o.y + dy));
+    });
   }
 
   /** Un punto della mappa si vede? (sta nella visuale di qualcuno, ed è illuminato o c'è la scurovisione) */
@@ -528,7 +645,7 @@
 
   // ---------- Il «già visto»: una griglia fine sopra la mappa (4 quadretti per casella) ----------
   /** Colora nella griglia (Uint8Array) i quadretti il cui centro sta nel poligono: per righe, senza provare punto per punto. */
-  function riempi(g, poly, val, circ) {
+  function riempi(g, poly, val, circ, senza) {
     const { x, y, q, cols, rows, d } = g, n = poly.length / 2;
     let y0 = Infinity, y1 = -Infinity;
     for (let i = 0; i < n; i++) { y0 = Math.min(y0, poly[i * 2 + 1]); y1 = Math.max(y1, poly[i * 2 + 1]); }
@@ -544,6 +661,7 @@
         const c0 = Math.max(0, Math.ceil((xs[k] - x) / q - 0.5)), c1 = Math.min(cols - 1, Math.floor((xs[k + 1] - x) / q - 0.5));
         for (let c = c0; c <= c1; c++) {
           if (circ && Math.hypot(x + (c + 0.5) * q - circ[0], cy - circ[1]) > circ[2]) continue;
+          if (senza && senza.some(q2 => dentro(q2, x + (c + 0.5) * q, cy))) continue;
           d[r * cols + c] = val;
         }
       }
@@ -575,13 +693,14 @@
   function segnaVisto(g, v) {
     const t = griglia({ x: g.x, y: g.y, w: g.cols * g.q, h: g.rows * g.q }, g.q * 8);
     for (const o of v.occhi) {
-      if (v.amb !== 'buio') { riempi(t, o.poly, 1); continue; }
+      const vede = (g2, circ) => { for (const p of [o.poly, ...(o.facce || [])]) riempi(g2, p, 1, circ); };
+      if (v.amb !== 'buio') { vede(t); continue; }
       const tmp = { ...t, d: new Uint8Array(t.d.length) };
-      if (o.scuro > 0) riempi(tmp, o.poly, 1, [o.x, o.y, o.scuro]);
-      for (const l of v.luci) riempi(tmp, l.poly, 1, [l.x, l.y, l.r + l.rf]);
+      if (o.scuro > 0) vede(tmp, [o.x, o.y, o.scuro]);
+      for (const l of v.luci) for (const p of [l.poly, ...(l.facce || [])]) riempi(tmp, p, 1, [l.x, l.y, l.r + l.rf], l.togli);
       // solo quello che sta anche nella visuale di questo segnalino
       const vis = { ...t, d: new Uint8Array(t.d.length) };
-      riempi(vis, o.poly, 1);
+      vede(vis);
       for (let i = 0; i < t.d.length; i++) if (tmp.d[i] && vis.d[i]) t.d[i] = 1;
     }
     let cambiato = false;
@@ -698,5 +817,5 @@
     return false;
   }
 
-  return { ricampiona, latoDi, copre, coperto, apertoDi, latoLibero, leggiDistanza, percorso, salto, trasforma, attraverso, rettangoloGriglia, attraversa, pulisci, segmenti, visuale, dentro, scurovisione, vista, visibile, griglia, riempi, segnaVisto, comprimi, espandi };
+  return { ricampiona, latoDi, copre, coperto, apertoDi, latoLibero, leggiDistanza, percorso, salto, trasforma, attraverso, rettangoloGriglia, attraversa, pulisci, segmenti, luciMobili, oggettiInLuce, visuale, dentro, scurovisione, vista, visibile, griglia, riempi, segnaVisto, comprimi, espandi };
 });

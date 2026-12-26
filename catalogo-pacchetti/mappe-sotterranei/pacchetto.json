@@ -1,0 +1,45 @@
+{
+  "id": "mappe-sotterranei",
+  "tipo": "mappe",
+  "versione": "1",
+  "nome": {
+    "it": "Sotterranei",
+    "en": "Dungeons"
+  },
+  "descrizione": {
+    "it": "Una cripta, una prigione e una grotta col lago, con muri, porte e luci.",
+    "en": "A crypt, a jail and a cave with a lake, with walls, doors and lights."
+  },
+  "autore": "LIBRE VTT",
+  "licenza": "CC BY 4.0",
+  "contenuto": [
+    {
+      "tipo": "mappa",
+      "file": "cripta-dimenticata.libre-scena.zip",
+      "nome": {
+        "it": "Cripta dimenticata",
+        "en": "Forgotten crypt"
+      },
+      "anteprima": "cripta-dimenticata.webp"
+    },
+    {
+      "tipo": "mappa",
+      "file": "prigione-sotterranea.libre-scena.zip",
+      "nome": {
+        "it": "Prigione sotterranea",
+        "en": "Underground jail"
+      },
+      "anteprima": "prigione-sotterranea.webp"
+    },
+    {
+      "tipo": "mappa",
+      "file": "grotta-del-lago-nero.libre-scena.zip",
+      "nome": {
+        "it": "Grotta del lago nero",
+        "en": "Black lake cave"
+      },
+      "anteprima": "grotta-del-lago-nero.webp"
+    }
+  ],
+  "anteprima": "cripta-dimenticata.webp"
+}

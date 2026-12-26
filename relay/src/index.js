@@ -19,9 +19,10 @@
 // Usa la Hibernation API: mentre nessuno scrive, la stanza dorme e non consuma.
 
 const VERSIONE = 'v1';
-const MAX_GIOCATORI = 40;                      // predefiniti: si cambiano con le variabili MAX_GIOCATORI e RAFFICA_N (wrangler.toml)
+const MAX_GIOCATORI = 40;                      // predefiniti: si cambiano con le variabili MAX_GIOCATORI, RAFFICA_N e LIMITE_INDIRIZZO (wrangler.toml)
 const MAX_MSG_GIOCATORE = 512 * 1024;          // i pezzi di un'immagine sono ~64 KB
 const RAFFICA = { n: 300, ms: 10000 };         // al massimo 300 messaggi in 10 secondi per giocatore
+const MAX_PER_INDIRIZZO = 120;                 // ingressi in un minuto dallo stesso indirizzo (LIMITE_INDIRIZZO in wrangler.toml)
 const intero = (v, d, min, max) => { const k = Math.floor(+v); return Number.isFinite(k) && k >= min && k <= max ? k : d; };
 const FIRMA_VALIDA_MS = 5 * 60 * 1000;
 const ATTESA_PRESENTAZIONE_MS = 10 * 1000;     // un «master» che non si presenta (firma giusta) entro 10 secondi viene chiuso
@@ -37,6 +38,32 @@ function risposta(testo, stato = 200, extra = {}) {
   return new Response(testo, { status: stato, headers: { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', ...extra } });
 }
 
+// ---- quanti ingressi al minuto dallo stesso indirizzo ----
+// Il conto sta nella memoria del Worker: non costa richieste in più e non serve configurare niente. Cloudflare può
+// tenere acceso il Worker in più copie, e ognuna conta per sé: è un freno, non un contatore esatto. Il limite è
+// largo perché dietro lo stesso indirizzo può esserci una casa, una scuola o un'intera rete mobile.
+const ingressi = new Map();                    // indirizzo → { da, n }
+const FINESTRA_MS = 60 * 1000, MAX_INDIRIZZI = 5000;
+/** IPv4 com'è; di un IPv6 solo i primi 64 bit, perché chi ne ha uno di solito li ha tutti. */
+export function chiaveIndirizzo(ip) {
+  if (!ip.includes(':') || ip.includes('.')) return ip.replace(/^.*:/, '');       // anche ::ffff:1.2.3.4
+  const [a, b] = ip.toLowerCase().split('::').map(x => x ? x.split(':') : []);
+  const g = b ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b] : a;
+  return g.slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':');
+}
+function troppiIngressi(ip, max) {
+  const ora = Date.now(), k = chiaveIndirizzo(ip);
+  let r = ingressi.get(k);
+  if (!r || ora - r.da > FINESTRA_MS) {
+    if (ingressi.size >= MAX_INDIRIZZI) {
+      for (const [x, v] of ingressi) if (ora - v.da > FINESTRA_MS) ingressi.delete(x);
+      if (ingressi.size >= MAX_INDIRIZZI) ingressi.clear();
+    }
+    ingressi.set(k, r = { da: ora, n: 0 });
+  }
+  return ++r.n > max;
+}
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
@@ -48,6 +75,9 @@ export default {
     const origini = String(env.ORIGINI || '').split(',').map(s => s.trim()).filter(Boolean);
     const org = req.headers.get('Origin');
     if (org && origini.length && !origini.includes(org)) return risposta('Sito non ammesso.', 403);
+    // prima di svegliare la stanza: chi supera il limite riceve 429, e il suo programma riprova da solo
+    const ip = req.headers.get('CF-Connecting-IP');
+    if (ip && troppiIngressi(ip, intero(env.LIMITE_INDIRIZZO, MAX_PER_INDIRIZZO, 10, 10000))) return risposta('Troppi collegamenti da questo indirizzo: riprova tra un minuto.', 429, { 'retry-after': '60' });
     const id = env.STANZE.idFromName(m[1]);
     return env.STANZE.get(id).fetch(req);
   }

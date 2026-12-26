@@ -22,7 +22,7 @@ const K_MOSSE = 'libre-mosse-animate';
 const mosseAnimate = () => { try { return localStorage.getItem(K_MOSSE) !== '0'; } catch { return true; } };
 /** Fa scivolare «el» verso la posizione che gli si dà subito dopo (la transizione di .photo.torna). */
 function scivola(el) {
-  if (!mosseAnimate() || !el.isConnected) return;
+  if (!mosseAnimate() || !el.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   el.classList.add('torna'); clearTimeout(el._scivola);
   el._scivola = setTimeout(() => el.classList.remove('torna'), 600);
 }
@@ -55,9 +55,8 @@ const DEFAULT_GRID = { show: false, snap: false, fitToken: true, size: 50, color
 const DEFAULT_BORDER = { color: '#000000', transparent: false, width: 3 };
 // size in cm, speed in cm/s, fade in ms; modo 'griglia' = diametro in caselle (caselle); legacy = il cerchio pieno di prima
 const DEFAULT_PING = { color: '#ff4d4d', size: 2, speed: 8, fade: 2500, modo: 'cm', caselle: 2, legacy: false };
-const SECTIONS = { look: true, res: false, grid: true, gridDefault: false, map: false, border: false, ping: false, sheets: false, tools: false, ordineStrumenti: false, hidden: false, chat: false };   // sezioni aperte di default
 const RESOLUTIONS = [[480, '480p'], [720, '720p'], [1080, '1080p'], [1440, '1440p'], [0, 'Originale']];
-const settings = { theme: 'dark', autoBg: true, fogColor: 'auto', fogVeil: 0.55, caratLibere: false, spareggioDes: true, follia: false, prefT: 0, boxLabels: ['', '', ''], resToken: 720, resBg: 1080, gridDefault: { ...DEFAULT_GRID }, border: { ...DEFAULT_BORDER }, ping: { ...DEFAULT_PING }, sections: {},
+const settings = { theme: 'dark', autoBg: true, fogColor: 'auto', fogVeil: 0.55, caratLibere: false, spareggioDes: true, follia: false, prefT: 0, boxLabels: ['', '', ''], resToken: 720, resBg: 1080, gridDefault: { ...DEFAULT_GRID }, border: { ...DEFAULT_BORDER }, ping: { ...DEFAULT_PING },
   tools: {}, drawerOpen: true, publicScene: null, unit: 'ft', sheetClose: 'x', rulerCenter: false, diag5: false, misuraTrascina: true, dockOpen: true, hiddenLayer: { show: true, opacity: 45 }, chatTabs: { rolls: false, rules: false },
   sheetStyle: { preset: 'parchment', accent: '', scale: 100, font: 'serif' }, pen: { color: '#ff4d4d', width: 4, tool: 'pen', fill: false } };
 // Le impostazioni scelte nella home (rotellina): arrivano nell'indirizzo e valgono se sono più nuove
@@ -314,9 +313,17 @@ function areaVista() {
     return r.width > 0 && r.height > 0 && r.right > 1 && r.left < innerWidth - 1 && r.bottom > 1 && r.top < innerHeight - 1 && getComputedStyle(el).visibility !== 'hidden' ? r : null;
   };
   let { L, T, R, B } = tutto;
-  const td = vis($('toolDrawer')); if (td && td.left < 24 && td.width < innerWidth * .3) L = td.right;
+  const td = vis($('toolDrawer')); if (td && td.left < 80 && td.width < innerWidth * .3 && !document.documentElement.classList.contains('ui-coricato')) L = td.right;
   const sd = vis($('side')); if (sd && sd.left > innerWidth * .45) R = sd.left;
   const dk = vis($('dock')); if (dk && dk.top > innerHeight * .6) B = dk.top;
+  if (document.documentElement.classList.contains('ui-cassetto')) {   // in verticale: barra in alto, linguetta degli strumenti in basso
+    if (dk && dk.bottom < innerHeight * .4) T = dk.bottom;
+    const lg = vis(document.querySelector('#toolDrawer.closed > .dhandle')); if (lg) B = Math.min(B, lg.top);
+  }
+  if (document.documentElement.classList.contains('ui-coricato')) {   // fuori dalla striscia della tacca e dal pulsante
+    const st = getComputedStyle(document.documentElement), sa = k => parseFloat(st.getPropertyValue('--sa-' + k)) || 0;
+    L = Math.max(L, sa('left') + 56); R = Math.min(R, innerWidth - sa('right'));
+  }
   // con le dita la linguetta della barra si vede sempre: la mappa non ci finisce sotto
   const dh = document.documentElement.classList.contains('ui-touch') && vis($('dockHandle')); if (dh && dh.top > innerHeight * .6) B = Math.min(B, dh.top);
   L += 8; T += 8; R -= 8; B -= 8;
@@ -400,61 +407,59 @@ addEventListener('wheel', e => {
 for (const t of ['gesturestart', 'gesturechange']) addEventListener(t, e => e.preventDefault(), { passive: false });
 
 // ---------- Griglia (disegnata a schermo ma solo dentro il rettangolo, con linee sempre sottili) ----------
-function paintGrid() {
-  const gc = gridPreview ? '#ff2bd6' : `color-mix(in srgb, ${grid.color} ${grid.opacity}%, transparent)`, dk = 'rgba(0, 0, 0, .4)';
-  gridEl.style.backgroundImage = !GRIGLIA_FORME.semplice(grid) || TELA ? 'none' :
-    `linear-gradient(to right, ${gc} 1px, transparent 0), linear-gradient(to bottom, ${gc} 1px, transparent 0),` +
-    `linear-gradient(to right, ${dk} 3px, transparent 0), linear-gradient(to bottom, ${dk} 3px, transparent 0)`;
-  placeGrid();
-}
-// Le forme diverse dai quadrati (o i quadrati ruotati) si disegnano su un canvas dentro #grid (griglia-forme.js)
+// Si disegna su un canvas dentro #grid, con ogni linea su un pixel intero dello schermo: con il motivo in
+// CSS le linee cambiavano spessore mentre la mappa si muoveva, e quelle sul bordo sfarfallavano.
+function paintGrid() { placeGrid(); }
 let gridTela = null;
 function placeGrid() {
   const r = boardRect(), s = view.s, o = gridOrigin();
-  const x0 = Math.round(view.x + r.x * s), y0 = Math.round(view.y + r.y * s);
-  const x1 = Math.round(view.x + (r.x + r.w) * s), y1 = Math.round(view.y + (r.y + r.h) * s);
-  const l = Math.max(0, x0), t = Math.max(0, y0), rr = Math.min(innerWidth, x1), bb = Math.min(innerHeight, y1);
+  // risoluzione piena dello schermo (non limitata a 2 come la tela della mappa): qui sono solo righe sottili
+  const dpr = graficaLeggera() ? 1 : Math.min(devicePixelRatio || 1, 3);
+  const pix = v => Math.round(v * dpr) / dpr;
+  // il riquadro parte da un pixel CSS che è anche un pixel intero dello schermo (al 125% uno ogni 4),
+  // se no il browser ricampiona il canvas e le righe si sfocano a tratti
+  const giu = v => { let n = Math.floor(v); for (let k = 0; k < 7 && (n * (devicePixelRatio || 1)) % 1; k++) n--; return n; };
+  // i lati veri del rettangolo sullo schermo, e il riquadro che li contiene
+  const bx = view.x + r.x * s, by = view.y + r.y * s, bx1 = view.x + (r.x + r.w) * s, by1 = view.y + (r.y + r.h) * s;
+  const l = Math.max(0, giu(bx)), t = Math.max(0, giu(by));
+  const rr = Math.min(innerWidth, Math.ceil(bx1)), bb = Math.min(innerHeight, Math.ceil(by1));
   const visible = (!!grid.show && !grid.hideLines || gridPreview) && rr > l && bb > t;
   gridEl.classList.toggle('on', visible);
-  const semplice = GRIGLIA_FORME.semplice(grid);
-  // con le dita anche i quadrati si disegnano sul canvas (vedi grigliaQuadrati)
-  const suTela = !semplice || !!TELA;
-  if (gridTela) gridTela.hidden = !visible || !suTela;
+  gridEl.classList.toggle('benvenuto', bgBox.dataset.url === DEFAULT_BG);   // vedi style.css
   if (!visible) return;
   Object.assign(gridEl.style, { left: l + 'px', top: t + 'px', width: rr - l + 'px', height: bb - t + 'px' });
-  if (suTela) {
-    if (!gridTela) { gridTela = document.createElement('canvas'); gridTela.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%'; gridEl.appendChild(gridTela); }
-    const dpr = dprTela(), W = rr - l, H = bb - t;
-    if (gridTela.width !== Math.round(W * dpr) || gridTela.height !== Math.round(H * dpr)) { gridTela.width = Math.round(W * dpr); gridTela.height = Math.round(H * dpr); }
-    const ctx = gridTela.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const colore = gridPreview ? '#ff2bd6' : grid.color, alfa = gridPreview ? 1 : (+grid.opacity || 85) / 100;
-    ctx.globalAlpha = alfa;
-    if (semplice) grigliaQuadrati(ctx, dpr, Math.max(3, grid.size * s), view.x + o.x * s - l, view.y + o.y * s - t, W, H, colore);
-    else GRIGLIA_FORME.disegna(ctx, grid, o, view, l, t, W, H, colore, 'rgba(0, 0, 0, .4)');
-    ctx.globalAlpha = 1;
-    return;
-  }
-  const c = Math.max(3, grid.size * s), px = view.x + o.x * s - l, py = view.y + o.y * s - t;
-  Object.assign(gridEl.style, { backgroundSize: `${c}px ${c}px` });
-  gridEl.style.backgroundPosition = `${px}px ${py}px, ${px}px ${py}px, ${px - 1}px ${py - 1}px, ${px - 1}px ${py - 1}px`;
+  if (!gridTela) { gridTela = document.createElement('canvas'); gridTela.style.cssText = 'position:absolute;left:0;top:0'; gridEl.appendChild(gridTela); }
+  const W = rr - l, H = bb - t, cw = Math.ceil(W * dpr), ch = Math.ceil(H * dpr);
+  if (gridTela.width !== cw || gridTela.height !== ch) { gridTela.width = cw; gridTela.height = ch; }
+  Object.assign(gridTela.style, { width: cw / dpr + 'px', height: ch / dpr + 'px' });   // un pixel del canvas = uno dello schermo
+  const ctx = gridTela.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw / dpr, ch / dpr);
+  const colore = gridPreview ? '#ff2bd6' : grid.color, alfa = gridPreview ? 1 : (+(grid.opacity ?? 85)) / 100;
+  const bordi = { x0: pix(bx - l), y0: pix(by - t), x1: pix(bx1 - l), y1: pix(by1 - t) };
+  ctx.save();
+  ctx.beginPath(); ctx.rect(bordi.x0, bordi.y0, bordi.x1 - bordi.x0, bordi.y1 - bordi.y0); ctx.clip();
+  ctx.globalAlpha = alfa;
+  if (GRIGLIA_FORME.semplice(grid)) grigliaQuadrati(ctx, dpr, Math.max(3, grid.size * s), view.x + o.x * s - l, view.y + o.y * s - t, W, H, colore, bordi);
+  else GRIGLIA_FORME.disegna(ctx, grid, o, view, l, t, W, H, colore, 'rgba(0, 0, 0, .4)');
+  ctx.restore();
 }
-// I quadrati sui dispositivi touch. Con lo sfondo CSS (sul computer) Safari dell'iPhone, mentre si
-// trascina la mappa, ridisegnava il motivo a ogni frazione di pixel: le linee cambiavano spessore e
-// posizione da un fotogramma all'altro e la griglia «tremava». Qui ogni linea cade sempre su un pixel
-// intero dello schermo, larga 1 px con l'ombra scura di 3 px sotto, come quella del computer.
-function grigliaQuadrati(ctx, dpr, c, px, py, W, H, colore) {
+// I quadrati: linee larghe 1 px (un numero intero di pixel dello schermo, anche al 125%) con l'ombra scura di 3 px sotto. Quelle che cadono su un lato del
+// rettangolo stanno tutte dentro, sempre intere (se no, secondo l'arrotondamento, si assottigliavano
+// o sparivano mentre la mappa si muoveva).
+function grigliaQuadrati(ctx, dpr, c, px, py, W, H, colore, b) {
   const pix = v => Math.round(v * dpr) / dpr;
+  const u = Math.max(1, Math.round(dpr)) / dpr;
+  const dentro = (v, da, a) => Math.abs(v - da) <= 1 ? da : Math.abs(v - a) <= 1 ? a - u : v;
   const xs = [], ys = [];
-  for (let x = px - Math.ceil((px + 3) / c) * c; x <= W + 3; x += c) xs.push(pix(x));
-  for (let y = py - Math.ceil((py + 3) / c) * c; y <= H + 3; y += c) ys.push(pix(y));
+  for (let x = px - Math.ceil((px + 3) / c) * c; x <= W + 3; x += c) xs.push(dentro(pix(x), b.x0, b.x1));
+  for (let y = py - Math.ceil((py + 3) / c) * c; y <= H + 3; y += c) ys.push(dentro(pix(y), b.y0, b.y1));
   const a = ctx.globalAlpha;
   ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0, 0, 0, .4)';
-  for (const x of xs) ctx.fillRect(x - 1, 0, 3, H);
-  for (const y of ys) ctx.fillRect(0, y - 1, W, 3);
+  for (const x of xs) ctx.fillRect(x - u, 0, 3 * u, H);
+  for (const y of ys) ctx.fillRect(0, y - u, W, 3 * u);
   ctx.globalAlpha = a; ctx.fillStyle = colore;
-  for (const x of xs) ctx.fillRect(x, 0, 1, H);
-  for (const y of ys) ctx.fillRect(0, y, W, 1);
+  for (const x of xs) ctx.fillRect(x, 0, u, H);
+  for (const y of ys) ctx.fillRect(0, y, W, u);
 }
 // Le celle partono dall'angolo in alto a sinistra del rettangolo, spostate di grid.ox, grid.oy
 // (per farle combaciare con la griglia disegnata sulla mappa). Tutti passano da queste funzioni.
@@ -684,8 +689,22 @@ function resizeEl(el, dx, dy) {
   el.style.width = (R - L) + 'px'; el.style.height = (B - T) + 'px';
 }
 
+let dito = false;
+// Tocco aptico mentre si trascina un segnalino col dito: un colpetto a ogni casella, più forte se va veloce.
+let apticoUltimo = null;
+function apticoPasso(p, quando) {
+  if (!window.LibreAptico) return;
+  if (!apticoUltimo) apticoUltimo = { x: origX, y: origY, t: quando - 250 };
+  const passo = Math.hypot(p.x - apticoUltimo.x, p.y - apticoUltimo.y);
+  if (passo < grid.size * 0.9) return;
+  const veloce = passo / grid.size / Math.max(30, quando - apticoUltimo.t) * 1000;   // caselle al secondo
+  apticoUltimo = { x: p.x, y: p.y, t: quando };
+  if (dito) LibreAptico.colpo(0.25 + veloce * 0.04, 0.6);
+}
+
 viewport.addEventListener('pointermove', e => {
   if (!mode) return;
+  dito = e.pointerType === 'touch';
   const dx = e.clientX - startX, dy = e.clientY - startY;
   if (mode === 'ping') {
     if (livePing || Math.hypot(dx, dy) <= 6) return;
@@ -706,6 +725,7 @@ viewport.addEventListener('pointermove', e => {
     activeEl.style.left = p.x + 'px';
     activeEl.style.top  = p.y + 'px';
     if (Math.hypot(dx, dy) > 3) photoMoved = true;
+    if (photoMoved) apticoPasso(p, e.timeStamp);
     for (const g of group) { g.el.style.left = g.x + (p.x - origX) + 'px'; g.el.style.top = g.y + (p.y - origY) + 'px'; }
     if (photoMoved && typeof misuraTrascinamento === 'function') misuraTrascinamento(activeEl, origX, origY);
   } else if (mode === 'frame') {
@@ -737,6 +757,9 @@ function stop() {
   // passato per un passaggio (le scale fra due piani)? esce dall'altra parte (per i giocatori in rete decide il server)
   if (mode === 'photo' && photoMoved && activeEl && typeof dopoSpostamento === 'function') dopoSpostamento([[activeEl, origX, origY], ...group.map(g => [g.el, g.x, g.y])]);
   group = [];
+  // il segnalino posato
+  if (mode === 'photo' && photoMoved && dito && window.LibreAptico) LibreAptico.colpo(0.75, 0.3);
+  apticoUltimo = null; dito = false;
   if (typeof misuraTrascinamento === 'function') misuraTrascinamento(null);
   const wasFrame = activeEl === bgBox || activeEl === board;
   clearTimeout(holdTimer); holdTimer = 0;
@@ -1294,6 +1317,13 @@ function renderSceneUI() {
       });
       row.append(del);
     }
+    if (cartelleAttive()) {                                   // sul telefono i comandi stanno dietro «⋯»
+      const altro = document.createElement('button');
+      altro.type = 'button'; altro.className = 'altro'; altro.textContent = '⋯'; altro.title = 'Altri comandi';
+      altro.setAttribute('aria-label', 'Altri comandi'); altro.setAttribute('aria-expanded', 'false');
+      altro.addEventListener('click', e => { e.stopPropagation(); altro.setAttribute('aria-expanded', row.classList.toggle('azioniAperte')); });
+      row.append(altro);
+    }
     return row;
   }));
   if (typeof afterSceneUI === 'function') afterSceneUI();
@@ -1467,7 +1497,7 @@ function fieldHtml(d) {
   const rng = `min="${d.min}" max="${d.max}" step="${d.step}"`;
   if (d.type === 'select') return IC.h(`<label class="row">${d.label} <select data-f="${d.f}">${d.options.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>`);
   if (d.type === 'check') return IC.h(`<label class="check"><input data-f="${d.f}" type="checkbox"> ${d.label}</label>`);
-  if (d.type === 'range') return IC.h(`<label class="row">${d.label} <input data-f="${d.f}" type="range" ${rng}> <output data-o="${d.f}"></output>${d.unit || ''}</label>`);
+  if (d.type === 'range') return IC.h(`<label class="row">${d.label} <span class="cursoreV"><input data-f="${d.f}" type="range" ${rng}><span class="valU"><output data-o="${d.f}"></output>${d.unit || ''}</span></span></label>`);
   if (d.type === 'number') return IC.h(`<label class="row${d.cls ? ' ' + d.cls : ''}">${d.label} <input data-f="${d.f}" type="number" ${rng}>${d.unit || ''}</label>`);
   return IC.h(`<div class="row">${d.label} <div class="swatches">`) +
     SWATCHES.map(([c, n]) => IC.h(`<button type="button" data-color="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`)).join('') +
@@ -1602,8 +1632,11 @@ function syncPingForm() {
   riga('fade').hidden = !p.legacy;
 }
 
-// sezioni comprimibili: titolo + freccia, il contenuto scorre via
+// sezioni comprimibili: titolo + freccia, il contenuto scorre via. Partono tutte chiuse; quali hai aperto
+// (sezioni, sottogruppi e scheda scelta) lo ricorda questo dispositivo, non la campagna.
 const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const IMP_APERTE = new Set((() => { try { return JSON.parse(localStorage.getItem('libre-imp-aperte')) || []; } catch { return []; } })());
+const ricordaImp = () => { try { localStorage.setItem('libre-imp-aperte', JSON.stringify([...IMP_APERTE])); } catch {} };
 const sects = [...document.querySelectorAll('#tab-settings .sect')].map(sec => {
   const h = sec.querySelector(':scope > h4');
   const head = document.createElement('button'), title = document.createElement('span');
@@ -1614,52 +1647,152 @@ const sects = [...document.querySelectorAll('#tab-settings .sect')].map(sec => {
   body.className = 'sectBody'; inner.className = 'sectInner'; content.className = 'sectContent';
   content.append(...sec.childNodes); inner.append(content); body.append(inner);
   sec.append(head, body);
-  const apply = () => {
-    const open = settings.sections[sec.dataset.sect] ?? SECTIONS[sec.dataset.sect] ?? true;
-    sec.classList.toggle('open', open); head.setAttribute('aria-expanded', open); inner.inert = !open;
+  // `si` mancante = come ricordata (la ricerca apre le sezioni senza cambiare quello che si ricorda)
+  sec.apri = (si = IMP_APERTE.has(sec.dataset.sect)) => {
+    if (si) spiegazioniDietroI(content);
+    sec.classList.toggle('open', si); head.setAttribute('aria-expanded', si); inner.inert = !si;
   };
   head.addEventListener('click', () => {
-    settings.sections[sec.dataset.sect] = !sec.classList.contains('open');
-    apply(); scheduleBoardSave();
+    const si = !sec.classList.contains('open');
+    IMP_APERTE[si ? 'add' : 'delete'](sec.dataset.sect); ricordaImp(); sec.apri(si);
   });
-  apply();
-  return apply;
+  return sec;
 });
-// ---------- in cima alle impostazioni: cerca e indice delle sezioni ----------
-// Le sezioni sono tante: un campo per cercare (mostra solo quelle che contengono la parola, già aperte)
-// e un indice di pulsanti che apre la sezione scelta e ci porta lì. Restano in vista mentre si scorre.
+// Le spiegazioni lunghe stanno dietro una ⓘ, accanto al comando di cui parlano.
+function spiegazioniDietroI(content) {
+  for (const p of content.querySelectorAll('p.note')) {
+    if (p.dataset.info || p.id || p.hidden || p.className !== 'note' || p.textContent.trim().length < 60 || p.querySelector('input, button, select')) continue;
+    p.dataset.info = '1';
+    let prima = p.previousElementSibling;
+    while (prima && prima.matches('p.note, .impInfo')) prima = prima.previousElementSibling;
+    const riga = prima && prima.matches('label.check, div.row, label.row') && !prima.closest('#caselleSect') ? prima : null;
+    let b = (riga || content.closest('.sect')).querySelector(':scope > .impInfo');   // una ⓘ sola per comando; se la spiegazione è di tutta la sezione, sta nel titolo
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button'; b.className = 'impInfo'; b.textContent = 'ⓘ'; b.title = 'Spiegazione'; b.setAttribute('aria-label', 'Spiegazione'); b.setAttribute('aria-expanded', false);
+      b.note = [];
+      b.addEventListener('click', e => { e.preventDefault(); const si = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', si); b.note.forEach(n => n.classList.toggle('aperta', si)); });
+      if (riga) riga.append(b); else { content.closest('.sect').querySelector(':scope > .sectHead').after(b); }
+    }
+    b.note.push(p);
+    p.classList.add('impNota');
+  }
+}
+// ---------- in cima alle impostazioni: cerca, indice, schede e sottogruppi ----------
+// Sotto la sessione ci sono tre schede (Per me, Campagna, Scena) e dentro, i sottogruppi comprimibili.
+// I giocatori vedono solo «Per me».
 {
   const pane = $('tab-settings');
   const testa = document.createElement('div'); testa.id = 'impTesta';
   testa.innerHTML = '<input id="impCerca" type="search" placeholder="Cerca nelle impostazioni…" aria-label="Cerca nelle impostazioni" autocomplete="off"><div class="impRiga"><select id="impIndice" aria-label="Vai a una sezione"></select><button id="impChiudi" type="button" class="btn ghost" title="Chiudi tutte le sezioni">Chiudi tutte</button></div><p class="note" id="impVuoto" hidden>Nessuna impostazione con questa parola.</p>';
   pane.prepend(testa);
+  const SCHEDE = [['tuo', 'Per me'], ['campagna', 'Campagna'], ['scena', 'Scena']];
+  // l'ordine dentro ogni scheda; senza nome = sezione da sola, fuori dai sottogruppi
+  const GRUPPI = {
+    tuo: [['', ['accesso', 'look']], ['Audio', ['soundVol']], ['Chat e schede', ['chat', 'sheets', 'compendio', 'bambino']],
+      ['Strumenti', ['tools', 'ordineStrumenti', 'ping']], ['Altro', ['controller', 'tastiera', 'mapmaker', 'discord', 'ore']]],
+    campagna: [['Regole e segnalini', ['sistema', 'regole', 'caselle']], ['Mappa e nebbia', ['fog', 'hidden', 'res', 'gridDefault']], ['Salvataggi', ['livelli', 'backup']]],
+    scena: [['', ['grid', 'map', 'border', 'sceneMov', 'sceneMusic']]]
+  };
+  const sotto = [];
+  const barra = document.createElement('div'); barra.id = 'impSchede'; barra.setAttribute('role', 'tablist');
+  pane.querySelector(':scope > .impGruppo[data-gruppo="tuo"]').before(barra);
+  for (const [scheda, nome] of SCHEDE) {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.scheda = scheda; b.setAttribute('role', 'tab'); b.textContent = nome;
+    b.addEventListener('click', () => { $('impCerca').value = ''; scegli(scheda); filtra(); });
+    barra.append(b);
+    const titolo = pane.querySelector(`:scope > .impGruppo[data-gruppo="${scheda}"]`);
+    titolo.dataset.scheda = scheda;
+    let dopo = titolo;
+    const metti = el => { dopo.after(el); dopo = el; };
+    for (const [gruppo, chiavi] of GRUPPI[scheda]) {
+      let h = null;
+      if (gruppo) {
+        h = document.createElement('button'); h.type = 'button'; h.className = 'impSotto'; h.dataset.scheda = scheda; h.dataset.sotto = gruppo;
+        const t = document.createElement('span'); t.textContent = gruppo; h.append(t); h.insertAdjacentHTML('beforeend', CHEVRON);
+        h.addEventListener('click', () => { const k = 'g:' + gruppo; IMP_APERTE[IMP_APERTE.has(k) ? 'delete' : 'add'](k); ricordaImp(); mostraTutto(); });
+        sotto.push(h); metti(h);
+      }
+      for (const chiave of chiavi) {
+        const sec = sects.find(x => x.dataset.sect === chiave);
+        if (!sec) continue;
+        sec.dataset.scheda = scheda;
+        if (h) sec.dataset.sotto = gruppo;
+        metti(sec);
+      }
+    }
+  }
+  let scheda = 'tuo';
+  try { const v = localStorage.getItem('libre-imp-scheda'); if (GRUPPI[v]) scheda = v; } catch {}
+  const giocatore = () => document.body.classList.contains('net-player');
+  function scegli(v) { scheda = v; try { localStorage.setItem('libre-imp-scheda', v); } catch {} mostraTutto(); }
   const tutte = () => [...pane.querySelectorAll(':scope > .sect')];
-  const visibile = sec => getComputedStyle(sec).display !== 'none' || sec.classList.contains('impNascosta');
+  // c'è per questo ruolo? (si guarda senza le nostre classi: scheda, sottogruppo, ricerca)
+  const esiste = sec => {
+    const c = ['impNascosta', 'impFuori'].filter(x => sec.classList.contains(x));
+    sec.classList.remove(...c);
+    const si = !sec.hidden && getComputedStyle(sec).display !== 'none';
+    sec.classList.add(...c);
+    return si;
+  };
   const titolo = sec => (sec.querySelector('.sectTitle') || sec).textContent.trim();
-  const apri = (sec, si) => { if (sec.classList.contains('open') !== si) sec.querySelector('.sectHead').click(); };
-  // un'intestazione di gruppo si vede solo se almeno una sua sezione si vede (i giocatori non hanno quelle del master)
-  function gruppi() {
-    for (const h of pane.querySelectorAll(':scope > .impGruppo')) {
-      let n = h.nextElementSibling, vede = false;
-      while (n && !n.classList.contains('impGruppo')) { if (n.classList.contains('sect') && visibile(n) && !n.classList.contains('impNascosta')) vede = true; n = n.nextElementSibling; }
-      h.hidden = !vede;
+  function mostraTutto() {
+    const cerco = !!$('impCerca').value.trim(), attiva = giocatore() ? 'tuo' : scheda;
+    barra.hidden = giocatore() || cerco;
+    barra.querySelectorAll('button').forEach(b => { const si = b.dataset.scheda === attiva; b.classList.toggle('active', si); b.setAttribute('aria-selected', si); });
+    for (const h of pane.querySelectorAll(':scope > .impGruppo[data-scheda]')) {
+      const vede = tutte().some(x => x.dataset.scheda === h.dataset.scheda && esiste(x) && !x.classList.contains('impNascosta'));
+      h.classList.toggle('impFuori', cerco ? !vede : h.dataset.scheda !== attiva);
+      h.classList.toggle('impCercando', cerco);                     // durante la ricerca il nome della scheda serve
+    }
+    for (const sec of tutte()) {
+      if (!sec.dataset.scheda) continue;
+      const chiuso = sec.dataset.sotto && !IMP_APERTE.has('g:' + sec.dataset.sotto);
+      sec.classList.toggle('impFuori', !cerco && (sec.dataset.scheda !== attiva || !!chiuso));
+      sec.classList.toggle('impDentro', !!sec.dataset.sotto);
+    }
+    for (const h of sotto) {
+      const si = cerco || IMP_APERTE.has('g:' + h.dataset.sotto);
+      const vede = tutte().some(x => x.dataset.sotto === h.dataset.sotto && esiste(x) && !x.classList.contains('impNascosta'));
+      h.classList.toggle('impFuori', !vede || (!cerco && h.dataset.scheda !== attiva));
+      h.classList.toggle('open', si); h.setAttribute('aria-expanded', si);
     }
   }
   function indice() {
-    const sel = $('impIndice'), vis = tutte().filter(visibile);
+    const sel = $('impIndice');
     const prima = document.createElement('option'); prima.value = ''; prima.textContent = 'Vai a una sezione…';
-    gruppi();
-    sel.replaceChildren(prima, ...vis.map(sec => { const o = document.createElement('option'); o.value = sec.dataset.sect; o.textContent = titolo(sec); return o; }));
+    sel.replaceChildren(prima);
+    for (const [k, nome] of [['', 'Partita'], ...SCHEDE]) {
+      if (giocatore() && k && k !== 'tuo') continue;
+      const vis = tutte().filter(x => (x.dataset.scheda || '') === k && esiste(x));
+      if (!vis.length) continue;
+      const g = document.createElement('optgroup'); g.label = nome;
+      g.append(...vis.map(sec => { const o = document.createElement('option'); o.value = sec.dataset.sect; o.textContent = titolo(sec); return o; }));
+      sel.append(g);
+    }
+    mostraTutto();
   }
+  // porta in vista un pezzo delle impostazioni (scheda e sottogruppo giusti): lo usano l'indice e il tutorial
+  function mostra(el) {
+    let n = el;
+    while (n && n.parentElement !== pane) n = n.parentElement;
+    if (!n || !n.dataset.scheda) return;
+    if (n.dataset.sotto && !IMP_APERTE.has('g:' + n.dataset.sotto)) { IMP_APERTE.add('g:' + n.dataset.sotto); ricordaImp(); }
+    scegli(n.dataset.scheda);
+  }
+  window.mostraImpostazione = mostra;
+  const chiudiTutte = () => { IMP_APERTE.clear(); ricordaImp(); tutte().forEach(sec => sec.apri(false)); };
   $('impIndice').addEventListener('change', e => {
     const sec = tutte().find(x => x.dataset.sect === e.target.value); e.target.value = '';
     if (!sec) return;
     $('impCerca').value = ''; filtra();
-    tutte().forEach(x => { if (x !== sec) apri(x, false); });      // solo quella aperta: si trova subito
-    apri(sec, true);
+    chiudiTutte();                                                   // solo quella aperta: si trova subito
+    IMP_APERTE.add(sec.dataset.sect); sec.apri(true);
+    if (sec.dataset.scheda) mostra(sec); else mostraTutto();
+    ricordaImp();
     requestAnimationFrame(() => pane.scrollTo({ top: sec.offsetTop - testa.offsetHeight - 4, behavior: 'auto' }));
   });
-  $('impChiudi').addEventListener('click', () => tutte().forEach(sec => apri(sec, false)));
+  $('impChiudi').addEventListener('click', () => { chiudiTutte(); mostraTutto(); });
   const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   function filtra() {
     const q = norm($('impCerca').value.trim());
@@ -1667,10 +1800,10 @@ const sects = [...document.querySelectorAll('#tab-settings .sect')].map(sec => {
     for (const sec of tutte()) {
       const ok = !q || norm(sec.textContent).includes(q) || norm(sec.dataset.parole || '').includes(q) || [...sec.querySelectorAll('option')].some(o => norm(o.textContent).includes(q));
       sec.classList.toggle('impNascosta', !ok);
-      if (ok && q) apri(sec, true);
-      if (ok && visibile(sec)) n++;
+      if (q) { if (ok) sec.apri(true); } else sec.apri();
+      if (ok && esiste(sec)) n++;
     }
-    gruppi();
+    mostraTutto();
     $('impVuoto').hidden = !q || n > 0;
   }
   // dalla rotellina ⚙ di uno strumento: apre il pannello laterale, la scheda Impostazioni e la sezione giusta
@@ -1689,6 +1822,8 @@ const sects = [...document.querySelectorAll('#tab-settings .sect')].map(sec => {
   $('impCerca').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { $('impCerca').value = ''; filtra(); } });
   // l'indice si rifà quando si apre la scheda (le sezioni del master non si vedono ai giocatori)
   document.querySelector('.tab[data-tab="settings"]').addEventListener('click', () => setTimeout(indice, 0));
+  new MutationObserver(indice).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  sects.forEach(sec => sec.apri());
   indice();
 }
 
@@ -1701,23 +1836,52 @@ function segmented(root, get, set) {
 }
 const syncTheme = segmented($('themeSeg'), () => settings.theme, v => { settings.theme = v; settings.prefT = Date.now(); applyTheme(); scheduleBoardSave(); });
 // la lingua dell'interfaccia, anche in partita: ognuno la sua (vale per questo dispositivo)
-// Schermo intero: toglie barra di ricerca e schede del browser (dove il browser lo permette)
+// Schermo intero: toglie barra di ricerca e schede del browser (dove il browser lo permette).
+// Si comanda dal tasto in barra e dalle Impostazioni. Su telefono e tablet è acceso di partenza: il browser
+// lo concede solo dentro un tocco, quindi parte al primo. Chi lo spegne non se lo ritrova acceso.
 {
-  const btn = $('schermoIntBtn'), riga = $('schermoIntRiga');
+  const btn = $('schermoIntBtn'), riga = $('schermoIntRiga'), tasto = $('schermoIntTasto');
   const el = document.documentElement;
   const richiedi = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (btn && richiedi) {
+  const nellApp = !!(window.LIBRE_NATIVO && window.LIBRE_NATIVO.disponibile);   // l'app è già a tutto schermo
+  if (richiedi && !nellApp) {
+    const PREF = 'libre-schermo-intero';
+    const voluto = () => { try { return localStorage.getItem(PREF) !== '0'; } catch { return true; } };
+    const ricorda = v => { try { localStorage.setItem(PREF, v ? '1' : '0'); } catch {} };
     const attivo = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-    const aggiorna = () => { btn.textContent = tr(attivo() ? 'Disattiva' : 'Attiva'); btn.classList.toggle('on', attivo()); };
-    btn.addEventListener('click', () => {
-      try {
-        if (attivo()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-        else Promise.resolve(richiedi.call(el)).catch(() => setStatus(tr('Questo browser non permette lo schermo intero.')));
-      } catch {}
-    });
+    let entrato = false;                  // una volta usciti (anche col gesto del telefono) non si rientra da soli
+    const entra = avvisa => {
+      const no = () => { if (avvisa) setStatus(tr('Questo browser non permette lo schermo intero.')); };
+      try { Promise.resolve(richiedi.call(el)).catch(no); } catch { no(); }
+    };
+    const cambia = () => {
+      entrato = true; ricorda(!attivo());
+      if (!attivo()) return entra(true);
+      try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch {}
+    };
+    const aggiorna = () => {
+      const on = attivo();
+      if (on) entrato = true;
+      if (btn) { btn.textContent = tr(on ? 'Disattiva' : 'Attiva'); btn.classList.toggle('on', on); }
+      if (tasto) {
+        tasto.classList.toggle('on', on);
+        tasto.title = tr(on ? 'Esci dallo schermo intero' : 'Schermo intero');
+        tasto.setAttribute('aria-label', tasto.title);
+      }
+    };
+    btn?.addEventListener('click', cambia);
+    if (tasto) { tasto.hidden = false; tasto.addEventListener('click', cambia); }
     document.addEventListener('fullscreenchange', aggiorna);
     document.addEventListener('webkitfullscreenchange', aggiorna);
+    addEventListener('lingua', aggiorna);
     aggiorna();
+    // in salita (non in cattura): così un tocco che apre la scelta di un file o condivide fa prima il suo lavoro
+    addEventListener('click', e => {
+      if (entrato || attivo() || !voluto() || !matchMedia('(pointer: coarse)').matches || el.classList.contains('vista-giocatore')) return;
+      // scrivendo si aprirebbe la tastiera (l'iPad esce dallo schermo intero); file e collegamenti vogliono il tocco per sé
+      if (e.target.closest?.('input, textarea, select, label, a[href], [contenteditable], #schermoIntTasto, #schermoIntBtn')) return;
+      entra(false);
+    });
   } else if (riga) { riga.hidden = true; if (riga.nextElementSibling) riga.nextElementSibling.hidden = true; }
 }
 if (window.LIBRE_I18N && $('linguaSeg')) {
@@ -1827,7 +1991,7 @@ $('bgRemove').addEventListener('click', () => {
 });
 
 function syncSettings() {
-  syncTheme(); syncSceneGrid(); syncDefaultGrid(); syncBorder(); syncPingForm(); sects.forEach(f => f());
+  syncTheme(); syncSceneGrid(); syncDefaultGrid(); syncBorder(); syncPingForm(); sects.forEach(sec => sec.apri());
   $('autoBg').checked = settings.autoBg;
   $('caratLibere').checked = !!settings.caratLibere;
   $('spareggioDes').checked = settings.spareggioDes !== false;
@@ -2439,7 +2603,7 @@ function assetEl(a) {
   im.draggable = false;
   const x = document.createElement('button');
   x.type = 'button'; x.className = 'del'; x.textContent = '×'; x.setAttribute('aria-label', 'Elimina ' + a.name);
-  x.addEventListener('click', () => confirm(`Eliminare «${a.name}» dagli assets?`) && act(() => store.remove(a)));
+  x.addEventListener('click', () => confirm(tr('Eliminare «{name}» dalle immagini?', { name: a.name })) && act(() => store.remove(a)));
   d.addEventListener('dragstart', e => {
     e.dataTransfer.setData('application/x-asset', JSON.stringify(a));
     e.dataTransfer.effectAllowed = 'copyMove';
@@ -2447,7 +2611,11 @@ function assetEl(a) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'bgBtn'; IC.rich(b, '⟦framedPicture⟧'); b.title = 'Usa come sfondo della scena'; b.setAttribute('aria-label', 'Usa ' + a.name + ' come sfondo');
   b.addEventListener('click', () => setBackground(a.url, a.id, { anim: a.anim, nome: a.name }));
+  const m = document.createElement('button');
+  m.type = 'button'; m.className = 'bgBtn mostraBtn'; IC.rich(m, '⟦eye⟧'); m.title = tr('Mostra ai giocatori'); m.setAttribute('aria-label', tr('Mostra ai giocatori') + ': ' + a.name);
+  m.addEventListener('click', () => mostraImmagine(a));
   d.append(im, b, x);
+  if (typeof isMaster !== 'function' || isMaster()) d.append(m);
   return d;
 }
 
@@ -2614,11 +2782,11 @@ function applicaImpostazioni(s) {
   if (typeof s.follia === 'boolean') settings.follia = s.follia;
   if (typeof s.dadiProvvisori === 'boolean') settings.dadiProvvisori = s.dadiProvvisori;
   if (s.turni && Array.isArray(s.turni.righe)) settings.turni = s.turni;
+  if (s.tappe && typeof s.tappe === 'object') settings.tappe = s.tappe;   // a che punto è la guida «Preparo una sessione»
   if (Array.isArray(s.boxLabels)) settings.boxLabels = [0, 1, 2].map(i => String(s.boxLabels[i] || '').slice(0, 14));
   if (+s.prefT > 0) settings.prefT = +s.prefT;
   for (const k of ['tools', 'sheetStyle', 'pen', 'hiddenLayer', 'chatTabs', 'park', 'music', 'soundboard']) if (s[k] && typeof s[k] === 'object') settings[k] = { ...settings[k], ...s[k] };
   if (Array.isArray(s.modelliScheda)) settings.modelliScheda = s.modelliScheda.slice(0, 100);
-  settings.sections = s.sections && typeof s.sections === 'object' ? { ...s.sections } : {};
   settings.toolOrder = Array.isArray(s.toolOrder) ? s.toolOrder.filter(x => typeof x === 'string').slice(0, 60) : null;
   settings.cartelle = Array.isArray(s.cartelle) ? s.cartelle.filter(c => c && typeof c.id === 'string').slice(0, 200)
     .map(c => ({ id: c.id, nome: String(c.nome || 'Cartella').slice(0, 40), padre: typeof c.padre === 'string' ? c.padre : null, chiusa: !!c.chiusa })) : [];
@@ -2626,6 +2794,25 @@ function applicaImpostazioni(s) {
   settings.cartelleSchede = s.cartelleSchede && typeof s.cartelleSchede === 'object' ? s.cartelleSchede : null;
   paintBorder();
 }
+/** Muri e luci ripetuti (stesso id, stesso posto): li lasciava il map maker applicato a una scena vuota. Di una
+ *  porta doppia se ne aprirebbe una sola: resta una, aperta se lo era una delle due. */
+function senzaDoppioni(luce) {
+  if (!luce) return undefined;
+  const pulisci = lista => {
+    if (!Array.isArray(lista)) return lista;
+    const visti = new Map();
+    return lista.filter(m => {
+      if (!m || !m.id) return true;
+      const k = [m.id, m.x1, m.y1, m.x2, m.y2, m.x, m.y].join(), gia = visti.get(k);
+      if (!gia) { visti.set(k, m); return true; }
+      if (m.aperta) gia.aperta = true;
+      if (m.chiave) gia.chiave = true;
+      return false;
+    });
+  };
+  return { ...luce, ...(luce.muri ? { muri: pulisci(luce.muri) } : {}), ...(luce.luci ? { luci: pulisci(luce.luci) } : {}) };
+}
+
 async function loadBoard() {
   const st = await persist.load('board');
   let first;
@@ -2645,10 +2832,12 @@ async function loadBoard() {
     scenes = st.scenes.map(sc => ({
       id: sc.id || uid(), name: sc.name || 'Scena', type: sc.type === 'cinematic' ? 'cinematic' : 'map',
       bg: sc.bg || null, grid: { ...DEFAULT_GRID, ...sc.grid }, photos: sc.photos || [], view: sc.view || null, draw: sc.draw || null,
-      luce: sc.luce || undefined, cartella: typeof sc.cartella === 'string' ? sc.cartella : undefined,
+      luce: senzaDoppioni(sc.luce), cartella: typeof sc.cartella === 'string' ? sc.cartella : undefined,
       musica: sc.musica && typeof sc.musica === 'object' ? sc.musica : undefined,
-      // per chi gioca anche la nebbia e quello che vedeva: senza, finché l'host non risponde la mappa sarebbe tutta scoperta
-      ...(daGiocatore ? { fog: sc.fog || undefined, vista: sc.vista || undefined } : {}),
+      mm: sc.mm && typeof sc.mm === 'object' ? sc.mm : undefined,     // cosa ci ha messo il map maker
+      fog: sc.fog || undefined,                 // la nebbia è della campagna: senza, al salvataggio dopo sparirebbe dal file
+      // per chi gioca anche quello che vedeva: senza, finché l'host non risponde la luce sarebbe tutta spenta
+      ...(daGiocatore ? { vista: sc.vista || undefined } : {}),
       // salvataggi precedenti: il rettangolo coincide con la mappa (o è quello di default)
       board: okRect(sc.board) ? pick(sc.board) : okRect(sc.bg) ? pick(sc.bg) : { ...DEFAULT_RECT }
     }));
@@ -2717,6 +2906,7 @@ const tagNascosto = m => m.cieco ? ' · ' + tr('⟦locked⟧ segreto') : m.secre
 /** Riassunto dell'ultimo tiro sotto ai dadi. */
 function diceShowLast(m) {
   if (!m || !m.rolls) return;
+  if (window.LibreAptico) LibreAptico.tiro(m);
   const drop = new Set(m.drop || []);
   const kept = m.rolls.filter((_, i) => !drop.has(i));
   const tag = m.adv === 'adv' ? ' (vantaggio)' : m.adv === 'dis' ? ' (svantaggio)' : '';
@@ -2738,7 +2928,7 @@ function diceMostraGrande(m, tag) {
   if (ritardo && !m.d3Atteso) { m.d3Atteso = true; setTimeout(() => { try { diceMostraGrande(m, tag); } finally { delete m.d3Atteso; } }, ritardo); return; }
   let pop = $('dicePop');
   if (!pop) {
-    pop = document.createElement('div'); pop.id = 'dicePop'; pop.setAttribute('role', 'status');
+    pop = document.createElement('div'); pop.id = 'dicePop'; pop.setAttribute('role', 'status'); pop.setAttribute('popover', 'manual');
     pop.addEventListener('click', () => { pop.classList.remove('on'); });
     document.body.appendChild(pop);
   }
@@ -2746,6 +2936,8 @@ function diceMostraGrande(m, tag) {
   IC.rich(lab, m.label + tag + (m.cieco ? ' · ⟦locked⟧' : m.secret ? ' · ⟦shushingFace⟧' : ''));
   tot.textContent = m.doppio && m.rolls && m.rolls.length === 2 ? m.rolls.map(v => v + (m.mod || 0)).join(' · ') : m.total;
   pop.replaceChildren(lab, tot);
+  // nel livello superiore, rimostrato ogni volta: così sta davanti anche alle finestre e alle schede aperte
+  try { if (pop.matches(':popover-open')) pop.hidePopover(); pop.showPopover(); } catch {}
   pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on');
   clearTimeout(dicePopTimer);
   dicePopTimer = setTimeout(() => pop.classList.remove('on'), 4500);
@@ -2797,6 +2989,178 @@ diceSyncModes();
     c3.addEventListener('change', () => { diceMode.d3 = c3.checked; Dadi3D.imposta('miei', c3.checked); });
     ca.addEventListener('change', () => Dadi3D.imposta('altri', ca.checked));
   }
+  // modello 3D personalizzato: casella, file salvato in questo browser e riepilogo di cosa è stato letto
+  const cm = $('dice3dModello'), bf = $('dice3dFile'), fi = $('dice3dFileIn'), st = $('dice3dStato');
+  if (cm && bf && fi && st && window.Dadi3D) {
+    const M = Dadi3D.modelli;
+    cm.checked = !!Dadi3D.pref.modelli;
+    const anteprime = []; let giro = 0;
+    const fermo = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
+    // il dado di ogni riga ruota piano finché il vassoio è aperto e si vede
+    function giraAnteprime() {
+      if (giro) return;
+      const passo = ts => {
+        giro = 0;
+        if (!anteprime.length || $('dice3dScelte').hidden) return;
+        if (dice.classList.contains('open') && !document.hidden) for (const a of anteprime) M.anteprima(a.cv, a.tipo, a.s.value, fermo ? 900 : ts);
+        giro = requestAnimationFrame(passo);
+      };
+      giro = requestAnimationFrame(passo);
+    }
+    // il dado grande: gira da solo davanti a te; si trascina per ruotarlo, un clic semplice (o Esc) lo chiude
+    let chiudiGrande = null;
+    function grande(tipo, sel) {
+      if (chiudiGrande) chiudiGrande();         // un solo dado grande alla volta
+      const vel = document.createElement('div'); vel.id = 'dadoGrande';
+      const cv = document.createElement('canvas'); cv.width = cv.height = 360;
+      const barra = document.createElement('div'); barra.className = 'dgBarra';
+      vel.append(cv, barra);
+      let yaw = 0, pitch = -0.55, giu = null, mosso = false, f = 0, prima = 0, corregge = false, scelta = null, visibili = [], nascosti = false;
+      const chiudi = () => { cancelAnimationFrame(f); vel.remove(); removeEventListener('keydown', tasto, true); if (chiudiGrande === chiudi) chiudiGrande = null; };
+      chiudiGrande = chiudi;
+      const tasto = e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chiudi(); }
+        else if (e.key === ' ' && corregge && e.target !== num) { e.preventDefault(); e.stopPropagation(); nascosti = !nascosti; mostra(); }   // Spazio: nascondi/mostra i numeri del VTT
+      };
+      // barra sotto il dado: «Correggi numeri» (solo per i modelli) e, in correzione, il numero della faccia scelta
+      const bCorr = document.createElement('button'); bCorr.type = 'button'; bCorr.className = 'b';
+      const info = document.createElement('span'); info.className = 'dgInfo';
+      const avviso = document.createElement('div'); avviso.className = 'dgAvviso';
+      const num = document.createElement('input'); num.type = 'text'; num.inputMode = 'numeric'; num.size = 3; num.maxLength = 3;
+      num.setAttribute('aria-label', tr('Numero di questa faccia'));
+      const bOk = document.createElement('button'); bOk.type = 'button'; bOk.className = 'b'; bOk.textContent = tr('Ok');
+      const bNasc = document.createElement('button'); bNasc.type = 'button'; bNasc.className = 'b';
+      const lOpp = document.createElement('label'); lOpp.className = 'dgOpp'; const cOpp = document.createElement('input'); cOpp.type = 'checkbox'; lOpp.append(cOpp, ' ' + tr('Imposta anche la faccia opposta'));
+      const selCopia = document.createElement('select'); selCopia.setAttribute('aria-label', tr('Copia i numeri da un altro set'));
+      const bRip = document.createElement('button'); bRip.type = 'button'; bRip.className = 'b'; bRip.textContent = tr('Ripristina');
+      const riga = document.createElement('div'); riga.className = 'dgRiga'; riga.append(info, num, bOk);
+      barra.append(bCorr, bNasc, riga, lOpp, selCopia, bRip, avviso);
+      const mostra = () => {
+        const modello = sel.value !== 'std';
+        bCorr.hidden = !modello; bCorr.textContent = corregge ? tr('Fatto') : tr('Correggi numeri');
+        riga.hidden = !corregge || scelta == null; bRip.hidden = !corregge; bNasc.hidden = !corregge; lOpp.hidden = !corregge || tipo === 4;
+        selCopia.textContent = '';
+        selCopia.add(new Option(tr('Copia i numeri da…'), ''));
+        for (const x of (M.scelte().find(r => r.tipo === tipo) || { set: [] }).set) if (x.id !== sel.value) selCopia.add(new Option(x.nome, x.id));
+        selCopia.hidden = !corregge || selCopia.options.length < 2 || sel.value === 'std';
+        bNasc.textContent = nascosti ? tr('Mostra numeri (Spazio)') : tr('Nascondi numeri (Spazio)');
+        const c = corregge ? M.controlloNumeri(tipo, sel.value) : null;
+        avviso.hidden = !c || (!c.doppi.length && !c.mancano.length);
+        if (c) avviso.textContent = [c.doppi.length ? tr('Ripetuti: {l}.', { l: c.doppi.join(', ') }) : '', c.mancano.length ? tr('Mancano: {l}.', { l: c.mancano.join(', ') }) : ''].filter(Boolean).join(' ');
+        info.textContent = tr('Questa faccia è il numero:');
+      };
+      bCorr.addEventListener('click', () => { corregge = !corregge; scelta = null; nascosti = false; mostra(); });
+      selCopia.addEventListener('change', () => {
+        const n = selCopia.value ? M.copiaNumeri(tipo, selCopia.value, sel.value) : 0;
+        mostra();
+        if (selCopia.value) { avviso.hidden = false; avviso.textContent = n ? tr('Copiati {n} numeri.', { n }) : tr('Non ho trovato facce uguali da cui copiare.'); }
+      });
+      bNasc.addEventListener('click', () => { nascosti = !nascosti; mostra(); });
+      bRip.addEventListener('click', () => { M.ripristinaNumeri(tipo, sel.value); scelta = null; mostra(); });
+      const applica = () => {
+        if (scelta == null) return;
+        if (M.assegna(tipo, sel.value, scelta, num.value, cOpp.checked)) { scelta = null; num.value = ''; mostra(); }
+        else { num.select(); info.textContent = tr('Numero non valido per questo dado.'); }
+      };
+      bOk.addEventListener('click', applica);
+      num.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applica(); } e.stopPropagation(); });
+      barra.addEventListener('click', e => e.stopPropagation());
+      barra.addEventListener('pointerdown', e => e.stopPropagation());
+      const passo = ts => {
+        if (prima && !giu && !fermo && !corregge) yaw += (ts - prima) * 0.0007;
+        prima = ts;
+        M.anteprima(cv, tipo, sel.value, 0, { yaw, pitch, senza: corregge && nascosti });
+        if (corregge) {
+          visibili = M.facceVisibili(tipo, sel.value, cv.width, cv.height, { yaw, pitch });
+          const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 15px system-ui, sans-serif';
+          for (const v of visibili) {
+            const sc = v.k === scelta;
+            if (nascosti && !sc) continue;                   // numeri nascosti: resta solo l'anello della faccia scelta
+            g.beginPath(); g.arc(v.x, v.y, nascosti ? 20 : 15, 0, 7);
+            if (!nascosti) { g.fillStyle = sc ? '#ffd24a' : 'rgba(20,20,30,.78)'; g.fill(); }
+            g.lineWidth = 3; g.strokeStyle = sc ? '#ffd24a' : '#fff'; g.stroke();
+            if (!nascosti) { g.fillStyle = sc ? '#111' : '#fff'; g.fillText(v.num, v.x, v.y + 1); }
+          }
+        }
+        f = requestAnimationFrame(passo);
+      };
+      // un clic vero: poco movimento in tutto (non solo fra due eventi) e breve; il resto è trascinamento o scorrimento
+      let inizio = null;
+      const eClic = e => inizio && Math.hypot(e.clientX - inizio.x, e.clientY - inizio.y) < 12 && Date.now() - inizio.t < 600;
+      cv.addEventListener('pointerdown', e => { giu = { x: e.clientX, y: e.clientY }; inizio = { x: e.clientX, y: e.clientY, t: Date.now() }; mosso = false; cv.setPointerCapture(e.pointerId); e.stopPropagation(); });
+      cv.addEventListener('pointermove', e => {
+        if (!giu) return;
+        const dx = e.clientX - giu.x, dy = e.clientY - giu.y;
+        if (!mosso && Math.hypot(e.clientX - inizio.x, e.clientY - inizio.y) < 12) return;
+        mosso = true; yaw += dx * 0.012; pitch = Math.max(-1.5, Math.min(1.5, pitch + dy * 0.012)); giu = { x: e.clientX, y: e.clientY };
+      });
+      cv.addEventListener('pointerup', e => {
+        const era = giu; giu = null; e.stopPropagation();
+        if (!era || mosso || !eClic(e)) return;
+        if (!corregge) { chiudi(); return; }
+        // in correzione un clic sceglie la faccia più vicina
+        const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height;
+        let best = null, bd = 28;
+        for (const v of visibili) { const d = Math.hypot(v.x - x, v.y - y); if (d < bd) { bd = d; best = v; } }
+        if (best) { scelta = best.k; num.value = ''; mostra(); info.textContent = tr('Questa faccia è il numero:'); num.focus(); }
+      });
+      cv.addEventListener('pointercancel', () => { giu = null; });
+      cv.addEventListener('click', e => e.stopPropagation());   // il clic dopo un trascinamento non chiude
+      // fuori dal dado si chiude solo con un tocco vero, non con uno scorrimento
+      let fuori = null;
+      vel.addEventListener('pointerdown', e => { fuori = e.target === vel ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; });
+      vel.addEventListener('pointerup', e => { if (fuori && Math.hypot(e.clientX - fuori.x, e.clientY - fuori.y) < 12 && Date.now() - fuori.t < 600 && e.target === vel) chiudi(); fuori = null; });
+      vel.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+      vel.style.touchAction = 'none';
+      addEventListener('keydown', tasto, true);
+      mostra();
+      document.body.append(vel);
+      f = requestAnimationFrame(passo);
+    }
+    const aggiorna = () => {
+      const r = M.riassunto();
+      st.hidden = !r.testo; st.textContent = r.testo;
+      bf.textContent = M.locale ? tr('Cambia file…') : tr('Scegli file…');
+      $('dice3dTogli').hidden = !M.locale;
+      // per ogni dado: «Standard» oppure uno dei set caricati
+      const box = $('dice3dScelte'), sc = M.scelte();
+      box.textContent = ''; anteprime.length = 0;
+      box.hidden = !sc.length || !M.attivo();
+      for (const r of sc) {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 96; cv.className = 'dadoAnteprima'; cv.setAttribute('aria-hidden', 'true');
+        const l = document.createElement('label'); l.textContent = 'd' + r.tipo + (r.tipo === 10 ? ' · d100' : ''); l.htmlFor = 'dice3dSc' + r.tipo;
+        const s = document.createElement('select'); s.id = 'dice3dSc' + r.tipo;
+        const o0 = new Option(tr('Standard'), 'std'); s.add(o0);
+        for (const x of r.set) s.add(new Option(x.nome, x.id));
+        s.value = r.scelto && (r.scelto === 'std' || r.set.some(x => x.id === r.scelto)) ? r.scelto : r.set[r.set.length - 1].id;
+        s.addEventListener('change', () => { M.scegliDado(r.tipo, s.value); numeri(); });
+        // numeri già scritti o incisi sul modello: si toglie quello digitale che il VTT disegna sopra
+        const ln = document.createElement('label'); ln.className = 'dadoNumeri';
+        const cn = document.createElement('input'); cn.type = 'checkbox';
+        ln.append(cn, ' ' + tr('Numero digitale sul dado'));
+        const numeri = () => { ln.hidden = s.value === 'std'; cn.checked = !M.senzaNumeri(s.value); };
+        cn.addEventListener('change', () => M.impostaSenzaNumeri(s.value, !cn.checked));
+        numeri();
+        cv.classList.add('clic'); cv.tabIndex = 0; cv.setAttribute('role', 'button'); cv.removeAttribute('aria-hidden'); cv.title = tr('Clic per vederlo grande'); cv.setAttribute('aria-label', cv.title);
+        const apri = () => grande(r.tipo, s);
+        cv.addEventListener('click', apri);
+        cv.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri(); } });
+        box.append(cv, l, s, ln); anteprime.push({ cv, tipo: r.tipo, s });
+      }
+      if (anteprime.length) giraAnteprime();
+    };
+    $('dice3dTogli').addEventListener('click', () => { M.togliLocale(); });
+    cm.addEventListener('change', () => { Dadi3D.imposta('modelli', cm.checked); aggiorna(); });
+    bf.addEventListener('click', () => fi.click());
+    fi.addEventListener('change', async () => {
+      const f = [...fi.files]; fi.value = ''; if (!f.length) return;
+      const e = await M.scegli(f);
+      if (e) { st.hidden = false; st.textContent = tr(e); return; }
+      cm.checked = true; Dadi3D.imposta('modelli', true); aggiorna();
+    });
+    addEventListener('libre-dadi-modelli', aggiorna);
+    aggiorna();
+  }
 }
 $('customRoll').addEventListener('click', () => {
   const n = Math.floor(+$('customSides').value);
@@ -2821,7 +3185,7 @@ addEventListener('DOMContentLoaded', async () => {      // dopo che sheets.js ed
 });
 async function avvioTavolo() {
   let primo = null;
-  try { primo = await serverStore.list(); online = true; modeMsg = 'Le foto vengono salvate nella cartella assets/.'; }
+  try { primo = await serverStore.list(); online = true; modeMsg = document.documentElement.classList.contains('ui-touch') ? 'Le foto vengono salvate nella campagna.' : 'Le foto vengono salvate nella cartella assets/.'; }
   catch {
     store = localStore;
     modeMsg = window.LIBRE_WEB

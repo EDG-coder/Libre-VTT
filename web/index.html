@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>LIBRE VTT</title>
+<script src="js/base/accessibilita.js"></script>
 <script src="js/plugins/base.js"></script>
 <script src="js/base/lingua-en.js"></script>
 <script src="js/strumenti/tutorial-en.js"></script>
@@ -25,6 +26,10 @@ try {
 </script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="theme-color" content="#12151c">
+<!-- aperto dalla schermata Home: senza le barre del browser -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LIBRE VTT">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/extras.css">
 <link rel="stylesheet" href="css/documenti.css">
@@ -38,10 +43,16 @@ try {
 <link rel="stylesheet" href="css/scheda-finestra.css">
 <link rel="stylesheet" href="css/finestre.css">
 <link rel="stylesheet" href="css/map-maker.css">
+<link rel="stylesheet" href="css/libreria.css">
+<link rel="stylesheet" href="css/tema-chiaro.css">
+<link rel="stylesheet" href="css/accessibilita.css">
 <link rel="stylesheet" href="css/modalita-bambino.css">
 <script src="js/strumenti/tutorial-passi.js"></script>
 <script src="js/strumenti/tutorial.js"></script>
+<script src="js/strumenti/benvenuto.js"></script>
+<script src="js/strumenti/tappe.js"></script>
 <script src="js/base/nativo.js"></script>
+<script src="js/base/aptico.js"></script>
 <script src="condiviso/attesa.js"></script>
 </head>
 <body>
@@ -87,6 +98,14 @@ try {
       <label class="check" title="I dadi rotolano sullo schermo e si fermano sul risultato già tirato. Un solo tiro in chat: «/r 1d20+3 3d»"><input type="checkbox" id="dice3d"> Tira con i dadi 3D</label>
       <label class="check" title="Mostra anche i dadi 3D tirati dagli altri"><input type="checkbox" id="dice3dAltri"> Vedi quelli degli altri</label>
     </div>
+    <div class="dRow dOpz" id="dice3dModRiga">
+      <label class="check" title="Al posto dei dadi di serie usa un modello 3D (.glb). Serve solo per questo; se il dispositivo non lo regge tornano i dadi di serie"><input type="checkbox" id="dice3dModello"> Modello 3D dei dadi</label>
+    </div>
+    <div class="dRow" id="dice3dBtn">
+      <button type="button" id="dice3dFile" title="Un file .glb con i dadi (d4, d6, d8, d10, d12, d20 come oggetti separati, o uno solo), oppure .obj (con il suo .mtl e le immagini, scelti insieme) o .dae. Resta salvato in questo browser">Scegli file…</button><button type="button" id="dice3dTogli" hidden title="Toglie il file salvato in questo browser">Togli</button><input type="file" id="dice3dFileIn" accept=".glb,.obj,.mtl,.dae,.png,.jpg,.jpeg,.webp,.tga,.bmp,model/gltf-binary" multiple hidden>
+    </div>
+    <div id="dice3dScelte" hidden></div>
+    <p id="dice3dStato" class="dNota" hidden></p>
     <div class="dLabel">Dado (un clic tira)</div>
     <div class="dRow" id="diceTypes"></div>
     <div class="dRow">Personalizzato&nbsp;d<input id="customSides" type="number" min="2" max="1000" value="7"><button id="customRoll" type="button">Tira</button></div>
@@ -104,7 +123,8 @@ try {
     <div id="sceneMenu" hidden>
       <div id="sceneList"></div>
       <button id="sceneNew" type="button">＋ Nuova scena</button>
-      <button id="sceneMapMaker" type="button" hidden>Map maker (beta)</button>
+      <button id="sceneMapMaker" type="button" hidden>Map maker</button>
+      <button id="sceneLibreria" type="button">Libreria di pacchetti</button>
       <a id="sceneHome" href="http://127.0.0.1:4100/" hidden><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><rect x="10" y="14" width="4" height="6" rx="0"/></svg> Torna alla home</a>
     </div>
   </div>
@@ -115,6 +135,10 @@ try {
     <button type="button" data-layer="luce" title="Muri, porte e luci della luce dinamica">Luci</button>
   </div>
   <a id="dockEsci" href="http://127.0.0.1:4100/" hidden title="Esci dalla partita e torna alla home">Esci</a>
+  <button id="schermoIntTasto" type="button" hidden title="Schermo intero" aria-label="Schermo intero">
+    <svg class="apri" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg>
+    <svg class="chiudi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3"/></svg>
+  </button>
   <div id="targetSwitch" role="group" aria-label="Cosa modificare nel livello Mappa" hidden>
     <button type="button" data-target="board" class="active" title="Muovi e ridimensiona il rettangolo (si aggancia ai bordi dell'immagine)">Rettangolo</button>
     <button type="button" data-target="bg" title="Muovi e ridimensiona solo l'immagine">Immagine</button>
@@ -164,11 +188,11 @@ try {
   <div id="sideBody" inert>
     <nav class="tabs">
       <button class="tab active" type="button" data-tab="chat" style="--aura:#7c5cff" title="Chat"><span class="ic"><svg class="tabIc" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg></span><span class="lbl"> Chat</span></button>
-      <button class="tab" type="button" data-tab="assets" style="--aura:#ff9f43" title="Assets"><span class="ic"><svg class="tabIc" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="M21 16l-5-5-8 9"/></svg></span><span class="lbl"> Assets</span></button>
-      <button class="tab" type="button" data-tab="sheets" style="--aura:#ff6fa8" title="Schede"><span class="ic"><svg class="tabIc" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 13h3M6 16.5c.5-1.3 1.6-2 3-2s2.5.7 3 2"/></svg></span><span class="lbl"> Schede</span></button>
-      <button class="tab" type="button" data-tab="docs" style="--aura:#f2c14e" title="Documenti"><span class="ic"><svg class="tabIc" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><span class="lbl"> Documenti</span></button>
-      <button class="tab" type="button" data-tab="comp" style="--aura:#3db8ff" title="Compendio"><span class="ic"><svg class="tabIc" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/><path d="M6 9h3M6 12h3M15 9h3M15 12h3"/></svg></span><span class="lbl"> Compendio</span></button>
-      <button class="tab" type="button" data-tab="settings" style="--aura:#2ee6a6" title="Impostazioni"><span class="ic"><svg class="tabIc" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span class="lbl"> Impostazioni</span></button>
+      <button class="tab" type="button" data-tab="assets" style="--aura:#7c5cff" title="Immagini"><span class="ic"><svg class="tabIc" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="M21 16l-5-5-8 9"/></svg></span><span class="lbl"> Immagini</span></button>
+      <button class="tab" type="button" data-tab="sheets" style="--aura:#7c5cff" title="Schede"><span class="ic"><svg class="tabIc" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 13h3M6 16.5c.5-1.3 1.6-2 3-2s2.5.7 3 2"/></svg></span><span class="lbl"> Schede</span></button>
+      <button class="tab" type="button" data-tab="docs" style="--aura:#7c5cff" title="Documenti"><span class="ic"><svg class="tabIc" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><span class="lbl"> Documenti</span></button>
+      <button class="tab" type="button" data-tab="comp" style="--aura:#7c5cff" title="Compendio"><span class="ic"><svg class="tabIc" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/><path d="M6 9h3M6 12h3M15 9h3M15 12h3"/></svg></span><span class="lbl"> Compendio</span></button>
+      <button class="tab" type="button" data-tab="settings" style="--aura:#7c5cff" title="Impostazioni"><span class="ic"><svg class="tabIc" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span class="lbl"> Impostazioni</span></button>
     </nav>
 
     <section id="tab-chat" class="pane active">
@@ -190,6 +214,10 @@ try {
     <section id="tab-docs" class="pane"></section>
 
     <section id="tab-comp" class="pane">
+      <!-- sul telefono: una fila di icone, ognuna apre solo i suoi campi (compendio.js) -->
+      <div class="compIcone" id="compIcone">
+        <button id="compLenteBtn" type="button" class="btn ghost" aria-expanded="false" title="Cerca" aria-label="Cerca"><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg></button>
+      </div>
       <div class="compCerca">
         <input id="compQ" type="search" placeholder="Cerca (anche in inglese)…" autocomplete="off" aria-label="Cerca nel compendio">
         <select id="compTipo" aria-label="Tipo"></select>
@@ -228,29 +256,15 @@ try {
         </div>
       </div>
 
-      <h3 class="impGruppo" data-gruppo="tuo"><span>Solo per te</span><small>Valgono per questo dispositivo: gli altri non li vedono cambiare.</small></h3>
-      <div class="sect" data-parole="tema scuro chiaro grafica cursore puntatore lingua language italiano english" data-sect="look">
-        <h4>Aspetto</h4>
-        <div class="row">Lingua
-          <div class="seg" id="linguaSeg"></div>
-        </div>
-        <p class="note">Vale per questo dispositivo, anche durante la partita: gli altri giocatori restano nella loro lingua.</p>
-        <div class="row" id="schermoIntRiga">Schermo intero
-          <div class="seg" id="schermoIntSeg"><button type="button" id="schermoIntBtn">Attiva</button></div>
-        </div>
-        <p class="note">Nasconde la barra di ricerca e le schede del browser, così il tavolo occupa tutto lo schermo. Per uscire premi di nuovo il pulsante (o Esc). Vale per questo dispositivo.</p>
-        <div class="row">Tema
-          <div class="seg" id="themeSeg">
-            <button type="button" data-v="dark">Scuro</button>
-            <button type="button" data-v="light">Chiaro</button>
-            <button type="button" data-v="system">Sistema</button>
-          </div>
-        </div>
-        <label class="check"><input id="autoBg" type="checkbox"> Sfondo della pagina dal colore dello sfondo della scena</label>
-        <label class="check"><input id="sfondiAnimati" type="checkbox"> Sfondi animati in movimento</label>
-        <p class="note">GIF e video delle scene. Spento, si vede il primo fotogramma: consuma meno batteria. Vale per questo dispositivo.</p>
-        <label class="check"><input id="graficaLeggera" type="checkbox"> Grafica leggera</label>
-        <p class="note">Per tablet e telefoni lenti: zoom e spostamenti più fluidi, senza sfocature dietro i pannelli né ombre sotto i segnalini. Si accende da sola sui dispositivi con poca memoria. Vale per questo dispositivo.</p>
+      <h3 class="impGruppo" data-gruppo="tuo"><span>Per me</span><small>Valgono per questo dispositivo: gli altri non li vedono cambiare.</small></h3>
+      <div class="sect" data-parole="accessibilità contrasto movimento colori daltonismo voce lettore schermo mappa puntatore tasti grandi tocco aptico vibrazione" data-sect="accesso">
+        <h4><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="7" r="1.2" fill="currentColor"/><path d="M6.8 10l5.2 1 5.2-1M12 11v3.5l-2.4 4M12 14.5l2.4 4"/></svg> Accessibilità</h4>
+        <h5 class="axTit">Vedere</h5>
+        <label class="check"><input id="axContrasto" type="checkbox"> Alto contrasto</label>
+        <p class="note">Testi pieni, bordi visibili e contorni attorno ai segnalini, nel tema chiaro e in quello scuro. Segue «Aumenta contrasto» del dispositivo finché non lo cambi qui.</p>
+        <p class="axAuto"><button id="axContrastoAuto" type="button" class="btn ghost" hidden>Torna a seguire il dispositivo</button></p>
+        <label class="check"><input id="axSegni" type="checkbox"> Segnali non solo a colori</label>
+        <p class="note">La barra dei punti ferita ha le tacche e una parola (Ferito, Grave, A terra) e chi è di turno ha un cerchio tratteggiato. Vale per questo dispositivo.</p>
         <label class="check"><input id="cursoreSempliceCk" type="checkbox"> Puntatore semplice (solo manina e freccia)</label>
         <p class="note">Se sul tuo browser o console (per esempio Xbox) il puntatore del mouse sparisce sopra finestre, strumenti o maniglie, accendilo. Vale per questo dispositivo.</p>
         <div class="row">Tasti degli strumenti a sinistra
@@ -262,8 +276,48 @@ try {
           </div>
         </div>
         <p class="note">Automatici: una sola colonna, con i tasti più piccoli se la finestra è bassa. Se scegli una dimensione e i tasti non entrano in una colonna, vanno su più file. Sul computer; vale per questo dispositivo.</p>
+        <h5 class="axTit">Movimento</h5>
+        <label class="check"><input id="axMoto" type="checkbox"> Riduci movimento</label>
+        <p class="note">Ferma le animazioni di finestre, pannelli e dadi. Segue «Riduci movimento» del dispositivo finché non lo cambi qui.</p>
+        <p class="axAuto"><button id="axMotoAuto" type="button" class="btn ghost" hidden>Torna a seguire il dispositivo</button></p>
         <label class="check"><input id="mosseAnimate" type="checkbox"> Segnalini che scivolano quando si spostano</label>
         <p class="note">Quando un altro giocatore (o il master) sposta un segnalino, lo vedi andare fino al nuovo posto invece di saltarci. Vale per questo dispositivo.</p>
+        <label class="check"><input id="sfondiAnimati" type="checkbox"> Sfondi animati in movimento</label>
+        <p class="note">GIF e video delle scene. Spento, si vede il primo fotogramma: consuma meno batteria. Vale per questo dispositivo.</p>
+        <div id="apticoBox" hidden>
+          <h5 class="axTit">Tocco</h5>
+          <label class="check"><input id="apticoCk" type="checkbox"> Tocco aptico</label>
+          <p class="note">Ogni pulsante scatta sotto il dito come un tasto vero; i dadi 3D si sentono a ogni rimbalzo e urto, e così i segnalini che sposti. Ogni colpetto è calcolato sul momento. Vale per questo dispositivo.</p>
+          <label class="check"><input id="vibrazioneCk" type="checkbox"> Vibrazione</label>
+          <p class="note">Avvisi più lunghi: quando tocca a te e quando tiri un 20 o un 1 naturale. Vale per questo dispositivo.</p>
+        </div>
+        <h5 class="axTit">Ascoltare</h5>
+        <div id="axVoce"></div>
+        <h5 class="axTit">Mappa a voce</h5>
+        <p class="note">Alt+Maiusc+M: cosa c'è intorno. Alt+Maiusc+N: un segnalino alla volta. Alt+Maiusc+T: di chi è il turno. In chat: /mappa.</p>
+        <div class="row"><button id="axMappa" type="button" class="btn ghost">Leggi la mappa</button></div>
+      </div>
+
+      <div class="sect" data-parole="tema scuro chiaro grafica cursore puntatore lingua language italiano english" data-sect="look">
+        <h4>Aspetto</h4>
+        <div class="row">Lingua
+          <div class="seg" id="linguaSeg"></div>
+        </div>
+        <p class="note">Vale per questo dispositivo, anche durante la partita: gli altri giocatori restano nella loro lingua.</p>
+        <div class="row" id="schermoIntRiga">Schermo intero
+          <div class="seg" id="schermoIntSeg"><button type="button" id="schermoIntBtn">Attiva</button></div>
+        </div>
+        <p class="note">Nasconde la barra di ricerca e le schede del browser, così il tavolo occupa tutto lo schermo. Su telefono e tablet parte da solo al primo tocco. Si spegne da qui o dal tasto nella barra (o con Esc). Vale per questo dispositivo.</p>
+        <div class="row">Tema
+          <div class="seg" id="themeSeg">
+            <button type="button" data-v="dark">Scuro</button>
+            <button type="button" data-v="light">Chiaro</button>
+            <button type="button" data-v="system">Sistema</button>
+          </div>
+        </div>
+        <label class="check"><input id="autoBg" type="checkbox"> Sfondo della pagina dal colore dello sfondo della scena</label>
+        <label class="check"><input id="graficaLeggera" type="checkbox"> Grafica leggera</label>
+        <p class="note">Per tablet e telefoni lenti: zoom e spostamenti più fluidi, senza sfocature dietro i pannelli né ombre sotto i segnalini. Si accende da sola sui dispositivi con poca memoria. Vale per questo dispositivo.</p>
       </div>
 
       <div class="sect" data-parole="controller gamepad joypad xbox playstation steam deck levetta" data-sect="controller">
@@ -284,10 +338,9 @@ try {
         <p class="note padTasti"><b>Levetta sinistra</b>: sposta il segnalino scelto di un passo (una casella con l'aggancio alla griglia).<br><b>Levetta destra</b>: sposta la vista. <b data-noi18n>LT</b> e <b data-noi18n>RT</b>: zoom.<br><b data-noi18n>LB</b> e <b data-noi18n>RB</b>: segnalino precedente e successivo (il master li sceglie tutti, il giocatore solo i suoi). Poi <b data-noi18n>A</b> apre il menu del segnalino.<br><b>Croce</b>: si muove tra i pulsanti. <b data-noi18n>A</b> preme, <b data-noi18n>B</b> torna indietro.<br><b>Levetta sinistra premuta</b>: modalità cursore, una freccia come quella del mouse. A fa clic (tenuto giù trascina), B è il tasto destro; premila di nuovo per tornare alla croce.<br><b data-noi18n>X</b>: dadi. <b data-noi18n>Y</b>: scheda. <b>Menu</b>: impostazioni. <b>Visualizza</b>: chat.<br>Vale per questo dispositivo.</p>
       </div>
 
-      <div class="sect" data-parole="map maker mappe editor disegnare mappa beta generatori villaggio dungeon" data-sect="mapmaker">
-        <h4>Map maker (beta)</h4>
-        <p class="note">Funzione in prova (beta): può avere difetti e cambiare. Se qualcosa non va, segnalalo.</p>
-        <label class="check"><input id="mapMakerCk" type="checkbox"> Mostra il Map maker nei menu</label>
+      <div class="sect" data-parole="map maker mappe editor disegnare mappa generatori villaggio dungeon" data-sect="mapmaker">
+        <h4>Map maker</h4>
+        <label class="check"><input id="mapMakerCk" type="checkbox"> Mostra il Map maker nel menu delle scene (in basso)</label>
         <p class="note">Spento, il Map maker non compare. Acceso, lo trovi nel menu delle scene. Vale per questo dispositivo.</p>
       </div>
 
@@ -304,7 +357,7 @@ try {
         </select></label>
         <label class="row">Carattere <select id="shFont"><option value="serif">Con grazie</option><option value="sans">Senza grazie</option></select></label>
         <label class="row">Colore principale <input id="shAccent" type="color" value="#8b1e1e"> <button id="shAccentReset" type="button" class="btn ghost">Predefinito</button></label>
-        <label class="row">Dimensione del testo <input id="shScale" type="range" min="80" max="140" step="5"> <output id="shScaleOut"></output>%</label>
+        <label class="row">Dimensione del testo <input id="shScale" type="range" min="80" max="140" step="5"> <span class="valU"><output id="shScaleOut"></output>%</span></label>
         <label class="row">Chiusura <select id="shClose"><option value="x">X a destra</option><option value="dot">Pallino rosso a sinistra</option></select></label>
         <p class="note">Nel testo delle schede (e in chat con /r) scrivi <b>[[1d20+5]]</b> o <b>[[2d6+3 | Spada]]</b> per un tiro rapido.</p>
         <p class="note">Ci arrivi anche dalla rotellina <svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="18.25 10.23 20.90 10.65 20.90 13.35 18.25 13.77 17.68 15.17 19.25 17.34 17.34 19.25 15.17 17.68 13.77 18.25 13.35 20.90 10.65 20.90 10.23 18.25 8.83 17.68 6.66 19.25 4.75 17.34 6.32 15.17 5.75 13.77 3.10 13.35 3.10 10.65 5.75 10.23 6.32 8.83 4.75 6.66 6.66 4.75 8.83 6.32 10.23 5.75 10.65 3.10 13.35 3.10 13.77 5.75 15.17 6.32 17.34 4.75 19.25 6.66 17.68 8.83"/><circle cx="12" cy="12" r="3"/></svg> della finestra «Cartella delle schede».</p>
@@ -313,7 +366,7 @@ try {
       <div class="sect" data-parole="chat dadi tiri" data-sect="chat">
         <h4>Chat</h4>
         <label class="check"><input id="chTabRolls" type="checkbox"> Scheda separata solo per i tiri di dado</label>
-        <label class="check"><input id="chTabRules" type="checkbox"> Scheda separata per le regole dei personaggi (<svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-3 3v-3H5a2 2 0 0 1-2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-5a2 2 0 0 1-2-2v-1"/></svg> sulle schede)</label>
+        <label class="check"><input id="chTabRules" type="checkbox"> <span>Scheda separata per le regole dei personaggi (<svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-3 3v-3H5a2 2 0 0 1-2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-5a2 2 0 0 1-2-2v-1"/></svg> sulle schede)</span></label>
         <label class="check"><input id="chatSchedaMuta" type="checkbox"> Non scrivere in chat salute, consumabili e contatori della scheda</label>
       </div>
 
@@ -338,9 +391,6 @@ try {
         <div class="row"><button id="oreAzzera" type="button" class="btn ghost">Azzera il conteggio</button></div>
       </div>
 
-      <div class="sect" data-parole="voce lettore schermo accessibilità" data-sect="voce">
-        <h4>Voce e lettore dello schermo</h4>
-      </div>
 
       <div class="sect" data-parole="soundboard suoni effetti volume audio" data-sect="soundVol" id="sndVolSect">
         <h4>Volume della soundboard</h4>
@@ -356,7 +406,7 @@ try {
       </div>
 
       <div class="sect" data-parole="righello misura diagonale" data-sect="tools">
-        <h4>Strumenti</h4>
+        <h4>Righello e guida</h4>
         <label class="check"><input id="rulerCenter" type="checkbox"> Righello: misura da centro a centro delle caselle</label>
         <label class="check"><input id="misuraTrascina" type="checkbox"> Righello: mentre trascini un segnalino, misura quanto si è spostato</label>
         <label class="check"><input id="diag5" type="checkbox"> Righello: ogni casella in diagonale vale una casella (5 ft), senza Pitagora</label>
@@ -393,7 +443,7 @@ try {
 
       <div class="sect" data-parole="segnalini token pf punti ferita" data-sect="caselle" id="caselleSect">
         <h4>Caselle dei segnalini</h4>
-        <p class="note">Quando selezioni un segnalino compaiono tre caselle sopra di lui. Scrivi un numero, oppure +5, -3, *2, /2 per cambiare il valore che c'era.</p>
+        <p class="note">Con il clic destro su un segnalino › «Effetti e caselle» compaiono tre caselle sopra di lui. Scrivi un numero, oppure +5, -3, *2, /2 per cambiare il valore che c'era.</p>
         <label class="row"><span class="cDot g"></span> Verde <input id="caselleG" type="text" maxlength="14" placeholder="Es. PF"></label>
         <label class="row"><span class="cDot r"></span> Rossa <input id="caselleR" type="text" maxlength="14" placeholder="Es. PF temporanei"></label>
         <label class="row"><span class="cDot b"></span> Blu <input id="caselleB" type="text" maxlength="14" placeholder="Es. Mana"></label>
@@ -418,7 +468,7 @@ try {
       <div class="sect" data-parole="nascosto livello" data-sect="hidden">
         <h4>Livello nascosto</h4>
         <label class="check"><input id="hlShow" type="checkbox"> Mostra le immagini nascoste (anche negli altri livelli)</label>
-        <label class="row">Trasparenza <input id="hlOp" type="range" min="10" max="90" step="5"> <output id="hlOpOut"></output>%</label>
+        <label class="row">Trasparenza <input id="hlOp" type="range" min="10" max="90" step="5"> <span class="valU"><output id="hlOpOut"></output>%</span></label>
         <p class="note">Le immagini nascoste si spostano solo nel livello «Nascosto». Clic destro su un segnalino per cambiarne il livello.</p>
       </div>
 
@@ -429,7 +479,7 @@ try {
       </div>
 
       <div class="sect" data-parole="risoluzione immagini qualità" data-sect="res">
-        <h4>Risoluzione degli assets</h4>
+        <h4>Risoluzione delle immagini</h4>
         <p class="note">Vale per i file caricati da adesso in poi (lato corto dell'immagine).</p>
         <p class="note">Con «Originale» una mappa enorme (oltre 8192 px di lato) si salva a pezzi: resta nitida anche molto ingrandita.</p>
         <label class="row">Segnalini <select id="resToken"></select></label>
@@ -445,7 +495,7 @@ try {
 
       <div class="sect" data-parole="predefinite copia campagne" data-sect="livelli" id="livelliSect">
         <h4>Predefinite e altre campagne</h4>
-        <p class="note">Le impostazioni dei gruppi «Campagna» e «Scena» valgono per questa campagna; quelle di «Solo per te» restano sul tuo dispositivo. Puoi salvare le impostazioni della campagna come predefinite per le campagne che creerai, o copiarle in altre campagne.</p>
+        <p class="note">Le impostazioni dei gruppi «Campagna» e «Scena» valgono per questa campagna; quelle di «Per me» restano sul tuo dispositivo. Puoi salvare le impostazioni della campagna come predefinite per le campagne che creerai, o copiarle in altre campagne.</p>
         <div class="row" style="flex-wrap:wrap">
           <button id="predSalva" type="button" class="btn ghost"><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 3 14.9 9 21.5 9.3 16.4 13.8 18.2 20.5 12 16.8 5.8 20.5 7.6 13.8 2.5 9.3 9.1 9"/></svg> Usale per le prossime campagne</button>
           <button id="predTogli" type="button" class="btn ghost" hidden>Torna a quelle di base</button>
@@ -537,7 +587,8 @@ try {
         </div>
       </div>
       <div id="folderBar"></div>
-      <p class="note">Trascina una miniatura sulla mappa per aggiungerla, o su una cartella per spostarla. Con <svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.8"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg> la usi come sfondo della scena.</p>
+      <p class="note notaMouse">Trascina una miniatura sulla mappa per aggiungerla, o su una cartella per spostarla. Con <svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.8"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg> la usi come sfondo della scena.</p>
+      <p class="note notaTocco">Tocca una miniatura per metterla sulla mappa. Con <svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.8"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg> la usi come sfondo della scena.</p>
       <p id="storeStatus"></p>
       <div id="assetGrid"></div>
     </section>
@@ -576,6 +627,7 @@ try {
 <script src="js/mappa/mappa-pezzi.js"></script>
 <script src="js/mappa/griglia-forme.js"></script>
 <script src="js/base/script.js"></script>
+<script src="js/base/guida-home.js"></script>
 <script src="js/schede/formule.js"></script>
 <script src="js/schede/sheets.js"></script>
 <script src="js/schede/cartelle-schede.js"></script>
@@ -597,6 +649,7 @@ try {
 <script src="js/base/offline.js"></script>
 <script src="js/schede/tipi-danno.js"></script>
 <script src="js/mappa/fog.js"></script>
+<script src="js/mappa/stati.js"></script>
 <script src="js/mappa/token-fx.js"></script>
 <script src="js/strumenti/turni.js"></script>
 <script src="js/strumenti/suono-chat.js"></script>
@@ -604,6 +657,7 @@ try {
 <script src="js/strumenti/documenti-rete.js"></script>
 <script src="js/strumenti/documenti.js"></script>
 <script src="js/base/voce.js"></script>
+<script src="js/mappa/mappa-voce.js"></script>
 <script src="js/base/discord.js"></script>
 <script src="js/base/ore.js"></script>
 <script src="js/base/modalita-bambino.js"></script>
@@ -613,6 +667,7 @@ try {
 <script src="js/schede/sheet-gen.js"></script>
 <script src="js/regole/sistema.js"></script>
 <script src="js/regole/compendio-moduli.js"></script>
+<script src="js/regole/compendio-en.js"></script>
 <script src="js/regole/compendio.js"></script>
 <script src="js/regole/compendio-import.js"></script>
 <script src="js/regole/compendio-manuale.js"></script>
@@ -624,13 +679,20 @@ try {
 <script src="js/schede/scheda-finestra.js"></script>
 <script src="condiviso/luce-calcolo.js"></script>
 <script src="condiviso/svg-pulito.js"></script>
+<script src="condiviso/css-pulito.js"></script>
 <script src="condiviso/versioni.js"></script>
 <script src="condiviso/calcolo.js"></script>
 <script src="js/mappa/luce.js"></script>
 <script src="js/mappa/uvtt.js"></script>
+<script src="condiviso/pacchetti-regole.js"></script>
+<script src="js/strumenti/libreria-deposito.js"></script>
 <script src="js/mappa/map-maker-generatori.js"></script>
+<script src="js/mappa/map-maker-copie.js"></script>
 <script src="js/mappa/map-maker.js"></script>
+<script src="js/mappa/map-maker-stampa.js"></script>
+<script src="js/mappa/map-maker-tel.js"></script>
 <script src="js/mappa/scena-zip.js"></script>
+<script src="js/strumenti/libreria.js"></script>
 <script src="js/mappa/svg-webp.js"></script>
 <script src="js/schede/scurovisione.js"></script>
 <script src="js/mappa/movimento.js"></script>

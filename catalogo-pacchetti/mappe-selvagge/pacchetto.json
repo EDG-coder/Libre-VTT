@@ -1,0 +1,45 @@
+{
+  "id": "mappe-selvagge",
+  "tipo": "mappe",
+  "versione": "1",
+  "nome": {
+    "it": "Strade e natura",
+    "en": "Roads and wilds"
+  },
+  "descrizione": {
+    "it": "Un ponte sul fiume, un accampamento nel bosco e un molo nascosto.",
+    "en": "A bridge over a river, a camp in the woods and a hidden jetty."
+  },
+  "autore": "LIBRE VTT",
+  "licenza": "CC BY 4.0",
+  "contenuto": [
+    {
+      "tipo": "mappa",
+      "file": "il-ponte-di-pietra.libre-scena.zip",
+      "nome": {
+        "it": "Il ponte di pietra",
+        "en": "The stone bridge"
+      },
+      "anteprima": "il-ponte-di-pietra.webp"
+    },
+    {
+      "tipo": "mappa",
+      "file": "accampamento-nella-radura.libre-scena.zip",
+      "nome": {
+        "it": "Accampamento nella radura",
+        "en": "Camp in the clearing"
+      },
+      "anteprima": "accampamento-nella-radura.webp"
+    },
+    {
+      "tipo": "mappa",
+      "file": "il-molo-dei-contrabbandieri.libre-scena.zip",
+      "nome": {
+        "it": "Il molo dei contrabbandieri",
+        "en": "The smugglers' jetty"
+      },
+      "anteprima": "il-molo-dei-contrabbandieri.webp"
+    }
+  ],
+  "anteprima": "il-ponte-di-pietra.webp"
+}

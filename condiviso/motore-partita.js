@@ -145,7 +145,20 @@ function permsOf(rec) {
 }
 
 // ======================= Stato salvato =======================
-const readJson = (f, dflt) => { try { const t = FILE.leggiTesto(f); return t == null ? dflt : JSON.parse(t); } catch { return dflt; } };
+const ROVINATI = [];                      // i file che c'erano ma non si leggevano, messi da parte: il master lo viene a sapere
+function readJson(f, dflt) {
+  let t = null;
+  try { t = FILE.leggiTesto(f); if (t != null) return JSON.parse(t); } catch {}
+  if (t == null && !(FILE.sposta && FILE.esiste(f))) return dflt;
+  // c'è ma è illeggibile: si mette da parte prima che il primo salvataggio gli scriva sopra
+  const copia = f.replace(/\.json$/, '') + '.rovinato-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  try {
+    if (FILE.sposta) FILE.sposta(f, copia); else FILE.scriviTesto(copia, t);
+    ROVINATI.push(copia);
+    console.error(`${f} è rovinato: l'ho messo da parte come ${copia}.`);
+  } catch (e) { console.error('file rovinato', f, e.message); }
+  return dflt;
+}
 function writeJson(f, v) {
   try { FILE.scriviTesto(f, JSON.stringify(v)); } catch (e) { console.error('salvataggio', f, e.message); }
 }
@@ -285,13 +298,14 @@ async function verificaAccount(a) {
     scheduleSave();
     return { token, nuova: true };
   }
+  // il tentativo si conta prima del calcolo, che dura un po': tanti insieme non devono passare tutti
+  const n = t && Date.now() - t.da < 15 * 60e3 ? t.n + 1 : 1;
+  tentativiAccount.set(k, { n, da: n === 1 ? Date.now() : t.da });
   const impronta = await improntaAccount(chiave, rec.account.sale);
   if (crypto.timingSafeEqual(Buffer.from(impronta), Buffer.from(String(rec.account.impronta).padEnd(64, '0').slice(0, 64)))) {
     tentativiAccount.delete(k);
     return { token };
   }
-  const n = t && Date.now() - t.da < 15 * 60e3 ? t.n + 1 : 1;
-  tentativiAccount.set(k, { n, da: n === 1 ? Date.now() : t.da });
   return { errore: 'Password sbagliata.' + (n >= 3 && n < 5 ? ' Ancora ' + (5 - n) + ' tentativi, poi bisogna aspettare un quarto d\'ora.' : '') };
 }
 
@@ -313,22 +327,29 @@ const ID_UTENTE = idUtenteValido(ENV.LIBRE_ID_UTENTE);
 let session = Object.assign({ locked: false, approval: !DEDICATO, maxPlayers: 0, paused: false }, readJson('session.json', null) || {});
 
 // Le cose che cambiano il mondo: chi è congelato o in pausa non le può fare.
-const MUTATING = new Set(['board', 'token.move', 'scatta', 'token.add', 'token.del', 'fog.set', 'luce.dimentica', 'luce.porta', 'scene.show',
+const MUTATING = new Set(['board', 'token.move', 'scatta', 'token.luce', 'token.add', 'token.del', 'fog.set', 'luce.dimentica', 'luce.porta', 'scene.show',
   'sheet.add', 'sheet.save', 'sheet.del', 'music', 'sound', 'soundboard', 'asset.put', 'notes.save', 'notes.edit', 'doc.create', 'doc.update', 'doc.meta', 'doc.del']);
 
 /** Rilegge il mondo da world.json (per un backup appena ripristinato) e lo rimanda a tutti: quello che c'era in memoria si butta. */
 function ricaricaMondo() {
-  clearTimeout(saveTimer); clearTimeout(pushTimer);
+  clearTimeout(saveTimer); saveTimer = 0; clearTimeout(pushTimer); pushTimer = 0;
   docBin.clear(); docSporchi.clear();
   world = Object.assign({ v: 1, active: null, publicScene: null, scenes: [], sheets: [], chat: [], music: null, suoni: null, fog: {} }, readJson('world.json', null) || {});
   conPassata(() => { for (const c of clients) pushWorld(c, true); });
 }
 
-let saveTimer = 0;
+// Si aspetta una breve pausa tra una modifica e l'altra, ma mai più di «max»: con modifiche continue (qualcuno che
+// trascina, tanti che giocano insieme) la pausa potrebbe non arrivare mai.
+const attesaEntro = (da, pausa, max) => Math.max(0, Math.min(pausa, da + max - Date.now()));
+let saveTimer = 0, saveDa = 0;
 const scriviMondo = () => { docsFlush(); writeJson('world.json', world); };
+function salvaOra() {
+  clearTimeout(saveTimer); saveTimer = 0;
+  scriviMondo(); writeJson('players.json', roster); writeJson('session.json', session);
+}
 function scheduleSave() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { scriviMondo(); writeJson('players.json', roster); writeJson('session.json', session); }, 500);
+  if (saveTimer) clearTimeout(saveTimer); else saveDa = Date.now();
+  saveTimer = setTimeout(salvaOra, attesaEntro(saveDa, 500, 4000));
 }
 
 // ======================= Clienti collegati =======================
@@ -400,8 +421,11 @@ function playerList() {
     };
   });
 }
+/** Siede al tavolo: ha un posto ed è già entrato (non sta aspettando il permesso, un plugin o l'uscita). */
+const alTavolo = c => !!c.token && !c.pending && !c.fuori;
+/** Manda a chi siede al tavolo (e passa il filtro). */
 function broadcast(msg, filter) {
-  for (const c of clients) if (!filter || filter(c)) c.send(msg);
+  for (const c of clients) if (alTavolo(c) && (!filter || filter(c))) c.send(msg);
 }
 function sendPlayers() {
   const list = playerList();
@@ -409,7 +433,7 @@ function sendPlayers() {
   // che cosa hanno chiesto per ultimo: quello resta al master e al pannello
   const ridotta = list.map(({ peer, percorso, viewScene, viewRect, lastOp, lastAt, ops, client, dispositivo, ...resto }) => resto);
   // (chi non ha ancora salutato, o aspetta alla porta, non è del tavolo: l'elenco non gli arriva)
-  for (const c of clients) if (c.token && !c.pending) c.send({ t: 'players', list: c.role === 'master' ? list : ridotta });
+  for (const c of clients) if (alTavolo(c)) c.send({ t: 'players', list: c.role === 'master' ? list : ridotta });
   panelPush({ t: 'players', list });
 }
 
@@ -418,6 +442,16 @@ function sendPlayers() {
 // Non glielo si nasconde con la grafica: non gli arriva proprio.
 
 function fogOf(sceneId) { return world.fog[sceneId] || null; }
+
+const NEBBIA_MAX = 4 * 1024 * 1024;
+/** La nebbia che il master ha nel suo salvataggio (preparata da solo, o prima di aprire la partita) entra nella
+ *  partita se qui non ce n'è ancora, o se è più recente. Nelle scene non resta: sta in world.fog. */
+function nebbiaDalMaster(sc) {
+  const f = sc.fog, mia = world.fog[sc.id];
+  delete sc.fog;
+  if (!f || typeof f !== 'object' || typeof f.cells !== 'string' || JSON.stringify(f).length > NEBBIA_MAX) return;
+  if (mia === undefined || (+f.t || 0) > (+(mia && mia.t) || 0)) world.fog[sc.id] = f;
+}
 
 /** true se quel punto della mappa è ancora coperto dalla nebbia */
 function hiddenByFog(sc, p) {
@@ -511,22 +545,39 @@ function calcolaVista(sc, c, luce) {
   }
   return vista;
 }
+/** I punti in cui si guarda se una porta si vede: centro e un po' dentro dai due estremi, di qua e di là. */
+function puntiPorta(w) {
+  const x = (w.x1 + w.x2) / 2, y = (w.y1 + w.y2) / 2;
+  const nx = -(w.y2 - w.y1), ny = w.x2 - w.x1, L = Math.hypot(nx, ny) || 1, e = 3;
+  return [[x, y], [w.x1 + (x - w.x1) * 0.6, w.y1 + (y - w.y1) * 0.6], [w.x2 + (x - w.x2) * 0.6, w.y2 + (y - w.y2) * 0.6]]
+    .flatMap(([px, py]) => [[px + nx / L * e, py + ny / L * e], [px - nx / L * e, py - ny / L * e]]);
+}
+/** La nebbia ha scoperto almeno un lato della porta. */
+const portaScoperta = (sc, w) => puntiPorta(w).some(([x, y]) => !hiddenByFog(sc, { l: x, t: y, w: 0, h: 0 }));
+/** Quel punto il party l'ha già visto (e la scena ricorda quello che ha visto). */
+function giaVisto(v, x, y) {
+  const g = v.ricordo !== 'nero' && visti.get(v.chi);
+  if (!g) return false;
+  const cx = Math.floor((x - g.x) / g.q), cy = Math.floor((y - g.y) / g.q);
+  return cx >= 0 && cy >= 0 && cx < g.cols && cy < g.rows && !!g.d[cy * g.cols + cx];
+}
 /** Le porte che questo giocatore vede (fuori dalla nebbia e nella sua visuale): solo quelle gli arrivano, e solo quelle può aprire. */
 function porteVisibili(c, sc) {
-  const luce = sc.luce && (sc.luce.on || sc.luce.solidi) ? ricorda('P|' + sc.id, () => LUCE.pulisci(sc.luce)) : null;
+  // le porte disegnate dal tavolo (mappe del map maker) si aprono anche a luce dinamica spenta
+  const sempre = w => !!(w && w.porta && (w.disegnata || (w.segreta && w.aperta))), tutte = !!(sc.luce && (sc.luce.on || sc.luce.solidi));
+  const luce = tutte || (sc.luce && Array.isArray(sc.luce.muri) && sc.luce.muri.some(w => sempre(w) || (w && w.segreta && permsFor(c).revealFog))) ? ricorda('P|' + sc.id, () => LUCE.pulisci(sc.luce)) : null;
   if (!luce) return [];
   const v = luce.on ? vistaDi(sc, c) : null;
   return luce.muri.filter(w => {
-    if (!w.porta) return false;
+    if (!w.porta || !(tutte || sempre(w) || w.segreta)) return false;
+    if (w.segreta && !w.aperta && !permsFor(c).revealFog) return false;          // una porta segreta chiusa è solo un muro
     const x = (w.x1 + w.x2) / 2, y = (w.y1 + w.y2) / 2;
     if (permsFor(c).revealFog) return true;
     if (v && inZona(sc, x, y)) {
-      // la porta si vede se uno dei suoi punti (centro o un po' dentro dai due estremi) è visibile
-      const pts = [[x, y], [w.x1 + (x - w.x1) * 0.6, w.y1 + (y - w.y1) * 0.6], [w.x2 + (x - w.x2) * 0.6, w.y2 + (y - w.y2) * 0.6]];
-      const nx = -(w.y2 - w.y1), ny = w.x2 - w.x1, L = Math.hypot(nx, ny) || 1, e = 3;
-      return pts.some(([px, py]) => LUCE.visibile(v, px + nx / L * e, py + ny / L * e) || LUCE.visibile(v, px - nx / L * e, py - ny / L * e));
+      // la porta si vede se uno dei suoi punti è visibile
+      return puntiPorta(w).some(([px, py]) => LUCE.visibile(v, px, py));
     }
-    return !hiddenByFog(sc, { l: x, t: y, w: 0, h: 0 });
+    return portaScoperta(sc, w);
   }).map(w => ({ id: w.id, x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, aperta: w.aperta, chiave: w.chiave || undefined }));
 }
 /** Per chi non vede tutto: il segnalino è nascosto (sotto la nebbia, o al buio dove c'è la luce dinamica)? */
@@ -543,10 +594,15 @@ function nascostoA(c, sc, ph) {
 function lucePerGiocatore(c, sc) {
   const porte = porteVisibili(c, sc);
   const v = vistaDi(sc, c);
-  if (!v) return { luce: sc.luce ? { on: false, porte } : undefined, vista: undefined };
-  const out = { amb: v.amb, ricordo: v.ricordo, occhi: v.occhi.map(o => ({ x: o.x, y: o.y, scuro: o.scuro, poly: o.poly, v: o.v })), luci: v.luci };
+  // le porte disegnate fanno parte della mappa, ma sul tavolo stanno sopra la nebbia: si mandano solo quelle
+  // scoperte (o, con la luce dinamica, quelle in vista o già viste)
+  const scoperta = w => permsFor(c).revealFog || puntiPorta(w).some(([x, y]) => (v && inZona(sc, x, y) ? LUCE.visibile(v, x, y) || giaVisto(v, x, y) : !hiddenByFog(sc, { l: x, t: y, w: 0, h: 0 })));
+  const d = ((sc.luce && sc.luce.muri) || []).filter(w => w && w.porta && (w.disegnata || (w.segreta && w.aperta)) && scoperta(w)).map(w => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, aperta: !!w.aperta && !w.chiave }));
+  const disegnate = d.length ? d : undefined;
+  if (!v) return { luce: sc.luce ? { on: false, porte, disegnate } : undefined, vista: undefined };
+  const out = { amb: v.amb, ricordo: v.ricordo, occhi: v.occhi.map(o => ({ x: o.x, y: o.y, scuro: o.scuro, poly: o.poly, facce: o.facce, v: o.v })), luci: v.luci };
   if (v.ricordo === 'scuro') { const g = visti.get(v.chi); if (g) out.visto = { x: g.x, y: g.y, q: g.q, cols: g.cols, rows: g.rows, rle: LUCE.comprimi(g.d) }; }
-  return { luce: { on: true, ambiente: v.amb, ricordo: v.ricordo, porte }, vista: out };
+  return { luce: { on: true, ambiente: v.amb, ricordo: v.ricordo, porte, disegnate }, vista: out };
 }
 
 // ======================= Movimento dei giocatori: muri e velocità =======================
@@ -643,7 +699,19 @@ function sceneFor(c, sc) {
   }).map(outUrl);
   // la nebbia va mandata comunque: al giocatore serve per dipingere il nero
   out.fog = fogOf(sc.id);
-  if (!p.revealFog) Object.assign(out, lucePerGiocatore(c, sc));
+  // chi conduce può avere nel suo salvataggio una nebbia che qui non è ancora arrivata: non gli si dice «nessuna»
+  if (p.revealFog && world.fog[sc.id] === undefined) delete out.fog;
+  if (!p.revealFog) {
+    Object.assign(out, lucePerGiocatore(c, sc));
+    // gli oggetti della mappa: ai giocatori solo quelli illuminati da una luce nuova e che vedono adesso (out.vista.ombre)
+    if (out.mm && out.mm.ombre) {
+      const v = out.vista, ombre = v ? LUCE.oggettiInLuce(v.luci, out.mm.ombre, (x, y) => LUCE.visibile(v, x, y) && !hiddenByFog(sc, { l: x, t: y, w: 0, h: 0 })) : [];
+      if (ombre.length) v.ombre = ombre;
+      // delle forme delle immagini importate, solo quelle degli oggetti che vede
+      const sagome = {}; for (const o of ombre) if (out.mm.sagome && out.mm.sagome[o.f]) sagome[o.f] = out.mm.sagome[o.f];
+      out.mm = { ...out.mm, ombre: undefined, sagome };
+    }
+  }
   else {
     // a chi conduce il «già visto» del party, per l'anteprima (con la visione condivisa ce n'è uno solo)
     delete out.vistoParty;
@@ -843,7 +911,7 @@ function testoDi(v) {
 testoDi.cache = new WeakMap();
 function pushWorld(c, piena) { return conPassata(() => pushWorldDi(c, piena)); }
 function pushWorldDi(c, piena) {
-  if (!c.token || c.pending) return;                                      // chi non è (ancora) entrato non riceve il mondo
+  if (!alTavolo(c)) return;                                               // chi non è (ancora) entrato non riceve il mondo
   const v = viewFor(c);
   if (!c.delta) { c.send({ t: 'world', world: v }); return; }
   const P = VERS.pezzi(v), testi = new Map();
@@ -894,8 +962,11 @@ function corsiaDi(k, tp) {
 }
 function pushWorldAll() { conPassata(() => { for (const c of clients) pushWorld(c); }); }
 
-let pushTimer = 0;
-const schedulePush = () => { clearTimeout(pushTimer); pushTimer = setTimeout(pushWorldAll, 60); };
+let pushTimer = 0, pushDa = 0;
+function schedulePush() {
+  if (pushTimer) clearTimeout(pushTimer); else pushDa = Date.now();
+  pushTimer = setTimeout(() => { pushTimer = 0; pushWorldAll(); }, attesaEntro(pushDa, 60, 200));
+}
 /** Una modifica: il mondo filtrato torna a tutti, master compreso (lui lo fonde col suo). */
 function changed() { scheduleSave(); schedulePush(); }
 
@@ -988,7 +1059,7 @@ function addChat(m) {
   m.ts = Date.now();
   world.chat = (world.chat || []).concat(m).slice(-500);
   scheduleSave();
-  for (const c of clients) { const v = chatFor(c, m); if (v) sendA(c, { t: 'chat', msg: v }); }
+  for (const c of clients) { if (!alTavolo(c)) continue; const v = chatFor(c, m); if (v) sendA(c, { t: 'chat', msg: v }); }
   panelPush({ t: 'chat', msg: m });                      // il pannello è di chi conduce
 }
 
@@ -1022,6 +1093,10 @@ function urlImmagine(u) {
   const loc = /^https?:\/\/(?:127\.0\.0\.1|localhost):\d+\/asset\/([a-f0-9]{64})$/.exec(u);   // indirizzo calcolato salvato per sbaglio
   if (loc) return 'gs:' + loc[1];
   if (IMG_DATA.test(u)) return u;
+  // il segnalino con le iniziali, come lo mandano le versioni fino alla 26.12.18: si tiene in base64 come gli altri
+  if (u.length < 8000 && /^data:image\/svg\+xml;utf8,[\w.!~*'()%-]+$/.test(u)) {
+    try { return 'data:image/svg+xml;base64,' + Buffer.from(decodeURIComponent(u.slice(24)), 'utf8').toString('base64'); } catch { return null; }
+  }
   if (/^assets\/[^:?#\\\u0000-\u001f]+$/.test(u) && !u.split('/').some(x => x === '..' || x === '.')) return u.slice(0, 400);
   return null;
 }
@@ -1036,6 +1111,10 @@ function iconaPulita(x) {
   return o;
 }
 const COLORE = /^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*)?\))$/i;
+// Quanto può tenere al tavolo un giocatore: larghissimo per chi gioca, ma con un tetto (il master non ne ha).
+const MAX_SCHEDE_PERSONA = 60, MAX_PESO_SCHEDE = 4 * 1024 * 1024;
+const MAX_DISEGNI_PERSONA = 1500, MAX_PESO_DISEGNI = 3 * 1024 * 1024, MAX_SEGNALINI_PERSONA = 150;   // per scena
+const pesoDi = v => { let n = 0; for (const x of v) n += JSON.stringify(x).length; return n; };
 /** I campi della scheda: un oggetto semplice, non troppo grande. */
 const MAX_CAMPI_SCHEDA = 400000;
 function campiScheda(f) {
@@ -1101,6 +1180,7 @@ function handleIntent(c, m) {
           if (!ph.owner && owners.has(ph.id)) ph.owner = owners.get(ph.id);
           return ph;
         });
+        for (const sc of world.scenes) nebbiaDalMaster(sc);
       }
       // il compendio che vedono i giocatori: l'elenco dei pacchetti (e per quelli della campagna l'hash del file)
       // (si sostituisce solo se è cambiato davvero: così il server se ne accorge al volo e non lo rimanda)
@@ -1188,6 +1268,18 @@ function handleIntent(c, m) {
       c.send({ t: 'percorso', id: ph.id, ok: !!r.ok, perche: r.ok ? '' : r.perche, n: m.n });
       return;
     }
+    // la torcia: chi gioca la accende e la spegne sul proprio personaggio, senza chiedere al master.
+    // Accesa lascia la luce che il segnalino aveva già (se il master gliene ha data una), spenta toglie ogni luce.
+    case 'token.luce': {
+      const sc = findScene(m.scene) || findScene(world.active);
+      const ph = sc && (sc.photos || []).find(x => x.id === m.id);
+      if (!ph || ph.shape || (ph.layer || 'tokens') !== 'tokens') return deny(c, m.op, 'segnalino sconosciuto');
+      if (!(p.revealFog || isTheirs(c, sc, ph))) return deny(c, m.op, 'non è un tuo segnalino');
+      if (!m.on) delete ph.luce;
+      else if (!(ph.luce && (ph.luce.r > 0 || ph.luce.rf > 0))) ph.luce = { r: 4, rf: 4, col: '#ffb347' };
+      changed();
+      return;
+    }
     case 'token.add': {
       // un disegno (penna, forme, testo) non è un segnalino: basta il permesso di disegnare
       if (m.token && m.token.shape) {
@@ -1200,6 +1292,12 @@ function handleIntent(c, m) {
         const mis = v => Math.max(1, Math.min(MISURA_MAX - 1, Number.isFinite(+v) ? +v : 0));
         const tk = { id: newId('tk'), shape: sh, layer: c.role === 'master' && ['map', 'hidden'].includes(m.token.layer) ? m.token.layer : 'tokens',
           l: posizioneLimitata(m.token.l), t: posizioneLimitata(m.token.t), w: mis(m.token.w), h: mis(m.token.h), owner: c.role === 'master' ? null : c.token };
+        if (c.role !== 'master') {
+          const suoi = (sc.photos || []).filter(x => x.shape && x.owner === c.token);
+          if (suoi.length >= MAX_DISEGNI_PERSONA) return deny(c, m.op, 'hai già troppi disegni in questa scena: cancellane qualcuno');
+          const peso = x => (x.shape.d || '').length + (x.shape.dc || '').length + (x.shape.txt || '').length;
+          if (suoi.reduce((n, x) => n + peso(x), peso(tk)) > MAX_PESO_DISEGNI) return deny(c, m.op, 'hai già troppi disegni in questa scena: cancellane qualcuno');
+        }
         sc.photos = (sc.photos || []).concat(tk);
         changed();
         return;
@@ -1230,6 +1328,7 @@ function handleIntent(c, m) {
         if (tk.url && tk.url.startsWith('data:') && !p.uploadTokenImage) return deny(c, m.op, 'non puoi usare foto tue');
         const sh = tk.sheet && (world.sheets || []).find(s => s.id === tk.sheet);
         if (!sh || sheetVisible(c, sh) !== 'rw') return deny(c, m.op, 'puoi mettere in campo solo i tuoi personaggi');
+        if ((sc.photos || []).filter(x => !x.shape && x.owner === c.token).length >= MAX_SEGNALINI_PERSONA) return deny(c, m.op, 'hai già troppi segnalini in questa scena: togline qualcuno');
       }
       tk.id = newId('tk');
       tk.owner = c.role === 'master' ? (typeof dato.owner === 'string' && roster[dato.owner] ? dato.owner : null) : c.token;
@@ -1287,7 +1386,9 @@ function handleIntent(c, m) {
       if (!p.revealFog) return deny(c, m.op, 'solo chi conduce può toccare la nebbia');
       const id = str(m.scene, 60);
       if (!findScene(id)) return deny(c, m.op, 'scena sconosciuta');
-      if (m.fog && JSON.stringify(m.fog).length > 4 * 1024 * 1024) return deny(c, m.op, 'nebbia troppo grande');
+      if (m.fog && JSON.stringify(m.fog).length > NEBBIA_MAX) return deny(c, m.op, 'nebbia troppo grande');
+      // l'ora non torna mai indietro, anche se chi scopre ha l'orologio in ritardo
+      if (m.fog) m.fog.t = Math.max(Date.now(), (+(world.fog[id] && world.fog[id].t) || 0) + 1, +m.fog.t || 0);
       world.fog[id] = m.fog || null;
       scheduleSave(); schedulePush();
       return;
@@ -1381,7 +1482,7 @@ function handleIntent(c, m) {
       msg.svelato = true;
       chatSvelati.push(msg.id); if (chatSvelati.length > 50) chatSvelati.shift();
       scheduleSave();
-      for (const k of clients) sendA(k, { t: 'chat.upd', msg });
+      for (const k of clients) if (alTavolo(k)) sendA(k, { t: 'chat.upd', msg });
       panelPush({ t: 'chat.upd', msg });
       return;
     }
@@ -1392,7 +1493,7 @@ function handleIntent(c, m) {
       world.chat = world.chat.filter(x => x !== msg);
       chatTolti.push(msg.id); if (chatTolti.length > 50) chatTolti.shift();
       scheduleSave();
-      for (const k of clients) sendA(k, { t: 'chat.del', id: msg.id });
+      for (const k of clients) if (alTavolo(k)) sendA(k, { t: 'chat.del', id: msg.id });
       panelPush({ t: 'chat.del', id: msg.id });
       return;
     }
@@ -1450,6 +1551,11 @@ function handleIntent(c, m) {
       if (!s.f) return deny(c, m.op, 'scheda troppo grande o non valida');
       if ((world.sheets || []).some(x => x.id === s.id)) return;
       s.owner = c.role === 'master' ? (typeof d.owner === 'string' && roster[d.owner] ? d.owner : null) : c.token;
+      if (c.role !== 'master') {
+        const sue = (world.sheets || []).filter(x => x.owner === c.token);
+        if (sue.length >= MAX_SCHEDE_PERSONA) return deny(c, m.op, 'hai già troppe schede: cancellane qualcuna');
+        if (pesoDi(sue) + pesoDi([s]) > MAX_PESO_SCHEDE) return deny(c, m.op, 'le tue schede pesano troppo tutte insieme');
+      }
       world.sheets = (world.sheets || []).concat(s);
       changed();
       return;
@@ -1465,6 +1571,11 @@ function handleIntent(c, m) {
       if (m.f !== undefined) {
         const f = campiScheda(m.f);
         if (!f) return deny(c, m.op, 'scheda troppo grande o non valida');
+        // un giocatore non può far crescere le sue schede oltre il totale (alleggerirle si può sempre)
+        if (c.role !== 'master' && s.owner === c.token) {
+          const prima = pesoDi([s.f]), dopo = pesoDi([f]);
+          if (dopo > prima && pesoDi((world.sheets || []).filter(x => x.owner === c.token)) - prima + dopo > MAX_PESO_SCHEDE) return deny(c, m.op, 'le tue schede pesano troppo tutte insieme');
+        }
         s.f = f;
       }
       if (m.icon !== undefined) {
@@ -1601,7 +1712,7 @@ function handleIntent(c, m) {
       world.music = m.state || null;
       scheduleSave();
       // corsia C: a chi ha la linea debole la musica arriva quando il collegamento torna buono
-      for (const k of clients) { if (k.leggera) k.musicaDopo = true; else k.send({ t: 'music', state: world.music, ora: Date.now() }); }
+      for (const k of clients) { if (!alTavolo(k)) continue; if (k.leggera) k.musicaDopo = true; else k.send({ t: 'music', state: world.music, ora: Date.now() }); }
       return;
     }
 
@@ -1878,6 +1989,7 @@ function attach(c) {
 function detach(c) {
   if (c.stabile) { if (stabili.get(c.token) === c) { stabili.delete(c.token); sendPlayers(); } return; }
   if (!clients.delete(c)) return;
+  c.fuori = true;
   if (c.token) uscite.set(c.token, Date.now());
   c.codaC = []; clearTimeout(c.timerC); clearTimeout(c.timerB);
   console.log(`- ${c.kind} #${c.id} se n'è andato`);
@@ -1907,6 +2019,7 @@ function troppeRichieste(c, op) {
 }
 
 function onMessage(c, raw) {
+  if (c.fuori) return;
   let m;
   try { m = JSON.parse(raw); } catch { return; }
   if (!m || typeof m !== 'object') return;
@@ -2157,9 +2270,10 @@ function onMessage(c, raw) {
     if (c.role !== 'master' || c.pending || !c.token) return;
     const token = str(m.token, 64);
     if (!/^[a-f0-9]{24}$/.test(token) || token === c.token) return;
+    if (roster[token] && !roster[token].vista && roster[token].name !== 'Vista giocatore') return;   // è già il posto di qualcun altro
     const rec = recOf(token);
     if (rec.role === 'master') return;
-    rec.approved = true; rec.banned = false;
+    rec.approved = true; rec.banned = false; rec.vista = true;
     if (!rec.name) rec.name = 'Vista giocatore';
     scheduleSave(); sendPlayers();
     return;
@@ -2282,6 +2396,7 @@ if (PLG) {
 
 function shutOut(c, reason) {
   logAction(c, 'ingresso', false, reason);
+  c.fuori = true;                                                          // da qui non si ascolta e non riceve più
   c.send({ t: 'bye', reason });
   setTimeout(() => { try { c.close(); } catch {} }, 150);
 }
@@ -2322,6 +2437,10 @@ function sendWelcome(c) {
   }
   logAction(c, 'ingresso', true, c.role);
   if (c.role === 'master') { const l = listaOff(); if (l.length) c.send({ t: 'offline.richieste', lista: l }); }
+  if (c.role === 'master' && ROVINATI.length) {
+    c.send({ t: 'notice', kind: 'warn', text: 'Un file della partita era rovinato: ne ho tenuto una copia nella cartella «data» della campagna. Se manca qualcosa, rimetti un backup dalle Impostazioni.' });
+    ROVINATI.length = 0;
+  }
   else if (rec.esitoOffline) { c.send({ t: 'notice', text: rec.esitoOffline, kind: 'live' }); delete rec.esitoOffline; }
   for (const a of areeAperte.values()) if (a.id !== c.id) c.send(a);   // le aree già sulla mappa
   c.pluginGate = false;
@@ -2642,7 +2761,7 @@ function apiPannello(p, m, chi) {
     }
     case '/api/kick':
       if (chi && m.token === chi.token) return { codice: 409, dati: { ok: false } };
-      for (const c of [...clients]) if (c.token === m.token) { c.send({ t: 'bye', reason: 'allontanato dal master' }); c.close(); }
+      for (const c of [...clients]) if (c.token === m.token) { c.send({ t: 'bye', reason: 'allontanato dal master' }); c.fuori = true; c.close(); }
       if (m.forget) delete roster[m.token];
       scheduleSave(); sendPlayers();
       return { codice: 200, dati: { ok: true } };
@@ -2715,6 +2834,8 @@ return {
   nuovoId: () => nextId++, attach, detach, onMessage, battito, broadcast, sendPlayers, playerList, aggiornaQualita, str, logAction,
   // il pannello
   API_PANNELLO, NON_HOST, apiPannello, statoPannello, panelPush,
-  importaImmaginiCampagna, ricaricaMondo, salvaOra: () => { clearTimeout(saveTimer); scriviMondo(); writeJson('players.json', roster); writeJson('session.json', session); }
+  importaImmaginiCampagna, ricaricaMondo, salvaOra,
+  /** Prima di spegnersi: scrive solo se c'è qualcosa in attesa. */
+  salvaSeServe: () => { if (saveTimer) salvaOra(); }
 };
 });

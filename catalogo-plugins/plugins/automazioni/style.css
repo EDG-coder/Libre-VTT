@@ -1,0 +1,102 @@
+/* Automations: the panel, the target ring and the condition labels. Uses the table's own colours. */
+#vautoPanel { position: fixed; top: 64px; right: 16px; width: 430px; max-width: calc(100vw - 24px); max-height: calc(100vh - 90px); display: flex; flex-direction: column;
+  background: var(--panel, #1b1e27); color: var(--text, #e8ecf3); border: 1px solid var(--line, #2e3446); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); z-index: 2147482000; font-size: 13px; }
+#vautoPanel[hidden] { display: none; }
+#vautoPanel .va-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line, #2e3446); cursor: move; user-select: none; }
+#vautoPanel .va-body { padding: 8px 10px 10px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+#vautoPanel .va-sp { flex: 1; }
+#vautoPanel button { font: inherit; color: inherit; background: var(--panel-2, #242a38); border: 1px solid var(--line, #2e3446); border-radius: 7px; padding: 3px 8px; cursor: pointer; }
+#vautoPanel button:hover:not(:disabled) { border-color: var(--accent, #7c5cff); }
+#vautoPanel button:disabled { opacity: .45; cursor: default; }
+#vautoPanel button.va-on { background: var(--accent, #7c5cff); color: #fff; border-color: transparent; }
+#vautoPanel button.va-go { background: var(--accent, #7c5cff); color: #fff; border-color: transparent; font-weight: 600; }
+#vautoPanel input[type=text], #vautoPanel input[type=number], #vautoPanel select { font: inherit; color: inherit; background: var(--panel-3, #1a1d26); border: 1px solid var(--line, #2e3446); border-radius: 6px; padding: 2px 5px; }
+#vautoPanel input[type=number] { width: 4.5em; }
+#vautoPanel .va-expr { width: 9em; }
+#vautoPanel .va-sec { display: flex; flex-direction: column; gap: 5px; padding-bottom: 6px; border-bottom: 1px dashed var(--line, #2e3446); }
+#vautoPanel .va-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+#vautoPanel .va-muted, #vautoPanel small { color: var(--muted, #98a2b8); }
+#vautoPanel .va-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+#vautoPanel .va-chip { background: rgba(255, 80, 64, .18); border: 1px solid #ff5040; border-radius: 999px; padding: 1px 8px; }
+#vautoPanel .va-list { display: flex; flex-direction: column; gap: 8px; }
+#vautoPanel .va-card { border: 1px solid var(--line, #2e3446); border-radius: 10px; padding: 7px 8px; background: var(--panel-2, #242a38); display: flex; flex-direction: column; gap: 5px; }
+#vautoPanel .va-ch { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#vautoPanel .va-roll { background: var(--accent, #7c5cff); color: #fff; border-radius: 6px; padding: 0 7px; font-weight: 700; }
+#vautoPanel .va-dmg { font-weight: 600; }
+#vautoPanel table.va-tt { width: 100%; border-collapse: collapse; }
+#vautoPanel .va-tt td { padding: 2px 3px; vertical-align: middle; }
+#vautoPanel .va-n { font-weight: 600; }
+#vautoPanel .va-tt td.va-act { text-align: right; white-space: normal; }
+#vautoPanel .va-act button { padding: 1px 6px; margin-left: 2px; }
+#vautoPanel .va-res { border-radius: 6px; padding: 0 7px; font-weight: 700; border: 1px solid transparent; }
+#vautoPanel .va-res.va-hit { background: rgba(60, 190, 110, .25); color: #6fe3a0; }
+#vautoPanel .va-res.va-crit { background: rgba(255, 190, 40, .3); color: #ffd35c; }
+#vautoPanel .va-res.va-miss, #vautoPanel .va-res.va-fumble { background: rgba(255, 80, 64, .22); color: #ff8f84; }
+#vautoPanel .va-done { color: #6fe3a0; }
+#vautoPanel .va-set { display: flex; gap: 6px; align-items: center; }
+#vautoPanel .va-foot { justify-content: flex-end; }
+.vauto-target { outline: 3px dashed #ff5040 !important; outline-offset: 2px; border-radius: 6px; }
+body.vauto-picking #viewport { cursor: crosshair !important; }
+.vauto-badges { position: absolute; left: 0; top: 0; max-width: 100%; display: flex; flex-wrap: wrap; gap: 1px; pointer-events: none; line-height: 1; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+.vauto-badges .vb { pointer-events: auto; cursor: pointer; display: inline-flex; align-items: flex-start; font-size: 15px; }
+.vauto-badges .vb b { font-size: 10px; font-weight: 800; color: #fff; background: rgba(0,0,0,.7); border-radius: 6px; padding: 0 2px; margin-left: -2px; }
+.vauto-info { position: fixed; z-index: 2147483001; width: 260px; background: var(--panel, #1b1e27); color: var(--text, #e8ecf3); border: 1px solid var(--accent, #7c5cff); border-radius: 10px; padding: 8px 10px; box-shadow: 0 8px 24px rgba(0,0,0,.5); font-size: 13px; }
+.vauto-info p { margin: 4px 0; }
+.vauto-info .va-muted { color: var(--muted, #98a2b8); }
+.vauto-info .va-row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+.vauto-info button { font: inherit; color: inherit; background: var(--panel-2, #242a38); border: 1px solid var(--line, #2e3446); border-radius: 7px; padding: 2px 8px; cursor: pointer; }
+.vautoDlg .va-conds { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 8px 0; }
+.vautoDlg .va-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0; align-items: center; }
+.vautoDlg .va-muted { color: var(--muted, #98a2b8); }
+.vautoDlg .va-fxlist { margin: 6px 0; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+#vautoPanel .va-tt td:not(.va-n):not(.va-act) { white-space: nowrap; }
+dialog.vautoDlg { max-width: min(560px, 94vw); }
+dialog.vautoDlg .va-conds { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 10px 0; }
+dialog.vautoDlg label { display: flex !important; flex-direction: row !important; align-items: center; gap: 6px; width: auto !important; }
+dialog.vautoDlg input[type=checkbox] { width: auto !important; height: auto !important; margin: 0 !important; flex: none; }
+dialog.vautoDlg input[type=text], dialog.vautoDlg input[type=number], dialog.vautoDlg select { width: auto !important; }
+dialog.vautoDlg .va-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; align-items: center; }
+dialog.vautoDlg input[type=number] { width: 5em !important; }
+
+.vauto-tb { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
+.vauto-tb .vb { cursor: pointer; display: inline-flex; align-items: flex-start; font-size: 14px; line-height: 1; }
+.vauto-tb .vb b { font-size: 10px; font-weight: 800; background: rgba(124,92,255,.85); color: #fff; border-radius: 6px; padding: 0 3px; margin-left: 1px; }
+#vautoPanel .va-chk { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; }
+#vautoPanel .va-chk input[type=checkbox] { margin: 0; }
+
+/* actions, picker, links */
+.va-actions .va-actlist { max-height: 250px; overflow: auto; display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.va-actb { text-align: left; display: block; width: 100%; }
+.va-actb small { opacity: .8; }
+.va-lvl { font-weight: 700; margin: 6px 0 2px; font-size: 12px; opacity: .85; }
+.va-eco.va-used { opacity: .45; text-decoration: line-through; }
+.va-who { font-size: 12px; margin: 2px 0 4px; }
+.vauto-hover { outline: 4px solid #ffd33d !important; outline-offset: 2px; }
+.vauto-pick { position: fixed; z-index: 2147483001; top: 90px; left: 50%; transform: translateX(-50%); width: 340px; max-width: 94vw; background: var(--panel, #1f2230); color: var(--text, #eee); border: 1px solid #ffffff33; border-radius: 10px; box-shadow: 0 8px 30px #000a; padding: 10px; font: 13px system-ui, sans-serif; }
+.vauto-pick .va-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.vauto-pick .va-sp { flex: 1; }
+.vauto-pick .vp-list { max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 2px; margin: 6px 0; }
+.vauto-pick label { display: flex; gap: 6px; align-items: center; padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+.vauto-pick label:hover { background: #ffffff1f; }
+.vauto-pick label span { margin-left: auto; }
+.vauto-pick .va-row { display: flex; gap: 6px; align-items: center; }
+.vauto-pick .va-muted { opacity: .7; font-size: 12px; }
+
+details.vauto-menu { margin: 8px 0; border: 1px solid #ffffff2a; border-radius: 8px; padding: 4px 8px; font: 12px system-ui, sans-serif; max-height: 50vh; overflow: auto; }
+details.vauto-menu summary { cursor: pointer; font-weight: 700; }
+details.vauto-menu .vm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px 10px; margin: 6px 0; }
+details.vauto-menu .vm-grid label { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+details.vauto-menu .vm-grid label.vm-chk { flex-direction: row; align-items: center; }
+details.vauto-menu label { display: flex; align-items: center; gap: 4px; }
+details.vauto-menu .vm-grid select, details.vauto-menu .vm-grid input[type=text], details.vauto-menu .vm-grid input[type=number] { width: 100%; box-sizing: border-box; }
+details.vauto-menu select, details.vauto-menu input[type=text], details.vauto-menu input[type=number] { max-width: 100%; min-width: 0; }
+details.vauto-menu .vm-chk { white-space: nowrap; }
+details.vauto-menu .vm-conds { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 4px 0; }
+.vauto-pick label.vp-off { opacity: .45; cursor: not-allowed; }
+.vauto-meta { width: 380px; }
+.va-wrow { display: flex; gap: 4px; align-items: center; }
+.va-wrow .va-actb { flex: 1; }
+.va-rng { font-size: 11px; white-space: nowrap; display: flex; align-items: center; gap: 2px; }
+.va-rng input { width: 3.6em; }
+.va-conc b { color: #c9a0ff; }

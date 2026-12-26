@@ -19,6 +19,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -85,6 +86,12 @@ final class Ponte {
                     break;
                 case "vibra":
                     vibra(m.optInt("ms", 12));
+                    break;
+                case "colpo":
+                    colpo(m.optDouble("f", 0.5), m.optDouble("s", 0.5));
+                    break;
+                case "avviso":
+                    avviso(m.optJSONArray("passi"));
                     break;
                 case "schermoAcceso":
                     schermoAcceso(m.optBoolean("si"));
@@ -472,6 +479,51 @@ final class Ponte {
         if (v == null || !v.hasVibrator()) return;
         if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
         else v.vibrate(ms);
+    }
+
+    private Vibrator vibratore() {
+        Vibrator v = (Vibrator) att.getSystemService(MainActivity.VIBRATOR_SERVICE);
+        return v != null && v.hasVibrator() ? v : null;
+    }
+
+    /** Un colpetto aptico: forza e secchezza da 0 a 1 (vedi aptico.js). */
+    @SuppressWarnings("deprecation")
+    private void colpo(double forza, double secco) {
+        Vibrator v = vibratore();
+        if (v == null) return;
+        float f = (float) Math.max(0.05, Math.min(forza, 1));
+        if (Build.VERSION.SDK_INT >= 30) {   // i «tocchi» veri del motore, con la loro forza
+            int tipo = secco > 0.6 ? VibrationEffect.Composition.PRIMITIVE_TICK : VibrationEffect.Composition.PRIMITIVE_CLICK;
+            if (v.areAllPrimitivesSupported(tipo)) {
+                v.vibrate(VibrationEffect.startComposition().addPrimitive(tipo, f).compose());
+                return;
+            }
+        }
+        long ms = Math.round(6 + f * 18);
+        if (Build.VERSION.SDK_INT >= 26) {
+            int ampiezza = v.hasAmplitudeControl() ? Math.max(1, Math.round(f * 255)) : VibrationEffect.DEFAULT_AMPLITUDE;
+            v.vibrate(VibrationEffect.createOneShot(ms, ampiezza));
+        } else v.vibrate(ms);
+    }
+
+    /** Un avviso: passi [inizio ms, forza 0..1, durata ms]. */
+    @SuppressWarnings("deprecation")
+    private void avviso(JSONArray passi) {
+        Vibrator v = vibratore();
+        if (v == null || passi == null || passi.length() == 0) return;
+        long[] tempi = new long[passi.length() * 2];     // pausa, colpo, pausa, colpo…
+        int[] ampiezze = new int[passi.length() * 2];
+        long fine = 0;
+        for (int i = 0; i < passi.length(); i++) {
+            JSONArray p = passi.optJSONArray(i);
+            if (p == null) return;
+            tempi[i * 2] = Math.max(0, p.optLong(0) - fine);
+            tempi[i * 2 + 1] = Math.max(1, Math.min(p.optLong(2), 400));
+            ampiezze[i * 2 + 1] = (int) Math.max(1, Math.min(Math.round(p.optDouble(1) * 255), 255));
+            fine = p.optLong(0) + p.optLong(2);
+        }
+        if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(tempi, ampiezze, -1));
+        else v.vibrate(tempi, -1);
     }
 
     /** In partita: lo schermo non si spegne e l'app resta viva se si passa ad altro. */

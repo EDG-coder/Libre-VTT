@@ -5,6 +5,7 @@
 //   node sviluppo/sito-web/costruisci.mjs [cartella]      SITO_URL=https://… per robots, sitemap e canonical
 //
 //   /             la pagina di presentazione (sviluppo/sito-web/pagina/)
+//   /pacchetti/   la libreria dei pacchetti extra (catalogo-pacchetti/): catalogo e file da scaricare
 //   /gioca/       il tavolo (web/) con accanto condiviso/, sistemi/ e gli sfondi: gira tutto nel
 //                 browser, senza programma, e salva solo in quel browser
 //   /gioca-ora/  le partite a cui ti sei unito da questo browser (riquadri con la foto) e il codice per una nuova
@@ -19,7 +20,9 @@ import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, readdirSync, st
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { costruisciCatalogo } from './catalogo-plugin.mjs';
+import { costruisciPacchetti } from './catalogo-pacchetti.mjs';
 import { costruisciNovita } from './novita.mjs';
 
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -29,6 +32,15 @@ const URL_SITO = (process.env.SITO_URL || 'https://libre-vtt.pages.dev').replace
 // l'indirizzo del relay (wss://…): lo leggono il tavolo del sito e l'app del master (relay.json)
 const RELAY = (process.env.SITO_RELAY || '').trim().replace(/^https:/i, 'wss:').replace(/\/+$/, '');
 if (RELAY && !/^wss:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/i.test(RELAY)) { console.error('SITO_RELAY non valido: ' + RELAY); process.exit(1); }
+// Il tavolo e il pannello hanno nel sito le stesse regole sugli script che hanno nel programma (server/csp.js). Stanno
+// nella pagina, prima di ogni script, così valgono su qualunque hosting; chi può incorniciarla lo dice _headers.
+const { cspPagina } = createRequire(import.meta.url)('../../server/csp.js');
+const conRegole = (html, nome) => {
+  const inizio = '<meta charset="UTF-8">\n';
+  if (!html.includes(inizio)) throw new Error(nome + ': non trovo ' + inizio.trim() + ' (va aggiornato costruisci.mjs)');
+  const regole = cspPagina(html, { youtube: true }).split('; ').filter(x => !x.startsWith('frame-ancestors')).join('; ');
+  return html.replace(inizio, () => inizio + `<meta http-equiv="Content-Security-Policy" content="${regole}">\n`);
+};
 const MAX = 25 * 1024 * 1024;                       // Cloudflare Pages non accetta file più grandi
 
 const versione = JSON.parse(readFileSync(join(RADICE, 'package.json'), 'utf8')).version;
@@ -58,7 +70,7 @@ for (const f of ['launcher.html', 'panel.html']) rmSync(join(GIOCA, f), { force:
     ['<script src="/condiviso/attesa.js"></script>', '<script src="condiviso/attesa.js"></script>']];
   for (const [a, b] of pezzi) { if (!p.includes(a)) throw new Error('web/panel.html: non trovo ' + a + ' (va aggiornato costruisci.mjs)'); p = p.replace(a, b); }
   p = p.replace('<script src="js/base/lingua-en.js"></script>', '<script src="pannello-web.js"></script>\n<script src="js/base/lingua-en.js"></script>');
-  writeFileSync(join(GIOCA, 'pannello.html'), p);
+  writeFileSync(join(GIOCA, 'pannello.html'), conRegole(p, 'pannello.html'));
 }
 cpSync(da('condiviso'), join(GIOCA, 'condiviso'), { recursive: true, filter: salta });
 cpSync(da('sistemi'), join(GIOCA, 'sistemi'), { recursive: true, filter: salta });
@@ -91,11 +103,28 @@ html = html.replace('</body>', '<script src="gioca-web.js"></script>\n' +
   // e per il master che conduce dal sito (?master): il motore della partita dell'app, la cartella della campagna,
   // quello che nell'app fa il server del tavolo, e la schermata per aprire la campagna (per chi gioca non fanno niente)
   ['condiviso/node-nel-browser.js', 'condiviso/dimensioni-immagine.js', 'condiviso/manuali-voci.js', 'condiviso/motore-partita.js', 'condiviso/backup-campagna.js',
-    'cartella.js', 'tavolo-locale.js', 'master-web.js'].map(f => `<script src="${f}"></script>\n`).join('') + '</body>');
+    'cartella.js', 'tavolo-locale.js', 'mappa-consegna.js', 'master-web.js'].map(f => `<script src="${f}"></script>\n`).join('') + '</body>');
 // l'icona della scheda: anche .ico (Google e i vecchi browser) e quella per la schermata Home dell'iPhone
 html = html.replace('<link rel="icon" type="image/svg+xml" href="favicon.svg">',
   '<link rel="icon" href="../favicon.ico" sizes="32x32">\n<link rel="icon" type="image/svg+xml" href="favicon.svg">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">');
-writeFileSync(tavolo, html);
+writeFileSync(tavolo, conRegole(html, 'gioca/index.html'));
+
+// ---------- il map maker da solo (/mapmaker/) ----------
+// La pagina di web/mapmaker.html, con i suoi file presi dal tavolo (/gioca/) e senza il «non indicizzare» di lì.
+{
+  let p = readFileSync(da('web/mapmaker.html'), 'utf8');
+  const pezzi = [
+    ['<html lang="it" class="mm-finestra"', '<html lang="it" class="mm-finestra mm-pagina mm-sito"'],
+    ['<title>Map maker - LIBRE VTT</title>', `<title>Map maker gratuito per mappe da gioco di ruolo · LIBRE VTT</title>
+<meta name="description" content="Disegna mappe di battaglia e dungeon dal browser, gratis e senza account: scaricale come immagine, PDF da stampare o .dd2vtt con muri e luci.">
+<link rel="canonical" href="${URL_SITO}/mapmaker/">
+<base href="../gioca/">`],
+    ['<link rel="icon" type="image/svg+xml" href="favicon.svg">', '<link rel="icon" href="../favicon.ico" sizes="32x32">\n<link rel="icon" type="image/svg+xml" href="favicon.svg">']
+  ];
+  for (const [a, b] of pezzi) { if (!p.includes(a)) throw new Error('web/mapmaker.html: non trovo ' + a + ' (va aggiornato costruisci.mjs)'); p = p.replace(a, b); }
+  mkdirSync(join(OUT, 'mapmaker'), { recursive: true });
+  writeFileSync(join(OUT, 'mapmaker', 'index.html'), p);
+}
 
 // ---------- la pagina di presentazione ----------
 cpSync(join(RADICE, 'sviluppo/sito-web/pagina'), OUT, { recursive: true, filter: salta });
@@ -135,8 +164,9 @@ function pagina(lingua) {                       // '' (da sola) | 'it' | 'eng'
     .replace('content="immagini/bosco.webp"', `content="${URL_SITO}/immagini/bosco.webp"`);
   if (!dir) return h;
   // nelle sottocartelle i file della pagina e il tavolo stanno un livello più su
-  h = h.replace(/(\b(?:src|href|action)=")(pagina\.css|discord\.js|lingua\.js|tema\.js|pagina\.js|zoom\.js|pagina-en\.js|favicon\.ico|favicon\.svg|apple-touch-icon\.png|gioca-ora\/|plugin\/|scarica\/|privacy\/|gioca\/|immagini\/)/g, '$1../$2')
+  h = h.replace(/(\b(?:src|href|action)=")(pagina\.css|discord\.js|lingua\.js|tema\.js|pagina\.js|zoom\.js|pagina-en\.js|favicon\.ico|favicon\.svg|apple-touch-icon\.png|gioca-ora\/|mapmaker\/|plugin\/|scarica\/|privacy\/|gioca\/|immagini\/)/g, '$1../$2')
     .replace('href="./"', `href="../${dir}/"`)
+    .replaceAll('href="../mapmaker/"', `href="../mapmaker/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
     .replaceAll('href="../gioca-ora/"', `href="../gioca-ora/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
     .replaceAll('href="../plugin/"', `href="../plugin/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
     .replaceAll('href="../scarica/"', `href="../scarica/?lang=${dir === 'eng' ? 'en' : 'it'}"`)
@@ -165,6 +195,7 @@ for (const d of ['it', 'eng']) { mkdirSync(join(OUT, d), { recursive: true }); w
 // (si aggiorna da solo a ogni plugin unito, senza ridistribuire il sito: workflow «Plugin del sito») e
 // plugin-base.json dice dove: la pagina Plugin, il tavolo e l'app leggono da lì; senza, usano questa copia.
 costruisciCatalogo(RADICE, versione, join(OUT, 'plugin'));
+costruisciPacchetti(RADICE, join(OUT, 'pacchetti'));
 const PLUGIN_URL = (process.env.SITO_PLUGIN_URL || '').trim().replace(/\/+$/, '');
 if (PLUGIN_URL && !/^https:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/i.test(PLUGIN_URL)) { console.error('SITO_PLUGIN_URL non valido: ' + PLUGIN_URL); process.exit(1); }
 if (PLUGIN_URL) writeFileSync(join(OUT, 'plugin-base.json'), JSON.stringify({ url: PLUGIN_URL }) + '\n');
@@ -176,7 +207,7 @@ writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${UR
 // le pagine di presentazione (senza lingua, /it/ e /eng/); il tavolo /gioca/ è noindex
 writeFileSync(join(OUT, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  `  <url><loc>${URL_SITO}/gioca-ora/</loc></url>\n  <url><loc>${URL_SITO}/scarica/</loc></url>\n  <url><loc>${URL_SITO}/novita/</loc></url>\n  <url><loc>${URL_SITO}/privacy/</loc></url>\n  <url><loc>${URL_SITO}/plugin/</loc></url>\n  <url><loc>${URL_SITO}/plugin/invia/</loc></url>\n  <url><loc>${URL_SITO}/plugin/analizza/</loc></url>\n  <url><loc>${URL_SITO}/it/</loc></url>\n  <url><loc>${URL_SITO}/eng/</loc></url>\n</urlset>\n`);
+  `  <url><loc>${URL_SITO}/gioca-ora/</loc></url>\n  <url><loc>${URL_SITO}/mapmaker/</loc></url>\n  <url><loc>${URL_SITO}/scarica/</loc></url>\n  <url><loc>${URL_SITO}/novita/</loc></url>\n  <url><loc>${URL_SITO}/privacy/</loc></url>\n  <url><loc>${URL_SITO}/plugin/</loc></url>\n  <url><loc>${URL_SITO}/plugin/invia/</loc></url>\n  <url><loc>${URL_SITO}/plugin/analizza/</loc></url>\n  <url><loc>${URL_SITO}/it/</loc></url>\n  <url><loc>${URL_SITO}/eng/</loc></url>\n</urlset>\n`);
 // la cornice dove gira il codice dei plugin del master in sandbox: come la serve il programma (server/server.js),
 // senza rete e senza origine, con solo il suo script
 const sandboxHtml = readFileSync(da('web/plugin-sandbox.html'), 'utf8');
@@ -218,6 +249,9 @@ writeFileSync(join(OUT, '_headers'), [
   '/plugin/archivio/*',
   '  Cache-Control: no-cache',
   '/plugin/zip/*',
+  '  Cache-Control: no-cache',
+  // la libreria dei pacchetti: catalogo e file sempre ricontrollati (un pacchetto aggiornato ha gli stessi nomi)
+  '/pacchetti/*',
   '  Cache-Control: no-cache',
   '/immagini/*',
   '  Cache-Control: public, max-age=86400',

@@ -64,6 +64,8 @@ const LINK_ID_FILE = path.join(USERDIR, 'uffa-link.id');     // l'ID della sessi
 const GUEST_DIR = path.join(USERDIR, 'ospite');               // da giocatore: solo una copia locale delle immagini
 // i manuali importati dai PDF dell'utente: un catalogo privato, fuori dalle campagne (vedi manuali-privati.js)
 const MANUALI_DIR = path.join(USERDIR, 'manuali-privati');
+// i pacchetti extra scaricati (vedi libreria.js): valgono per tutte le campagne
+const LIBRERIA_DIR = path.join(USERDIR, 'libreria');
 
 // uffa-link: già pronto dentro l'app, oppure compilato nella cartella del gioco (come prima),
 // oppure compilato da noi nella cartella dell'utente quando quella del gioco non è scrivibile.
@@ -158,7 +160,7 @@ function stato() {
 // Un filtro di parole e immagini, tutto sul dispositivo. Le scelte stanno in un file dell'utente; il tavolo le legge
 // (senza il codice) dal suo server. Qui si controlla solo che i dati siano della forma giusta.
 function leggiBambino() {
-  const v = { chiesto: false, attiva: false, bambino: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60 };
+  const v = { chiesto: false, attiva: false, bambino: false, sale: '', hash: '', parole: [], predefinite: true, immagini: true, soglia: 60, eta: 0, salta: {} };
   try { Object.assign(v, JSON.parse(fs.readFileSync(BAMBINO_FILE, 'utf8'))); } catch { /* non ancora scelto */ }
   return v;
 }
@@ -168,7 +170,9 @@ function salvaBambino(m) {
     sale: String(m.sale || '').slice(0, 64), hash: String(m.hash || '').slice(0, 64),
     parole: (Array.isArray(m.parole) ? m.parole : []).map(x => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 150),
     predefinite: m.predefinite !== false, immagini: m.immagini !== false,
-    soglia: Math.min(95, Math.max(1, Math.round(Number(m.soglia) || 60)))
+    soglia: Math.min(95, Math.max(1, Math.round(Number(m.soglia) || 60))),
+    eta: Math.min(17, Math.max(0, Math.round(Number(m.eta) || 0))),                       // età del bambino: 0 = non detta
+    salta: Object.fromEntries(Object.entries(m.salta && typeof m.salta === 'object' ? m.salta : {}).filter(([k, h]) => /^[a-z0-9._-]{1,64}$/i.test(k) && typeof h === 'string').slice(0, 50).map(([k, h]) => [k, h.slice(0, 64)]))   // plugin 16+ a cui l'utente ha tolto il filtro dei testi: id → impronta
   };
   fs.writeFileSync(BAMBINO_FILE, JSON.stringify(v));
 }
@@ -186,8 +190,11 @@ const idUtente = () => idUtenteValido(conf.idUtente);
 function idDaProporre() {
   const u = Object.values(unite()).filter(e => e && e.nomeGiocatore).sort((a, b) => (b.ultimoAccesso || 0) - (a.ultimoAccesso || 0));
   const n = u.length ? String(u[0].nomeGiocatore).normalize('NFC').replace(/\s+/g, '_').replace(NON_ID, '').slice(0, 24) : '';
-  return idUtenteValido(n);
+  if (idUtenteValido(n)) return n;
+  // la prima volta: un nome inventato (mai quello del computer: spesso è il nome vero, e al tavolo lo vedono tutti)
+  return propostaId || (propostaId = 'eroe_' + (1000 + Math.floor(Math.random() * 9000)));
 }
+let propostaId = '';
 function salvaIdUtente(m) {
   const v = idUtenteValido(m && m.id);
   if (!v) return { errore: 'L\'ID va da 3 a 24 caratteri: lettere, numeri, «_», «-» e «.» (niente spazi).' };
@@ -331,11 +338,18 @@ let gen = 0;                                                   // cambia a ogni 
 // messaggio arrivato dalla rete e scritto nel registro non può fingersi una sua richiesta.
 const CANALE_REGOLE = crypto.randomBytes(16).toString('hex');
 const restarts = {};
+/** Legge un'uscita riga per riga: una riga lunga (o una lettera accentata) può arrivare in più pezzi. */
+function aRighe(s, riga) {
+  let resto = '';
+  s.setEncoding('utf8');
+  s.on('data', d => { const v = (resto + d).split(/\r?\n/); resto = v.pop(); v.forEach(riga); });
+  s.on('end', () => { if (resto) riga(resto); resto = ''; });
+}
 function run(key, cmd, args, opts = {}) {
   const myGen = gen, born = Date.now();
   const p = lancia(cmd, args, opts);
   state.procs[key] = p;
-  const pipe = (s, kind) => s.on('data', d => String(d).split(/\r?\n/).forEach(l => {
+  const pipe = (s, kind) => aRighe(s, l => {
     if (!l.trim()) return;
     const cmd = key === 'regole' && kind === '' && /^@@LIBRE ([a-f0-9]{32}) ([\w-]+) (.*)$/.exec(l);    // una richiesta del server di gioco (vedi avviatore())
     if (cmd && cmd[1] !== CANALE_REGOLE) return;                // una riga che si finge sua: la si ignora
@@ -348,7 +362,7 @@ function run(key, cmd, args, opts = {}) {
       if (state.sessionId && state.sessionId !== m[1]) say('Il codice della sessione è cambiato: rimandalo ai giocatori.', 'warn');
       state.sessionId = m[1]; push();
     }
-  }));
+  });
   pipe(p.stdout, ''); pipe(p.stderr, 'warn');
   p.on('exit', code => {
     say(`[${key}] chiuso (${code})`, code ? 'warn' : '');
@@ -695,9 +709,35 @@ const CAMP_HOME = amb('CAMPAGNE') ? path.resolve(amb('CAMPAGNE')) : path.join(ca
 const PREDEFINITE = path.join(USERDIR, 'predefinite.json');   // le impostazioni per le campagne nuove
 const CAMP_VECCHIE = MOBILE ? null : path.join(cartellaDocumenti(), 'MY VTT', 'Campagne');   // di quando si chiamava «MY VTT»
 
-let conf = { recenti: [] };
-try { conf = { recenti: [], ...JSON.parse(fs.readFileSync(CONF_FILE, 'utf8')) }; } catch {}
+let conf = { recenti: [], cartelle: [], nuove: null };
+try { conf = { recenti: [], cartelle: [], nuove: null, ...JSON.parse(fs.readFileSync(CONF_FILE, 'utf8')) }; } catch {}
 const salvaConf = () => { try { fs.writeFileSync(CONF_FILE, JSON.stringify(conf, null, 2)); } catch (e) { say('Non riesco a salvare le preferenze: ' + e.message, 'warn'); } };
+// Dove stanno le campagne: la cartella di sempre (CAMP_HOME) più quelle che l'utente aggiunge (conf.cartelle).
+// Le campagne nuove vanno in conf.nuove, se c'è ancora, altrimenti in CAMP_HOME.
+const cartelleCampagne = () => [CAMP_HOME, ...(Array.isArray(conf.cartelle) ? conf.cartelle : [])].map(d => path.resolve(String(d))).filter((d, i, a) => a.indexOf(d) === i);
+const cartellaNuove = () => (conf.nuove && fs.existsSync(conf.nuove) ? path.resolve(conf.nuove) : CAMP_HOME);
+const dentroCartelle = k => cartelleCampagne().some(c => k.startsWith(c + path.sep));
+function cambiaCartelle(m) {
+  if (m.aggiungi) {
+    const d = path.resolve(String(m.aggiungi));
+    let ok = false; try { ok = fs.statSync(d).isDirectory(); } catch {}
+    if (!ok) return 'Quella cartella non esiste.';
+    if (!cartelleCampagne().includes(d)) conf.cartelle = [...(conf.cartelle || []), d];
+  }
+  if (m.togli) {
+    const d = path.resolve(String(m.togli));
+    if (d === path.resolve(CAMP_HOME)) return 'La cartella di sempre non si può togliere.';
+    conf.cartelle = (conf.cartelle || []).filter(x => path.resolve(x) !== d);
+    if (conf.nuove && path.resolve(conf.nuove) === d) conf.nuove = null;
+  }
+  if (m.nuove) {
+    const d = path.resolve(String(m.nuove));
+    if (!cartelleCampagne().includes(d)) return 'Prima aggiungi quella cartella all\'elenco.';
+    conf.nuove = d === path.resolve(CAMP_HOME) ? null : d;
+  }
+  salvaConf();
+  return null;
+}
 function ricorda(dir) {
   conf.recenti = [path.resolve(dir), ...conf.recenti.filter(d => path.resolve(d) !== path.resolve(dir))].slice(0, 12);
   salvaConf();
@@ -901,17 +941,32 @@ function impostaSistema(dir, scelta, fileId) {
 
 function nuovaCampagna(nomeGrezzo) {
   const nome = pulisciNome(nomeGrezzo) || 'Nuova campagna';
-  fs.mkdirSync(CAMP_HOME, { recursive: true });
-  let dir = path.join(CAMP_HOME, nome), i = 2;
-  while (fs.existsSync(dir)) dir = path.join(CAMP_HOME, `${nome} ${i++}`);
+  const base = cartellaNuove();
+  fs.mkdirSync(base, { recursive: true });
+  let dir = path.join(base, nome), i = 2;
+  while (fs.existsSync(dir)) dir = path.join(base, `${nome} ${i++}`);
   preparaCartella(dir, nome);
   // le impostazioni predefinite per le campagne nuove (salvate dal tavolo): le usa la prima apertura
   try { if (fs.existsSync(PREDEFINITE)) fs.copyFileSync(PREDEFINITE, path.join(dir, 'data', 'predefinite.json')); } catch {}
   say(`Nuova campagna «${nome}» in ${dir}`, 'ok');
   return dir;
 }
+/** «Provo subito»: una scena già pronta in una cartella a parte, rifatta ogni volta; le campagne di chi prova non si toccano. */
+function preparaProva() {
+  const dir = path.join(USERDIR, 'prova'), demo = path.join(ROOT, 'condiviso', 'demo');
+  fs.rmSync(dir, { recursive: true, force: true });
+  preparaCartella(dir, 'La cripta nel bosco');
+  fs.mkdirSync(path.join(dir, 'assets', 'Sfondi'), { recursive: true });
+  fs.copyFileSync(path.join(demo, 'cripta-nel-bosco.webp'), path.join(dir, 'assets', 'Sfondi', 'La_cripta_nel_bosco.webp'));
+  fs.copyFileSync(path.join(demo, 'cripta-nel-bosco.json'), path.join(dir, 'data', 'board.json'));
+  return dir;
+}
 function elencoCampagne() {
   const visti = new Set(), lista = [];
+  // una cartella sparita dentro Campagne (cancellata dal computer, senza passare dal VTT) non ha più niente da mostrare:
+  // la si toglie dall'elenco. Fuori da Campagne resta la scheda «Cartella non trovata» (può essere un disco scollegato).
+  const sparite = conf.recenti.filter(d => { const k = path.resolve(d); return dentroCartelle(k) && !fs.existsSync(k); });
+  if (sparite.length) { conf.recenti = conf.recenti.filter(d => !sparite.includes(d)); salvaConf(); }
   for (const d of conf.recenti) { const k = path.resolve(d); if (visti.has(k)) continue; visti.add(k); lista.push(infoCampagna(d)); }
   // chi usava le prime versioni ha la sua campagna dentro la cartella del gioco: non deve sparire
   for (const d of [IN_APP ? null : path.resolve(ROOT), VECCHIA]) {
@@ -923,13 +978,13 @@ function elencoCampagne() {
   // tutte quelle nella cartella delle campagne, anche se non sono ancora state aperte (per esempio
   // copiate lì a mano, o con l'app File dell'iPhone); e quelle di quando si chiamava «MY VTT»
   const sotto = d => { try { return fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => path.join(d, e.name)); } catch { return []; } };
-  for (const d of [...sotto(CAMP_HOME), ...(CAMP_VECCHIE ? sotto(CAMP_VECCHIE) : [])]) {
+  for (const d of [...cartelleCampagne().flatMap(sotto), ...(CAMP_VECCHIE ? sotto(CAMP_VECCHIE) : [])]) {
     if (visti.has(d)) continue;
     visti.add(d);
     const v = infoCampagna(d);
     if (v.campagna) lista.push(v);
   }
-  return { home: CAMP_HOME, ultima: conf.recenti[0] || null, lista, icloud: campagneSuICloud() };
+  return { home: cartellaNuove(), cartelle: cartelleCampagne(), base: CAMP_HOME, ultima: conf.recenti[0] || null, lista, icloud: campagneSuICloud() };
 }
 
 // ---------- campagne in un file .zip: da dare a un altro master (vedi modulo.js) ----------
@@ -1150,7 +1205,7 @@ async function avvia(mode, id, campagna, opz = {}) {
     if (!info.scrivibile) return fallisci('In quella cartella non si può scrivere (è in sola lettura): copiala da un\'altra parte e riaprila da lì.');
     try { preparaCartella(info.path, info.nome); } catch (e) { return fallisci('Non riesco a preparare la cartella: ' + e.message); }
     CAMP = info.path;
-    ricorda(CAMP);
+    if (!opz.prova) ricorda(CAMP);                       // la scena di prova non compare fra le campagne
     state.campagna = { path: CAMP, nome: infoCampagna(CAMP).nome };
     say(`Campagna: «${state.campagna.nome}» (${CAMP})`);
     await scaricaDaICloud(CAMP);
@@ -1167,7 +1222,7 @@ async function avvia(mode, id, campagna, opz = {}) {
   salvaConf();
   state.porte = { web: WEB_PORT, game: GAME_PORT, link: LINK_PORT };
 
-  run('tavolo', NODE, [path.join('server', 'server.js')], { env: { PORT: String(WEB_PORT), CAMPAIGN_DIR: CAMP, LIBRE_PREDEFINITE: PREDEFINITE, LIBRE_CAMP_HOME: CAMP_HOME, LIBRE_SEGRETO: SEGRETO, LIBRE_PLUGINS_DIR: PLUGINS_DIR, LIBRE_PLUGINS_STATE: PLUGINS_STATE, LIBRE_MANUALI: MANUALI_DIR, LIBRE_BAMBINO_FILE: BAMBINO_FILE, ...(MOBILE ? {} : { LIBRE_RICEVUTI_PIENI: '1' }) }, keep: true });
+  run('tavolo', NODE, [path.join('server', 'server.js')], { env: { PORT: String(WEB_PORT), CAMPAIGN_DIR: CAMP, LIBRE_PREDEFINITE: PREDEFINITE, LIBRE_CAMP_HOME: CAMP_HOME, LIBRE_SEGRETO: SEGRETO, LIBRE_PLUGINS_DIR: PLUGINS_DIR, LIBRE_PLUGINS_STATE: PLUGINS_STATE, LIBRE_MANUALI: MANUALI_DIR, LIBRE_LIBRERIA: LIBRERIA_DIR, LIBRE_BAMBINO_FILE: BAMBINO_FILE, ...(MOBILE ? {} : { LIBRE_RICEVUTI_PIENI: '1' }) }, keep: true });
   if (!await aspettaPorta(WEB_PORT)) return fallisci('Il tavolo non si è acceso.');
 
   if (mode !== 'solo') {
@@ -1590,6 +1645,13 @@ async function installaAggiornamento() {
       }
       say(`Aggiornamento dei soli file non possibile (${leggero.motivo}): scarico l'installatore.`, 'warn');
     }
+    // l'installatore si apre solo se l'elenco delle impronte ha la nostra firma; se no resta la pagina, dove si sceglie da sé
+    let firmate = null;
+    if (AGGAUTO && AGGAUTO.firmaPossibile()) {
+      const rel = await AGGAUTO.ultimaRelease().catch(() => null);
+      firmate = rel && rel.versione === a.nuova ? await AGGAUTO.sommeFirmate(rel.assets).catch(() => null) : null;
+      if (!firmate) { say('Non riesco a controllare la firma di questo aggiornamento: apro la pagina da cui scaricarlo.', 'warn'); return { pagina: a.pagina }; }
+    }
     const scaricati = path.join(os.homedir(), 'Downloads');
     const dir = MOBILE ? path.join(USERDIR, 'aggiornamenti') : fs.existsSync(scaricati) ? scaricati : os.tmpdir();
     fs.mkdirSync(dir, { recursive: true });
@@ -1602,8 +1664,8 @@ async function installaAggiornamento() {
       try { fs.unlinkSync(tmp); } catch {}
       return { errore: 'Lo scaricamento non è andato a buon fine: riprova.' };
     }
-    if (a.file.somme) {
-      const testo = await scaricaTesto(a.file.somme);
+    if (firmate || a.file.somme) {
+      const testo = firmate || await scaricaTesto(a.file.somme);
       const riga = String(testo || '').split(/\r?\n/).find(r => r.trim().endsWith(' ' + a.file.nome) || r.trim().endsWith('*' + a.file.nome));
       const atteso = primaImpronta(riga);
       if (!atteso || atteso !== await sha256File(tmp)) {
@@ -1739,11 +1801,11 @@ async function costruisci() {
   const ok = await new Promise(resolve => {
     const p = spawn(cargo, ['build', '--release'], { cwd: LINK_BUILD, env: fullEnv, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     state.procs.compilo = p;
-    const pipe = st => st.on('data', d => String(d).split(/\r?\n/).forEach(l => {
+    const pipe = st => aRighe(st, l => {
       if (!l.trim()) return;
       say('[compilo] ' + l, /^\s*error/.test(l) ? 'bad' : '');
       const m = l.match(/^\s*Compiling (\S+)/); if (m) { state.busy = `Costruisco il collegamento: ${m[1]}…`; push(); }
-    }));
+    });
     pipe(p.stdout); pipe(p.stderr);
     p.on('exit', c => { delete state.procs.compilo; resolve(c === 0); });
     p.on('error', () => resolve(false));
@@ -1892,6 +1954,8 @@ function apriFinestra(url) {
   const args = [
     '--app=' + url,
     '--user-data-dir=' + PROFILE,
+    // il lettore dello schermo parla già alla finestra di benvenuto, prima del primo tasto
+    '--autoplay-policy=no-user-gesture-required',
     '--no-first-run', '--no-default-browser-check',
     '--window-size=1440,900',
     ...argScala(),
@@ -2027,7 +2091,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // il tutorial guidato: gli stessi file del tavolo (js/strumenti/tutorial*.js, css/tutorial.css)
-  const TUTORIAL = { '/tutorial.js': 'js/strumenti/tutorial.js', '/tutorial-passi.js': 'js/strumenti/tutorial-passi.js', '/tutorial-en.js': 'js/strumenti/tutorial-en.js', '/tutorial.css': 'css/tutorial.css' };
+  const TUTORIAL = { '/tutorial.js': 'js/strumenti/tutorial.js', '/tutorial-passi.js': 'js/strumenti/tutorial-passi.js', '/tutorial-en.js': 'js/strumenti/tutorial-en.js', '/benvenuto.js': 'js/strumenti/benvenuto.js', '/tutorial.css': 'css/tutorial.css' };
   if (Object.prototype.hasOwnProperty.call(TUTORIAL, u.pathname)) {
     return fs.readFile(path.join(WEB, TUTORIAL[u.pathname]), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, u.pathname.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8'));
@@ -2040,12 +2104,16 @@ const server = http.createServer(async (req, res) => {
     return fs.readFile(path.join(WEB, 'js', 'base', u.pathname.slice(1)), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
   }
+  if (/^\/lib\/dadi-modelli\/[A-Za-z0-9_.\/-]+\.js$/.test(u.pathname) && !u.pathname.includes('..')) {   // il convertitore .obj/.dae → .glb (lo stesso del tavolo)
+    return fs.readFile(path.join(WEB, u.pathname.slice(1)), (e, d) =>
+      e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
+  }
   if (u.pathname === '/condiviso/attesa.js') {                // l'anello di attesa (lo stesso del tavolo)
     return fs.readFile(path.join(ROOT, 'condiviso', 'attesa.js'), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
   }
-  if (u.pathname === '/nativo.js') {                          // il ponte con le app per telefono (sul computer non fa niente)
-    return fs.readFile(path.join(WEB, 'js', 'base', 'nativo.js'), (e, d) =>
+  if (u.pathname === '/nativo.js' || u.pathname === '/aptico.js') {   // il ponte con le app per telefono e il tocco aptico
+    return fs.readFile(path.join(WEB, 'js', 'base', u.pathname.slice(1)), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
   }
   if (u.pathname === '/modalita-bambino.js' || u.pathname === '/modalita-bambino.css') {   // la modalità bambino (impostazioni nella rotellina)
@@ -2145,7 +2213,7 @@ const server = http.createServer(async (req, res) => {
     if (o && o !== `http://127.0.0.1:${UI_PORT}` && o !== `http://localhost:${UI_PORT}`) return invia(res, 403, 'no');
     // JSON e basta (un altro sito non può mandarlo senza chiedere il permesso al browser); lo zip di un sistema solo dove serve
     const ct = req.headers['content-type'] || '';
-    if (!/^application\/json/.test(ct) && !((u.pathname === '/api/sistema/carica' || u.pathname === '/api/plugins/installa' || u.pathname === '/api/campagna/importa-file') && /^application\/zip/.test(ct))) return invia(res, 415, 'no');
+    if (!/^application\/json/.test(ct) && !((u.pathname === '/api/sistema/carica' || u.pathname === '/api/plugins/installa' || u.pathname === '/api/campagna/importa-file') && /^application\/zip/.test(ct) || (u.pathname === '/api/plugins/installa' && /^model\/gltf-binary/.test(ct)))) return invia(res, 415, 'no');
   }
   const corpo = fn => {
     let body = '';
@@ -2161,6 +2229,7 @@ const server = http.createServer(async (req, res) => {
     return corpo(m => {
       ok({ ok: true });
       if (m.what === 'solo' || m.what === 'host') avvia(m.what, null, String(m.campagna || ''));
+      else if (m.what === 'prova') { try { avvia('solo', null, preparaProva(), { prova: true }); } catch (e) { state.error = 'Non riesco a preparare la scena di prova: ' + e.message; push(); } }
       else if (m.what === 'join') avvia('join', String(m.id || '').trim(), null, { chiaveMaster: m.chiaveMaster });
       else if (m.what === 'prepara') prepara();
       else if (m.what === 'ferma') stopAll();
@@ -2270,7 +2339,11 @@ const server = http.createServer(async (req, res) => {
     req.on('end', () => {
       if (troppo) return;
       const b = Buffer.concat(parti);
-      if (b.length < 4 || b.readUInt32LE(0) !== 0x04034b50) return ok({ errore: 'Non è un file .zip.' });
+      if (b.length > 4 && b.readUInt32LE(0) === 0x46546C67) {                       // un solo modello .glb: diventa un plugin di dadi
+        try { return ok({ installato: PLUGINS.installGlb(b, decodeURIComponent(req.headers['x-nome-file'] || 'dadi.glb')), ...pluginsInfo() }); }
+        catch (e) { return ok({ errore: e.message, ...pluginsInfo() }); }
+      }
+      if (b.length < 4 || b.readUInt32LE(0) !== 0x04034b50) return ok({ errore: 'Serve un plugin in .zip o un modello di dadi in .glb: questo file non è né l\'uno né l\'altro.' });
       const tmp = path.join(os.tmpdir(), 'libre-plugin-' + Date.now().toString(36));
       try {
         fs.writeFileSync(tmp + '.zip', b);
@@ -2296,6 +2369,9 @@ const server = http.createServer(async (req, res) => {
       catch (e) { ok({ errore: e.message }); }
     });
     return;
+  }
+  if (u.pathname === '/api/campagna/cartelle' && req.method === 'POST') {
+    return corpo(m => { if (MOBILE) return ok({ ...elencoCampagne(), errore: 'Non disponibile sul telefono.' }); const e = cambiaCartelle(m); ok(e ? { ...elencoCampagne(), errore: e } : elencoCampagne()); });
   }
   if (u.pathname === '/api/campagna/scegli' && req.method === 'POST') {
     return corpo(async m => ok(await scegliCartella(m.titolo)));
@@ -2336,12 +2412,18 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== 'POST') return ok(statoAggAuto());
     return corpo(m => {
       const prima = AGGAUTO.leggiImpostazioni(), nuovo = AGGAUTO.normalizza({ ...prima, ...m, registrato: prima.registrato });
+      let avviso = '';
       try {
         if (nuovo.modo !== 'mai') { AGGAUTO.registraSistema(); nuovo.registrato = true; }
         else { AGGAUTO.togliSistema(); AGGAUTO.annullaStanotte(); nuovo.registrato = false; }
-      } catch (e) { say('Aggiornamenti in background: ' + e.message, 'warn'); return ok({ errore: 'Non riesco ad attivare il controllo in background su questo computer: ' + e.message }); }
+      } catch (e) {
+        // la scelta si salva lo stesso: senza il controllo programmato si guarda solo all'apertura
+        say('Aggiornamenti in background: ' + e.message, 'warn');
+        nuovo.registrato = false;
+        avviso = 'Su questo computer il controllo a programma chiuso non è disponibile: LIBRE VTT cerca gli aggiornamenti quando lo apri.';
+      }
       conf.aggiornamentoAuto = nuovo; salvaConf();
-      ok(statoAggAuto());
+      ok(avviso ? { ...statoAggAuto(), avviso } : statoAggAuto());
     });
   }
   if (AGGAUTO && u.pathname === '/api/aggiornamento/stanotte' && req.method === 'POST') {

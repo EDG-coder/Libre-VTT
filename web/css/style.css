@@ -18,6 +18,8 @@
   --accent: #6a4cf0; --btn: #6a4cf0; --btn-hover: #5a3fd6; --board-fill: #ffffff; color-scheme: light;
 }
 
+/* i comandi hanno lo stesso carattere del resto (i browser ai pulsanti e ai campi ne danno un altro) */
+:where(button, input, select, textarea) { font-family: inherit; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--page-bg, var(--bg)); transition: background-color .8s ease; font-family: system-ui, sans-serif; }
 /* Il tavolo non è una pagina da leggere: un trascinamento o un Ctrl+A non deve colorare di blu tutto
    (succedeva soprattutto nel browser, sul sito). Il testo resta selezionabile dove serve: nei campi
@@ -63,6 +65,8 @@ html.mappaSuTela #map, html.mappaSuTela #boardFill { visibility: hidden; }
 #bgBox .mapPezzi img { position: absolute; display: block; pointer-events: none; user-select: none; }
 #grid { position: absolute; z-index: 1; display: none; pointer-events: none; }   /* posizione e misura: da script, dentro il rettangolo */
 #grid.on { display: block; }
+/* sulla schermata di benvenuto, finché non c'è un segnalino, la griglia copriva la scritta */
+#viewport:not(:has(#world > .photo)) #grid.benvenuto { display: none; }
 #world { z-index: 2; }
 /* livello "Mappa": i segnalini non si toccano, si muove lo sfondo */
 #viewport.layer-map .photo { pointer-events: none; }
@@ -140,7 +144,7 @@ html.mappaSuTela #map, html.mappaSuTela #boardFill { visibility: hidden; }
 }
 .btn {
   background: var(--btn); color: #fff;
-  padding: 8px 14px; border-radius: 8px;
+  padding: 8px 14px; border-radius: 8px; border: 1px solid transparent;
   cursor: pointer; font-size: 14px;
 }
 .btn:hover { background: var(--btn-hover); }
@@ -248,22 +252,21 @@ body.menu-open #sideToggle svg { transform: rotate(180deg); }
 #chatInput { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; font: inherit; }
 
 /* Assets */
-#tab-assets .btn { background: #e07b12; border: 1px solid #e07b12; }
-#tab-assets .btn:hover { background: #c96b0a; }
-#tab-assets .btn.ghost { background: transparent; color: #e07b12; border-color: color-mix(in srgb, #e07b12 50%, transparent); font: inherit; font-size: 14px; }
-#tab-assets .btn.ghost:hover { background: color-mix(in srgb, #ff9f43 18%, var(--panel)); }
+#tab-assets .btn { border: 1px solid var(--btn); }
+#tab-assets .btn.ghost { background: transparent; color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, transparent); font: inherit; font-size: 14px; }
+#tab-assets .btn.ghost:hover { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
 #folderBar { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: flex; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-3); overflow: hidden; }
 .chip button { border: 0; background: none; color: var(--text-soft); font: inherit; font-size: 13px; padding: 6px 10px; cursor: pointer; }
 .chip button.x { padding-left: 2px; color: var(--muted); }
-.chip.active { border-color: #ff9f43; box-shadow: 0 0 8px rgba(255, 159, 67, .55); }
+.chip.active { border-color: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent); }
 .chip.active button { color: var(--text); }
-.chip.over { background: color-mix(in srgb, #ff9f43 25%, var(--panel-3)); border-color: #ff9f43; }
+.chip.over { background: color-mix(in srgb, var(--accent) 25%, var(--panel-3)); border-color: var(--accent); }
 .note, #storeStatus { margin: 0; font-size: 12px; color: var(--muted); }
 #storeStatus:empty { display: none; }
 #assetGrid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: start; }
 .asset { position: relative; border: 2px solid transparent; border-radius: 8px; background: var(--panel-2); cursor: grab; overflow: hidden; }
-.asset:hover { border-color: #ff9f43; }
+.asset:hover { border-color: var(--accent); }
 .asset img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; pointer-events: none; }
 .asset video { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; pointer-events: none; background: #000; }
 .assetVideo::after { content: ""; position: absolute; left: 6px; bottom: 4px; width: 14px; height: 14px; background: #fff; filter: drop-shadow(0 1px 2px #000); pointer-events: none; -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolygon%20points%3D%227%204%2020%2012%207%2020%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolygon%20points%3D%227%204%2020%2012%207%2020%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat; }
@@ -274,11 +277,6 @@ body.menu-open #sideToggle svg { transform: rotate(180deg); }
 }
 .asset:hover .del, .asset .del:focus-visible { opacity: 1; }
 .asset .del:hover { background: #d33; }
-
-@media (prefers-reduced-motion: reduce) {
-  #side.open, #side.closing { animation-duration: .01s; }
-  #sideToggle { transition: none; }
-}
 
 /* ---------- Dadi ---------- */
 #dice {
@@ -426,13 +424,14 @@ body.menu-open #sideToggle svg { transform: rotate(180deg); }
 .pane .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font: inherit; font-size: 13px; text-align: center; }
 .pane .btn.ghost:hover { background: var(--panel-3); }
 .pane .btn.ghost.danger { color: #ff6b6b; flex: 0 0 auto; }
-#tab-assets .seg button.active { background: color-mix(in srgb, #ff9f43 35%, var(--panel-3)); }
+#tab-assets .seg button.active { background: color-mix(in srgb, var(--accent) 35%, var(--panel-3)); }
 .asset .bgBtn {
   position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; padding: 0; font-size: 12px; line-height: 1;
   border: 0; border-radius: 50%; background: rgba(0, 0, 0, .7); cursor: pointer; opacity: 0; transition: opacity .15s;
 }
 .asset:hover .bgBtn, .asset .bgBtn:focus-visible { opacity: 1; }
-.asset .bgBtn:hover { background: #e07b12; }
+.asset .bgBtn:hover { background: var(--btn); }
+.asset .mostraBtn { top: auto; bottom: 3px; }
 
 /* ---------- Dock: scene + livelli ---------- */
 .glass {
@@ -451,6 +450,34 @@ body.menu-open #sideToggle svg { transform: rotate(180deg); }
 #sceneBtn:hover { background: rgba(60, 50, 110, .6); }
 /* «Esci»: solo per chi gioca (chi conduce ha «Torna alla home» nel menu delle scene), e solo se l'app c'è */
 #dockEsci { display: none; }
+/* iPhone: come aggiungere il tavolo alla schermata Home (guida-home.js) */
+/* (i !important: sul telefono mobile.css tiene tutte le finestre un po' più strette dello schermo) */
+#guidaHome {
+  width: 100%; height: 100%; max-width: none !important; max-height: none !important; margin: 0; border: 0; box-sizing: border-box; overflow: auto; outline: 0;
+  padding: calc(64px + env(safe-area-inset-top)) 26px calc(24px + env(safe-area-inset-bottom)) !important;
+  background: radial-gradient(120% 60% at 50% 100%, #2c2260, #12151c 70%); color: #e8ecf3; text-align: center; line-height: 1.45;
+}
+#guidaHome img { display: block; margin: 0 auto 22px; border-radius: 22px; }
+#guidaHome h2 { margin: 0 0 12px; font-size: 25px; line-height: 1.2; }
+#guidaHome p { margin: 0 0 20px; }
+#guidaHome .ghSotto, #guidaHome .ghDove { color: #a9b2c4; }
+#guidaHome .ghDove { font-size: 13px; }
+#guidaHome .ghTocca { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; }
+#guidaHome .ghTocca svg { color: #9b82ff; }
+#guidaHome button { font: inherit; color: inherit; cursor: pointer; }
+#guidaHome .ghX { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border: 0; background: none; font-size: 22px; }
+#guidaHome .ghAvanti { width: 100%; max-width: 340px; padding: 14px 22px; border: 0; border-radius: 26px; background: #7c5cff; color: #fff; font-weight: 600; }
+
+/* il tasto dello schermo intero, in barra */
+#schermoIntTasto {
+  width: 44px; height: 44px; border-radius: 22px; padding: 0; flex: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  background: rgba(18, 21, 28, .55); border: 1px solid rgba(255, 255, 255, .22);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 22px rgba(0, 0, 0, .4);
+}
+#schermoIntTasto[hidden], #schermoIntTasto .chiudi, #schermoIntTasto.on .apri { display: none; }
+#schermoIntTasto.on .chiudi { display: block; }
+#schermoIntTasto:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 body.net-player #dockEsci:not([hidden]) {
   display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 22px; font-size: 14px; color: #fff; text-decoration: none; white-space: nowrap;
   background: rgba(18, 21, 28, .55); -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
@@ -596,17 +623,18 @@ html:not(.ui-tel) body.menu-open #dock { max-width: calc(100vw - min(var(--side-
 /* La barra sta al centro dello schermo, qualunque sia il numero dei suoi pulsanti (--dock-w la misura
    extras.js). Si sposta solo se così coprirebbe gli strumenti a sinistra o il pannello di destra aperto:
    in quel caso resta il più vicino possibile al centro. */
-html:not(.ui-tel) :is(#dock, #dockZone) { left: clamp(calc(var(--dock-w, 0px) / 2 + 84px), 50%, calc(100% - var(--dock-w, 0px) / 2 - 12px)); }
-html:not(.ui-tel) body.menu-open :is(#dock, #dockZone) { left: clamp(calc(var(--dock-w, 0px) / 2 + 84px), 50%, calc(100% - min(var(--side-w, 340px), 92vw) - 12px - var(--dock-w, 0px) / 2)); }
+html:not(.ui-tel, .ui-cassetto) :is(#dock, #dockZone) { left: clamp(calc(var(--dock-w, 0px) / 2 + 84px), 50%, calc(100% - var(--dock-w, 0px) / 2 - 12px)); }
+html:not(.ui-tel, .ui-cassetto) body.menu-open :is(#dock, #dockZone) { left: clamp(calc(var(--dock-w, 0px) / 2 + 84px), 50%, calc(100% - min(var(--side-w, 340px), 92vw) - 12px - var(--dock-w, 0px) / 2)); }
 
 /* risultato grande del tiro, quando la chat è chiusa */
 #dicePop {
-  position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); z-index: 100004; transform: translate(-50%, -140%);
+  position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); z-index: 200010; transform: translate(-50%, -140%);
   display: flex; align-items: baseline; gap: 12px; max-width: min(520px, calc(100vw - 32px)); padding: 10px 20px;
   border-radius: 16px; background: rgba(18, 21, 28, .94); color: #fff; border: 1px solid rgba(165, 139, 255, .7);
   box-shadow: 0 10px 30px rgba(0, 0, 0, .5), 0 0 22px rgba(124, 92, 255, .4); cursor: pointer;
   opacity: 0; pointer-events: none; transition: transform .3s cubic-bezier(.22, .9, .3, 1.1), opacity .25s;
 }
+#dicePop[popover] { inset: auto; margin: 0; left: 50%; top: calc(14px + env(safe-area-inset-top)); overflow: visible; }
 #dicePop.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
 #dicePop span { font-size: 15px; color: #d9d2ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #dicePop b { font-size: 34px; line-height: 1; }
@@ -632,8 +660,28 @@ html.graficaLeggera :is(.glass, #dice, #zoomBox, #sceneBtn, #layerSwitch, #targe
 html.graficaLeggera .photo:not(.selected) img { filter: none; }
 
 /* dadi 3D: un canvas sopra al tavolo, che non prende i clic (web/js/strumenti/dadi3d.js) */
-#dadi3dCanvas { position: fixed; inset: 0; z-index: 2000000000; pointer-events: none; }
+#dadi3dCanvas, #dadi3dGL { position: fixed; inset: 0; z-index: 2000000000; pointer-events: none; }
+#dadi3dGL { z-index: 2000000001; }
 #dice .dOpz { flex-direction: column; align-items: flex-start; gap: 4px; }
+#dice3dBtn button { padding: 3px 10px; font-size: 12px; }
+#dice3dScelte { display: grid; grid-template-columns: 48px auto 1fr; gap: 4px 8px; align-items: center; font-size: 12px; }
+#dice3dScelte .dadoAnteprima { width: 48px; height: 48px; }
+#dice3dScelte .dadoAnteprima { grid-row: span 2; }
+#dice3dScelte .dadoAnteprima.clic { cursor: zoom-in; }
+#dice3dScelte .dadoNumeri { grid-column: 2 / -1; display: flex; gap: 4px; align-items: center; }
+#dice3dScelte .dadoNumeri[hidden] { display: none; }
+#dadoGrande { position: fixed; inset: 0; z-index: 2000000002; display: grid; place-items: center; background: rgba(0, 0, 0, .65); }
+#dadoGrande { grid-auto-flow: row; align-content: center; justify-items: center; gap: 8px; }
+#dadoGrande .dgBarra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; color: #fff; font-size: 13px; }
+#dadoGrande .dgRiga { display: flex; gap: 6px; align-items: center; }
+#dadoGrande .dgBarra [hidden] { display: none; }
+#dadoGrande button { padding: 4px 12px; font-size: 13px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: rgba(40,44,58,.9); color: #fff; cursor: pointer; }
+#dadoGrande .dgOpp { display: flex; gap: 4px; align-items: center; }
+#dadoGrande .dgAvviso { flex-basis: 100%; text-align: center; color: #ffd24a; }
+#dadoGrande input { width: 3.2em; text-align: center; }
+#dadoGrande canvas { width: min(360px, 80vw); height: min(360px, 80vw); touch-action: none; cursor: grab; }
+#dice3dScelte select { min-width: 0; font-size: 12px; padding: 2px 4px; }
+#dice3dStato { margin: 0; font-size: 12px; opacity: .8; overflow-wrap: anywhere; }
 
 /* Controller (controller.js): mentre lo si usa, il pulsante scelto con la croce ha un riquadro spesso, che si vede
    anche a tre metri dalla TV. Il mouse lo spegne. Il riquadro sta DENTRO il pulsante: fuori lo tagliavano le barre

@@ -18,7 +18,7 @@
 }
 /* the red dot of the full-access plugins: tiny, in the corner left free by everything else, under it all */
 #plgDot {
-  position: fixed; left: calc(3px + env(safe-area-inset-left)); top: calc(3px + env(safe-area-inset-top)); z-index: 1;
+  position: fixed; left: calc(3px + var(--bordo-sx, env(safe-area-inset-left))); top: calc(3px + env(safe-area-inset-top)); z-index: 1;
   width: 5px; height: 5px; border-radius: 50%; background: #e0261b; box-shadow: 0 0 0 1px rgb(0 0 0 / .35); cursor: help;
 }
 #plgDot[hidden] { display: none; }

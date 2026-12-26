@@ -8,6 +8,8 @@ export interface TokenView { id: string; name: string; x: number; y: number; she
 export interface TurnState { on: boolean; round: number; current: { id: string; name: string } | null; order: { id: string; name: string }[]; }
 export interface Who { id: number; name: string; role: 'master' | 'player'; }
 type P<T> = T | Promise<T>;
+/** How a button feels on phones: silent, a preset, or strength and sharpness from 0 to 1. */
+export type Haptic = false | 'light' | 'medium' | 'heavy' | { strength?: number; sharpness?: number };
 
 export interface Events {
   'chat.message': { kind: string; text?: string; label?: string; total?: number; rolls?: number[]; sides?: number; mod?: number; by?: string; secret: boolean; provisional: boolean; id?: string };
@@ -20,6 +22,23 @@ export interface Events {
   'slot.changed': { id: string; name: string; level: number; used: number; total: number };
   'turn.changed': TurnState;
   'token.moved': TokenView;
+  'mapmaker.opened': { window: boolean };
+  'mapmaker.closed': { window: boolean };
+  'mapmaker.changed': { project: any };
+  'mapmaker.applied': { scene: string };
+}
+
+/** The inside of one map maker (full access). Lists and tables are the live ones: change them freely. */
+export interface MapMaker {
+  readonly finestra: boolean;                 // true in the separate window
+  readonly documento: Document;
+  get(name: string): Function | undefined;
+  set(name: string, fn: Function): boolean;   // prefer vtt.hook('mapmaker.<name>', …), which is undone by itself
+  nomi(): string[];
+  stato: Record<string, any>;                 // P (the project), strum, terr, oggId, vista, sel, radice, cv…
+  OGG: Record<string, any>; TERRENI: any[]; EDIF: Record<string, any>; STRUMENTI: any[]; catalogo: any[];
+  ricostruisci(): void;                       // rebuilds the panels
+  [altro: string]: any;
 }
 
 export interface Vtt {
@@ -31,7 +50,7 @@ export interface Vtt {
   on<K extends keyof Events>(name: K, fn: (data: Events[K]) => void): void;
   chat: { write(text: string): P<void> };
   commands: { add(name: string, fn: (args: string, text: string) => void): P<void> };
-  ui: { button(o: { label: string; title?: string; onClick: () => void }): P<string>; notify(text: string): P<void> };
+  ui: { button(o: { label: string; title?: string; haptic?: Haptic; onClick: () => void }): P<string>; notify(text: string): P<void> };
   storage: { get(key: string): any; set(key: string, value: any): P<void> };
   sheets: {
     list(): P<SheetView[]>;
@@ -51,8 +70,11 @@ export interface Vtt {
     on(topic: string, fn: (data: any, by: Who) => void): void;
   };
   // full access only
+  haptics?: { set(selector: string, how: Haptic | ((element: Element, event?: PointerEvent) => Haptic)): () => void; tap(how?: Haptic): void };
   events?: readonly string[];
   hook?(name: string, spec: { before?: (...a: any[]) => any; replace?: (orig: (...a: any[]) => any, ...a: any[]) => any; after?: (result: any, args: any[]) => any }): () => void;
   registry?: { list(): { aliases: Record<string, string>; descriptions: Record<string, string>; functions: string[] }; describe(name: string): string | null; log(): any[] };
   onCleanup?(fn: () => void): void;
+  /** fn runs for every map maker, now and later (also the separate window). */
+  mapmaker?: { ready(fn: (mm: MapMaker) => void): void };
 }

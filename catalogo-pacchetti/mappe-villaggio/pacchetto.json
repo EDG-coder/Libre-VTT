@@ -1,0 +1,45 @@
+{
+  "id": "mappe-villaggio",
+  "tipo": "mappe",
+  "versione": "1",
+  "nome": {
+    "it": "Villaggio e locanda",
+    "en": "Village and inn"
+  },
+  "descrizione": {
+    "it": "La locanda dentro, la piazza del mercato e una fattoria sul fiume.",
+    "en": "The inside of an inn, a market square and a farm by the river."
+  },
+  "autore": "LIBRE VTT",
+  "licenza": "CC BY 4.0",
+  "contenuto": [
+    {
+      "tipo": "mappa",
+      "file": "la-locanda-del-cinghiale.libre-scena.zip",
+      "nome": {
+        "it": "La locanda del cinghiale",
+        "en": "The Boar inn"
+      },
+      "anteprima": "la-locanda-del-cinghiale.webp"
+    },
+    {
+      "tipo": "mappa",
+      "file": "piazza-del-mercato.libre-scena.zip",
+      "nome": {
+        "it": "Piazza del mercato",
+        "en": "Market square"
+      },
+      "anteprima": "piazza-del-mercato.webp"
+    },
+    {
+      "tipo": "mappa",
+      "file": "la-fattoria-al-fiume.libre-scena.zip",
+      "nome": {
+        "it": "La fattoria al fiume",
+        "en": "The riverside farm"
+      },
+      "anteprima": "la-fattoria-al-fiume.webp"
+    }
+  ],
+  "anteprima": "la-locanda-del-cinghiale.webp"
+}

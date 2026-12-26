@@ -2,9 +2,24 @@
   "format": 1,
   "plugins": [
     {
+      "id": "automazioni",
+      "version": "1.4.4",
+      "hash": "c2fc694f274b045bdd6cbc261cef0b9ad6629cfa56b9e914c557a6f7e3e8d50c",
+      "access": "full",
+      "permissions": [],
+      "kinds": [
+        "theme",
+        "code"
+      ],
+      "license": "AGPL-3.0-or-later",
+      "author": "EDG-coder",
+      "files": 24,
+      "bytes": 262762
+    },
+    {
       "id": "scegli-a-caso",
-      "version": "1.0.1",
-      "hash": "695243028bbe676dadaecfe2a78b8df7e25832960be1e9a526246ac60d8371ed",
+      "version": "1.0.3",
+      "hash": "2613e9ad0145eabf1235037f7818f09d68a51f136b699f277de9a2c59328e21e",
       "access": "sandbox",
       "permissions": [
         "chat.commands",
@@ -15,13 +30,13 @@
       ],
       "license": "AGPL-3.0-or-later",
       "author": "EDG-coder",
-      "files": 6,
-      "bytes": 36124
+      "files": 7,
+      "bytes": 38435
     },
     {
       "id": "turn-timer",
-      "version": "1.0.0",
-      "hash": "82003abb237bfecccce5a0efeb57399786c192230d4620a68e4119fffb52d89e",
+      "version": "1.0.2",
+      "hash": "7fc0c0888517259c2361b4511094c1f636aae354aedd9eaac62c30a13977436e",
       "access": "full",
       "permissions": [],
       "kinds": [
@@ -29,8 +44,8 @@
       ],
       "license": "MIT",
       "author": "EDG-coder",
-      "files": 6,
-      "bytes": 23997
+      "files": 7,
+      "bytes": 26326
     }
   ]
 }

@@ -22,3 +22,7 @@ ORIGINI = ""
 # giocatore (10-5000, predefinito 300). Abbassarli riduce i consumi del piano gratuito.
 # MAX_GIOCATORI = "40"
 # RAFFICA_N = "300"
+
+# Facoltativo: ingressi al massimo in un minuto dallo stesso indirizzo (10-10000, predefinito 120). È largo perché
+# dietro un solo indirizzo può esserci una scuola o una rete mobile intera. Il conto è approssimato.
+# LIMITE_INDIRIZZO = "120"

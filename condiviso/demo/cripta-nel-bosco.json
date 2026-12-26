@@ -1,0 +1,377 @@
+{
+ "v": 2,
+ "active": "my0g66r9v9ge",
+ "settings": {
+  "theme": "dark",
+  "autoBg": true,
+  "fogColor": "auto",
+  "fogVeil": 0.55,
+  "caratLibere": false,
+  "spareggioDes": true,
+  "follia": false,
+  "prefT": 0,
+  "boxLabels": [
+   "",
+   "",
+   ""
+  ],
+  "resToken": 720,
+  "resBg": 1080,
+  "gridDefault": {
+   "show": false,
+   "snap": false,
+   "fitToken": true,
+   "size": 50,
+   "color": "#ffffff",
+   "opacity": 85
+  },
+  "border": {
+   "color": "#000000",
+   "transparent": false,
+   "width": 3
+  },
+  "ping": {
+   "color": "#ff4d4d",
+   "size": 2,
+   "speed": 8,
+   "fade": 2500,
+   "modo": "cm",
+   "caselle": 2,
+   "legacy": false
+  },
+  "tools": {},
+  "drawerOpen": true,
+  "unit": "ft",
+  "sheetClose": "x",
+  "rulerCenter": false,
+  "diag5": false,
+  "misuraTrascina": true,
+  "dockOpen": true,
+  "hiddenLayer": {
+   "show": true,
+   "opacity": 45
+  },
+  "chatTabs": {
+   "rolls": false,
+   "rules": false
+  },
+  "sheetStyle": {
+   "preset": "parchment",
+   "accent": "",
+   "scale": 100,
+   "font": "serif"
+  },
+  "pen": {
+   "color": "#ff4d4d",
+   "width": 4,
+   "tool": "pen",
+   "fill": false
+  },
+  "park": {
+   "size": 2,
+   "ids": []
+  },
+  "music": {
+   "id": "",
+   "title": "",
+   "playing": false,
+   "at": 0,
+   "t0": 0,
+   "list": [],
+   "loop": true,
+   "src": "yt",
+   "fade": false
+  },
+  "soundboard": {
+   "boards": [],
+   "cur": ""
+  },
+  "turni": {
+   "on": false,
+   "round": 1,
+   "cur": 0,
+   "desde": 0,
+   "iniziato": false,
+   "righe": []
+  },
+  "cartelle": [],
+  "cartelleSchede": {
+   "cartelle": [],
+   "dove": {}
+  }
+ },
+ "scenes": [
+  {
+   "id": "my0g66r9v9ge",
+   "name": "La cripta nel bosco",
+   "type": "map",
+   "bg": {
+    "x": 0,
+    "y": 0,
+    "w": 1779,
+    "h": 1080,
+    "url": "assets/Sfondi/La_cripta_nel_bosco.webp"
+   },
+   "board": {
+    "x": 0,
+    "y": 0,
+    "w": 1779,
+    "h": 1080
+   },
+   "grid": {
+    "show": true,
+    "snap": true,
+    "fitToken": true,
+    "size": 63.54,
+    "color": "#ffffff",
+    "opacity": 22,
+    "ox": 0,
+    "oy": 0
+   },
+   "photos": [
+    {
+     "id": "tk0",
+     "url": "condiviso/token-srd/knight.webp",
+     "layer": "tokens",
+     "l": 317.7,
+     "t": 444.78,
+     "w": 63.54,
+     "h": 63.54,
+     "z": 2,
+     "name": "Ilda",
+     "party": true
+    },
+    {
+     "id": "tk1",
+     "url": "condiviso/token-srd/acolyte.webp",
+     "layer": "tokens",
+     "l": 190.62,
+     "t": 508.32,
+     "w": 63.54,
+     "h": 63.54,
+     "z": 3,
+     "name": "Bruno",
+     "party": true
+    },
+    {
+     "id": "tk2",
+     "url": "condiviso/token-srd/skeleton.webp",
+     "layer": "tokens",
+     "l": 1143.72,
+     "t": 381.24,
+     "w": 63.54,
+     "h": 63.54,
+     "z": 4,
+     "name": "Scheletro"
+    },
+    {
+     "id": "tk3",
+     "url": "condiviso/token-srd/skeleton.webp",
+     "layer": "tokens",
+     "l": 1207.26,
+     "t": 571.86,
+     "w": 63.54,
+     "h": 63.54,
+     "z": 5,
+     "name": "Scheletro 2"
+    }
+   ],
+   "view": {
+    "x": 146.6500000000001,
+    "y": 51.377740303541316,
+    "s": 0.6844856661045531,
+    "w": 1440,
+    "h": 900
+   },
+   "luce": {
+    "on": false,
+    "ambiente": "buio",
+    "ricordo": "scuro",
+    "muri": [
+     {
+      "id": "lmy0g670pq99nme",
+      "x1": 635.4,
+      "y1": 444.8,
+      "x2": 635.4,
+      "y2": 571.8,
+      "porta": true,
+      "aperta": false,
+      "disegnata": true,
+      "sp": 0.13
+     },
+     {
+      "id": "lmy0g670q3ahjp2",
+      "x1": 1080.1,
+      "y1": 444.8,
+      "x2": 1080.1,
+      "y2": 571.8,
+      "porta": true,
+      "aperta": false,
+      "disegnata": true,
+      "sp": 0.13
+     },
+     {
+      "id": "lmy0g670qtdeihu",
+      "x1": 1080.1,
+      "y1": 190.6,
+      "x2": 1588.4,
+      "y2": 190.6,
+      "sp": 0.5
+     },
+     {
+      "id": "lmy0g670q7vk5t4",
+      "x1": 1588.4,
+      "y1": 190.6,
+      "x2": 1588.4,
+      "y2": 826,
+      "sp": 0.5
+     },
+     {
+      "id": "lmy0g670qnzra8a",
+      "x1": 1588.4,
+      "y1": 826,
+      "x2": 1080.1,
+      "y2": 826,
+      "sp": 0.5
+     },
+     {
+      "id": "lmy0g670qwbtd22",
+      "x1": 1080.1,
+      "y1": 190.6,
+      "x2": 1080.1,
+      "y2": 444.8,
+      "sp": 0.5
+     },
+     {
+      "id": "lmy0g670qzp2tev",
+      "x1": 1080.1,
+      "y1": 571.8,
+      "x2": 1080.1,
+      "y2": 826,
+      "sp": 0.5
+     },
+     {
+      "id": "lmy0g670qpuv0i0",
+      "x1": 635.4,
+      "y1": 254.1,
+      "x2": 1080.1,
+      "y2": 254.1,
+      "sp": 0.5
+     },
+     {
+      "id": "lmy0g670qc3pmxj",
+      "x1": 1080.1,
+      "y1": 762.4,
+      "x2": 635.4,
+      "y2": 762.4,
+      "sp": 0.5
+     },
+     {
+      "id": "lmy0g670qdwj2hr",
+      "x1": 635.4,
+      "y1": 254.1,
+      "x2": 635.4,
+      "y2": 444.8,
+      "sp": 0.5
+     },
+     {
+      "id": "lmy0g670qqv2vpn",
+      "x1": 635.4,
+      "y1": 571.8,
+      "x2": 635.4,
+      "y2": 762.4,
+      "sp": 0.5
+     }
+    ],
+    "luci": [
+     {
+      "id": "lmy0g670qkk3fzy",
+      "x": 292.3,
+      "y": 724.3,
+      "r": 3,
+      "rf": 3,
+      "col": "#ff9a3c"
+     },
+     {
+      "id": "lmy0g670qa9lrdx",
+      "x": 857.7,
+      "y": 330.4,
+      "r": 2.1,
+      "rf": 2.1,
+      "col": "#ffb35a"
+     },
+     {
+      "id": "lmy0g670qm7pt1s",
+      "x": 857.7,
+      "y": 686.2,
+      "r": 2.1,
+      "rf": 2.1,
+      "col": "#ffb35a"
+     },
+     {
+      "id": "lmy0g670qy8lrso",
+      "x": 1416.8,
+      "y": 343.1,
+      "r": 1.8,
+      "rf": 1.8,
+      "col": "#ffd27a"
+     },
+     {
+      "id": "lmy0g670qqo4f2y",
+      "x": 1416.8,
+      "y": 673.5,
+      "r": 1.8,
+      "rf": 1.8,
+      "col": "#ffd27a"
+     },
+     {
+      "id": "lmy0g670qh3xp3u",
+      "x": 1531.2,
+      "y": 508.3,
+      "r": 1.8,
+      "rf": 1.8,
+      "col": "#ffd27a"
+     },
+     {
+      "id": "lmy0g670qj6s0tp",
+      "x": 1169.1,
+      "y": 508.3,
+      "r": 1.5,
+      "rf": 1.5,
+      "col": "#ffb35a"
+     }
+    ],
+    "passaggi": []
+   },
+   "mm": {
+    "img": {
+     "name": "La_cripta_nel_bosco.webp",
+     "folder": "Sfondi"
+    },
+    "muri": [
+     "lmy0g670pq99nme",
+     "lmy0g670q3ahjp2",
+     "lmy0g670qtdeihu",
+     "lmy0g670q7vk5t4",
+     "lmy0g670qnzra8a",
+     "lmy0g670qwbtd22",
+     "lmy0g670qzp2tev",
+     "lmy0g670qpuv0i0",
+     "lmy0g670qc3pmxj",
+     "lmy0g670qdwj2hr",
+     "lmy0g670qqv2vpn"
+    ],
+    "luci": [
+     "lmy0g670qkk3fzy",
+     "lmy0g670qa9lrdx",
+     "lmy0g670qm7pt1s",
+     "lmy0g670qy8lrso",
+     "lmy0g670qqo4f2y",
+     "lmy0g670qh3xp3u",
+     "lmy0g670qj6s0tp"
+    ],
+    "foto": []
+   }
+  }
+ ]
+}
