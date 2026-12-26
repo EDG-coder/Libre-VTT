@@ -64,6 +64,8 @@
       if (x.size > MAX_FILE) continue;
       out.push(['data/' + x.name, x.size]);
     }
+    // le immagini importate nel map maker (piccole): un progetto ripristinato le ritrova anche se poi eliminate
+    for (const x of await C.elenca('mapmaker/miei')) if (!x.dir && /^[\w-]+\.json$/.test(x.name) && x.size <= MAX_FILE) out.push(['mapmaker/miei/' + x.name, x.size]);
     for (const f of ['sistema/sistema.json', 'sistema/formule.json']) { const b = await C.leggi(f); if (b) out.push([f, b.length]); }
     return out;
   }
@@ -212,7 +214,7 @@
     await inFila(C, async () => {
       const attuali = await fileDaCopiare(C);
       for (const [f, b] of voci) await C.scrivi(f, b);
-      for (const [f] of attuali) if (f.startsWith('data/') && f !== 'data/mapmaker.json' && !nelBackup.has(f)) await C.togli(f);   // le copie del map maker non si cancellano mai
+      for (const [f] of attuali) if (f.startsWith('data/') && f !== 'data/mapmaker.json' && !f.startsWith('data/mm-') && !nelBackup.has(f)) await C.togli(f);   // le copie e i progetti del map maker non si cancellano mai
     });
     return { ok: true, backup: resumeInfo(m), sicurezza: sic.fatto ? sic.backup : null };
   }

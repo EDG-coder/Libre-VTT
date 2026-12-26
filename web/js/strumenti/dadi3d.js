@@ -318,7 +318,14 @@
         const db = await this._db();
         const v = await new Promise((ok, no) => { const q = db.transaction('f').objectStore('f').get('locale'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
         db.close();
-        if (v && v.buf) { this.locale = { nome: v.nome }; await this.aggiungi('locale', v.buf, v.nome); }
+        let mio = v && v.buf ? v : null;
+        const D = window.SuDisco && window.SuDisco.file;      // con il programma il file sta anche nella cartella dell'utente
+        if (D) {
+          const su = (await D.lista('dadi')).find(x => x.k === 'locale'), buf = su && await D.leggi('dadi', 'locale');
+          if (buf) mio = { buf, nome: su.nome };
+          else if (mio) D.salva('dadi', 'locale', mio.buf, mio.nome);
+        }
+        if (mio) { this.locale = { nome: mio.nome }; await this.aggiungi('locale', mio.buf, mio.nome); }
       } catch {}
       avvisaUI();
     },
@@ -343,6 +350,7 @@
         await new Promise((ok, no) => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put({ buf, nome: file.name }, 'locale'); t.oncomplete = ok; t.onerror = () => no(t.error); });
         db.close();
       } catch { /* senza spazio nel browser vale solo per questa visita */ }
+      if (window.SuDisco && window.SuDisco.file) window.SuDisco.file.salva('dadi', 'locale', buf.slice(0), file.name);
       this.locale = { nome: file.name };
       this.avvisato = false; if (this.stato === 'errore') this.stato = 'spento';
       pref.modelli = true; scriviPref(pref);
@@ -352,6 +360,7 @@
     },
     async togliLocale() {
       try { const db = await this._db(); db.transaction('f', 'readwrite').objectStore('f').delete('locale'); db.close(); } catch {}
+      if (window.SuDisco && window.SuDisco.file) await window.SuDisco.file.togli('dadi', 'locale');
       this.locale = null; await this.rimuovi('locale'); avvisaUI();
     },
     /** Che cosa dire a chi guarda le impostazioni. */

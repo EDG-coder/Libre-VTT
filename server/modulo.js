@@ -14,6 +14,7 @@
 //    viene col programma) si mette una volta sola: all'importazione si rimette al suo posto;
 //  · i PNG si ricomprimono senza perdere niente (stessi pixel, via solo testi e date dentro il file);
 //  · i JSON si scrivono senza spazi e lo zip comprime al massimo.
+// I backup della campagna (backup/) non vanno: sono copie di tutto, chat e giocatori compresi.
 //
 // All'importazione (completaModulo) si rimettono i file messi una volta sola e si fanno chiavi e codice
 // nuovi, solo per chi la importa. Uno zip fatto con le versioni di prima (senza modulo-libre-vtt.json)
@@ -27,7 +28,7 @@ const MANUALI = require('./manuali-privati.js');
 const MANIFESTO = 'modulo-libre-vtt.json';
 const FORMATO = 'libre-vtt-modulo';
 // Di data/ si portano solo world.json, board.json, sheets.json, notes.json, predefinite.json, session.json (solo le
-// regole d'ingresso) e il deposito (data/assets/). Tutto il resto è di chi l'ha giocata: invito.chiave,
+// regole d'ingresso), i progetti del map maker (mm-*.json) e il deposito (data/assets/). Tutto il resto è di chi l'ha giocata: invito.chiave,
 // invito.segreto, identita.chiave, master.chiave, players.json, chat.json, chats.json, server.json,
 // collegamento/, miniature/...
 // i file che chi importa deve avere nuovi, suoi (se per caso ci sono, si buttano)
@@ -185,6 +186,15 @@ function esportaModulo(dir, fileZip, { radice = '', programma = null } = {}) {
   }
   const predef = leggiJson(path.join(D, 'predefinite.json'));
   if (predef) json.set('data/predefinite.json', JSON.stringify(predef));
+  // i progetti del map maker: sono le mappe del master. Delle immagini importate vanno solo quelle che usano: nella
+  // cartella finisce tutta la raccolta «Miei» del computer, anche quella importata per altre campagne
+  const usate = new Set();
+  for (const n of (() => { try { return fs.readdirSync(D); } catch { return []; } })()) {
+    if (!/^mm-(bozza|progetto-[a-z0-9]+)\.json$/i.test(n)) continue;
+    const p = leggiJson(path.join(D, n)); if (!p) continue;
+    json.set('data/' + n, JSON.stringify(p));
+    for (const o of Array.isArray(p.ogg) ? p.ogg : []) if (o && String(o.t).startsWith('mio:')) usate.add('mapmaker/miei/' + String(o.t).replace(':', '-') + '.json');
+  }
   const meta = leggiJson(path.join(dir, 'campagna.json')) || {};
   delete meta.invito;             // il codice è di chi la conduceva
   json.set('campagna.json', JSON.stringify(meta));
@@ -194,6 +204,8 @@ function esportaModulo(dir, fileZip, { radice = '', programma = null } = {}) {
   const altri = elenca(dir).filter(rel => {
     if (rel === 'campagna.json' || rel === MANIFESTO) return false;
     if (rel.startsWith('data/')) return false;
+    if (rel.startsWith('mapmaker/miei/') && !usate.has(rel)) return false;
+    if (rel.startsWith('backup/')) return false;                              // i backup hanno dentro chat e giocatori
     if (/^sistema-precedente-/.test(rel)) return false;                       // le copie di sicurezza dei sistemi cambiati
     if (rel.split('/').some(p => p.startsWith('.'))) return false;            // cartelle e file nascosti (.cestino, .importo-…)
     if (manuali.some(id => rel.startsWith('compendio/' + id + '/'))) return false;
