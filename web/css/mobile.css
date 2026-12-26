@@ -133,10 +133,6 @@
   transition: bottom .2s ease-out;
 }
 .ui-cassetto #toolDrawer.tirato { transition: none; }
-/* aperto: alto quanto il contenuto, ma non più di quanto scelto trascinando la barretta; le icone scorrono dentro.
-   Solo da aperto: su iPhone uno scorrimento taglierebbe i pannelli degli strumenti, che qui sono nascosti */
-.ui-cassetto #toolDrawer:not(.closed) { display: flex; flex-direction: column; max-height: min(75vh, var(--alto-cassetto, 75vh)); }
-.ui-cassetto #toolDrawer:not(.closed) .slots { flex: 0 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; align-content: start; grid-auto-rows: 76px; }
 .ui-cassetto #toolDrawer .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px 4px; }
 .ui-cassetto #toolDrawer .slot { width: auto; height: 76px; border-radius: 16px; }
 .ui-cassetto #toolDrawer .slot > .tool:is(:not(.open), .finAperta) { left: calc(50% - 26px) !important; }
