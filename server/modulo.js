@@ -14,6 +14,7 @@
 //    viene col programma) si mette una volta sola: all'importazione si rimette al suo posto;
 //  · i PNG si ricomprimono senza perdere niente (stessi pixel, via solo testi e date dentro il file);
 //  · i JSON si scrivono senza spazi e lo zip comprime al massimo.
+// I backup della campagna (backup/) non vanno: sono copie di tutto, chat e giocatori compresi.
 //
 // All'importazione (completaModulo) si rimettono i file messi una volta sola e si fanno chiavi e codice
 // nuovi, solo per chi la importa. Uno zip fatto con le versioni di prima (senza modulo-libre-vtt.json)
@@ -194,6 +195,7 @@ function esportaModulo(dir, fileZip, { radice = '', programma = null } = {}) {
   const altri = elenca(dir).filter(rel => {
     if (rel === 'campagna.json' || rel === MANIFESTO) return false;
     if (rel.startsWith('data/')) return false;
+    if (rel.startsWith('backup/')) return false;                              // i backup hanno dentro chat e giocatori
     if (/^sistema-precedente-/.test(rel)) return false;                       // le copie di sicurezza dei sistemi cambiati
     if (rel.split('/').some(p => p.startsWith('.'))) return false;            // cartelle e file nascosti (.cestino, .importo-…)
     if (manuali.some(id => rel.startsWith('compendio/' + id + '/'))) return false;
