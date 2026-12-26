@@ -226,97 +226,148 @@
     .card b { display: block; }
     #prontoRighe input { min-width: 0; width: 100%; }
   }
-  /* ---------- la home dell'app sul telefono: un'azione grande, il resto piccole icone, niente riquadri ---------- */
-  .codiceGrande, .corto { display: none; }
+  /* ---------- la home dell'app sul telefono: la campagna in primo piano, il resto in righe ---------- */
+  .codiceGrande, .codiceTutto, .corto, .soloTel, #eroe, #temaBtn { display: none; }
+  dialog.codiceIntero { width: min(380px, calc(100vw - 32px)); box-sizing: border-box; padding: 22px; border: 0; border-radius: 28px; background: var(--panel); color: var(--text); text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+  dialog.codiceIntero::backdrop { background: rgb(0 0 0 / .6); }
+  dialog.codiceIntero h2 { margin: 0 0 14px; font-size: 15px; font-weight: 500; color: var(--muted); letter-spacing: 0; text-transform: none; }
+  dialog.codiceIntero p { margin: 0 0 18px; font: 700 20px/1.6 ui-monospace, Menlo, monospace; user-select: all; -webkit-user-select: all; }
+  dialog.codiceIntero p span { display: block; overflow-wrap: anywhere; }
+  dialog.codiceIntero .row { display: flex; flex-wrap: nowrap; gap: 10px; margin: 0; }
+  dialog.codiceIntero button { flex: 1; min-height: 48px; border: 0; border-radius: 999px; font-weight: 700; }
   @media (pointer: coarse) and (max-width: 520px), (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
-    .app { --morbido: var(--panel-2); --ombra: 0 8px 24px rgba(0, 0, 0, .3); }
-    .app[data-tema=light] { --morbido: #fff; --ombra: 0 6px 20px rgba(40, 40, 90, .1); }
+    .app { --ombra: 0 8px 24px rgba(0, 0, 0, .35); --tinta: rgba(124, 92, 255, .18); }
+    .app.chiaro { --ombra: 0 6px 20px rgba(40, 40, 90, .12); --tinta: rgba(106, 76, 240, .12); }
     .app body { align-items: stretch; padding: max(10px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
     .app .wrap { display: flex; flex-direction: column; margin-inline: auto; }
     .app header { display: contents; }
-    .app .logo { font-size: 19px; margin: 0 0 4px; line-height: 44px; align-self: flex-start; text-align: left; }
+    .app .logo { font-size: 19px; margin: 0 0 14px; line-height: 44px; align-self: flex-start; text-align: left; }
     .app header p { text-align: center; margin: 0 0 12px; }
-    .app #ingranaggio { border: 0; border-radius: 50%; background: var(--morbido); box-shadow: var(--ombra); right: max(24px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); }
-    .app .corto { display: inline; }
-    .app .lungo { display: none; }
-    /* l'inizio: tre pulsanti a pillola */
-    .app #scelte:not(.hide) { display: flex; flex-direction: column; gap: 14px; }
-    .app #scelte .card { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 6px 20px; border: 0; border-radius: 999px; background: var(--morbido); box-shadow: var(--ombra); text-align: center; transform: none; }
-    .app #scelte .card b { font-size: 17px; }
-    .app #scelte .card .ic { font-size: 1.35rem; width: auto; }
-    .app #scelte .card small, .app #scelte .tutCardNuovo { display: none; }
-    .app #scelte .card[data-go=solo] { background: var(--accent); color: #fff; }
-    .app #scelte .card.tutCard { background: none; box-shadow: none; color: var(--accent); min-height: 44px; }
+    .app #ingranaggio { border: 0; border-radius: 50%; background: var(--panel-2); box-shadow: var(--ombra); right: max(24px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); }
+    .app.chiaro #ingranaggio, .app.chiaro #temaBtn { background: #fff; }
+    /* sole (chiaro) o spicchio di luna (scuro): un tocco cambia tema, con calma */
+    .app #temaBtn { display: grid; place-items: center; position: fixed; z-index: 5; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--panel-2); box-shadow: var(--ombra); color: var(--muted); cursor: pointer; right: calc(max(24px, env(safe-area-inset-right)) + 54px); top: max(10px, env(safe-area-inset-top)); }
+    #temaBtn svg { width: 24px; height: 24px; overflow: visible; }
+    #temaBtn .disco, #temaBtn .morso, #temaBtn .raggi { transform-origin: 12px 12px; transition: transform .8s cubic-bezier(.5, 0, .2, 1), opacity .5s ease; }
+    #temaBtn .morso { transform: translate(0, 0); }
+    #temaBtn .raggi { opacity: 0; transform: rotate(-90deg) scale(.4); }
+    .app.chiaro #temaBtn { color: #d98a00; }
+    .app.chiaro #temaBtn .disco { transform: scale(.56); }
+    .app.chiaro #temaBtn .morso { transform: translate(9px, -9px); }
+    .app.chiaro #temaBtn .raggi { opacity: 1; transform: none; }
+    /* il passaggio: tutti i colori scivolano insieme, niente lampo */
+    .app.cambioTema, .app.cambioTema *:not(#temaBtn svg *), .app.cambioTema *::before, .app.cambioTema *::after { transition: background-color .9s cubic-bezier(.45, 0, .35, 1), color .9s cubic-bezier(.45, 0, .35, 1), border-color .9s ease, box-shadow .9s ease !important; }
+    .app .corto, .app .soloTel { display: inline; }
+    .app .lungo, .app #discordRiga .lungo { display: none; }
+    .app #dettagli .lungo, .app #pannello .lungo { display: inline; }
+    .app #dettagli .corto, .app #pannello .corto, .app .soloLargo { display: none; }
+    .app .wrap:has(> #scelte:not(.hide)) > header > #sottotitolo, .app .wrap:has(> #boxPronto:not(.hide)) > header > #sottotitolo { display: none; }
+    /* il riquadro grande: l'ultima campagna, o la partita aperta */
+    .app #eroe, .app #boxPronto::before { border-radius: 36px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.22' stroke-width='.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7zM12 6l6 10H6zM12 6V2M12 6L3 7M12 6l9 1M18 16l3 1M18 16l-6 6M6 16l6 6M6 16l-3 1M6 16L3 7M18 16l3-9'/%3E%3C/svg%3E") right -34px top -26px / 230px no-repeat, radial-gradient(120% 100% at 80% 0%, #a18bff 0%, #6a4cf0 45%, #2b1d78 100%); box-shadow: var(--ombra); }
+    .app.chiaro #eroe, .app.chiaro #boxPronto::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.13' stroke-width='.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7zM12 6l6 10H6zM12 6V2M12 6L3 7M12 6l9 1M18 16l3 1M18 16l-6 6M6 16l6 6M6 16l-3 1M6 16L3 7M18 16l3-9'/%3E%3C/svg%3E") right -34px top -26px / 230px no-repeat, radial-gradient(120% 100% at 80% 0%, #a18bff 0%, #6a4cf0 45%, #2b1d78 100%); }
+    .app.chiaro { --bad: #c62f3f; }
+    .app #eroe { display: flex; flex-direction: column; justify-content: flex-end; flex: none; gap: 8px; padding: 22px; color: #fff; text-align: left; }
+    .app .wrap:has(> #scelte.hide) > #eroe { display: none; }
+    .app #eroeSopra { font-size: 13px; }
+    .app #eroeNome { font-size: 32px; line-height: 1.15; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .app #eroeVai, .app #boxPronto #vai { min-height: 52px; margin-top: 4px; border: 0; border-radius: 999px; background: #fff; color: #2b1d78; font-size: 17px; font-weight: 700; }
+    .app #eroeVai::after, .app #boxPronto #vai::after { content: " →"; }
+    /* le righe: icona nel quadratino, nome e due parole */
+    .app #scelte:not(.hide) { display: flex; flex-direction: column; gap: 8px; }
+    .app #scelte .card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; column-gap: 16px; min-height: 54px; padding: 0; border: 0; background: none; box-shadow: none; text-align: left; transform: none; }
+    .app #scelte .card .ic { grid-column: 1; grid-row: 1 / 3; align-self: center; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--tinta); color: var(--accent); font-size: 1.25rem; margin: 0; }
+    .app #scelte .card > b { grid-column: 2; font-size: 16px; font-weight: 500; align-self: end; }
+    .app #scelte .card > small { grid-column: 2; font-size: 13px; margin: 0; align-self: start; }
+    .app #scelte .card .tutCardTesto { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+    .app #scelte .card .tutCardTesto b { font-size: 16px; font-weight: 500; }
+    .app #scelte .card .tutCardTesto small { display: block; font-size: 13px; }
+    .app #scelte .tutCardNuovo { display: none; }
+    .app #scelte .card::after { content: "›"; grid-column: 3; grid-row: 1 / 3; align-self: center; color: var(--muted); font-size: 20px; }
     /* la partita aperta */
-    .app #boxPronto:not(.hide) { flex: 1 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 1fr auto auto auto 1fr auto auto; margin: 0; padding: 0; border: 0; background: none; }
+    .app #boxPronto:not(.hide) { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; border: 0; background: none; }
+    .app #boxPronto::before { content: ""; grid-column: 1; grid-row: 1 / 3; }
     .app #prontoRighe, .app #boxPronto > .row:has(> #vai) { display: contents; }
-    .app #prontoCamp, .app #prontoRighe > input { display: none !important; }
+    .app #prontoCamp, .app #prontoRighe > input, .app #prontoRighe > .copia { display: none !important; }
     .app #prontoRighe:has(> .codiceGrande) > span { display: none; }
-    .app #prontoRighe > span { grid-area: 3 / 1 / 4 / -1; text-align: center; }
-    .app #prontoTit { grid-area: 2 / 1 / 3 / -1; text-align: center; color: var(--muted); font-size: 15px; font-weight: 500; letter-spacing: 0; text-transform: none; margin: 0 0 8px; }
-    .app #prontoTit[data-camp]::after { content: " · " attr(data-camp); }
-    .app .codiceGrande { grid-area: 3 / 1 / 4 / -1; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--text); cursor: pointer; font: 700 18px/1.45 ui-monospace, Menlo, monospace; }
-    .app .codiceGrande span { max-width: 100%; overflow-wrap: anywhere; }
-    .app .codiceGrande small { margin-top: 6px; color: var(--muted); font: 400 13px/1.4 system-ui, -apple-system, sans-serif; }
-    .app #boxPronto :is(.copia, .condividi, .nuovo, #pannello) { grid-row: 4; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px; margin-top: 18px; padding: 0 2px; border: 0; background: none; color: var(--muted); font-size: 12px; line-height: 1.3; }
-    .app #boxPronto :is(.copia, .condividi, .nuovo, #pannello)::before { content: ""; flex: none; width: 58px; height: 58px; border-radius: 50%; background: var(--morbido); box-shadow: var(--ombra); }
-    .app #boxPronto :is(.copia, .condividi, .nuovo, #pannello)::after { content: ""; position: absolute; top: 18px; left: 50%; width: 22px; height: 22px; margin-left: -11px; background: var(--text); -webkit-mask: var(--icona) center / contain no-repeat; mask: var(--icona) center / contain no-repeat; }
-    .app #boxPronto .copia { grid-column: 1; --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='11' height='11' rx='2'/%3E%3Cpath d='M5 15V5a2 2 0 0 1 2-2h8'/%3E%3C/svg%3E"); }
-    .app #boxPronto .condividi { grid-column: 2; --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/%3E%3C/svg%3E"); }
-    .app #boxPronto .nuovo { grid-column: 3; --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2 6M20 5v6h-6'/%3E%3C/svg%3E"); }
-    .app #boxPronto #pannello { grid-column: 4; --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h10'/%3E%3C/svg%3E"); }
-    .app #boxPronto:not(:has(.copia)) #pannello { grid-column: 1 / -1; }
-    .app #boxPronto #vai { grid-area: 6 / 1 / 7 / -1; min-height: 56px; border-radius: 999px; box-shadow: var(--ombra); font-size: 17px; font-weight: 700; }
-    .app #boxPronto #vai::after { content: " →"; }
-    .app #boxPronto #ferma { grid-area: 7 / 1 / 8 / -1; min-height: 44px; margin-top: 4px; border: 0; background: none; color: var(--bad); font-weight: 600; }
-    /* in fondo: tre voci leggere con la loro icona */
-    .app .linkCasa { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; margin-top: auto; padding-top: 14px; }
-    .app .linkCasa > * { margin: 0 !important; padding: 0 !important; border: 0; background: none; text-align: center; }
-    .app .linkCasa :is(a, summary) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 52px; color: var(--muted); opacity: 1; font-size: 12px; text-decoration: none; list-style: none; }
+    .app #prontoRighe > span { grid-area: 3 / 1; margin-top: 12px; }
+    .app #prontoTit { grid-area: 1 / 1; align-self: end; position: relative; margin: 0; padding: 0 22px 4px; color: #fff; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+    .app #prontoTit::before { content: "● "; }
+    .app #prontoTit[data-camp]::after { content: attr(data-camp); display: block; margin-top: 8px; font-size: 32px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+    .app #boxPronto #vai { grid-area: 2 / 1; position: relative; margin: 8px 22px 18px; }
+    .app #boxPronto :is(.condividi, .nuovo, #pannello, #ferma) { display: flex; align-items: center; justify-content: flex-start; gap: 16px; min-height: 52px; padding: 0; border: 0; background: none; color: var(--text); font-size: 16px; font-weight: 400; text-align: left; }
+    .app #boxPronto :is(.condividi, .nuovo, #pannello, #ferma)::before, .app .codiceGrande::before { content: ""; flex: none; width: 40px; height: 40px; border-radius: 14px; background: var(--tinta); }
+    .app #boxPronto :is(.condividi, .nuovo, #pannello, #ferma), .app .codiceGrande { position: relative; }
+    .app #boxPronto :is(.codiceGrande, .condividi, .nuovo, #pannello, #ferma)::after { content: ""; position: absolute; left: 10px; top: 50%; width: 20px; height: 20px; margin-top: -10px; background: var(--accent); -webkit-mask: var(--icona) center / contain no-repeat; mask: var(--icona) center / contain no-repeat; }
+    .app #boxPronto .codiceGrande { grid-area: 3 / 1; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 16px; margin-top: 12px; padding: 4px 0; border: 0; border-radius: 0; background: none; color: var(--text); text-align: left; position: relative; cursor: pointer; font: inherit; --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='11' height='11' rx='2'/%3E%3Cpath d='M5 15V5a2 2 0 0 1 2-2h8'/%3E%3C/svg%3E"); }
+    .app .codiceGrande::before { grid-column: 1; grid-row: 1 / span 6; align-self: center; }
+    .app .codiceGrande span { grid-column: 2; font: 700 18px/1.4 ui-monospace, Menlo, monospace; white-space: nowrap; }
+    .app #boxPronto .codiceGrande { padding-right: 52px; }
+    .app #boxPronto .codiceTutto { grid-area: 3 / 1; justify-self: end; align-self: center; display: block; position: relative; z-index: 1; width: 44px; height: 44px; margin-top: 12px; padding: 0; border: 0; border-radius: 50%; background: var(--tinta); }
+    .app .codiceTutto::after { content: ""; position: absolute; inset: 12px; background: var(--accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center / contain no-repeat; }
+    .app .codiceGrande small { grid-column: 2; margin-top: 2px; color: var(--muted); font-size: 13px; }
+    .app #boxPronto .condividi { grid-area: 4 / 1; --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/%3E%3C/svg%3E"); }
+    .app #boxPronto .nuovo { grid-area: 5 / 1; --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2 6M20 5v6h-6'/%3E%3C/svg%3E"); }
+    .app #boxPronto #pannello { grid-area: 6 / 1; --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h10'/%3E%3C/svg%3E"); }
+    .app #boxPronto #ferma { grid-area: 7 / 1; color: var(--bad); --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v9M6.5 7a8 8 0 1 0 11 0'/%3E%3C/svg%3E"); }
+    .app #boxPronto #ferma::before { background: none; }
+    .app #boxPronto #ferma::after { background: var(--bad); }
+    /* in fondo: tre voci di solo testo */
+    .app .linkCasa { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-top: auto; padding-top: 8px; }
+    .app .linkCasa > * { margin: 0 !important; padding: 0 !important; border: 0; background: none; }
+    .app .linkCasa :is(a, summary) { display: flex; align-items: center; min-height: 44px; color: var(--muted); opacity: 1; font-size: 13px; text-decoration: none; list-style: none; }
     .app .linkCasa summary::-webkit-details-marker { display: none; }
-    .app .linkCasa :is(a, summary)::before { content: ""; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--icona) center / contain no-repeat; mask: var(--icona) center / contain no-repeat; }
-    .app #discordRiga { --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v11H9l-5 4z'/%3E%3C/svg%3E"); }
-    .app #privacyRiga { --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E"); }
-    .app #dettagli { --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l3-7 4 14 3-7h4'/%3E%3C/svg%3E"); }
-    .app #dettagli[open] { grid-column: 1 / -1; }
-    .app footer { margin-top: 10px; font-size: 11px; }
+    .app #dettagli[open] { flex-basis: 100%; }
+    .app footer { margin-top: 2px; font-size: 12px; }
     .app #piede .lungo { display: none; }
   }
   @media (pointer: coarse) and (orientation: portrait) and (max-width: 520px) {
-    .app .wrap:has(> #scelte:not(.hide)) > header > #sottotitolo { margin: auto 0 36px; color: var(--text); font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; max-width: 8em; align-self: center; }
-    .app .wrap:has(> #boxPronto:not(.hide)) > header > #sottotitolo { display: none; }
+    .app #eroe { height: clamp(200px, 30dvh, 256px); }
+    .app #eroe + #scelte { margin-top: 20px; }
+    .app #boxPronto:not(.hide) { flex: none; grid-template-rows: minmax(140px, auto) auto; }
+    .app #boxPronto #ferma { margin-top: 24px; }
+    .app #prontoTit { padding-top: 28px; }
     .app #campLista { flex: none; max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain; }   /* tante campagne: scorre l'elenco, non la pagina */
     .app #boxCamp:not(.hide) { flex: 1 0 auto; display: flex; flex-direction: column; }
     .app #boxCamp > #campNota { margin-top: auto; padding-top: 12px; }
   }
+  /* iPhone piccoli (SE, mini): righe più basse, per non dover scorrere */
+  @media (pointer: coarse) and (orientation: portrait) and (max-width: 520px) and (max-height: 720px) {
+    .app .logo { margin-bottom: 4px; }
+    .app #boxPronto:not(.hide) { grid-template-rows: minmax(0, auto) auto; }
+    .app #prontoTit { padding-top: 16px; }
+    .app #prontoTit[data-camp]::after { margin-top: 4px; font-size: 26px; }
+    .app #boxPronto #vai { min-height: 46px; margin-bottom: 14px; }
+    .app #boxPronto .codiceGrande { margin-top: 6px; }
+    .app #boxPronto :is(.condividi, .nuovo, #pannello, #ferma) { min-height: 44px; }
+    .app #boxPronto #ferma { margin-top: 10px; }
+  }
   @media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
-    .app body { padding-inline: max(56px, env(safe-area-inset-left)) max(56px, env(safe-area-inset-right)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+    .app body { padding: 8px max(56px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(56px, env(safe-area-inset-left)); }
     .app #ingranaggio { right: max(56px, env(safe-area-inset-right)); top: 8px; }
-    .app body { padding-top: 8px; }
-    .app .wrap:has(> #scelte:not(.hide)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 48px; }
-    .app .wrap:has(> #scelte:not(.hide)) > * { grid-column: 1 / -1; }
-    .app .wrap:has(> #scelte:not(.hide)) > header > * { grid-column: 1; }
-    .app .wrap:has(> #scelte:not(.hide)) > header > #sottotitolo { grid-row: 2; align-self: center; justify-self: start; max-width: 8em; margin: 0; text-align: left; color: var(--text); font-size: 24px; font-weight: 800; line-height: 1.15; }
-    .app .wrap > #scelte:not(.hide) { grid-column: 2; grid-row: 2; align-self: center; gap: 8px; }
-    .app #scelte .card { min-height: 50px; }
-    .app #scelte .card.tutCard { min-height: 36px; }
-    .app .wrap:has(> #boxPronto:not(.hide)) > header > #sottotitolo { display: none; }
+    .app #temaBtn { right: calc(max(56px, env(safe-area-inset-right)) + 54px); top: 8px; }
     .app .logo { margin: 0; }
     .app .wrap:has(> #boxCamp:not(.hide)) > header > #sottotitolo { display: none; }
-    .app #boxPronto:not(.hide) { grid-template-columns: repeat(4, minmax(0, 1fr)) 24px minmax(0, 4.2fr); grid-template-rows: 1fr auto auto auto 1fr; }
-    .app #prontoTit, .app .codiceGrande, .app #prontoRighe > span { grid-column: 1 / 5; }
-    .app #prontoTit { margin-bottom: 2px; }
-    .app .codiceGrande { font-size: 15px; line-height: 1.4; }
-    .app .codiceGrande small { margin-top: 2px; }
-    .app #boxPronto :is(.copia, .condividi, .nuovo, #pannello) { margin-top: 10px; }
-    .app #boxPronto :is(.copia, .condividi, .nuovo, #pannello)::before { width: 52px; height: 52px; }
-    .app #boxPronto :is(.copia, .condividi, .nuovo, #pannello)::after { top: 15px; }
-    .app #boxPronto:not(:has(.copia)) #pannello { grid-column: 1 / 5; }
-    .app #boxPronto #vai { grid-area: 3 / 6 / 4 / 7; align-self: center; }
-    .app #boxPronto #ferma { grid-area: 4 / 6 / 5 / 7; align-self: center; }
-    .app .linkCasa { padding-top: 4px; }
-    .app .linkCasa :is(a, summary) { flex-direction: row; min-height: 40px; }
-    .app .linkCasa :is(a, summary)::before { width: 18px; height: 18px; }
+    .app .wrap:has(> #scelte:not(.hide)) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr auto; column-gap: 28px; }
+    .app .wrap:has(> #scelte:not(.hide)) > * { grid-column: 1 / -1; }
+    .app .wrap:has(> #scelte:not(.hide)) > header > * { grid-column: 1; }
+    .app .wrap:has(> #scelte:not(.hide)) > #eroe { grid-column: 1; grid-row: 2; }
+    .app .wrap:has(> #scelte:not(.hide)) > #scelte { grid-column: 2; grid-row: 2; align-self: center; gap: 12px; }
+    .app #scelte .card { min-height: 48px; }
+    .app #boxPronto:not(.hide) { flex: 1 0 auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; grid-template-rows: repeat(5, auto); align-content: center; }
+    .app #boxPronto::before { grid-row: 1 / 6; }
+    .app #prontoTit { grid-area: 1 / 1 / 4 / 2; }
+    .app #boxPronto #vai { grid-area: 4 / 1 / 6 / 2; align-self: start; }
+    .app #boxPronto .codiceGrande { grid-area: 1 / 2; margin: 0; }
+    .app #boxPronto .codiceTutto { grid-area: 1 / 2; margin: 0; }
+    .app #boxPronto .condividi { grid-area: 2 / 2; }
+    .app #boxPronto .nuovo { grid-area: 3 / 2; }
+    .app #boxPronto #pannello { grid-area: 4 / 2; }
+    .app #boxPronto #ferma { grid-area: 5 / 2; margin-top: 14px; }
+    .app #prontoRighe > span { grid-area: 1 / 2; }
+    .app #boxPronto :is(.condividi, .nuovo, #pannello, #ferma) { min-height: 42px; }
+    .app #boxPronto :is(.condividi, .nuovo, #pannello, #ferma)::before { width: 36px; height: 36px; margin-inline: 2px; }
+    .app .linkCasa { padding-top: 0; }
+    .app .linkCasa :is(a, summary) { min-height: 36px; }
     .app footer { display: none; }
     /* l'elenco delle campagne a sinistra (scorre lui), i pulsanti a destra */
     .app #boxCamp:not(.hide) { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); column-gap: 14px; align-content: start; align-items: start; }
@@ -327,6 +378,9 @@
     .app #boxCamp > .row:has(> #campNuova) > .sp { display: none; }
     .app #boxCamp > .row:has(> #campNuova) > button { padding-block: 8px; }
     .app #boxCamp > .note { grid-column: 2; grid-row: 3; margin-top: 8px; font-size: .72rem; line-height: 1.35; max-height: 2.7em; overflow-y: auto; }
+  }
+  @media (pointer: coarse) and (orientation: landscape) and (max-height: 380px) {
+    .app .wrap:has(> #scelte:not(.hide)) > #scelte { gap: 8px; }
   }
   /* dentro l'elenco delle campagne o il codice, collegamenti e versione si fanno da parte: restano sulla home */
   @media (pointer: coarse) and (max-width: 520px), (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
@@ -419,6 +473,13 @@
 </head>
 <body>
 <script>try { window.ATTESA_HOME = LibreAttesa.schermata('Un momento…', { id: 'attesaHome' }); } catch (e) {}</script>
+<button id="temaBtn" type="button">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+    <mask id="temaMorso"><rect x="-4" y="-4" width="32" height="32" fill="#fff"/><circle class="morso" cx="17" cy="7" r="7" fill="#000"/></mask>
+    <g mask="url(#temaMorso)"><circle class="disco" cx="12" cy="12" r="9" fill="currentColor" stroke="none"/></g>
+    <g class="raggi"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></g>
+  </svg>
+</button>
 <button id="ingranaggio" type="button" aria-label="Impostazioni" title="Impostazioni">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.650 1.650 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
 </button>
@@ -588,6 +649,12 @@
     </div>
   </div>
 
+  <div id="eroe">
+    <small id="eroeSopra"></small>
+    <b id="eroeNome" data-noi18n></b>
+    <button class="b" id="eroeVai"></button>
+  </div>
+
   <div class="cards" id="scelte">
     <button class="card" data-go="solo" aria-label="Gioco da solo">
       <span class="ic"><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.1" fill="currentColor" stroke="none"/></svg></span><b>Gioco da solo</b>
@@ -684,6 +751,15 @@
     <div class="stato"><span class="spin" id="lavoroAnello"></span><span id="lavoroTesto">Un attimo…</span></div>
     <p class="err hide" id="errore"></p>
   </div>
+
+  <dialog class="codiceIntero" id="codiceIntero">
+    <h2>Codice della partita</h2>
+    <p id="codiceInteroTesto" data-noi18n></p>
+    <form method="dialog" class="row">
+      <button type="button" class="b go" id="codiceInteroCopia">Copia</button>
+      <button class="b">Chiudi</button>
+    </form>
+  </dialog>
 
   <div class="box hide" id="boxPronto">
     <h2 id="prontoTit">Pronto</h2>
@@ -789,15 +865,18 @@ function disegna() {
         cp.classList.add('copia'); nuovo.classList.add('nuovo');
         // sul telefono nell'app: il codice si legge tutto, su più righe, e si tocca per copiarlo
         const codice = document.createElement('button');
-        codice.type = 'button'; codice.className = 'codiceGrande'; codice.onclick = () => cp.onclick();
-        for (const pezzo of (S.invito || S.sessionId).match(/.{1,24}/g)) {
-          const sp = document.createElement('span'); sp.dataset.noi18n = ''; sp.textContent = pezzo; codice.append(sp);
-        }
+        codice.type = 'button'; codice.className = 'codiceGrande'; codice.onclick = async () => { await cp.onclick(); come.textContent = 'Copiato'; setTimeout(() => come.textContent = 'Tocca il codice per copiarlo', 1400); };
+        const intero = S.invito || S.sessionId;
+        const corto = document.createElement('span'); corto.dataset.noi18n = ''; corto.textContent = intero.slice(0, 8) + '…' + intero.slice(-4); codice.append(corto);
+        const tutto = document.createElement('button');
+        tutto.type = 'button'; tutto.className = 'codiceTutto'; tutto.title = 'Vedi il codice intero'; tutto.setAttribute('aria-label', 'Vedi il codice intero');
+        tutto.onclick = () => mostraCodice();
         const come = document.createElement('small'); come.textContent = 'Tocca il codice per copiarlo'; codice.append(come);
-        righe.append(inp, codice, cp, nuovo);
+        righe.append(inp, codice, tutto, cp, nuovo);
         if (NAT.disponibile) {
           const sh = document.createElement('button');
-          sh.className = 'b condividi'; sh.textContent = 'Condividi';
+          sh.className = 'b condividi';
+          for (const [c, t] of [['soloTel', 'Condividi il codice'], ['soloLargo', 'Condividi']]) { const x = document.createElement('span'); x.className = c; x.textContent = t; sh.append(x); }
           sh.onclick = () => NAT.condividiTesto('Ecco il codice per entrare nella partita di LIBRE VTT:\n' + (S.invito || S.sessionId), 'Codice della partita');
           righe.append(sh);
         }
@@ -1139,6 +1218,7 @@ async function eliminaCampagna(c) {
 }
 function scegliCampagna(path) {
   erroreCamp('');
+  if (campModo === 'solo' || campModo === 'host') { try { localStorage.setItem('libre-modo', campModo); } catch {} }   // «Continua» riapre allo stesso modo
   const c = ultimaLista.find(x => x.path === path);
   if (c && c.campagna && !c.sistema && !c.vecchia && (campModo === 'solo' || campModo === 'host')) { chiediSistema(c); return; }
   // per condurre serve anche il collegamento a distanza: lo si prepara e poi si riparte da qui
@@ -1334,6 +1414,40 @@ async function primaDiEntrare(vai) {
   }
   vai();
 }
+// ---------- sul telefono: il codice intero in un riquadro al centro ----------
+function mostraCodice() {
+  const intero = S.invito || S.sessionId;
+  $('codiceInteroTesto').replaceChildren(...intero.match(/.{1,24}/g).map(x => { const e = document.createElement('span'); e.textContent = x; return e; }));
+  $('codiceInteroCopia').textContent = 'Copia';
+  $('codiceIntero').showModal();
+}
+$('codiceInteroCopia').onclick = async () => { try { await navigator.clipboard.writeText(S.invito || S.sessionId); $('codiceInteroCopia').textContent = 'Copiato'; } catch {} };
+$('codiceIntero').onclick = e => { if (e.target === $('codiceIntero')) $('codiceIntero').close(); };   // un tocco fuori chiude
+
+// ---------- sul telefono: l'ultima campagna in primo piano, «Continua» la riapre ----------
+let eroeCamp = null;
+async function disegnaEroe() {
+  const tr = window.tr || (x => x);
+  const r = await fetch('/api/campagne').then(r => r.json()).catch(() => null);
+  if (!r) return;
+  const buone = (r.lista || []).filter(c => c.esiste);
+  const ultima = buone.find(c => c.path === r.ultima);
+  eroeCamp = ultima || buone.sort((a, b) => b.modificata - a.modificata)[0] || null;
+  let modo = 'solo'; try { modo = localStorage.getItem('libre-modo') || 'solo'; } catch {}
+  $('eroeSopra').textContent = !eroeCamp ? tr('Nessuna campagna ancora')
+    : [tr(ultima ? 'Ultima campagna' : 'Campagna'), tr(quando(eroeCamp.modificata)), ultima && modo === 'host' ? tr('conduci tu') : ''].filter(Boolean).join(' · ');
+  $('eroeNome').textContent = eroeCamp ? eroeCamp.nome : tr('La tua prima campagna');
+  $('eroeVai').textContent = tr(eroeCamp ? 'Continua' : 'Crea la campagna');
+}
+$('eroeVai').onclick = async () => {
+  let modo = 'solo'; try { modo = localStorage.getItem('libre-modo') || 'solo'; } catch {}
+  await apriCampagne(modo);
+  if (eroeCamp) scegliCampagna(eroeCamp.path); else $('campNuova').click();
+};
+new MutationObserver(() => { if (!$('scelte').classList.contains('hide')) disegnaEroe(); }).observe($('scelte'), { attributeFilter: ['class'] });
+addEventListener('lingua', () => disegnaEroe());
+disegnaEroe();
+
 const entraAlTavolo = () => primaDiEntrare(() => { passa(); location.href = urlTavolo(); });
 $('vai').onclick = entraAlTavolo;
 // Il pannello si apre in una finestra sua, come un'app: la apre l'avviatore (vedi /api/pannello). Senza Chrome o
@@ -1394,6 +1508,7 @@ function prefDaServer(p, fs) {
 }
 function applicaPref() {
   document.documentElement.dataset.tema = PREF.tema === 'system' ? '' : (PREF.tema || 'dark');
+  segnaTema();
   const s = (PREF.scala || 100) / 100;
   if (NAT.disponibile) {                       // telefono: si ingrandisce la pagina intera, tocchi compresi
     const v = document.querySelector('meta[name=viewport]');
@@ -1406,6 +1521,25 @@ function applicaPref() {
   }
   if ($('impostazioni').open) disegnaPref();
 }
+// il tema che si vede davvero (con «Sistema» decide il telefono): da lì il sole o la luna
+const luceSistema = matchMedia('(prefers-color-scheme: light)');
+function segnaTema() {
+  const t = document.documentElement.dataset.tema, chiaro = t ? t === 'light' : luceSistema.matches;
+  document.documentElement.classList.toggle('chiaro', chiaro);
+  const nome = chiaro ? 'Passa al tema scuro' : 'Passa al tema chiaro';
+  $('temaBtn').title = (window.tr || (x => x))(nome); $('temaBtn').setAttribute('aria-label', $('temaBtn').title);
+}
+luceSistema.addEventListener('change', segnaTema);
+addEventListener('lingua', segnaTema);
+let fineCambio = 0;
+$('temaBtn').onclick = () => {
+  const radice = document.documentElement;
+  radice.classList.add('cambioTema'); void radice.offsetWidth;        // prima la transizione, poi i colori nuovi
+  PREF.tema = radice.classList.contains('chiaro') ? 'dark' : 'light';
+  applicaPref(); mandaPref({ tema: PREF.tema });
+  clearTimeout(fineCambio); fineCambio = setTimeout(() => radice.classList.remove('cambioTema'), 1000);
+};
+segnaTema();
 const premuto = (box, v) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
 function bottoniLingua(box, fn) {
   box.replaceChildren(...Object.entries(I18N.lingue).map(([k, nome]) => {
