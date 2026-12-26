@@ -2278,7 +2278,7 @@
       portals: P.porte.filter(m => perScena || !m.segreta).map(m => ({ position: apri((m.x1 + m.x2) / 2, (m.y1 + m.y2) / 2), bounds: [apri(m.x1, m.y1), apri(m.x2, m.y2)], rotation: 0, closed: !m.aperta, freestanding: false, libre_sp: spPorta(m), ...(m.segreta ? { libre_segreta: true } : perScena ? { libre_disegno: true } : {}) })),
       ...(perScena && P.libera ? { libre_senza_griglia: true } : {}),
       ...(P.esa && !P.libera ? { libre_griglia: { forma: 6, rot: P.esa.rot, x: P.esa.x || 0, y: P.esa.y || 0 } } : {}),
-      ...(perScena ? { libre_disegno_scena: true } : {}),
+      ...(perScena ? { libre_disegno_scena: true, libre_notte: !!(P.atm && P.atm.notte > 0) } : {}),
       lights: (P.fx.on && !P.fx.dinamiche ? [] : fuochi(P)).map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
       ...(perScena ? { libre_ombre: oggettiAlti() } : {}),
       environment: { baked_lighting: true, ambient_light: 'ffffffff' }, image: c.toDataURL('image/png').split(',')[1]
@@ -2353,7 +2353,7 @@
       if (typeof scenaDaUvtt !== 'function' || document.documentElement.classList.contains('vista-giocatore')) throw new Error(T('Qui non si possono creare scene.'));
       const nome = String(opz.nome || 'mappa').slice(0, 40);
       const nuova = newScene(nome, 'map');
-      let alti = []; try { alti = JSON.parse(testo).libre_ombre || []; } catch { }
+      let alti = [], notte = false; try { const d = JSON.parse(testo); alti = d.libre_ombre || []; notte = !!d.libre_notte; } catch { }
       await scenaDaUvtt(new File([testo], nome + '.dd2vtt'), nuova);
       if (typeof reload === 'function') await reload();    // l'immagine compare subito nella scheda Immagini
       let sc = scenes.find(s => s.id === opz.scena);
@@ -2365,7 +2365,7 @@
       const sagome = {}, nomeForma = f => { if (!f || !String(f).startsWith('data:')) return f; let h = 2166136261; for (let i = 0; i < f.length; i++) h = Math.imul(h ^ f.charCodeAt(i), 16777619); const n = 's:' + (h >>> 0).toString(36); sagome[n] = f; return n; };
       const ombre = alti.slice(0, 2000).map(o => ({ x: tondo(b.x + o.x * k), y: tondo(b.y + o.y * k), w: tondo(o.w * k), h: tondo(o.h * k), a: tondo(o.a), alt: tondo(o.alt * k), ...(o.f ? { f: nomeForma(o.f) } : {}) }));
       // sc.mm: cosa ha messo il map maker (immagine, muri e luci), per cambiare solo quello la volta dopo
-      const esa = nuova.mmForma, fatti = () => ({ ...(esa ? { esa: true } : {}), img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre, sagome });
+      const esa = nuova.mmForma, fatti = () => ({ ...(esa ? { esa: true } : {}), notte, img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre, sagome });
       if (sc && sc.bg && !sc.mm) sc = null;                // ha un'immagine sua, non del map maker: non si tocca
       if (!sc) { sc = nuova; for (let i = 1; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 28)} (${T('mappa')}${i > 1 ? ' ' + i : ''})`; sc.mm = fatti(); delete sc.mmImg; delete sc.mmForma; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
@@ -2391,6 +2391,43 @@
       return sc.id;
     };
     const r = coda.then(fai); coda = r.catch(() => { }); return r;
+  }
+  // ---- giorno e notte dal tavolo (ora.js): si ridipinge la mappa della scena con l'altra atmosfera ----
+  let pronto = null;                                      // il catalogo degli oggetti, caricato una volta sola
+  let catalogoPronto = () => pronto || (pronto = caricaCatalogo().then(() => caricaMiei()));
+  let documentoSalvato = id => { if (P.di === id && !vuota(P)) return P; const d = leggiScena(id); return d && !vuota(d) ? d : null; };
+  // la mappa della scena è dipinta di notte? (null: il suo documento non è in questo browser)
+  function notteDoc(id) { const d = documentoSalvato(id); return d ? !!(d.atm && d.atm.notte > 0) : null; }
+  function segnaAtmosfera(id, atm, atmGiorno) {
+    const d = documentoSalvato(id); if (!d) return;
+    d.atm = { ...atm }; if (atmGiorno) d.atmGiorno = atmGiorno;
+    if (d === P) { scrivi(); if (radice) { aggiornaUI(); ridisegna(); } }
+    else {
+      const t = JSON.stringify(d), k = chiaveScena(id);
+      try { localStorage.setItem(k, t); } catch { }
+      if (window.SuDisco) window.SuDisco.progetto.salva(id, k, t);      // con il programma il progetto sta anche nella campagna
+    }
+  }
+  // usa «d» al posto del progetto aperto, il tempo di un disegno (tutto sincrono)
+  function conDocumento(d, fai) { const p = P, dd = D; P = D = d; try { return fai(); } finally { P = p; D = dd; } }
+  async function ora(id, notte) {
+    const doc = documentoSalvato(id); if (!doc) return false;
+    await catalogoPronto();
+    const d = clona(doc); if (!valido(d)) return false;
+    const giorno = doc.atm && doc.atm.notte > 0 ? doc.atmGiorno : doc.atm;   // il giorno di prima (tramonto, calda…) torna com'era
+    d.atm = { notte: 0, ...(notte ? ATMOSFERE.find(a => a[0] === 'Notte')[1] : giorno || ATMOSFERE[0][1]) };
+    // le immagini si caricano man mano che il disegno le chiede: si ridisegna finché non ne manca nessuna
+    for (let giro = 0; giro < 4; giro++) {
+      conDocumento(d, () => immagineProgetto(true));
+      const mancano = [...immagini.values()].filter(i => i.serve && !i.complete);
+      if (!mancano.length) break;
+      await Promise.race([Promise.all(mancano.map(i => i.decode().catch(() => { }))), new Promise(ok => setTimeout(ok, 8000))]);
+    }
+    const testo = conDocumento(d, () => JSON.stringify(uvtt(true)));
+    await ricevi(testo, { nome: d.nome || T('Mappa'), scena: id });
+    segnaAtmosfera(id, d.atm, giorno);
+    if (finestra && !finestra.closed) try { finestra.LibreMapMaker.segnaAtmosfera(id, d.atm, giorno); } catch { }
+    return true;
   }
   // ---- copie di sicurezza (vedi map-maker-copie.js): le tiene la finestra del tavolo ----
   let copie = () => { if (!FINESTRA || SOLA) return window.LibreMapCopie; try { return window.opener && !window.opener.closed ? window.opener.LibreMapCopie : null; } catch { return null; } };
@@ -3139,7 +3176,7 @@
         radice.remove(); radice = null; cv = null; api.gen = null; PV = null; hook = null; sopra = null;
         if (aperto) apriEditor();
       });
-      caricaCatalogo().then(() => caricaMiei());
+      catalogoPronto();
     }
     if (!radice) costruisci();
     radice.hidden = false;
@@ -3186,6 +3223,7 @@
     livNuovo: [() => livNuovo, v => { livNuovo = v; }], muovi: [() => muovi, v => { muovi = v; }], su: [() => su, v => { su = v; }], rotella: [() => rotella, v => { rotella = v; }],
     tasto: [() => tasto, v => { tasto = v; }], muriTagliati: [() => muriTagliati, v => { muriTagliati = v; }], spPorta: [() => spPorta, v => { spPorta = v; }], campioniVie: [() => campioniVie, v => { campioniVie = v; }], suVia: [() => suVia, v => { suVia = v; }], immagineProgetto: [() => immagineProgetto, v => { immagineProgetto = v; }], uvtt: [() => uvtt, v => { uvtt = v; }],
     esporta: [() => esporta, v => { esporta = v; }], programmaVivo: [() => programmaVivo, v => { programmaVivo = v; }], applica: [() => applica, v => { applica = v; }], ricevi: [() => ricevi, v => { ricevi = v; }],
+    catalogoPronto: [() => catalogoPronto, v => { catalogoPronto = v; }], documentoSalvato: [() => documentoSalvato, v => { documentoSalvato = v; }], notteDoc: [() => notteDoc, v => { notteDoc = v; }], segnaAtmosfera: [() => segnaAtmosfera, v => { segnaAtmosfera = v; }], conDocumento: [() => conDocumento, v => { conDocumento = v; }], ora: [() => ora, v => { ora = v; }],
     giroCopie: [() => giroCopie, v => { giroCopie = v; }], avviaCopie: [() => avviaCopie, v => { avviaCopie = v; }], apriCopie: [() => apriCopie, v => { apriCopie = v; }], ripristina: [() => ripristina, v => { ripristina = v; }],
     salvaCampagna: [() => salvaCampagna, v => { salvaCampagna = v; }], nelBackup: [() => nelBackup, v => { nelBackup = v; }], inFinestra: [() => inFinestra, v => { inFinestra = v; }], avviso: [() => avviso, v => { avviso = v; }],
     leggiProgetto: [() => leggiProgetto, v => { leggiProgetto = v; }], dbFai: [() => dbFai, v => { dbFai = v; }], caricaMiei: [() => caricaMiei, v => { caricaMiei = v; }], salvaMio: [() => salvaMio, v => { salvaMio = v; }],
@@ -3236,7 +3274,7 @@
     /** rifà l'interfaccia (dopo aver aggiunto strumenti, terreni o oggetti) */
     ricostruisci() { if (!radice) return; const aperto = !radice.hidden; if (api.gen) api.gen.chiudi(); radice.remove(); radice = null; cv = null; api.gen = null; PV = null; hook = null; sopra = null; if (aperto) apriEditor(); }
   };
-  window.LibreMapMaker = { apri: () => apriEditor(), vai: id => passa(id),
+  window.LibreMapMaker = { ora: (id, n) => ora(id, n), notteDoc: id => notteDoc(id), segnaAtmosfera: (id, a, g) => segnaAtmosfera(id, a, g), apri: () => apriEditor(), vai: id => passa(id),
     scene: () => ({ attuale: cur ? cur.id : null, lista: scenes.map(s => ({ id: s.id, nome: s.name, sua: !!(s.bg && !s.mm) })) }), chiudi: () => chiudi(), applica: (testo, opz) => ricevi(testo, opz), interni };
   // nella finestra a parte i plugin stanno nel tavolo: gli si presentano questi interni
   if (FINESTRA) { try { const stacca = window.opener.LIBRE.registry.addTarget(interni); addEventListener('pagehide', () => stacca()); } catch { } }

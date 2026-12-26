@@ -1002,7 +1002,8 @@ function mapMenu(e) {
     { label: '⟦roundPushpin⟧ Ping qui', fn: () => startPing(e.clientX, e.clientY, { pieno: true }) },
     ...(typeof isMaster !== 'function' || isMaster() ? [
       { label: '⟦peopleHoldingHands⟧ Piazza il party', fn: () => piazzaParty((e.clientX - view.x) / view.s, (e.clientY - view.y) / view.s) },
-      { label: '⟦pushpin⟧ Piazza la puntina', fn: () => piazzaPuntina((e.clientX - view.x) / view.s, (e.clientY - view.y) / view.s) }
+      { label: '⟦pushpin⟧ Piazza la puntina', fn: () => piazzaPuntina((e.clientX - view.x) / view.s, (e.clientY - view.y) / view.s) },
+      ...(window.OraScena ? [OraScena.adesso() === 'notte' ? { label: '⟦sun⟧ Fai giorno', fn: () => OraScena.metti('giorno') } : { label: '⟦newMoon⟧ Fai notte', fn: () => OraScena.metti('notte') }] : [])
     ] : []),
     { label: 'Centra tutta la mappa', fn: () => fitView(true) },
     '-',

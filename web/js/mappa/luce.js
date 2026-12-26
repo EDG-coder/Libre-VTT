@@ -232,6 +232,7 @@
     aggancia();
     const v = vistaOra();
     disegnaOmbre(v);
+    if (typeof disegnaOra === 'function') disegnaOra();
     const fog = cur && cur.fog;
     velaAnteprima(v);
     if (!v) { tela.hidden = tinta.hidden = true; ultimoDisegno = null; return; }
@@ -1046,6 +1047,7 @@
     const n = !!(f && f.on), lu = !!(l && l.on);
     return n && lu ? 'entrambe' : lu ? 'luce' : n ? 'nebbia' : 'tutto';
   }
+  window.luceSincronizza = () => sincronizza();
   function partyDiScena() {
     return [...world.querySelectorAll('.photo')].filter(p => (p.dataset.layer || 'tokens') === 'tokens' && !p._shape);
   }
