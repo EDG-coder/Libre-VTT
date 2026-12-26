@@ -318,9 +318,6 @@
     .app #boxCamp:not(.hide) { flex: 1 0 auto; display: flex; flex-direction: column; }
     .app #boxCamp > #campNota { margin-top: auto; padding-top: 12px; }
   }
-  @media (pointer: coarse) and (orientation: landscape) and (max-height: 380px) {
-    .app .wrap:has(> #scelte:not(.hide)) > #scelte { gap: 8px; }
-  }
   /* iPhone piccoli (SE, mini): righe più basse, per non dover scorrere */
   @media (pointer: coarse) and (orientation: portrait) and (max-width: 520px) and (max-height: 720px) {
     .app .logo { margin-bottom: 4px; }
@@ -368,6 +365,9 @@
     .app #boxCamp > .row:has(> #campNuova) > .sp { display: none; }
     .app #boxCamp > .row:has(> #campNuova) > button { padding-block: 8px; }
     .app #boxCamp > .note { grid-column: 2; grid-row: 3; margin-top: 8px; font-size: .72rem; line-height: 1.35; max-height: 2.7em; overflow-y: auto; }
+  }
+  @media (pointer: coarse) and (orientation: landscape) and (max-height: 380px) {
+    .app .wrap:has(> #scelte:not(.hide)) > #scelte { gap: 8px; }
   }
   /* dentro l'elenco delle campagne o il codice, collegamenti e versione si fanno da parte: restano sulla home */
   @media (pointer: coarse) and (max-width: 520px), (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
