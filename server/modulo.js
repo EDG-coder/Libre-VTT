@@ -185,8 +185,15 @@ function esportaModulo(dir, fileZip, { radice = '', programma = null } = {}) {
   }
   const predef = leggiJson(path.join(D, 'predefinite.json'));
   if (predef) json.set('data/predefinite.json', JSON.stringify(predef));
-  // i progetti del map maker: sono le mappe del master
-  for (const n of (() => { try { return fs.readdirSync(D); } catch { return []; } })()) if (/^mm-(bozza|progetto-[a-z0-9]+)\.json$/i.test(n)) { const p = leggiJson(path.join(D, n)); if (p) json.set('data/' + n, JSON.stringify(p)); }
+  // i progetti del map maker: sono le mappe del master. Delle immagini importate vanno solo quelle che usano: nella
+  // cartella finisce tutta la raccolta «Miei» del computer, anche quella importata per altre campagne
+  const usate = new Set();
+  for (const n of (() => { try { return fs.readdirSync(D); } catch { return []; } })()) {
+    if (!/^mm-(bozza|progetto-[a-z0-9]+)\.json$/i.test(n)) continue;
+    const p = leggiJson(path.join(D, n)); if (!p) continue;
+    json.set('data/' + n, JSON.stringify(p));
+    for (const o of Array.isArray(p.ogg) ? p.ogg : []) if (o && String(o.t).startsWith('mio:')) usate.add('mapmaker/miei/' + String(o.t).replace(':', '-') + '.json');
+  }
   const meta = leggiJson(path.join(dir, 'campagna.json')) || {};
   delete meta.invito;             // il codice è di chi la conduceva
   json.set('campagna.json', JSON.stringify(meta));
@@ -196,6 +203,7 @@ function esportaModulo(dir, fileZip, { radice = '', programma = null } = {}) {
   const altri = elenca(dir).filter(rel => {
     if (rel === 'campagna.json' || rel === MANIFESTO) return false;
     if (rel.startsWith('data/')) return false;
+    if (rel.startsWith('mapmaker/miei/') && !usate.has(rel)) return false;
     if (/^sistema-precedente-/.test(rel)) return false;                       // le copie di sicurezza dei sistemi cambiati
     if (rel.split('/').some(p => p.startsWith('.'))) return false;            // cartelle e file nascosti (.cestino, .importo-…)
     if (manuali.some(id => rel.startsWith('compendio/' + id + '/'))) return false;
