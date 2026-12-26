@@ -117,12 +117,23 @@
   let salvato = null;                                     // l'ultimo progetto scritto da questa finestra
   function scrivi() {
     clearTimeout(tAuto);
-    try { salvato = JSON.stringify(P); localStorage.setItem(CHIAVE, salvato); if (P.di) localStorage.setItem(chiaveScena(P.di), salvato); emetti('mapmaker.changed', { project: P }); }
-    catch { if (radice) avviso(T('Spazio del browser pieno: la mappa non si salva. Salva il progetto su file.')); }
+    salvato = JSON.stringify(P);
+    const nelBrowser = [mettiDoc('', salvato), !P.di || mettiDoc(P.di, salvato)].every(Boolean);
+    if (!nelBrowser && !window.SuDisco) { if (radice) avviso(T('Spazio del browser pieno: la mappa non si salva. Salva il progetto su file.')); return; }
+    emetti('mapmaker.changed', { project: P });
   }
+  // dove sta un progetto ('' = la bozza): nel browser e, con il programma, anche nella campagna (base/su-disco.js)
+  let testoDi = id => { const k = id ? chiaveScena(id) : CHIAVE; return window.SuDisco ? window.SuDisco.progetto.leggi(id, k) : localStorage.getItem(k); };
+  let mettiDoc = (id, testo) => {
+    const k = id ? chiaveScena(id) : CHIAVE;
+    let ok = true; try { localStorage.setItem(k, testo); } catch { ok = false; }
+    if (window.SuDisco) window.SuDisco.progetto.salva(id, k, testo).then(fatto => { if (!fatto && radice) avviso(T('Non riesco a salvare la mappa su disco. Salva il progetto su file.')); });
+    return ok;
+  };
+  let togliDoc = id => { const k = chiaveScena(id); localStorage.removeItem(k); if (window.SuDisco) window.SuDisco.progetto.togli(id, k); };
   // ---- un documento per scena: P.di dice di quale scena è (una bozza aperta da file non ne ha) ----
   let chiaveScena = id => CHIAVE + ':' + id;
-  let leggiScena = id => { try { const p = JSON.parse(localStorage.getItem(chiaveScena(id)) || 'null'); return valido(p) ? p : null; } catch { return null; } };
+  let leggiScena = id => { try { const p = JSON.parse(testoDi(id) || 'null'); return valido(p) ? p : null; } catch { return null; } };
   let scene = () => { const t = tavolo(); return t && t.scene ? t.scene() : null; };
   let vuota = p => !['ogg', 'muri', 'porte', 'luci', 'pavimenti', 'tracciati', 'scogliere', 'zone'].some(k => (p[k] || []).length) && !p.ter.some(Boolean) && !Object.keys((p.esa || {}).c || {}).length;
   function documentoDi(sc) {
@@ -2332,9 +2343,9 @@
       invio = t.applica(JSON.stringify(uvtt(true)), { nome: P.nome || T('Mappa'), scena: P.scena, mostra: !daSolo || FINESTRA });
       const id = await invio;
       if (id && (doc.scena !== id || doc.di !== id)) {
-        if (doc.di && doc.di !== id) localStorage.removeItem(chiaveScena(doc.di));   // è nata una scena nuova: il documento va con lei
+        if (doc.di && doc.di !== id) togliDoc(doc.di);   // è nata una scena nuova: il documento va con lei
         doc.scena = doc.di = id;
-        if (doc === P) { scrivi(); aggiornaUI(); } else localStorage.setItem(chiaveScena(id), JSON.stringify(doc));
+        if (doc === P) { scrivi(); aggiornaUI(); } else mettiDoc(id, JSON.stringify(doc));
       }
       emetti('mapmaker.applied', { scene: id });
       if (!daSolo && !FINESTRA) {
@@ -2454,7 +2465,7 @@
     catch { avviso(T('Questo file non si legge: non è un progetto del map maker.')); }
   }
 
-  // ---- immagini importate («Miei»): restano in questo browser (IndexedDB) e viaggiano dentro il file del progetto ----
+  // ---- immagini importate («Miei»): nella campagna (senza il programma, in questo browser) e dentro il file del progetto ----
   let togliSfondo = false, dbP = null;
   let dbApri = () => dbP || (dbP = new Promise((ok, no) => { const r = indexedDB.open('libre-map-maker', 1); r.onupgradeneeded = () => r.result.createObjectStore('miei', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
   async function dbFai(modo, fn) { const db = await dbApri(); return new Promise((ok, no) => { const t = db.transaction('miei', modo), r = fn(t.objectStore('miei')); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); }
@@ -2469,14 +2480,23 @@
   let comeAsset = k => ({ id: k.id, nome: k.nome, w: k.w, src: k.file, ...scelteMie(k) });
   let voceMia = a => ({ id: a.id, nome: a.nome, file: a.src, w: a.w, mio: true, ...scelteMie(a) });
   async function caricaMiei() {
-    try { for (const a of (await dbFai('readonly', s => s.getAll())) || []) if (a && a.id && typeof a.src === 'string' && !catalogo.some(k => k.id === a.id)) catalogo.push(voceMia(a)); }
-    catch { /* senza IndexedDB (navigazione privata): le immagini restano finché la pagina è aperta */ }
+    const metti = a => { if (a && a.id && typeof a.src === 'string' && !catalogo.some(k => k.id === a.id)) catalogo.push(voceMia(a)); };
+    const suDisco = window.SuDisco ? await window.SuDisco.miei.lista() : [];
+    suDisco.forEach(metti);
+    try {
+      for (const a of (await dbFai('readonly', s => s.getAll())) || []) {
+        metti(a);
+        if (window.SuDisco && a && a.id && !suDisco.some(x => x.id === a.id)) window.SuDisco.miei.salva(a, true);
+      }
+    } catch { /* senza IndexedDB (navigazione privata): le immagini restano finché la pagina è aperta */ }
     if (radice) { riempiOggetti(); aggiornaUI(); } ridisegna();
   }
   async function salvaMio(a) {
     const k = catalogo.find(c => c.id === a.id);      // resta lo stesso oggetto: il riquadro di altezza e luci lo tiene in mano
     if (k) Object.assign(k, { nome: a.nome, w: a.w, file: a.src }); else catalogo.push(voceMia(a));   // altezza e luci sono già sull'oggetto
-    try { await dbFai('readwrite', s => s.put(a)); } catch { avviso(T('Non riesco a salvare l\'immagine in questo browser: resta finché la pagina è aperta.')); }
+    let nelBrowser = true; try { await dbFai('readwrite', s => s.put(a)); } catch { nelBrowser = false; }
+    if (window.SuDisco) { if (!await window.SuDisco.miei.salva(a)) avviso(T('Non riesco a salvare l\'immagine su disco.')); }
+    else if (!nelBrowser) avviso(T('Non riesco a salvare l\'immagine in questo browser: resta finché la pagina è aperta.'));
   }
   let apriImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('img')); i.src = src; });
   // lo sfondo di un solo colore (quello dei quattro angoli) diventa trasparente, partendo dai bordi
@@ -2604,6 +2624,7 @@
     const k = catalogo.find(c => c.mio && c.id === oggId); if (!k) return;
     if (!confirm(T('Eliminare «{nome}» dai tuoi oggetti? Sparisce anche dalle mappe che lo usano, tranne quelle salvate come progetto.', { nome: k.nome }))) return;
     catalogo.splice(catalogo.indexOf(k), 1); try { await dbFai('readwrite', s => s.delete(k.id)); } catch { }
+    if (window.SuDisco) window.SuDisco.miei.togli(k.id);
     oggId = dipinto('albero'); riempiOggetti(); aggiornaUI(); ridisegna();
   }
 
@@ -3126,11 +3147,11 @@
     const m = document.getElementById('sceneMenu'); if (m) m.hidden = true;
     if (finestra && !finestra.closed) { finestra.focus(); try { finestra.LibreMapMaker.vai(cur.id); } catch { } return; }       // un editor solo per volta, se no si sovrascrivono
     if (avviato) {                                        // il progetto può essere cambiato nell'altra finestra
-      try { const t = localStorage.getItem(CHIAVE); if (t && salvato !== null && t !== salvato) { const s = JSON.parse(t); if (valido(s)) { P = s; salvato = t; annulla = []; rifai = []; sel = null; } } } catch { }
+      try { const t = testoDi(''); if (t && salvato !== null && t !== salvato) { const s = JSON.parse(t); if (valido(s)) { P = s; salvato = t; annulla = []; rifai = []; sel = null; } } } catch { }
     }
     if (!avviato) {                                       // la prima volta: il lavoro salvato in questo browser e il catalogo
       avviato = true;
-      try { const s = JSON.parse(localStorage.getItem(CHIAVE) || 'null'); if (valido(s)) P = s; } catch { }
+      try { const s = JSON.parse(testoDi('') || 'null'); if (valido(s)) P = s; } catch { }
       document.addEventListener('keydown', e => tasto(e), true); document.addEventListener('keyup', e => { if (e.code === 'Space') spazio = false; });
       window.addEventListener('resize', () => ridisegna());
       addEventListener('lingua', () => {                  // cambiata la lingua: si ricostruisce l'interfaccia (il progetto resta)
@@ -3147,7 +3168,7 @@
     aggiornaUI();
     adatta(); avviaCopie(); emetti('mapmaker.opened', { window: FINESTRA });
   }
-  function chiudi() { if (SOLA) return; if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
+  function chiudi() { if (SOLA) return; if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); if (window.SuDisco) window.SuDisco.attendi().then(() => window.close()); else window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
   const api = {
     T, el, OGG, EDIF, TERRENI, vie: p => campioniVie(p), suVia: (v, x, y, m) => suVia(v, x, y, m), dipinto: t => dipinto(t), idTer: (p, v) => idTer(v, p), terA: (p, x, y) => terA(p, x, y), esaScopri: (p, i) => esaScopri(p, i), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
     esponi(f, opzioni) { for (const [k, v] of Object.entries(f)) funzioni['gen.' + k] = v; interni.generatori = opzioni; if (interni.pronti) interni.pronti(); },
@@ -3172,7 +3193,7 @@
     coperto: [() => coperto, v => { coperto = v; }], portaSulMuro: [() => portaSulMuro, v => { portaSulMuro = v; }], eTetto: [() => eTetto, v => { eTetto = v; }], passoCursore: [() => passoCursore, v => { passoCursore = v; }],
     mostraValore: [() => mostraValore, v => { mostraValore = v; }], filtraOggetti: [() => filtraOggetti, v => { filtraOggetti = v; }], nuovaMappa: [() => nuovaMappa, v => { nuovaMappa = v; }],
     idTer: [() => idTer, v => { idTer = v; }], nuovo: [() => nuovo, v => { nuovo = v; }], punto: [() => punto, v => { punto = v; }], indietro: [() => indietro, v => { indietro = v; }],
-    avanti: [() => avanti, v => { avanti = v; }], scrivi: [() => scrivi, v => { scrivi = v; }], chiaveScena: [() => chiaveScena, v => { chiaveScena = v; }], leggiScena: [() => leggiScena, v => { leggiScena = v; }], scene: [() => scene, v => { scene = v; }],
+    avanti: [() => avanti, v => { avanti = v; }], scrivi: [() => scrivi, v => { scrivi = v; }], chiaveScena: [() => chiaveScena, v => { chiaveScena = v; }], testoDi: [() => testoDi, v => { testoDi = v; }], mettiDoc: [() => mettiDoc, v => { mettiDoc = v; }], togliDoc: [() => togliDoc, v => { togliDoc = v; }], leggiScena: [() => leggiScena, v => { leggiScena = v; }], scene: [() => scene, v => { scene = v; }],
     documentoDi: [() => documentoDi, v => { documentoDi = v; }], passa: [() => passa, v => { passa = v; }], riempiScene: [() => riempiScene, v => { riempiScene = v; }], vuota: [() => vuota, v => { vuota = v; }], salvaAuto: [() => salvaAuto, v => { salvaAuto = v; }], valido: [() => valido, v => { valido = v; }],
     sfumatura: [() => sfumatura, v => { sfumatura = v; }], disegnaTerreno: [() => disegnaTerreno, v => { disegnaTerreno = v; }], terrenoACaselle: [() => terrenoACaselle, v => { terrenoACaselle = v; }], edificio: [() => edificio, v => { edificio = v; }],
     ombraPortata: [() => ombraPortata, v => { ombraPortata = v; }], appoggiata: [() => appoggiata, v => { appoggiata = v; }], disegnaOggetti: [() => disegnaOggetti, v => { disegnaOggetti = v; }], disegnaMuri: [() => disegnaMuri, v => { disegnaMuri = v; }], effettoLuci: [() => effettoLuci, v => { effettoLuci = v; }],

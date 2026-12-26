@@ -94,6 +94,8 @@ const send = (res, code, body, type = 'text/plain; charset=utf-8') => {
 const json = (res, code, obj) => send(res, code, JSON.stringify(obj), MIME['.json']);
 // i backup della campagna (copie ogni tot dentro backup/, a mano, ripristino): server/backup-nodo.js
 const BACKUP = require('./backup-nodo.js').crea(CAMP, { send, json });
+// quello che il tavolo tiene nel browser, anche su disco: server/dati-utente.js
+const DATI = require('./dati-utente.js').crea(CAMP, process.env.LIBRE_DATI_BROWSER, { send, json });
 const enc = encodeURIComponent;
 const urlOf = (folder, name) => 'assets/' + (folder ? enc(folder) + '/' : '') + enc(name);
 
@@ -760,6 +762,7 @@ function handle(req, res) {
       });
     }
     if (route === 'GET /api/backup' || route === 'GET /api/backup/usata' || route.startsWith('POST /api/backup') || route.startsWith('PUT /api/backup/') || route === 'DELETE /api/backup') return BACKUP.gestisci(req, res, route, q);
+    if (p === '/api/dati' || p.startsWith('/api/dati/')) return DATI(req, res, route, q);
     if (route === 'GET /api/state') return getState(res, q);
     if (route === 'PUT /api/state') return saveState(req, res, q);
     if (route === 'GET /api/miniatura') return getMini(res, q);

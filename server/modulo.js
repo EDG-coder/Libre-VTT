@@ -27,7 +27,7 @@ const MANUALI = require('./manuali-privati.js');
 const MANIFESTO = 'modulo-libre-vtt.json';
 const FORMATO = 'libre-vtt-modulo';
 // Di data/ si portano solo world.json, board.json, sheets.json, notes.json, predefinite.json, session.json (solo le
-// regole d'ingresso) e il deposito (data/assets/). Tutto il resto è di chi l'ha giocata: invito.chiave,
+// regole d'ingresso), i progetti del map maker (mm-*.json) e il deposito (data/assets/). Tutto il resto è di chi l'ha giocata: invito.chiave,
 // invito.segreto, identita.chiave, master.chiave, players.json, chat.json, chats.json, server.json,
 // collegamento/, miniature/...
 // i file che chi importa deve avere nuovi, suoi (se per caso ci sono, si buttano)
@@ -185,6 +185,8 @@ function esportaModulo(dir, fileZip, { radice = '', programma = null } = {}) {
   }
   const predef = leggiJson(path.join(D, 'predefinite.json'));
   if (predef) json.set('data/predefinite.json', JSON.stringify(predef));
+  // i progetti del map maker: sono le mappe del master
+  for (const n of (() => { try { return fs.readdirSync(D); } catch { return []; } })()) if (/^mm-(bozza|progetto-[a-z0-9]+)\.json$/i.test(n)) { const p = leggiJson(path.join(D, n)); if (p) json.set('data/' + n, JSON.stringify(p)); }
   const meta = leggiJson(path.join(dir, 'campagna.json')) || {};
   delete meta.invito;             // il codice è di chi la conduceva
   json.set('campagna.json', JSON.stringify(meta));
