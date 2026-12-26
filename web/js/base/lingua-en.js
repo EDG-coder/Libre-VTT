@@ -718,6 +718,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Le foto vengono salvate nella cartella assets/.": "Photos are saved in the assets/ folder.",
 "Le foto vengono salvate nella campagna.": "Photos are saved in the campaign.",
 "Tocca il codice per copiarlo": "Tap the code to copy it",
+"Vedi il codice intero": "Show the whole code",
 "Condividi il codice": "Share the code",
 "Nessuna campagna ancora": "No campaign yet",
 "Ultima campagna": "Last campaign",

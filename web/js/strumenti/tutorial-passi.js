@@ -39,6 +39,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
   const RITORNO = [
     { id: 'r.bentornato' },
     { id: 'r.vai', el: '#vai' },
+    { id: 'r.codice', el: '.codiceTutto', need: '.codiceTutto' },
     { id: 'r.pannello', el: '#pannello' },
     { id: 'r.ferma', el: '#ferma' },
     { id: 'r.impostazioni', el: '#ingranaggio' },
@@ -985,6 +986,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "r.bentornato": "Sei tornato alla home, ma la partita è **ancora accesa**: il tavolo ti aspetta così come l'hai lasciato.",
     "r.vai.t": "Rientrare al tavolo",
     "r.vai": "**Apri il tavolo** ti riporta nella partita accesa.",
+    "r.codice.t": "Il codice da mandare",
+    "r.codice": "Il codice è accorciato: toccalo per copiarlo. Con il tastino accanto si apre un riquadro con il **codice intero**, da leggere o copiare.",
     "r.pannello.t": "Il pannello della sessione",
     "r.pannello": "Per chi conduce: chi è collegato, i permessi dei giocatori, la scena mostrata, le schede. Da qui puoi anche far entrare i nuovi come **spettatori** (guardano e scrivono in chat) finché non li fai giocatori. Si apre in una finestra a parte.",
     "r.ferma.t": "Chiudere la partita",

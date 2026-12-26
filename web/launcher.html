@@ -227,7 +227,14 @@
     #prontoRighe input { min-width: 0; width: 100%; }
   }
   /* ---------- la home dell'app sul telefono: la campagna in primo piano, il resto in righe ---------- */
-  .codiceGrande, .corto, .soloTel, #eroe { display: none; }
+  .codiceGrande, .codiceTutto, .corto, .soloTel, #eroe { display: none; }
+  dialog.codiceIntero { width: min(380px, calc(100vw - 32px)); box-sizing: border-box; padding: 22px; border: 0; border-radius: 28px; background: var(--panel); color: var(--text); text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+  dialog.codiceIntero::backdrop { background: rgb(0 0 0 / .6); }
+  dialog.codiceIntero h2 { margin: 0 0 14px; font-size: 15px; font-weight: 500; color: var(--muted); letter-spacing: 0; text-transform: none; }
+  dialog.codiceIntero p { margin: 0 0 18px; font: 700 20px/1.6 ui-monospace, Menlo, monospace; user-select: all; -webkit-user-select: all; }
+  dialog.codiceIntero p span { display: block; overflow-wrap: anywhere; }
+  dialog.codiceIntero .row { display: flex; flex-wrap: nowrap; gap: 10px; margin: 0; }
+  dialog.codiceIntero button { flex: 1; min-height: 48px; border: 0; border-radius: 999px; font-weight: 700; }
   @media (pointer: coarse) and (max-width: 520px), (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
     .app { --ombra: 0 8px 24px rgba(0, 0, 0, .35); --tinta: rgba(124, 92, 255, .18); }
     .app[data-tema=light] { --ombra: 0 6px 20px rgba(40, 40, 90, .12); --tinta: rgba(106, 76, 240, .12); }
@@ -279,7 +286,10 @@
     .app #boxPronto :is(.codiceGrande, .condividi, .nuovo, #pannello, #ferma)::after { content: ""; position: absolute; left: 10px; top: 50%; width: 20px; height: 20px; margin-top: -10px; background: var(--accent); -webkit-mask: var(--icona) center / contain no-repeat; mask: var(--icona) center / contain no-repeat; }
     .app #boxPronto .codiceGrande { grid-area: 3 / 1; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 16px; margin-top: 12px; padding: 4px 0; border: 0; border-radius: 0; background: none; color: var(--text); text-align: left; position: relative; cursor: pointer; font: inherit; --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='11' height='11' rx='2'/%3E%3Cpath d='M5 15V5a2 2 0 0 1 2-2h8'/%3E%3C/svg%3E"); }
     .app .codiceGrande::before { grid-column: 1; grid-row: 1 / span 6; align-self: center; }
-    .app .codiceGrande span { grid-column: 2; font: 700 15px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+    .app .codiceGrande span { grid-column: 2; font: 700 18px/1.4 ui-monospace, Menlo, monospace; white-space: nowrap; }
+    .app #boxPronto .codiceGrande { padding-right: 52px; }
+    .app #boxPronto .codiceTutto { grid-area: 3 / 1; justify-self: end; align-self: center; display: block; position: relative; z-index: 1; width: 44px; height: 44px; margin-top: 12px; padding: 0; border: 0; border-radius: 50%; background: var(--tinta); }
+    .app .codiceTutto::after { content: ""; position: absolute; inset: 12px; background: var(--accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center / contain no-repeat; }
     .app .codiceGrande small { grid-column: 2; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
     .app #boxPronto .condividi { grid-area: 4 / 1; --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/%3E%3C/svg%3E"); }
     .app #boxPronto .nuovo { grid-area: 5 / 1; --icona: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2 6M20 5v6h-6'/%3E%3C/svg%3E"); }
@@ -314,7 +324,6 @@
     .app #prontoTit[data-camp]::after { margin-top: 4px; font-size: 26px; }
     .app #boxPronto #vai { min-height: 46px; margin-bottom: 14px; }
     .app #boxPronto .codiceGrande { margin-top: 6px; }
-    .app .codiceGrande span { font-size: 13px; }
     .app #boxPronto :is(.condividi, .nuovo, #pannello, #ferma) { min-height: 44px; }
     .app #boxPronto #ferma { margin-top: 10px; }
   }
@@ -334,6 +343,7 @@
     .app #prontoTit { grid-area: 1 / 1 / 4 / 2; }
     .app #boxPronto #vai { grid-area: 4 / 1 / 6 / 2; align-self: start; }
     .app #boxPronto .codiceGrande { grid-area: 1 / 2; margin: 0; }
+    .app #boxPronto .codiceTutto { grid-area: 1 / 2; margin: 0; }
     .app #boxPronto .condividi { grid-area: 2 / 2; }
     .app #boxPronto .nuovo { grid-area: 3 / 2; }
     .app #boxPronto #pannello { grid-area: 4 / 2; }
@@ -341,7 +351,6 @@
     .app #prontoRighe > span { grid-area: 1 / 2; }
     .app #boxPronto :is(.condividi, .nuovo, #pannello, #ferma) { min-height: 42px; }
     .app #boxPronto :is(.condividi, .nuovo, #pannello, #ferma)::before { width: 36px; height: 36px; margin-inline: 2px; }
-    .app .codiceGrande span { font-size: 13px; line-height: 1.3; }
     .app .linkCasa { padding-top: 0; }
     .app .linkCasa :is(a, summary) { min-height: 36px; }
     .app footer { display: none; }
@@ -718,6 +727,15 @@
     <p class="err hide" id="errore"></p>
   </div>
 
+  <dialog class="codiceIntero" id="codiceIntero">
+    <h2>Codice della partita</h2>
+    <p id="codiceInteroTesto" data-noi18n></p>
+    <form method="dialog" class="row">
+      <button type="button" class="b go" id="codiceInteroCopia">Copia</button>
+      <button class="b">Chiudi</button>
+    </form>
+  </dialog>
+
   <div class="box hide" id="boxPronto">
     <h2 id="prontoTit">Pronto</h2>
     <div class="row" id="prontoRighe"></div>
@@ -823,11 +841,13 @@ function disegna() {
         // sul telefono nell'app: il codice si legge tutto, su più righe, e si tocca per copiarlo
         const codice = document.createElement('button');
         codice.type = 'button'; codice.className = 'codiceGrande'; codice.onclick = async () => { await cp.onclick(); come.textContent = 'Copiato'; setTimeout(() => come.textContent = 'Tocca il codice per copiarlo', 1400); };
-        for (const pezzo of (S.invito || S.sessionId).match(/.{1,24}/g)) {
-          const sp = document.createElement('span'); sp.dataset.noi18n = ''; sp.textContent = pezzo; codice.append(sp);
-        }
+        const intero = S.invito || S.sessionId;
+        const corto = document.createElement('span'); corto.dataset.noi18n = ''; corto.textContent = intero.slice(0, 8) + '…' + intero.slice(-4); codice.append(corto);
+        const tutto = document.createElement('button');
+        tutto.type = 'button'; tutto.className = 'codiceTutto'; tutto.title = 'Vedi il codice intero'; tutto.setAttribute('aria-label', 'Vedi il codice intero');
+        tutto.onclick = () => mostraCodice();
         const come = document.createElement('small'); come.textContent = 'Tocca il codice per copiarlo'; codice.append(come);
-        righe.append(inp, codice, cp, nuovo);
+        righe.append(inp, codice, tutto, cp, nuovo);
         if (NAT.disponibile) {
           const sh = document.createElement('button');
           sh.className = 'b condividi';
@@ -1369,6 +1389,16 @@ async function primaDiEntrare(vai) {
   }
   vai();
 }
+// ---------- sul telefono: il codice intero in un riquadro al centro ----------
+function mostraCodice() {
+  const intero = S.invito || S.sessionId;
+  $('codiceInteroTesto').replaceChildren(...intero.match(/.{1,24}/g).map(x => { const e = document.createElement('span'); e.textContent = x; return e; }));
+  $('codiceInteroCopia').textContent = 'Copia';
+  $('codiceIntero').showModal();
+}
+$('codiceInteroCopia').onclick = async () => { try { await navigator.clipboard.writeText(S.invito || S.sessionId); $('codiceInteroCopia').textContent = 'Copiato'; } catch {} };
+$('codiceIntero').onclick = e => { if (e.target === $('codiceIntero')) $('codiceIntero').close(); };   // un tocco fuori chiude
+
 // ---------- sul telefono: l'ultima campagna in primo piano, «Continua» la riapre ----------
 let eroeCamp = null;
 async function disegnaEroe() {
