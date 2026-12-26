@@ -788,6 +788,7 @@ server.on('error', e => {
     : e.message);
   process.exit(1);
 });
+if (process.env.LIBRE_MOBILE === 'ios') server.once('listening', () => require('../condiviso/riascolta')(server, PORT));
 server.listen(PORT, '127.0.0.1', () => {
   console.log();
   console.log(`  Server di gioco in modo «${MODE}».`);

@@ -2535,4 +2535,5 @@ function segnalaPronto() {
     check().catch(() => {});
   });
   server.listen(UI_PORT, '127.0.0.1');
+  if (MOBILE === 'ios') server.once('listening', () => require('../condiviso/riascolta')(server, UI_PORT));
 })();
