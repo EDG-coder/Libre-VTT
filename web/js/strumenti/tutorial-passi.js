@@ -227,6 +227,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     ] },
     { id: 'visibilita', around: '#luceBox', when: '#luceBox.open', steps: [
       { id: 'v.vis', el: '#luceBox .tbody' },
+      { id: 'v.vis.ora', el: '#oraRiga' },
       { id: 'v.vis.modi', el: '#visModi' },
       { id: 'v.vis.ante', el: '#luceAnte' },
       { id: 'v.vis.check', el: '#visCheck' },
@@ -687,6 +688,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.note.edit": "Per le note del gruppo, il master decide se anche i giocatori possono modificarle.",
     "v.vis.t": "La visibilità",
     "v.vis": "Decide cosa vedono i giocatori della mappa: utile per i dungeon da esplorare.",
+    "v.vis.ora.t": "Ora sulla mappa",
+    "v.vis.ora": "**Giorno** o **Notte** per la scena aperta, e i giocatori lo vedono subito. Lo trovi anche nel menu della mappa (clic destro, o tenendo premuto). Le mappe del map maker vengono ridipinte; sulle altre immagini la notte è un velo blu, e un'immagine già disegnata di notte non si può far tornare giorno.",
     "v.vis.modi.t": "Come vedono i giocatori",
     "v.vis.modi": "**Tutto visibile**: vedono tutta la mappa. **Nebbia**: vedono solo le zone che scopri tu a mano. **Luce dinamica**: vedono quello che illuminano le luci e che i loro personaggi possono vedere, fermandosi ai muri. **Entrambe**: le due cose insieme.",
     "v.vis.ante.t": "Anteprima",

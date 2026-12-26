@@ -278,6 +278,8 @@
     "La visibilità": "Visibility",
     "Decide cosa vedono i giocatori della mappa: utile per i dungeon da esplorare.": "Decides what the players see of the map: handy for dungeons to explore.",
     "Come vedono i giocatori": "How the players see",
+    "Ora sulla mappa": "Time on the map",
+    "**Giorno** o **Notte** per la scena aperta, e i giocatori lo vedono subito. Lo trovi anche nel menu della mappa (clic destro, o tenendo premuto). Le mappe del map maker vengono ridipinte; sulle altre immagini la notte è un velo blu, e un'immagine già disegnata di notte non si può far tornare giorno.": "**Day** or **Night** for the open scene, and the players see it right away. You also find it in the map menu (right-click, or press and hold). Maps from the map maker are repainted; on other images night is a blue veil, and an image already drawn at night cannot be turned back into day.",
     "**Tutto visibile**: vedono tutta la mappa. **Nebbia**: vedono solo le zone che scopri tu a mano. **Luce dinamica**: vedono quello che illuminano le luci e che i loro personaggi possono vedere, fermandosi ai muri. **Entrambe**: le due cose insieme.": "**All visible**: they see the whole map. **Fog**: they only see the areas you reveal by hand. **Dynamic light**: they see what the lights illuminate and what their characters can see, stopping at walls. **Both**: the two together.",
     "Anteprima": "Preview",
     "Ti mostra la mappa esattamente come la vedono i giocatori.": "Shows you the map exactly as the players see it.",

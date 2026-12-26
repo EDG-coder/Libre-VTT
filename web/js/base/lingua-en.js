@@ -4421,5 +4421,13 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Non ti sei spostato.": "You did not move.",
 "Spostato {d}.": "Moved {d}.",
 "Accanto: {n}.": "Next to you: {n}.",
+"Ora sulla mappa": "Time on the map",
+"⟦sun⟧ Giorno": "⟦sun⟧ Day",
+"⟦newMoon⟧ Notte": "⟦newMoon⟧ Night",
+"⟦sun⟧ Fai giorno": "⟦sun⟧ Make it day",
+"⟦newMoon⟧ Fai notte": "⟦newMoon⟧ Make it night",
+"Ridipingo la mappa, un momento…": "Repainting the map, one moment…",
+"Questa immagine è scura di suo: se è stata disegnata di notte, il buio è dentro l'immagine e da qui non si toglie. Serve la versione di giorno.": "This image is dark by itself: if it was drawn at night, the darkness is part of the picture and cannot be removed here. You need the day version.",
+"La notte è dipinta in questa mappa e il suo progetto del map maker non è su questo dispositivo: fai giorno dal computer dove l'hai fatta.": "Night is painted into this map and its map maker project is not on this device: switch to day on the computer where you made it.",
  "Tocco": "Touch"
 });

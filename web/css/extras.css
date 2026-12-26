@@ -966,6 +966,11 @@ body.net-player #caselleSect { display: none; }
 #luceTinta { position: absolute; pointer-events: none; z-index: 2; mix-blend-mode: soft-light; opacity: .85; }
 html.mappaSuTela #luceTinta { visibility: hidden; }   /* sui dispositivi touch la disegna il canvas della mappa (tintaSuTela) */
 #luceCanvas[hidden], #luceTinta[hidden], #luceSegni[hidden] { display: none; }
+/* la notte messa dal tavolo (ora.js): sopra la mappa, sotto i segnalini */
+#oraVelo { position: absolute; z-index: 0; pointer-events: none; }
+#oraVelo[hidden] { display: none; }
+#oraRiga .trow { justify-content: space-between; }
+#oraRiga .lSeg button { flex: 1 1 auto; }
 #ombreTavolo { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 #ombreTavolo canvas { position: absolute; }
 #porteAnte { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }

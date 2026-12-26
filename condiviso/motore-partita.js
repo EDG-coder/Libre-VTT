@@ -703,6 +703,8 @@ function sceneFor(c, sc) {
   if (p.revealFog && world.fog[sc.id] === undefined) delete out.fog;
   if (!p.revealFog) {
     Object.assign(out, lucePerGiocatore(c, sc));
+    // di notte (messa dal tavolo) le fiamme della scena schiariscono anche per chi gioca: solo quelle fuori dalla nebbia
+    if (sc.ora === 'notte') out.luciNotte = ((sc.luce && sc.luce.luci) || []).filter(l => l && !hiddenByFog(sc, { l: l.x, t: l.y, w: 0, h: 0 })).map(l => ({ x: l.x, y: l.y, r: l.r, rf: l.rf, col: l.col }));
     // gli oggetti della mappa: ai giocatori solo quelli illuminati da una luce nuova e che vedono adesso (out.vista.ombre)
     if (out.mm && out.mm.ombre) {
       const v = out.vista, ombre = v ? LUCE.oggettiInLuce(v.luci, out.mm.ombre, (x, y) => LUCE.visibile(v, x, y) && !hiddenByFog(sc, { l: x, t: y, w: 0, h: 0 })) : [];
