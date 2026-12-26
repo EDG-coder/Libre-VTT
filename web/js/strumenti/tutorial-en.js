@@ -494,6 +494,8 @@
     "Proviamo da soli": "Let's try it alone",
     "Per imparare non serve nessuno: apri una partita solo per te.": "You don't need anyone to learn: open a game just for you.",
     "Premi **Gioco da solo**.": "Press **Play alone**.",
+    "Riprendi da dove eri": "Pick up where you left off",
+    "Sul telefono la tua ultima campagna sta in primo piano: **Continua** la riapre subito, come l’avevi aperta l’ultima volta. La prima volta, da lì ne crei una.": "On the phone your last campaign is front and centre: **Continue** reopens it at once, the way you opened it last time. The first time, you create one from there.",
     "Le campagne": "Campaigns",
     "Una **campagna** è una cartella con tutto quello che serve a un gruppo: scene, segnalini, schede, note. Si salva da sola mentre giochi. Scegline una dall'elenco, oppure premi **＋ Nuova campagna** e dalle un nome (per esempio «Prova»). Sul computer, da **Cartelle delle campagne** puoi tenerle anche in altre cartelle e scegliere dove vanno le nuove.\nAppena la scegli il tavolo si apre da solo e la guida continua lì.": "A **campaign** is a folder with everything a group needs: scenes, tokens, sheets, notes. It saves itself while you play. Pick one from the list, or press **＋ New campaign** and give it a name (for example \"Test\"). On a computer, **Campaign folders** lets you keep them in other folders too and choose where new ones go.\nAs soon as you pick it the table opens by itself and the guide carries on there.",
     "Scegli o crea una campagna.": "Pick or create a campaign.",
