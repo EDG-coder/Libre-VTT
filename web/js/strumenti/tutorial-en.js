@@ -495,6 +495,8 @@
     "Per imparare non serve nessuno: apri una partita solo per te.": "You don't need anyone to learn: open a game just for you.",
     "Premi **Gioco da solo**.": "Press **Play alone**.",
     "Riprendi da dove eri": "Pick up where you left off",
+    "Chiaro o scuro": "Light or dark",
+    "Accanto alla rotellina, il **sole** o la **luna** dicono che tema stai usando: un tocco passa da chiaro a scuro e viceversa.": "Next to the gear, the **sun** or the **moon** show the theme you are using: one tap switches from light to dark and back.",
     "Il codice da mandare": "The code to send",
     "Il codice è accorciato: toccalo per copiarlo. Con il tastino accanto si apre un riquadro con il **codice intero**, da leggere o copiare.": "The code is shortened: tap it to copy. The button next to it opens a box with the **whole code**, to read or copy.",
     "Sul telefono la tua ultima campagna sta in primo piano: **Continua** la riapre subito, come l’avevi aperta l’ultima volta. La prima volta, da lì ne crei una.": "On the phone your last campaign is front and centre: **Continue** reopens it at once, the way you opened it last time. The first time, you create one from there.",

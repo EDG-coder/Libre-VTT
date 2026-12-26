@@ -719,6 +719,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Le foto vengono salvate nella campagna.": "Photos are saved in the campaign.",
 "Tocca il codice per copiarlo": "Tap the code to copy it",
 "Vedi il codice intero": "Show the whole code",
+"Passa al tema scuro": "Switch to the dark theme",
+"Passa al tema chiaro": "Switch to the light theme",
 "Condividi il codice": "Share the code",
 "Nessuna campagna ancora": "No campaign yet",
 "Ultima campagna": "Last campaign",

@@ -227,7 +227,7 @@
     #prontoRighe input { min-width: 0; width: 100%; }
   }
   /* ---------- la home dell'app sul telefono: la campagna in primo piano, il resto in righe ---------- */
-  .codiceGrande, .codiceTutto, .corto, .soloTel, #eroe { display: none; }
+  .codiceGrande, .codiceTutto, .corto, .soloTel, #eroe, #temaBtn { display: none; }
   dialog.codiceIntero { width: min(380px, calc(100vw - 32px)); box-sizing: border-box; padding: 22px; border: 0; border-radius: 28px; background: var(--panel); color: var(--text); text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
   dialog.codiceIntero::backdrop { background: rgb(0 0 0 / .6); }
   dialog.codiceIntero h2 { margin: 0 0 14px; font-size: 15px; font-weight: 500; color: var(--muted); letter-spacing: 0; text-transform: none; }
@@ -237,14 +237,26 @@
   dialog.codiceIntero button { flex: 1; min-height: 48px; border: 0; border-radius: 999px; font-weight: 700; }
   @media (pointer: coarse) and (max-width: 520px), (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
     .app { --ombra: 0 8px 24px rgba(0, 0, 0, .35); --tinta: rgba(124, 92, 255, .18); }
-    .app[data-tema=light] { --ombra: 0 6px 20px rgba(40, 40, 90, .12); --tinta: rgba(106, 76, 240, .12); }
+    .app.chiaro { --ombra: 0 6px 20px rgba(40, 40, 90, .12); --tinta: rgba(106, 76, 240, .12); }
     .app body { align-items: stretch; padding: max(10px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
     .app .wrap { display: flex; flex-direction: column; margin-inline: auto; }
     .app header { display: contents; }
     .app .logo { font-size: 19px; margin: 0 0 14px; line-height: 44px; align-self: flex-start; text-align: left; }
     .app header p { text-align: center; margin: 0 0 12px; }
     .app #ingranaggio { border: 0; border-radius: 50%; background: var(--panel-2); box-shadow: var(--ombra); right: max(24px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); }
-    .app[data-tema=light] #ingranaggio { background: #fff; }
+    .app.chiaro #ingranaggio, .app.chiaro #temaBtn { background: #fff; }
+    /* sole (chiaro) o spicchio di luna (scuro): un tocco cambia tema, con calma */
+    .app #temaBtn { display: grid; place-items: center; position: fixed; z-index: 5; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--panel-2); box-shadow: var(--ombra); color: var(--muted); cursor: pointer; right: calc(max(24px, env(safe-area-inset-right)) + 54px); top: max(10px, env(safe-area-inset-top)); }
+    #temaBtn svg { width: 24px; height: 24px; overflow: visible; }
+    #temaBtn .disco, #temaBtn .morso, #temaBtn .raggi { transform-origin: 12px 12px; transition: transform .8s cubic-bezier(.5, 0, .2, 1), opacity .5s ease; }
+    #temaBtn .morso { transform: translate(0, 0); }
+    #temaBtn .raggi { opacity: 0; transform: rotate(-90deg) scale(.4); }
+    .app.chiaro #temaBtn { color: #d98a00; }
+    .app.chiaro #temaBtn .disco { transform: scale(.56); }
+    .app.chiaro #temaBtn .morso { transform: translate(9px, -9px); }
+    .app.chiaro #temaBtn .raggi { opacity: 1; transform: none; }
+    /* il passaggio: tutti i colori scivolano insieme, niente lampo */
+    .app.cambioTema, .app.cambioTema *:not(#temaBtn svg *), .app.cambioTema *::before, .app.cambioTema *::after { transition: background-color .9s cubic-bezier(.45, 0, .35, 1), color .9s cubic-bezier(.45, 0, .35, 1), border-color .9s ease, box-shadow .9s ease !important; }
     .app .corto, .app .soloTel { display: inline; }
     .app .lungo, .app #discordRiga .lungo { display: none; }
     .app #dettagli .lungo, .app #pannello .lungo { display: inline; }
@@ -252,8 +264,8 @@
     .app .wrap:has(> #scelte:not(.hide)) > header > #sottotitolo, .app .wrap:has(> #boxPronto:not(.hide)) > header > #sottotitolo { display: none; }
     /* il riquadro grande: l'ultima campagna, o la partita aperta */
     .app #eroe, .app #boxPronto::before { border-radius: 36px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.22' stroke-width='.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7zM12 6l6 10H6zM12 6V2M12 6L3 7M12 6l9 1M18 16l3 1M18 16l-6 6M6 16l6 6M6 16l-3 1M6 16L3 7M18 16l3-9'/%3E%3C/svg%3E") right -34px top -26px / 230px no-repeat, radial-gradient(120% 100% at 80% 0%, #a18bff 0%, #6a4cf0 45%, #2b1d78 100%); box-shadow: var(--ombra); }
-    .app[data-tema=light] #eroe, .app[data-tema=light] #boxPronto::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.13' stroke-width='.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7zM12 6l6 10H6zM12 6V2M12 6L3 7M12 6l9 1M18 16l3 1M18 16l-6 6M6 16l6 6M6 16l-3 1M6 16L3 7M18 16l3-9'/%3E%3C/svg%3E") right -34px top -26px / 230px no-repeat, radial-gradient(120% 100% at 80% 0%, #a18bff 0%, #6a4cf0 45%, #2b1d78 100%); }
-    .app[data-tema=light] { --bad: #c62f3f; }
+    .app.chiaro #eroe, .app.chiaro #boxPronto::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.13' stroke-width='.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7zM12 6l6 10H6zM12 6V2M12 6L3 7M12 6l9 1M18 16l3 1M18 16l-6 6M6 16l6 6M6 16l-3 1M6 16L3 7M18 16l3-9'/%3E%3C/svg%3E") right -34px top -26px / 230px no-repeat, radial-gradient(120% 100% at 80% 0%, #a18bff 0%, #6a4cf0 45%, #2b1d78 100%); }
+    .app.chiaro { --bad: #c62f3f; }
     .app #eroe { display: flex; flex-direction: column; justify-content: flex-end; flex: none; gap: 8px; padding: 22px; color: #fff; text-align: left; }
     .app .wrap:has(> #scelte.hide) > #eroe { display: none; }
     .app #eroeSopra { font-size: 13px; }
@@ -332,6 +344,7 @@
   @media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
     .app body { padding: 8px max(56px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(56px, env(safe-area-inset-left)); }
     .app #ingranaggio { right: max(56px, env(safe-area-inset-right)); top: 8px; }
+    .app #temaBtn { right: calc(max(56px, env(safe-area-inset-right)) + 54px); top: 8px; }
     .app .logo { margin: 0; }
     .app .wrap:has(> #boxCamp:not(.hide)) > header > #sottotitolo { display: none; }
     .app .wrap:has(> #scelte:not(.hide)) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr auto; column-gap: 28px; }
@@ -460,6 +473,13 @@
 </head>
 <body>
 <script>try { window.ATTESA_HOME = LibreAttesa.schermata('Un momento…', { id: 'attesaHome' }); } catch (e) {}</script>
+<button id="temaBtn" type="button">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+    <mask id="temaMorso"><rect x="-4" y="-4" width="32" height="32" fill="#fff"/><circle class="morso" cx="17" cy="7" r="7" fill="#000"/></mask>
+    <g mask="url(#temaMorso)"><circle class="disco" cx="12" cy="12" r="9" fill="currentColor" stroke="none"/></g>
+    <g class="raggi"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></g>
+  </svg>
+</button>
 <button id="ingranaggio" type="button" aria-label="Impostazioni" title="Impostazioni">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.650 1.650 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
 </button>
@@ -1488,6 +1508,7 @@ function prefDaServer(p, fs) {
 }
 function applicaPref() {
   document.documentElement.dataset.tema = PREF.tema === 'system' ? '' : (PREF.tema || 'dark');
+  segnaTema();
   const s = (PREF.scala || 100) / 100;
   if (NAT.disponibile) {                       // telefono: si ingrandisce la pagina intera, tocchi compresi
     const v = document.querySelector('meta[name=viewport]');
@@ -1500,6 +1521,25 @@ function applicaPref() {
   }
   if ($('impostazioni').open) disegnaPref();
 }
+// il tema che si vede davvero (con «Sistema» decide il telefono): da lì il sole o la luna
+const luceSistema = matchMedia('(prefers-color-scheme: light)');
+function segnaTema() {
+  const t = document.documentElement.dataset.tema, chiaro = t ? t === 'light' : luceSistema.matches;
+  document.documentElement.classList.toggle('chiaro', chiaro);
+  const nome = chiaro ? 'Passa al tema scuro' : 'Passa al tema chiaro';
+  $('temaBtn').title = (window.tr || (x => x))(nome); $('temaBtn').setAttribute('aria-label', $('temaBtn').title);
+}
+luceSistema.addEventListener('change', segnaTema);
+addEventListener('lingua', segnaTema);
+let fineCambio = 0;
+$('temaBtn').onclick = () => {
+  const radice = document.documentElement;
+  radice.classList.add('cambioTema'); void radice.offsetWidth;        // prima la transizione, poi i colori nuovi
+  PREF.tema = radice.classList.contains('chiaro') ? 'dark' : 'light';
+  applicaPref(); mandaPref({ tema: PREF.tema });
+  clearTimeout(fineCambio); fineCambio = setTimeout(() => radice.classList.remove('cambioTema'), 1000);
+};
+segnaTema();
 const premuto = (box, v) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
 function bottoniLingua(box, fn) {
   box.replaceChildren(...Object.entries(I18N.lingue).map(([k, nome]) => {
