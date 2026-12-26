@@ -25,14 +25,14 @@
     let n = 100; while (p.tex[n]) n++; p.tex[n] = k; return n;
   }
   const STRUMENTI = [
-    ['seleziona', 'Seleziona', 'Clicca per scegliere (Maiusc + clic per più elementi), trascina o usa le frecce, Canc toglie; dal vuoto trascina un\'area'], ['area', 'Area', 'Trascina per scegliere un\'area: si apre un menu per riempirla di oggetti a caso'],
+    ['seleziona', 'Seleziona', 'Clicca per scegliere (Cmd, Ctrl o Maiusc + clic per più elementi) o trascina da un punto vuoto attorno a più oggetti; Canc toglie'], ['area', 'Area', 'Trascina per scegliere un\'area, poi col tasto destro la riempi di oggetti a caso'],
     ['pennello', 'Pennello', 'Dipingi il terreno trascinando'], ['rettangolo', 'Rettangolo', 'Riempi un rettangolo di terreno'], ['sagoma', 'Sagoma', 'Disegna un contorno a mano libera: dentro si riempie col terreno scelto (con Maiusc si cancella)'], ['gomma', 'Gomma', 'Cancella il terreno'],
     ['tracciato', 'Tracciato', 'Trascina per tracciare un fiume o una strada con la riva netta e il bordo d\'erba'],
     ['dungeon', 'Dungeon', 'Pavimenti su pergamena: stanze, poligoni, grotte e cunicoli. Il contorno e il tratteggio vengono da soli'],
     ['ombra', 'Ombra', 'Disegna a mano una zona in ombra (sotto un bosco, in una gola)'],
     ['dislivello', 'Scogliera', 'Trascina per tracciare una scogliera; se torni al punto di partenza chiudi una zona rialzata'],
-    ['stanza', 'Stanza', 'Trascina: crea una stanza con i muri attorno'], ['muro', 'Muro', 'Trascina per disegnare un muro. Tieni Cmd o Ctrl per farne altri'], ['porta', 'Porta', 'Clicca su un muro o trascina per una porta. Tieni Cmd o Ctrl per metterne altre'],
-    ['luce', 'Luce', 'Clicca per mettere una luce. Tieni Cmd o Ctrl per metterne altre'], ['oggetto', 'Oggetto', 'Clicca per mettere l\'oggetto scelto. Tieni Cmd o Ctrl per metterne altri'],
+    ['stanza', 'Stanza', 'Trascina: crea una stanza con i muri attorno'], ['muro', 'Muro', 'Trascina per disegnare un muro, e poi il successivo. Esc per smettere'], ['porta', 'Porta', 'Clicca su un muro o trascina per una porta. Esc per smettere'],
+    ['luce', 'Luce', 'Clicca per mettere una luce, e poi le altre. Esc per smettere'], ['oggetto', 'Oggetto', 'Clicca per mettere l\'oggetto scelto, anche più volte. Esc per smettere'],
     ['mappa', 'Misure', 'Trascina i bordi della mappa per ingrandirla o ridurla, una casella alla volta']
   ];
   const AIUTO_TOCCO = {                                    // senza tastiera e tasto destro i suggerimenti sono altri
@@ -391,7 +391,13 @@
         const r = z * (acqua ? 0.86 + 0.08 * hash(x * 7, y * 3) : 0.74 + 0.2 * hash(x * 7, y * 3)), cx = ox + (x + 0.5 + (hash(x, y * 5) - 0.5) * 0.18) * z, cy = oy + (y + 0.5 + (hash(x * 3, y) - 0.5) * 0.18) * z;
         mv.moveTo(cx + r, cy); mv.arc(cx, cy, r, 0, 7);
       }
-      mv.fill(); aFuoco(mv);
+      mv.fill();
+      // tra caselle vicine dello stesso terreno (anche in diagonale) si passa una fascia: una pennellata resta una linea, non una fila di tondi
+      mv.strokeStyle = '#000'; mv.lineCap = 'round'; mv.lineWidth = z * (acqua ? 1.7 : 1.46); mv.beginPath();
+      const centro = (x, y) => [ox + (x + 0.5 + (hash(x, y * 5) - 0.5) * 0.18) * z, oy + (y + 0.5 + (hash(x * 3, y) - 0.5) * 0.18) * z];
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (D.ter[y * w + x] === id)
+        for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && X < x1 && Y < y1 && D.ter[Y * w + X] === id) { mv.moveTo(...centro(x, y)); mv.lineTo(...centro(X, Y)); } }
+      mv.stroke(); aFuoco(mv);
       if (eSentiero(id)) {                                                  // bordo scuro e sfumato attorno al sentiero
         c.save(); c.globalAlpha = 0.32; sfumaImmagine(c, maschera, raggio(0.22), '#000', '#000'); c.restore();
       }
@@ -1384,8 +1390,8 @@
     ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#26282c'; ctx.fillRect(0, 0, r.width, r.height);
     D = conPorteAperte(PV || P);
     const { x: ox, y: oy, z } = vista;
-    if (inMoto && foto) disegnaInMoto(r, d);
-    else { disegnaMappa(ctx, z, ox, oy, r.width, r.height); scatta(r, d); tieniSotto(r, d); }
+    if (inMoto && foto && costo > VELOCE) disegnaInMoto(r, d);
+    else { const da = performance.now(); disegnaMappa(ctx, z, ox, oy, r.width, r.height); ctx.getImageData(0, 0, 1, 1); costo = performance.now() - da; scatta(r, d); tieniSotto(r, d); }
     if (D.griglia && !D.libera && D.esa) lineeEsa(ctx, D, z, ox, oy, 'rgba(0,0,0,.2)', 1);
     else if (D.griglia && !D.libera) {
       ctx.strokeStyle = 'rgba(0,0,0,.17)'; ctx.lineWidth = 1; ctx.beginPath();
@@ -1405,6 +1411,7 @@
     for (const s of gruppo()) evidenzia({ k: nomeSel(s.k), i: P[s.k].indexOf(s.o) });
     if (trascina && trascina.anteprima) anteprima(trascina);
     if (strum === 'mappa' && !PV) disegnaBordi();
+    if (trascina && trascina.tipo === 'riquadro' && trascina.mosso) { const { a, b } = trascina; ctx.save(); ctx.fillStyle = 'rgba(143,116,255,.14)'; ctx.strokeStyle = '#8f74ff'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.fillRect(ox + a.x * z, oy + a.y * z, (b.x - a.x) * z, (b.y - a.y) * z); ctx.strokeRect(ox + a.x * z, oy + a.y * z, (b.x - a.x) * z, (b.y - a.y) * z); ctx.restore(); }
     if (areaSel) { ctx.save(); ctx.fillStyle = 'rgba(255,210,74,.14)'; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2; ctx.setLineDash([8, 5]); const q = areaSel; ctx.fillRect(ox + q.x0 * z, oy + q.y0 * z, (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); ctx.strokeRect(ox + q.x0 * z, oy + q.y0 * z, (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); ctx.restore(); }
     if (dimTerr) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(ox + dimTerr.x * z + 0.5, oy + dimTerr.y * z + 0.5, dimTerr.w * z, dimTerr.h * z); }
   }
@@ -1412,6 +1419,7 @@
   // Ridisegnare la mappa intera a ogni movimento è troppo lento (su un telefono quasi un secondo): mentre ci si muove
   // si sposta la foto dell'ultimo disegno (senza griglia e segni, che si rifanno ogni volta perché costano poco)
   let foto = null, sotto = null, inMoto = false, fineMoto = 0, vecchia = false;   // vecchia: la mappa è cambiata dopo la foto
+  let costo = Infinity; const VELOCE = 24;                  // millisecondi dell'ultimo disegno per intero
   function scatta(r, d) {
     const c = foto ? foto.c : document.createElement('canvas');
     if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; }
@@ -1432,17 +1440,24 @@
     if (sw > 0 && sh > 0) ctx.drawImage(foto.c, sx * k, sy * k, sw * k, sh * k, dx, dy, uguale ? sw : (q.x1 - q.x0) * z, uguale ? sh : (q.y1 - q.y0) * z);
   }
   // La mappa intera in piccolo, per le parti che nella foto non c'erano. Non si disegna apposta (su una mappa grande
-  // sono secondi): si copia da un disegno in cui si vedeva tutta, di solito quello dell'apertura
+  // sono secondi): a ogni disegno ci si copia sopra il pezzo che si vede, così resta aggiornata dove si è lavorato
   let chiaveSotto = () => [D.di, D.nome, D.w, D.h].join('|');
   function tieniSotto(r, d) {
     const q = visibile(vista, r.width, r.height), W = D.w + 2 * BORDO, H = D.h + 2 * BORDO;
-    if (q.x0 > 0 || q.y0 > 0 || q.x1 < D.w || q.y1 < D.h) return;
-    const s = Math.min(vista.z * d, Math.sqrt(1.2e6 / (W * H))), c = sotto ? sotto.c : document.createElement('canvas');
-    c.width = Math.ceil(W * s); c.height = Math.ceil(H * s);
-    c.getContext('2d').drawImage(cv, (vista.x + q.x0 * vista.z) * d, (vista.y + q.y0 * vista.z) * d, (q.x1 - q.x0) * vista.z * d, (q.y1 - q.y0) * vista.z * d, (q.x0 + BORDO) * s, (q.y0 + BORDO) * s, (q.x1 - q.x0) * s, (q.y1 - q.y0) * s);
-    sotto = { chiave: chiaveSotto(), c };
+    if (q.x1 <= q.x0 || q.y1 <= q.y0) return;
+    const k = Math.min(140, Math.sqrt(1.2e6 / (W * H))), chiave = chiaveSotto();
+    if (!sotto || sotto.chiave !== chiave) {
+      const c = sotto ? sotto.c : document.createElement('canvas'); c.width = Math.ceil(W * k); c.height = Math.ceil(H * k);
+      const g = c.getContext('2d'); g.fillStyle = '#d9cfae'; g.fillRect(0, 0, c.width, c.height); sotto = { chiave, c };
+    }
+    sotto.c.getContext('2d').drawImage(cv, (vista.x + q.x0 * vista.z) * d, (vista.y + q.y0 * vista.z) * d, (q.x1 - q.x0) * vista.z * d, (q.y1 - q.y0) * vista.z * d, (q.x0 + BORDO) * k, (q.y0 + BORDO) * k, (q.x1 - q.x0) * k, (q.y1 - q.y0) * k);
   }
-  function inSpostamento() { if (foto) inMoto = true; clearTimeout(fineMoto); programma(); }
+  let sosta = 0;
+  function inSpostamento() {
+    if (foto) inMoto = true; clearTimeout(fineMoto); programma();
+    // ci si ferma un attimo senza lasciare: se nella foto manca qualcosa, si disegna per bene
+    clearTimeout(sosta); sosta = setTimeout(() => { if (inMoto && foto && costo > VELOCE && trascina && trascina.tipo === 'pan' && !tuttaNellaFoto(foto.W, foto.H)) { inMoto = false; ridisegna(); } }, 220);
+  }
   function fermata() {                                      // fermi: si ridisegna per bene, se la foto non basta
     if (!inMoto) return;
     clearTimeout(fineMoto); fineMoto = setTimeout(() => {
@@ -1907,6 +1922,61 @@
     const [a, b] = [...dita.values()], r = cv.getBoundingClientRect();
     return { cx: (a.x + b.x) / 2 - r.left, cy: (a.y + b.y) / 2 - r.top, d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)) };
   }
+  // il riquadro che sceglie oggetti e luci; con Maiusc, Cmd o Ctrl si aggiungono a quelli già scelti
+  function riquadro(e, destro) {
+    const piuScelti = e.shiftKey || e.ctrlKey || e.metaKey, prima = piuScelti ? (gruppo().length ? [...piu] : [elementoSel()].filter(Boolean)) : [];
+    if (!piuScelti && !destro) { sel = null; piu = []; }                  // col destro si decide al rilascio: un clic apre il pannello su quello che è scelto
+    const a = inCaselle(e); aggiornaUI(); ridisegna();
+    return { tipo: 'riquadro', destro, a, b: a, sx: e.clientX, sy: e.clientY, mosso: false, prima };
+  }
+  function scegliNelRiquadro(t) {
+    const x0 = Math.min(t.a.x, t.b.x), x1 = Math.max(t.a.x, t.b.x), y0 = Math.min(t.a.y, t.b.y), y1 = Math.max(t.a.y, t.b.y);
+    const g = [...t.prima];
+    for (const k of ['ogg', 'luci']) for (const o of P[k]) if (o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1 && !(k === 'ogg' && nascosto(P, o)) && !g.some(s => s.o === o)) g.push({ k, o });
+    if (g.length > 1) { sel = null; piu = g; } else { piu = []; sel = g.length ? { k: nomeSel(g[0].k), i: P[g[0].k].indexOf(g[0].o) } : null; }
+    aggiornaUI();
+  }
+  // col dito non c'è il tasto destro: il suo pannello si apre tenendo premuto
+  let premuto = null;
+  function lasciaPremuto() { if (premuto) clearTimeout(premuto.t); premuto = null; }
+  function tieniPremuto(e) {
+    lasciaPremuto(); const q = { clientX: e.clientX, clientY: e.clientY };
+    premuto = { ...q, t: setTimeout(() => { premuto = null; if (dita.size !== 1) return; trascina = { tipo: 'fermo' }; apriPannello(q); ridisegna(); }, 550) };
+  }
+  // il pannello del tasto destro: cosa mostra dipende da dove si clicca e da cosa è scelto
+  function apriPannello(e) {
+    const p = inCaselle(e), s = trova(p), a = areaSel, g = gruppo();
+    if (a && p.x >= a.x0 && p.x < a.x1 && p.y >= a.y0 && p.y < a.y1) return apriMenuArea(e);
+    if (g.length && (!s || g.some(x => x.o === P[x.k][s.i] && nomeSel(x.k) === s.k))) return apriMenuGruppo(e);
+    if (s && ['ogg', 'luce', 'porte', 'muri'].includes(s.k)) { piu = []; strum = 'seleziona'; sel = s; aggiornaUI(); apriMenuOgg(e); return; }
+    if (a) return apriMenuArea(e);
+    const fai = fn => () => { chiudiMenuArea(); fn(); aggiornaUI(); ridisegna(); };
+    const voce = (testo, fn, tasti, spento) => el('button', { type: 'button', role: 'menuitem', ...(spento ? { disabled: '' } : {}), onclick: fai(fn) }, T(testo), tasti ? el('small', { class: 'mmTasto', text: tasti }) : null);
+    puntatore = p;
+    mettiPannello(e, el('div', { class: 'mmCtx', role: 'menu' },
+      voce('Incolla', () => incolla(), 'Ctrl+V', !appunti), voce('Annulla', () => indietro(), 'Ctrl+Z', !annulla.length), voce('Ripeti', () => avanti(), 'Ctrl+Y', !rifai.length),
+      el('hr'), voce('Seleziona', () => { strum = 'seleziona'; }), voce('Scegli un\'area', () => { strum = 'area'; }), voce('Vedi tutta la mappa', () => adatta(), '0')));
+  }
+  function mettiPannello(e, m) {
+    chiudiMenuArea(true); radice.append(m);
+    const R = radice.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(e.clientX, R.width - m.offsetWidth - 8)) + 'px'; m.style.top = Math.max(8, Math.min(e.clientY, R.height - m.offsetHeight - 8)) + 'px';
+    const b = m.querySelector('[role=menuitem]:not([disabled])'); if (b) b.focus();
+  }
+  function apriMenuGruppo(e) {
+    const fai = fn => () => { chiudiMenuArea(true); fn(); };
+    const voce = (testo, fn, tasti) => el('button', { type: 'button', role: 'menuitem', onclick: fai(fn) }, T(testo), tasti ? el('small', { class: 'mmTasto', text: tasti }) : null);
+    const oggetti = () => piu.filter(s => s.k === 'ogg').map(s => s.o);
+    const tutti = fn => () => { punto(); fn(oggetti()); salvaAuto(); aggiornaUI(); ridisegna(); };
+    const ordina = davanti => tutti(o => { const resto = P.ogg.filter(x => !o.includes(x)), scelti = P.ogg.filter(x => o.includes(x)); P.ogg.splice(0, P.ogg.length, ...(davanti ? [...resto, ...scelti] : [...scelti, ...resto])); });
+    mettiPannello(e, el('div', { class: 'mmCtx', role: 'menu' },
+      el('div', { class: 'mmCtxTit', text: T('{n} elementi scelti', { n: piu.length }) }),
+      ...(oggetti().length ? [el('div', { class: 'mmCtxH', text: T('Livello') }),
+        el('div', { class: 'mmCtxQ', role: 'group' }, LIVELLI.map((n, i) => el('button', { type: 'button', onclick: fai(tutti(o => { for (const q of o) if (i === 1) delete q.liv; else q.liv = i; })), text: T(n) })))] : []),
+      voce('Duplica', () => duplica(), 'Ctrl+D'), voce('Copia', () => copiaAppunti(), 'Ctrl+C'),
+      ...(oggetti().length ? [voce('Porta in primo piano', ordina(true)), voce('Porta in fondo', ordina(false)),
+        voce('Ombra portata', tutti(o => { const no = o.some(q => !q.ombra); for (const q of o) if (no) q.ombra = true; else delete q.ombra; }))] : []),
+      el('hr'), voce('Elimina', () => elimina(), 'Canc')));
+  }
   function giu(e) {
     cv.setPointerCapture(e.pointerId); puntatore = inCaselle(e);
     if (e.pointerType === 'touch') {
@@ -1920,7 +1990,9 @@
     }
     giuPunto = -1;
     if (api.tel && api.tel.chiudiSopra()) { trascina = { tipo: 'fermo' }; return; }
-    // tasto destro, centrale o Spazio: spostano la vista (l'area scelta e il suo menu restano)
+    // con «Seleziona» trascinando col destro si scelgono tutti gli elementi nel riquadro
+    if (e.button === 2 && strum === 'seleziona' && !spazio && !PV) { chiudiMenuArea(); trascina = riquadro(e, true); return; }
+    // altrimenti destro, centrale o Spazio spostano la vista (l'area scelta e il suo menu restano)
     if (e.button === 1 || e.button === 2 || spazio) { trascina = { tipo: 'pan', sx: e.clientX, sy: e.clientY, vx: vista.x, vy: vista.y, destro: e.button === 2, mosso: e.button !== 2 }; cv.style.cursor = 'grabbing'; return; }
     if (areaSel && !PV && SU_AREA.includes(strum)) {       // un clic dentro l'area la riempie (o cancella) tutta
       const q = inCaselle(e);
@@ -1930,7 +2002,7 @@
     const p = inCaselle(e), v = vertice(p);
     if (hook && hook.giu(p, e)) { ridisegna(); return; }
     if (PV) return;                                       // con un'anteprima aperta non si modifica la mappa
-    if (strum === 'seleziona' && sel && !e.shiftKey) {    // le maniglie dell'elemento scelto hanno la precedenza
+    if (strum === 'seleziona' && sel && !e.shiftKey && !e.ctrlKey && !e.metaKey) {    // le maniglie dell'elemento scelto hanno la precedenza
       const m = maniglia(e);
       if (m) { trascina = { ...m, mosso: false }; return; }
     }
@@ -1960,23 +2032,22 @@
     else if (strum === 'sagoma') { sel = null; trascina = { tipo: 'sagoma', anteprima: true, via: e.shiftKey, pts: [[+p.x.toFixed(2), +p.y.toFixed(2)]] }; }
     else if (strum === 'seleziona') {
       const colto = trova(p), k = colto && (colto.k === 'luce' ? 'luci' : colto.k);
-      if (colto && e.shiftKey) aggiungiScelta(colto);
+      if (colto && (e.shiftKey || (e.ctrlKey || e.metaKey) && colto.k !== 'muri')) aggiungiScelta(colto);     // Cmd/Ctrl su un muro serve a spostare solo quello
       else if (colto && gruppo().some(s => s.o === P[k][colto.i])) trascina = { tipo: 'gruppo', da: p, mosso: false, prima: piu.map(s => clona(s.o)) };
       else if ((piu = [], sel = colto, sel) && e.altKey) { duplica(0, 0); strum = 'seleziona'; trascina = { tipo: 'sposta', ultimo: p, mosso: true }; }     // Alt + trascina: si porta via una copia
       else if (sel) trascina = { tipo: 'sposta', ultimo: p, mosso: false, ...(sel.k === 'muri' && !e.ctrlKey && !e.metaKey ? { parete: preparaParete(P.muri[sel.i]), da: p } : {}) };       // il passo di annulla solo se si sposta davvero
       else if (e.pointerType === 'touch') trascina = { tipo: 'pan', sx: e.clientX, sy: e.clientY, vx: vista.x, vy: vista.y };     // col dito si sposta la mappa (per un'area c'è «Area»)
-      else trascina = { tipo: 'areaSel', sx: e.clientX, sy: e.clientY, a: { x: Math.floor(p.x), y: Math.floor(p.y) }, mosso: false };
+      else trascina = riquadro(e, false);
     }
+    if (e.pointerType === 'touch' && strum === 'seleziona' && !PV) tieniPremuto(e);
     aggiornaUI();
     if (trascina && trascina.tipo === 'pan') return inSpostamento();
     inMoto = false; ridisegna();
   }
-  // Messo un elemento, si passa a «Seleziona» con quello scelto (per spostarlo, girarlo, ridimensionarlo subito).
-  // Con Cmd (Mac) o Ctrl lo strumento resta e se ne possono mettere altri.
-  function posato(e, p) {
-    if (e.ctrlKey || e.metaKey) return;
-    strum = 'seleziona'; trascina = { tipo: 'sposta', ultimo: p, mosso: false };
-  }
+  // Messo un elemento lo strumento resta, pronto per metterne altri (si lascia con Esc o con un altro strumento):
+  // quello appena messo resta scelto e, finché non si lascia il tasto, si trascina al suo posto
+  const METTE = ['oggetto', 'luce', 'muro', 'porta'];
+  function posato(e, p) { trascina = { tipo: 'sposta', ultimo: p, mosso: false }; }
   // ---- maniglie dell'elemento scelto: ruota e ridimensiona un oggetto, raggio di una luce, estremi di muri e porte ----
   function maniglie() {
     if (!sel || strum !== 'seleziona' || PV) return [];
@@ -2079,6 +2150,7 @@
   function livNuovo(id) { const n = livOra !== 1 ? livOra : eTetto(id) ? 3 : (OGG[id] || catalogo.find(k => k.id === id) || {}).liv; return n === undefined || n === 1 ? {} : { liv: n }; }
   function muovi(e) {
     if (cv) puntatore = inCaselle(e);
+    if (premuto && Math.hypot(e.clientX - premuto.clientX, e.clientY - premuto.clientY) > 10) lasciaPremuto();
     if (dita.has(e.pointerId)) dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (trascina && trascina.tipo === 'pizzico') {
       if (dita.size < 2) return;
@@ -2089,6 +2161,10 @@
     if (hook && hook.muovi(inCaselle(e))) { ridisegna(); return; }
     if (trascina && ['ruota', 'scala', 'raggio', 'estremo', 'punto'].includes(trascina.tipo)) return tiraManiglia(trascina, e);
     if (!trascina) { if (strum === 'mappa' && e.pointerType !== 'touch') { const L = latoVicino(e); cv.style.cursor = L ? cursoreLato(L) : 'grab'; } return; }
+    if (trascina.tipo === 'riquadro') {
+      if (!trascina.mosso && Math.hypot(e.clientX - trascina.sx, e.clientY - trascina.sy) <= 5) return;
+      trascina.mosso = true; trascina.b = inCaselle(e); programma(); return;
+    }
     if (trascina.tipo === 'areaSel') {
       if (!trascina.mosso && Math.hypot(e.clientX - trascina.sx, e.clientY - trascina.sy) > 6) trascina.mosso = true;
       if (trascina.mosso) { const p = inCaselle(e), a = trascina.a, bx = Math.floor(p.x), by = Math.floor(p.y); areaSel = { x0: Math.max(0, Math.min(a.x, bx)), y0: Math.max(0, Math.min(a.y, by)), x1: Math.min(P.w, Math.max(a.x, bx) + 1), y1: Math.min(P.h, Math.max(a.y, by) + 1) }; }
@@ -2129,6 +2205,7 @@
     programma();
   }
   function su(e) {
+    lasciaPremuto();
     if (e && dita.has(e.pointerId)) {
       dita.delete(e.pointerId);
       if (!dita.size) fermata();
@@ -2137,8 +2214,10 @@
     if (hook && hook.su()) { ridisegna(); return; }
     const t = trascina; trascina = null;
     if (!t) return;
-    if (t.tipo === 'pan') { fermata(); cv.style.cursor = strum === 'mappa' ? 'grab' : ''; if (t.destro && !t.mosso && !PV) { const s = trova(inCaselle(e)); if (s && ['ogg', 'luce', 'porte', 'muri'].includes(s.k)) { piu = []; strum = 'seleziona'; sel = s; aggiornaUI(); apriMenuOgg(e); ridisegna(); } } return; }
-    if (t.tipo === 'areaSel') { if (t.mosso && areaSel && areaSel.x1 > areaSel.x0 && areaSel.y1 > areaSel.y0) apriMenuArea(e); else areaSel = null; ridisegna(); return; }
+    if (t.tipo === 'pan') { fermata(); cv.style.cursor = strum === 'mappa' ? 'grab' : ''; if (t.destro && !t.mosso && !PV) apriPannello(e); ridisegna(); return; }
+    if (t.tipo === 'riquadro') { if (t.mosso) scegliNelRiquadro(t); else if (t.destro) apriPannello(e); ridisegna(); return; }
+    // col mouse le azioni sull'area stanno nel tasto destro; col dito il menu si apre da sé
+    if (t.tipo === 'areaSel') { if (t.mosso && areaSel && areaSel.x1 > areaSel.x0 && areaSel.y1 > areaSel.y0) { if (e && e.pointerType === 'mouse') avviso(T('Tasto destro per le azioni sull\'area')); else apriMenuArea(e); } else areaSel = null; ridisegna(); return; }
     if (t.tipo === 'bordo') { if (t.ris) cambiaMisura(t.ris.L, t.ris.R, t.ris.T, t.ris.B); aggiornaUI(); ridisegna(); return; }
     if (t.tipo === 'rett') {
       const x0 = Math.max(0, Math.min(t.a.x, t.b.x)), x1 = Math.min(P.w, Math.max(t.a.x, t.b.x)), y0 = Math.max(0, Math.min(t.a.y, t.b.y)), y1 = Math.min(P.h, Math.max(t.a.y, t.b.y));
@@ -2163,7 +2242,7 @@
       }
       if (t.a.x !== t.b.x || t.a.y !== t.b.y) {
         punto(); const k = t.tipo === 'muro' ? 'muri' : 'porte'; P[k].push({ x1: t.a.x, y1: t.a.y, x2: t.b.x, y2: t.b.y, ...(k === 'muri' ? muroNuovo() : {}), ...(t.segreta ? { segreta: true } : {}) });
-        if (!e.ctrlKey && !e.metaKey) { strum = 'seleziona'; sel = { k, i: P[k].length - 1 }; aggiornaUI(); }
+        sel = { k, i: P[k].length - 1 }; aggiornaUI();
       }
     } else if (t.tipo === 'gruppo') { if (t.mosso) salvaAuto(); }
     else if (t.tipo === 'sposta' && t.mosso && sel && t.parete) salvaAuto();
@@ -2200,7 +2279,7 @@
       e.preventDefault();
       const copie = radice.querySelector('.mmCopie'), mf = radice.querySelector('.mmMenu'), g = radice.querySelector('.mmGen'), sc = radice.querySelector('.mmScorc');
       if (copie) copie.remove(); else if (mf && !mf.hidden) chiudiMenuFile(true); else if (api.gen && g && !g.hidden) api.gen.chiudi(); else if (!sc.hidden) sc.hidden = true;
-      else { if (sel || gruppo().length) { sel = null; piu = []; } else strum = 'seleziona'; aggiornaUI(); ridisegna(); }
+      else { if (METTE.includes(strum)) { strum = 'seleziona'; sel = null; } else if (sel || gruppo().length) { sel = null; piu = []; } else strum = 'seleziona'; aggiornaUI(); ridisegna(); }
       return;
     }
     if (e.ctrlKey || e.metaKey) {
@@ -2907,7 +2986,7 @@
         el('label', { class: 'mmPic' }, el('input', { id: 'mmDin', type: 'checkbox', onchange: e => { punto(); P.fx.dinamiche = e.target.checked; salvaAuto(); } }), T('Esporta anche le luci dinamiche')),
         el('p', { class: 'mmNota', text: T('L\'effetto resta disegnato nella mappa esportata: nel gioco non viene ricalcolato.') })));
     cv = el('canvas', { class: 'mmTela' });
-    const scorc = el('div', { class: 'mmScorc', hidden: '' }, el('p', { text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con Seleziona, trascina da un punto vuoto per scegliere un\'area. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }), el('p', { text: T('Fiumi, scogliere, zone d\'ombra e stanze: con Seleziona, clicca sul bordo o sulla linea e trascina i punti per cambiarne la forma.') }), el('p', { text: T('Un elemento messo resta scelto: trascinalo per spostarlo, usa le maniglie per girarlo e ridimensionarlo. Con Cmd (Mac) o Ctrl ne metti più di uno. Con un\'area selezionata, pennello e gomma agiscono su tutte le sue caselle.') }), el('p', { text: T('Clic destro su un oggetto: livello, ordine e ombra. PagSu/PagGiù: livello; ] e [: primo piano o in fondo; O: ombra portata.') }), el('p', { class: 'mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
+    const scorc = el('div', { class: 'mmScorc', hidden: '' }, el('p', { text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con Seleziona, trascina da un punto vuoto (anche col tasto destro) per scegliere più oggetti. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }), el('p', { text: T('Fiumi, scogliere, zone d\'ombra e stanze: con Seleziona, clicca sul bordo o sulla linea e trascina i punti per cambiarne la forma.') }), el('p', { text: T('Messo un elemento lo strumento resta per metterne altri: Esc per smettere, poi con Seleziona lo sposti, lo giri e lo ridimensioni. Con un\'area selezionata, pennello e gomma agiscono su tutte le sue caselle.') }), el('p', { text: T('Il tasto destro apre il pannello: livello, ordine e ombra degli oggetti, azioni sull\'area. PagSu/PagGiù: livello; ] e [: primo piano o in fondo; O: ombra portata.') }), el('p', { class: 'mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
     const area = el('div', { class: 'mmArea' }, cv, el('div', { class: 'mmHint' }, el('span', { class: 'mmAiuto' }), el('button', { type: 'button', class: 'mmIcona mmPiccola mmTutta', title: T('Mostra tutta la mappa (0)'), 'aria-label': T('Mostra tutta la mappa (0)'), onclick: () => adatta() }, ico('tutta')), el('button', { type: 'button', class: 'mmIcona mmPiccola', title: T('Scorciatoie'), 'aria-label': T('Scorciatoie'), onclick: () => { scorc.hidden = !scorc.hidden; } }, ico('aiuto'))), scorc);
     area.append(el('label', { class: 'mmScelta' }, el('span', { text: T('Scena') }), el('select', { class: 'mmScena', title: T('Scena: ognuna ha la sua mappa'), 'aria-label': T('Scena: ognuna ha la sua mappa'), onpointerdown: () => riempiScene(), onchange: e => passa(e.target.value) })));
     area.append(el('button', { type: 'button', class: 'mmLing', onclick: () => mostraPannello(radice.classList.contains('mmSenzaPannello')) }));
@@ -3179,7 +3258,7 @@
     disegnaMappa: [() => disegnaMappa, v => { disegnaMappa = v; }], ridisegna: [() => ridisegna, v => { ridisegna = v; }], conFiltro: [() => conFiltro, v => { conFiltro = v; }], ombrata: [() => ombrata, v => { ombrata = v; }], sfumaImmagine: [() => sfumaImmagine, v => { sfumaImmagine = v; }], sfoca: [() => sfoca, v => { sfoca = v; }], aFuoco: [() => aFuoco, v => { aFuoco = v; }], filtraColori: [() => filtraColori, v => { filtraColori = v; }], scatta: [() => scatta, v => { scatta = v; }], visibile: [() => visibile, v => { visibile = v; }], tuttaNellaFoto: [() => tuttaNellaFoto, v => { tuttaNellaFoto = v; }], disegnaInMoto: [() => disegnaInMoto, v => { disegnaInMoto = v; }], chiaveSotto: [() => chiaveSotto, v => { chiaveSotto = v; }], tieniSotto: [() => tieniSotto, v => { tieniSotto = v; }], inSpostamento: [() => inSpostamento, v => { inSpostamento = v; }], mostraArea: [() => mostraArea, v => { mostraArea = v; }], fermata: [() => fermata, v => { fermata = v; }], evidenzia: [() => evidenzia, v => { evidenzia = v; }], anteprima: [() => anteprima, v => { anteprima = v; }],
     contenuto: [() => contenuto, v => { contenuto = v; }], risolviBordi: [() => risolviBordi, v => { risolviBordi = v; }], cambiaMisura: [() => cambiaMisura, v => { cambiaMisura = v; }], latoVicino: [() => latoVicino, v => { latoVicino = v; }],
     disegnaBordi: [() => disegnaBordi, v => { disegnaBordi = v; }], chiudiMenuArea: [() => chiudiMenuArea, v => { chiudiMenuArea = v; }], gruppiSparpaglia: [() => gruppiSparpaglia, v => { gruppiSparpaglia = v; }], sparpaglia: [() => sparpaglia, v => { sparpaglia = v; }],
-    azioneArea: [() => azioneArea, v => { azioneArea = v; }], apriMenuArea: [() => apriMenuArea, v => { apriMenuArea = v; }], cambiaOgg: [() => cambiaOgg, v => { cambiaOgg = v; }], sposta: [() => sposta, v => { sposta = v; }],
+    apriPannello: [() => apriPannello, v => { apriPannello = v; }], apriMenuGruppo: [() => apriMenuGruppo, v => { apriMenuGruppo = v; }], mettiPannello: [() => mettiPannello, v => { mettiPannello = v; }], riquadro: [() => riquadro, v => { riquadro = v; }], scegliNelRiquadro: [() => scegliNelRiquadro, v => { scegliNelRiquadro = v; }], tieniPremuto: [() => tieniPremuto, v => { tieniPremuto = v; }], lasciaPremuto: [() => lasciaPremuto, v => { lasciaPremuto = v; }], azioneArea: [() => azioneArea, v => { azioneArea = v; }], apriMenuArea: [() => apriMenuArea, v => { apriMenuArea = v; }], cambiaOgg: [() => cambiaOgg, v => { cambiaOgg = v; }], sposta: [() => sposta, v => { sposta = v; }],
     mostraLivello: [() => mostraLivello, v => { mostraLivello = v; }], apriMenuOgg: [() => apriMenuOgg, v => { apriMenuOgg = v; }], dipingi: [() => dipingi, v => { dipingi = v; }], dipingiFino: [() => dipingiFino, v => { dipingiFino = v; }], trova: [() => trova, v => { trova = v; }],
     pizzico: [() => pizzico, v => { pizzico = v; }], giu: [() => giu, v => { giu = v; }], posato: [() => posato, v => { posato = v; }], maniglie: [() => maniglie, v => { maniglie = v; }],
     maniglia: [() => maniglia, v => { maniglia = v; }], tiraManiglia: [() => tiraManiglia, v => { tiraManiglia = v; }], disegnaManiglie: [() => disegnaManiglie, v => { disegnaManiglie = v; }], applicaArea: [() => applicaArea, v => { applicaArea = v; }],
