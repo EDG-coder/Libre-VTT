@@ -2163,6 +2163,7 @@
     if (!trascina) { if (strum === 'mappa' && e.pointerType !== 'touch') { const L = latoVicino(e); cv.style.cursor = L ? cursoreLato(L) : 'grab'; } return; }
     if (trascina.tipo === 'riquadro') {
       if (!trascina.mosso && Math.hypot(e.clientX - trascina.sx, e.clientY - trascina.sy) <= 5) return;
+      if (!trascina.mosso) { sel = null; piu = []; }                  // tracciando il riquadro si lascia quello di prima (Cmd, Ctrl o Maiusc lo tengono: è in «prima»)
       trascina.mosso = true; trascina.b = inCaselle(e); programma(); return;
     }
     if (trascina.tipo === 'areaSel') {
