@@ -1030,12 +1030,16 @@
     for (const v of angoli) if (v.m.mat === 'tronchi') palo(v.x, v.y, v.m.sp * 1.5, 3);
     c.restore();
   }
-  // lo spessore del muro sotto una porta, per disegnarla della stessa misura
-  function spessoreSotto(q) {
-    let sp = 0;
-    for (const m of D.muri) if (m.mat && distSeg({ x: (q.x1 + q.x2) / 2, y: (q.y1 + q.y2) / 2 }, m) < 0.05) sp = Math.max(sp, m.sp);
-    return sp;
-  }
+  // i muri di una porta: quelli che le passano sotto; se la porta sta in un varco (i muri le finiscono accanto),
+  // quelli che ne toccano i capi, a partire da quelli in fila con lei
+  let muriDellaPorta = (q, muri) => {
+    const sotto = muri.filter(m => distSeg({ x: (q.x1 + q.x2) / 2, y: (q.y1 + q.y2) / 2 }, m) < 0.05); if (sotto.length) return sotto;
+    const accanto = muri.filter(m => distSeg({ x: q.x1, y: q.y1 }, m) < 0.05 || distSeg({ x: q.x2, y: q.y2 }, m) < 0.05);
+    const inFila = accanto.filter(m => Math.abs((m.x2 - m.x1) * (q.y2 - q.y1) - (m.y2 - m.y1) * (q.x2 - q.x1)) < 0.05);
+    return inFila.length ? inFila : accanto;
+  };
+  // lo spessore del muro di una porta, per disegnarla della stessa misura
+  function spessoreSotto(q, muri = D.muri) { return Math.max(0, ...muriDellaPorta(q, muri).filter(m => m.mat).map(m => m.sp)); }
   // ombre ampie e morbide verso il basso a destra (luce da alto-sinistra): muri e oggetti; l'intensità si regola
   // il sole è uno per tutta la mappa: da che parte cadono le ombre, quanto sono lunghe e quanto sfumate
   function sole() {
@@ -1371,8 +1375,7 @@
   // come si vedrà nel tavolo: alla porta il muro finisce, e la porta prende la misura del muro
   function conPorteAperte(p) {
     if (!p.porte.length) return p;
-    const sp = m => Math.max(0, ...p.muri.filter(q => q.mat && distSeg({ x: (m.x1 + m.x2) / 2, y: (m.y1 + m.y2) / 2 }, q) < 0.05).map(q => q.sp));
-    return { ...p, muri: muriTagliati(p), porte: p.porte.map(m => ({ ...m, sp: sp(m) })) };
+    return { ...p, muri: muriTagliati(p), porte: p.porte.map(m => ({ ...m, sp: spessoreSotto(m, p.muri) })) };
   }
   let inCoda = 0;                                          // più richieste nello stesso fotogramma diventano un ridisegno solo
   function programma() { if (!inCoda) inCoda = requestAnimationFrame(() => { inCoda = 0; ridisegna(); }); }
@@ -2240,7 +2243,7 @@
   // senzaPorte: per «Apri come scena», dove le porte le disegna il tavolo (chiuse o aperte)
   // quello che va nell'immagine (anche stampata): muri tagliati dalle porte, senza trappole né segni
   function datiImmagine(senzaPorte) {
-    return { ...P, muri: muriTagliati(), ogg: P.ogg.filter(o => !o.segreto), porte: (senzaPorte ? P.porte.filter(m => m.segreta) : P.porte).map(m => ({ ...m, sp: Math.max(0, ...P.muri.filter(q => q.mat && distSeg({ x: (m.x1 + m.x2) / 2, y: (m.y1 + m.y2) / 2 }, q) < 0.05).map(q => q.sp)) })) };
+    return { ...P, muri: muriTagliati(), ogg: P.ogg.filter(o => !o.segreto), porte: (senzaPorte ? P.porte.filter(m => m.segreta) : P.porte).map(m => ({ ...m, sp: spessoreSotto(m, P.muri) })) };
   }
   // disegna la mappa su una tela qualsiasi: z pixel a casella, l'angolo in (ox, oy)
   function disegnaPer(c, z, ox, oy, W, H) { D = datiImmagine(); disegnaMappa(c, z, ox, oy, W, H); D = P; }
@@ -2265,7 +2268,7 @@
   let apri = (x, y) => ({ x, y });
   // lo spessore disegnato di muri e porte (in caselle): al tavolo serve per far vedere interi quelli sottili
   const SP_LINEA = 0.13;
-  let spPorta = q => Math.max(0, ...P.muri.filter(m => distSeg({ x: (q.x1 + q.x2) / 2, y: (q.y1 + q.y2) / 2 }, m) < 0.05).map(m => m.sp || SP_LINEA)) || SP_LINEA;
+  let spPorta = q => Math.max(0, ...muriDellaPorta(q, P.muri).map(m => m.sp || SP_LINEA)) || SP_LINEA;
   function uvtt(perScena) {
     const { c, cella } = immagineProgetto(perScena);
     const linee = [...muriTagliati(), ...(perScena ? [] : P.porte.filter(m => m.segreta))];
@@ -3219,7 +3222,7 @@
     parete: [() => parete, v => { parete = v; }], solco: [() => solco, v => { solco = v; }], trama: [() => trama, v => { trama = v; }],
     ricolora: [() => ricolora, v => { ricolora = v; }], lungoCurva: [() => lungoCurva, v => { lungoCurva = v; }], posa: [() => posa, v => { posa = v; }], massi: [() => massi, v => { massi = v; }], ciuffi: [() => ciuffi, v => { ciuffi = v; }], disegnaTracciati: [() => disegnaTracciati, v => { disegnaTracciati = v; }], ponti: [() => ponti, v => { ponti = v; }], ombreMuri: [() => ombreMuri, v => { ombreMuri = v; }], tela: [() => tela, v => { tela = v; }], aTerra: [() => aTerra, v => { aTerra = v; }], caricaPacchetti: [() => caricaPacchetti, v => { caricaPacchetti = v; }], muroFra: [() => muroFra, v => { muroFra = v; }], luceDi: [() => luceDi, v => { luceDi = v; }], eFiamma: [() => eFiamma, v => { eFiamma = v; }], quantoNotte: [() => quantoNotte, v => { quantoNotte = v; }], fuochi: [() => fuochi, v => { fuochi = v; }], chiusi: [() => chiusi, v => { chiusi = v; }], ombreDi: [() => ombreDi, v => { ombreDi = v; }], versoOmbra: [() => versoOmbra, v => { versoOmbra = v; }], ombraDeiMuri: [() => ombraDeiMuri, v => { ombraDeiMuri = v; }], sagomaMuri: [() => sagomaMuri, v => { sagomaMuri = v; }], fermaOmbra: [() => fermaOmbra, v => { fermaOmbra = v; }], sagomaMobili: [() => sagomaMobili, v => { sagomaMobili = v; }], stendiOmbra: [() => stendiOmbra, v => { stendiOmbra = v; }], mobile: [() => mobile, v => { mobile = v; }], oggettiATerra: [() => oggettiATerra, v => { oggettiATerra = v; }], assiDiLegno: [() => assiDiLegno, v => { assiDiLegno = v; }], ombraDiffusa: [() => ombraDiffusa, v => { ombraDiffusa = v; }], atmosfera: [() => atmosfera, v => { atmosfera = v; }], tracciato: [() => tracciato, v => { tracciato = v; }], cambiaLinea: [() => cambiaLinea, v => { cambiaLinea = v; }], cambiaTracciato: [() => cambiaTracciato, v => { cambiaTracciato = v; }], eliminaLinea: [() => eliminaLinea, v => { eliminaLinea = v; }], cambiaAtmosfera: [() => cambiaAtmosfera, v => { cambiaAtmosfera = v; }], cursore: [() => cursore, v => { cursore = v; }],
     spostato: [() => spostato, v => { spostato = v; }], duplica: [() => duplica, v => { duplica = v; }], dallArea: [() => dallArea, v => { dallArea = v; }], copiaAppunti: [() => copiaAppunti, v => { copiaAppunti = v; }], incollaArea: [() => incollaArea, v => { incollaArea = v; }], incolla: [() => incolla, v => { incolla = v; }], duplicaArea: [() => duplicaArea, v => { duplicaArea = v; }], riempiSagoma: [() => riempiSagoma, v => { riempiSagoma = v; }], nuovoOggetto: [() => nuovoOggetto, v => { nuovoOggetto = v; }], semina: [() => semina, v => { semina = v; }], lista: [() => lista, v => { lista = v; }], chiaveSel: [() => chiaveSel, v => { chiaveSel = v; }],
-    curva: [() => curva, v => { curva = v; }], disegnaScogliere: [() => disegnaScogliere, v => { disegnaScogliere = v; }], disegnaMuriSpessi: [() => disegnaMuriSpessi, v => { disegnaMuriSpessi = v; }], spessoreSotto: [() => spessoreSotto, v => { spessoreSotto = v; }], muroNuovo: [() => muroNuovo, v => { muroNuovo = v; }], scogliera: [() => scogliera, v => { scogliera = v; }], muroScelto: [() => muroScelto, v => { muroScelto = v; }], cambiaDislivello: [() => cambiaDislivello, v => { cambiaDislivello = v; }], vestiMuro: [() => vestiMuro, v => { vestiMuro = v; }], cambiaMuro: [() => cambiaMuro, v => { cambiaMuro = v; }], tuttiIMuri: [() => tuttiIMuri, v => { tuttiIMuri = v; }], riempiMuriDislivelli: [() => riempiMuriDislivelli, v => { riempiMuriDislivelli = v; }],
+    curva: [() => curva, v => { curva = v; }], disegnaScogliere: [() => disegnaScogliere, v => { disegnaScogliere = v; }], disegnaMuriSpessi: [() => disegnaMuriSpessi, v => { disegnaMuriSpessi = v; }], muriDellaPorta: [() => muriDellaPorta, v => { muriDellaPorta = v; }], spessoreSotto: [() => spessoreSotto, v => { spessoreSotto = v; }], muroNuovo: [() => muroNuovo, v => { muroNuovo = v; }], scogliera: [() => scogliera, v => { scogliera = v; }], muroScelto: [() => muroScelto, v => { muroScelto = v; }], cambiaDislivello: [() => cambiaDislivello, v => { cambiaDislivello = v; }], vestiMuro: [() => vestiMuro, v => { vestiMuro = v; }], cambiaMuro: [() => cambiaMuro, v => { cambiaMuro = v; }], tuttiIMuri: [() => tuttiIMuri, v => { tuttiIMuri = v; }], riempiMuriDislivelli: [() => riempiMuriDislivelli, v => { riempiMuriDislivelli = v; }],
   };
   let stato = {
     P: [() => P, v => { P = v; }], D: [() => D, v => { D = v; }], strum: [() => strum, v => { strum = v; }], terr: [() => terr, v => { terr = v; }],
