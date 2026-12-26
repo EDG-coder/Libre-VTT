@@ -95,6 +95,7 @@ const tavolo = join(GIOCA, 'index.html');
 let html = readFileSync(tavolo, 'utf8');
 const primo = '<script src="js/plugins/base.js"></script>';
 if (!html.includes(primo)) throw new Error('web/index.html: non trovo ' + primo + ' (va aggiornato costruisci.mjs)');
+html = html.replace('<script src="js/base/su-disco.js"></script>\n', '');          // sul sito non c'è il disco: tutto resta nel browser
 html = html.replace(primo, '<script src="../discord.js"></script>\n<script src="js/base/versione-web.js"></script>\n' + primo);
 // e dopo tutti: l'ingresso da giocatore con il codice del master, e le immagini che arrivano dal relay
 cpSync(join(RADICE, 'sviluppo/sito-web/gioca'), GIOCA, { recursive: true, filter: salta });
@@ -109,11 +110,15 @@ html = html.replace('<link rel="icon" type="image/svg+xml" href="favicon.svg">',
   '<link rel="icon" href="../favicon.ico" sizes="32x32">\n<link rel="icon" type="image/svg+xml" href="favicon.svg">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">');
 writeFileSync(tavolo, conRegole(html, 'gioca/index.html'));
 
+// anche il map maker in finestra del sito non ha il disco
+writeFileSync(join(GIOCA, 'mapmaker.html'), readFileSync(join(GIOCA, 'mapmaker.html'), 'utf8').replace('<script src="js/base/su-disco.js"></script>\n', ''));
+
 // ---------- il map maker da solo (/mapmaker/) ----------
 // La pagina di web/mapmaker.html, con i suoi file presi dal tavolo (/gioca/) e senza il «non indicizzare» di lì.
 {
   let p = readFileSync(da('web/mapmaker.html'), 'utf8');
   const pezzi = [
+    ['<script src="js/base/su-disco.js"></script>\n', ''],
     ['<html lang="it" class="mm-finestra"', '<html lang="it" class="mm-finestra mm-pagina mm-sito"'],
     ['<title>Map maker - LIBRE VTT</title>', `<title>Map maker gratuito per mappe da gioco di ruolo · LIBRE VTT</title>
 <meta name="description" content="Disegna mappe di battaglia e dungeon dal browser, gratis e senza account: scaricale come immagine, PDF da stampare o .dd2vtt con muri e luci.">

@@ -36,9 +36,21 @@
       t.oncomplete = () => { d.close(); ok(out); }; t.onerror = () => { d.close(); no(t.error); };
     });
   }
-  const elenco = () => tx('readonly', st => st.getAll()).catch(() => []);
-  const salva = rec => tx('readwrite', st => st.put(rec));
-  const togli = id => tx('readwrite', st => st.delete(id));
+  const leggiTutte = () => tx('readonly', st => st.getAll()).catch(() => []);
+  // con il programma le suonerie stanno anche nella cartella dell'utente (base/su-disco.js)
+  const D = window.SuDisco && window.SuDisco.file, kDi = id => id.replace(':', '-');
+  const suDisco = rec => D && D.salva('suonerie', kDi(rec.id), rec.blob, rec.nome, rec.blob.type);
+  const allinea = D ? (async () => {
+    const qui = await leggiTutte(), la = await D.lista('suonerie');
+    for (const r of qui) if (!la.some(x => x.k === kDi(r.id))) await suDisco(r);
+    for (const x of la) {
+      const id = x.k.replace('-', ':'), buf = !qui.some(r => r.id === id) && await D.leggi('suonerie', x.k);
+      if (buf) await tx('readwrite', st => st.put({ id, nome: x.nome, blob: new Blob([buf], { type: x.tipo }) }));
+    }
+  })().catch(() => {}) : Promise.resolve();
+  const elenco = () => allinea.then(leggiTutte);
+  const salva = rec => tx('readwrite', st => st.put(rec)).then(() => { suDisco(rec); });
+  const togli = id => tx('readwrite', st => st.delete(id)).then(() => { if (D) D.togli('suonerie', kDi(id)); });
 
   // ---------- suonare ----------
   let ac = null, ultimo = 0;
