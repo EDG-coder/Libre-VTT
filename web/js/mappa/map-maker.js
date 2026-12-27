@@ -167,7 +167,7 @@
     if (s.dataset.firma !== firma) { s.dataset.firma = firma; s.replaceChildren(...voci.map(([v, n]) => el('option', { value: v, text: n }))); }
     s.value = qui;
   }
-  function salvaAuto() { vecchia = true; clearTimeout(tAuto); tAuto = setTimeout(scrivi, 400); programmaVivo(); }
+  function salvaAuto() { vecchia = true; versione++; clearTimeout(tAuto); tAuto = setTimeout(scrivi, 400); programmaVivo(); }
   function valido(p) {
     if (!p || typeof p !== 'object') return false;
     if (!p.fx || typeof p.fx !== 'object') p.fx = { on: false, buio: 0.55, tinta: '#0a0c1e', dinamiche: true };
@@ -1265,9 +1265,9 @@
   }
   // ombre e oggetti a terra cambiano solo quando cambia la scena: spostando la vista si riusano, con un po' di margine attorno.
   // Se un plugin ha sostituito una funzione si ridisegna sempre, perché non si sa da cosa dipenda
-  const tenuti = {}; let toccato = false;
+  const tenuti = {}; let toccato = false, diretto = false;   // diretto: si disegna un pezzo fuori schermo, senza toccare quello tenuto da parte
   function tieni(nome, c, z, ox, oy, disegna) {
-    const t = c.getTransform(); if (toccato || t.b || t.c) return disegna(c, z, ox, oy);
+    const t = c.getTransform(); if (toccato || diretto || t.b || t.c) return disegna(c, z, ox, oy);
     const W = c.canvas.width, H = c.canvas.height, px = t.a * ox + t.e, py = t.d * oy + t.f;   // dove cade l'angolo della mappa
     let pronte = 0; for (const i of immagini.values()) if (i.complete) pronte++;
     const chiave = JSON.stringify([mieVer, z, t.a, t.d, W, H, pronte, catalogo.length, D.w, D.h, D.ogg, D.muri, D.porte, D.luci, D.ombre, D.sole, D.atm, D.tetto, D.nascosti]);
@@ -1405,7 +1405,7 @@
     D = conPorteAperte(PV || P);
     const { x: ox, y: oy, z } = vista;
     if (inMoto && foto && costo > VELOCE) disegnaInMoto(r, d);
-    else { const da = performance.now(); disegnaMappa(ctx, z, ox, oy, r.width, r.height); ctx.getImageData(0, 0, 1, 1); costo = performance.now() - da; scatta(r, d); tieniSotto(r, d); }
+    else { const da = performance.now(); disegnaMappa(ctx, z, ox, oy, r.width, r.height); ctx.getImageData(0, 0, 1, 1); costo = performance.now() - da; scatta(r, d); tieniSotto(r, d); if (costo > VELOCE) prepara(250); }
     if (D.griglia && !D.libera && D.esa) lineeEsa(ctx, D, z, ox, oy, 'rgba(0,0,0,.2)', 1);
     else if (D.griglia && !D.libera) {
       ctx.strokeStyle = 'rgba(0,0,0,.17)'; ctx.lineWidth = 1; ctx.beginPath();
@@ -1447,30 +1447,114 @@
   function disegnaInMoto(r, d) {
     const { x: ox, y: oy, z } = vista, q = visibile(foto, foto.W, foto.H);
     ctx.fillStyle = '#d9cfae'; ctx.fillRect(ox, oy, D.w * z, D.h * z);
-    if (sotto && sotto.chiave === chiaveSotto() && !tuttaNellaFoto(r.width, r.height)) { ctx.drawImage(sotto.c, ox - BORDO * z, oy - BORDO * z, (D.w + 2 * BORDO) * z, (D.h + 2 * BORDO) * z); }
+    if (!tuttaNellaFoto(r.width, r.height)) {                  // quello che la foto non ha: la mappa in piccolo, sopra i pezzi già pronti
+      if (sotto && sotto.chiave === chiaveSotto()) ctx.drawImage(sotto.c, ox - BORDO * z, oy - BORDO * z, (D.w + 2 * BORDO) * z, (D.h + 2 * BORDO) * z);
+      stendiPezzi(r, d);
+    }
     const sx = foto.x + q.x0 * foto.z, sy = foto.y + q.y0 * foto.z, sw = (q.x1 - q.x0) * foto.z, sh = (q.y1 - q.y0) * foto.z, k = foto.d;
     // alla stessa grandezza si sposta di pixel interi: resta nitida e, se basta, non c'è niente da ridisegnare
     const uguale = z === foto.z, dx = uguale ? sx + Math.round((ox - foto.x) * d) / d : ox + q.x0 * z, dy = uguale ? sy + Math.round((oy - foto.y) * d) / d : oy + q.y0 * z;
     if (sw > 0 && sh > 0) ctx.drawImage(foto.c, sx * k, sy * k, sw * k, sh * k, dx, dy, uguale ? sw : (q.x1 - q.x0) * z, uguale ? sh : (q.y1 - q.y0) * z);
   }
-  // La mappa intera in piccolo, per le parti che nella foto non c'erano. Non si disegna apposta (su una mappa grande
-  // sono secondi): a ogni disegno ci si copia sopra il pezzo che si vede, così resta aggiornata dove si è lavorato
+  // La mappa intera in piccolo, per le parti che nella foto non c'erano: a ogni disegno ci si copia sopra il pezzo
+  // che si vede; il resto lo rifanno i pezzi qui sotto quando si sta fermi
   let chiaveSotto = () => [D.di, D.nome, D.w, D.h].join('|');
   function tieniSotto(r, d) {
     const q = visibile(vista, r.width, r.height), W = D.w + 2 * BORDO, H = D.h + 2 * BORDO;
     if (q.x1 <= q.x0 || q.y1 <= q.y0) return;
-    const k = Math.min(140, Math.sqrt(1.2e6 / (W * H))), chiave = chiaveSotto();
+    const k = Math.min(140, Math.sqrt(SOTTO / (W * H))), chiave = chiaveSotto();
     if (!sotto || sotto.chiave !== chiave) {
       const c = sotto ? sotto.c : document.createElement('canvas'); c.width = Math.ceil(W * k); c.height = Math.ceil(H * k);
       const g = c.getContext('2d'); g.fillStyle = '#d9cfae'; g.fillRect(0, 0, c.width, c.height); sotto = { chiave, c };
     }
     sotto.c.getContext('2d').drawImage(cv, (vista.x + q.x0 * vista.z) * d, (vista.y + q.y0 * vista.z) * d, (q.x1 - q.x0) * vista.z * d, (q.y1 - q.y0) * vista.z * d, (q.x0 + BORDO) * k, (q.y0 + BORDO) * k, (q.x1 - q.x0) * k, (q.y1 - q.y0) * k);
   }
+  // ---- pezzi preparati da fermi ----
+  // Spostando la vista compare mappa che nella foto non c'era. Perché sia già nitida e con le ultime modifiche, da fermi
+  // si disegnano a quadrati, uno per volta: prima quelli attorno a ciò che si vede, poi quelli della mappa in piccolo.
+  // Solo dove il disegno intero è lento: altrove si ridisegna tutto a ogni movimento
+  const PEZZO = 256, PEZZI = 96, SOTTO = 4e6;              // lato in pixel, quanti se ne tengono, pixel della mappa in piccolo
+  const pezzi = new Map();
+  let versione = 0, firma = '', tPezzi = 0;
+  function prepara(tra) { clearTimeout(tPezzi); tPezzi = setTimeout(unPezzo, tra); }
+  function unPezzo() {
+    if (!cv || !radice || radice.hidden) return;
+    if (dita.size || trascina) return prepara(300);         // col dito o il tasto giù non si ruba tempo al movimento
+    const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
+    D = conPorteAperte(PV || P);
+    let pronte = 0; for (const i of immagini.values()) if (i.complete) pronte++;
+    const f = JSON.stringify([D, pronte, mieVer, catalogo.length]); if (f !== firma) { firma = f; versione++; }
+    if (pezzoVicino(r) || pezzoSotto()) prepara(60);              // tra un pezzo e l'altro passano i tocchi
+  }
+  // disegna il rettangolo di mappa che parte da (x0, y0), in caselle, a k pixel per casella
+  function disegnaPezzo(z, k, x0, y0, w, h) {
+    const orlo = Math.min(96, Math.ceil(k * 0.6)), s = k / z;      // l'orlo in più si butta: sfumature e ombre non fanno cuciture
+    const grande = document.createElement('canvas'); grande.width = w + 2 * orlo; grande.height = h + 2 * orlo;
+    const q = grande.getContext('2d'); q.setTransform(s, 0, 0, s, 0, 0);
+    const luce = luceTenuta, dungeon = daParte; diretto = true; luceTenuta = { chiave: null };
+    try { disegnaMappa(q, z, orlo / s - x0 * z, orlo / s - y0 * z, grande.width / s, grande.height / s); }
+    finally { diretto = false; luceTenuta = luce; daParte = dungeon; }
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(grande, orlo, orlo, w, h, 0, 0, w, h);
+    return c;
+  }
+  const scalaPezzi = () => vista.z * Math.min(2, window.devicePixelRatio || 1);
+  function pezzoVicino(r) {
+    const k = scalaPezzi(), u = PEZZO / k, { x, y, z } = vista, mx = r.width * 0.9, my = r.height * 0.35;   // lato del pezzo in caselle
+    const x0 = Math.max(0, Math.floor(((-x - mx) / z + BORDO) / u)), x1 = Math.ceil((Math.min(D.w + BORDO, (r.width + mx - x) / z) + BORDO) / u);
+    const y0 = Math.max(0, Math.floor(((-y - my) / z + BORDO) / u)), y1 = Math.ceil((Math.min(D.h + BORDO, (r.height + my - y) / z) + BORDO) / u);
+    const q = visibile(vista, r.width, r.height), voluti = [];
+    // quelli tutti dentro a ciò che si vede li ha già la foto; degli altri, prima i più vicini al bordo della vista
+    for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) if (!dentroVista(q, i, j, u)) voluti.push([i, j, Math.hypot(Math.max(0, q.x0 - (i + 1) * u + BORDO, i * u - BORDO - q.x1), Math.max(0, q.y0 - (j + 1) * u + BORDO, j * u - BORDO - q.y1))]);
+    voluti.sort((a, b) => a[2] - b[2]);
+    for (const [i, j] of voluti.slice(0, PEZZI)) {
+      const chiave = [chiaveSotto(), k.toFixed(2), i, j].join(':'), p = pezzi.get(chiave);
+      if (p && p.v === versione) continue;
+      pezzi.delete(chiave);
+      pezzi.set(chiave, { v: versione, di: chiaveSotto(), k, x: i * u - BORDO, y: j * u - BORDO, c: disegnaPezzo(vista.z, k, i * u - BORDO, j * u - BORDO, PEZZO, PEZZO) });
+      while (pezzi.size > PEZZI) pezzi.delete(pezzi.keys().next().value);
+      return true;
+    }
+    return false;
+  }
+  let dentroVista = (q, i, j, u) => i * u - BORDO >= q.x0 && j * u - BORDO >= q.y0 && (i + 1) * u - BORDO <= q.x1 && (j + 1) * u - BORDO <= q.y1;
+  function pezzoSotto() {
+    if (!sotto || sotto.chiave !== chiaveSotto()) return false;
+    const c = sotto.c, k = Math.min(140, Math.sqrt(SOTTO / ((D.w + 2 * BORDO) * (D.h + 2 * BORDO))));
+    const nx = Math.ceil(c.width / PEZZO), n = nx * Math.ceil(c.height / PEZZO);
+    if (sotto.v !== versione) { sotto.v = versione; sotto.fatti = 0; }
+    if (sotto.fatti >= n) return false;
+    const px = (sotto.fatti % nx) * PEZZO, py = Math.floor(sotto.fatti / nx) * PEZZO, w = Math.min(PEZZO, c.width - px), h = Math.min(PEZZO, c.height - py);
+    const g = c.getContext('2d'); g.fillStyle = '#26282c'; g.fillRect(px, py, w, h);   // fuori dalla mappa resta lo sfondo
+    g.drawImage(disegnaPezzo(k, k, px / k - BORDO, py / k - BORDO, w, h), px, py);
+    sotto.fatti++;
+    return true;
+  }
+  // i pezzi aggiornati che cadono nella vista; per ultimi quelli alla grandezza più vicina a quella di adesso
+  function stendiPezzi(r, d) {
+    const { x: ox, y: oy, z } = vista, ora = scalaPezzi(), di = chiaveSotto();
+    const buoni = [...pezzi.values()].filter(p => p.v === versione && p.di === di).sort((a, b) => Math.abs(Math.log(b.k / ora)) - Math.abs(Math.log(a.k / ora)));
+    ctx.save(); ctx.beginPath(); ctx.rect(ox - BORDO * z, oy - BORDO * z, (D.w + 2 * BORDO) * z, (D.h + 2 * BORDO) * z); ctx.clip();
+    for (const p of buoni) {
+      const lato = PEZZO / p.k * z, x = Math.round((ox + p.x * z) * d) / d, y = Math.round((oy + p.y * z) * d) / d;
+      if (x < r.width && y < r.height && x + lato > 0 && y + lato > 0) ctx.drawImage(p.c, x, y, lato + 1 / d, lato + 1 / d);
+    }
+    ctx.restore();
+  }
+  // ciò che si vede è tutto in pezzi pronti alla grandezza di adesso
+  function coperta(r) {
+    const k = scalaPezzi(), u = PEZZO / k, q = visibile(vista, r.width, r.height), gia = foto && !vecchia && foto.z === vista.z ? visibile(foto, foto.W, foto.H) : null;
+    for (let j = Math.floor((q.y0 + BORDO) / u); j * u - BORDO < q.y1; j++) for (let i = Math.floor((q.x0 + BORDO) / u); i * u - BORDO < q.x1; i++) {
+      if (gia && dentroVista(gia, i, j, u)) continue;
+      const p = pezzi.get([chiaveSotto(), k.toFixed(2), i, j].join(':')); if (!p || p.v !== versione) return false;
+    }
+    return true;
+  }
   let sosta = 0;
   function inSpostamento() {
     if (foto) inMoto = true; clearTimeout(fineMoto); programma();
     // ci si ferma un attimo senza lasciare: se nella foto manca qualcosa, si disegna per bene
-    clearTimeout(sosta); sosta = setTimeout(() => { if (inMoto && foto && costo > VELOCE && trascina && trascina.tipo === 'pan' && !tuttaNellaFoto(foto.W, foto.H)) { inMoto = false; ridisegna(); } }, 220);
+    clearTimeout(sosta); sosta = setTimeout(() => { if (inMoto && foto && costo > VELOCE && trascina && trascina.tipo === 'pan' && !tuttaNellaFoto(foto.W, foto.H) && !coperta(cv.getBoundingClientRect())) { inMoto = false; ridisegna(); } }, 220);
   }
   function fermata() {                                      // fermi: si ridisegna per bene, se la foto non basta
     if (!inMoto) return;
@@ -3317,7 +3401,7 @@
     documentoDi: [() => documentoDi, v => { documentoDi = v; }], passa: [() => passa, v => { passa = v; }], riempiScene: [() => riempiScene, v => { riempiScene = v; }], vuota: [() => vuota, v => { vuota = v; }], salvaAuto: [() => salvaAuto, v => { salvaAuto = v; }], valido: [() => valido, v => { valido = v; }],
     sfumatura: [() => sfumatura, v => { sfumatura = v; }], disegnaTerreno: [() => disegnaTerreno, v => { disegnaTerreno = v; }], terrenoACaselle: [() => terrenoACaselle, v => { terrenoACaselle = v; }], edificio: [() => edificio, v => { edificio = v; }],
     ombraPortata: [() => ombraPortata, v => { ombraPortata = v; }], appoggiata: [() => appoggiata, v => { appoggiata = v; }], disegnaOggetti: [() => disegnaOggetti, v => { disegnaOggetti = v; }], disegnaMuri: [() => disegnaMuri, v => { disegnaMuri = v; }], effettoLuci: [() => effettoLuci, v => { effettoLuci = v; }],
-    disegnaMappa: [() => disegnaMappa, v => { disegnaMappa = v; }], ridisegna: [() => ridisegna, v => { ridisegna = v; }], conFiltro: [() => conFiltro, v => { conFiltro = v; }], ombrata: [() => ombrata, v => { ombrata = v; }], sfumaImmagine: [() => sfumaImmagine, v => { sfumaImmagine = v; }], sfoca: [() => sfoca, v => { sfoca = v; }], aFuoco: [() => aFuoco, v => { aFuoco = v; }], filtraColori: [() => filtraColori, v => { filtraColori = v; }], scatta: [() => scatta, v => { scatta = v; }], visibile: [() => visibile, v => { visibile = v; }], tuttaNellaFoto: [() => tuttaNellaFoto, v => { tuttaNellaFoto = v; }], disegnaInMoto: [() => disegnaInMoto, v => { disegnaInMoto = v; }], chiaveSotto: [() => chiaveSotto, v => { chiaveSotto = v; }], tieniSotto: [() => tieniSotto, v => { tieniSotto = v; }], inSpostamento: [() => inSpostamento, v => { inSpostamento = v; }], mostraArea: [() => mostraArea, v => { mostraArea = v; }], fermata: [() => fermata, v => { fermata = v; }], evidenzia: [() => evidenzia, v => { evidenzia = v; }], anteprima: [() => anteprima, v => { anteprima = v; }],
+    disegnaMappa: [() => disegnaMappa, v => { disegnaMappa = v; }], ridisegna: [() => ridisegna, v => { ridisegna = v; }], prepara: [() => prepara, v => { prepara = v; }], unPezzo: [() => unPezzo, v => { unPezzo = v; }], disegnaPezzo: [() => disegnaPezzo, v => { disegnaPezzo = v; }], scalaPezzi: [() => scalaPezzi, v => { scalaPezzi = v; }], pezzoVicino: [() => pezzoVicino, v => { pezzoVicino = v; }], pezzoSotto: [() => pezzoSotto, v => { pezzoSotto = v; }], stendiPezzi: [() => stendiPezzi, v => { stendiPezzi = v; }], coperta: [() => coperta, v => { coperta = v; }], dentroVista: [() => dentroVista, v => { dentroVista = v; }], conFiltro: [() => conFiltro, v => { conFiltro = v; }], ombrata: [() => ombrata, v => { ombrata = v; }], sfumaImmagine: [() => sfumaImmagine, v => { sfumaImmagine = v; }], sfoca: [() => sfoca, v => { sfoca = v; }], aFuoco: [() => aFuoco, v => { aFuoco = v; }], filtraColori: [() => filtraColori, v => { filtraColori = v; }], scatta: [() => scatta, v => { scatta = v; }], visibile: [() => visibile, v => { visibile = v; }], tuttaNellaFoto: [() => tuttaNellaFoto, v => { tuttaNellaFoto = v; }], disegnaInMoto: [() => disegnaInMoto, v => { disegnaInMoto = v; }], chiaveSotto: [() => chiaveSotto, v => { chiaveSotto = v; }], tieniSotto: [() => tieniSotto, v => { tieniSotto = v; }], inSpostamento: [() => inSpostamento, v => { inSpostamento = v; }], mostraArea: [() => mostraArea, v => { mostraArea = v; }], fermata: [() => fermata, v => { fermata = v; }], evidenzia: [() => evidenzia, v => { evidenzia = v; }], anteprima: [() => anteprima, v => { anteprima = v; }],
     contenuto: [() => contenuto, v => { contenuto = v; }], risolviBordi: [() => risolviBordi, v => { risolviBordi = v; }], cambiaMisura: [() => cambiaMisura, v => { cambiaMisura = v; }], latoVicino: [() => latoVicino, v => { latoVicino = v; }],
     disegnaBordi: [() => disegnaBordi, v => { disegnaBordi = v; }], chiudiMenuArea: [() => chiudiMenuArea, v => { chiudiMenuArea = v; }], gruppiSparpaglia: [() => gruppiSparpaglia, v => { gruppiSparpaglia = v; }], sparpaglia: [() => sparpaglia, v => { sparpaglia = v; }],
     apriPannello: [() => apriPannello, v => { apriPannello = v; }], apriMenuGruppo: [() => apriMenuGruppo, v => { apriMenuGruppo = v; }], mettiPannello: [() => mettiPannello, v => { mettiPannello = v; }], riquadro: [() => riquadro, v => { riquadro = v; }], scegliNelRiquadro: [() => scegliNelRiquadro, v => { scegliNelRiquadro = v; }], tieniPremuto: [() => tieniPremuto, v => { tieniPremuto = v; }], lasciaPremuto: [() => lasciaPremuto, v => { lasciaPremuto = v; }], azioneArea: [() => azioneArea, v => { azioneArea = v; }], apriMenuArea: [() => apriMenuArea, v => { apriMenuArea = v; }], cambiaOgg: [() => cambiaOgg, v => { cambiaOgg = v; }], sposta: [() => sposta, v => { sposta = v; }],
