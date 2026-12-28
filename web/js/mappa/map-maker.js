@@ -172,6 +172,7 @@
     if (!p || typeof p !== 'object') return false;
     if (!p.fx || typeof p.fx !== 'object') p.fx = { on: false, buio: 0.55, tinta: '#0a0c1e', dinamiche: true };
     for (const k of ['muri', 'porte', 'scogliere', 'tracciati', 'zone', 'pavimenti', 'luci', 'ogg']) p[k] = (Array.isArray(p[k]) ? p[k] : []).filter(o => o && typeof o === 'object');
+    for (const q of p.ogg) if (q.mov && q.mov.pts !== undefined && !(Array.isArray(q.mov.pts) && q.mov.pts.length > 1 && q.mov.pts.length <= 500 && q.mov.pts.every(t => Array.isArray(t) && t.length === 2 && t.every(Number.isFinite)))) delete q.mov;
     p.muri = p.muri.filter(m => [m.x1, m.y1, m.x2, m.y2].every(Number.isFinite)); p.porte = p.porte.filter(m => [m.x1, m.y1, m.x2, m.y2].every(Number.isFinite));
     for (const m of p.muri) { if (m.mat !== undefined && !Object.hasOwn(MATERIALI, m.mat)) delete m.mat; if (m.mat) m.sp = Math.max(0.2, Math.min(1, +m.sp || 0.4)); else delete m.sp; }
     for (const k of LINEE) p[k] = p[k].filter(q => Array.isArray(q.pts) && q.pts.length > 1 && q.pts.length <= 2000 && q.pts.every(t => Array.isArray(t) && t.length === 2 && t.every(Number.isFinite)));
@@ -1411,17 +1412,55 @@
     if (!p.porte.length) return p;
     return { ...p, muri: muriTagliati(p), porte: p.porte.map(m => ({ ...m, sp: spessoreSotto(m, p.muri) })) };
   }
-  // ---- oggetti che si muovono (o.mov = { tipo: 'gira' | 'ondeggia', vel: 1..3 }) ----
+  // ---- oggetti che si muovono (o.mov = { tipo: 'gira' | 'ondeggia' | 'percorso', vel: 1..3 }; per il percorso anche pts, giro, volta, r0) ----
   // Sullo schermo non stanno nel disegno della mappa (che si tiene da parte e si riusa): vanno su una tela sopra, rifatta a ogni
   // fotogramma. Nell'immagine esportata e portata al tavolo restano fermi dove sono. Il tempo è quello dell'orologio.
-  const MOTI = ['gira', 'ondeggia'], GIRO = [14, 7, 3], ONDA = [4.5, 2.8, 1.5];       // secondi per un giro o un'ondata: lenta, media, veloce
-  let motoDi = o => o.mov && MOTI.includes(o.mov.tipo) ? o.mov.tipo : '';
+  const MOTI = ['gira', 'ondeggia', 'percorso'], GIRO = [14, 7, 3], ONDA = [4.5, 2.8, 1.5];       // secondi per un giro o un'ondata: lenta, media, veloce
+  const PASSO = [0.7, 1.5, 3], VOLTATA = 0.8;                // percorso: caselle al secondo, e secondi per girarsi in fondo
+  // da che parte sta il «davanti» dei disegni che ne hanno uno (gradi, 90 = in basso); per gli altri, in alto
+  const FRONTE = { 'oggetto:carro': 90 };
+  let motoDi = o => o.mov && MOTI.includes(o.mov.tipo) && (o.mov.tipo !== 'percorso' || Array.isArray(o.mov.pts) && o.mov.pts.length > 1) ? o.mov.tipo : '';
   let velDi = o => Math.max(1, Math.min(3, Math.round(+(o.mov && o.mov.vel) || 2)));
   let fermoPerScelta = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
   // la mappa come si disegna sullo schermo: senza gli oggetti in movimento
   let senzaMossi = p => fermoPerScelta() || !p.ogg.some(motoDi) ? p : { ...p, ogg: p.ogg.filter(o => !motoDi(o)) };
+  // il percorso: punti [dx, dy] rispetto all'oggetto (spostandolo, la strada lo segue). Le lunghezze si contano una volta sola
+  const misure = new WeakMap();
+  let stradaDi = (pts, giro) => {
+    let m = misure.get(pts);
+    if (!m || m.giro !== giro) {
+      const q = giro ? [...pts, pts[0]] : pts, a = [0];
+      for (let i = 1; i < q.length; i++) a.push(a[i - 1] + Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]));
+      misure.set(pts, m = { q, a, lungo: a[a.length - 1], giro });
+    }
+    return m;
+  };
+  // dove si è dopo d caselle di strada, e verso dove si guarda (gradi)
+  let lungoStrada = (m, d) => {
+    let lo = 0, hi = m.a.length - 2; while (lo < hi) { const n = (lo + hi + 1) >> 1; if (m.a[n] <= d) lo = n; else hi = n - 1; }
+    const p = m.q[lo], q = m.q[lo + 1], k = Math.max(0, Math.min(1, (d - m.a[lo]) / (m.a[lo + 1] - m.a[lo] || 1)));
+    // la direzione si prende su un tratto un po' lungo, se no il disegno a mano fa tremare l'oggetto
+    const su = x => { let i = 0; while (i < m.a.length - 2 && m.a[i + 1] < x) i++; const t = (x - m.a[i]) / (m.a[i + 1] - m.a[i] || 1); return [m.q[i][0] + (m.q[i + 1][0] - m.q[i][0]) * t, m.q[i][1] + (m.q[i + 1][1] - m.q[i][1]) * t]; };
+    const da = su(Math.max(0, d - 0.4)), a = su(Math.min(m.lungo, d + 0.4));
+    return { x: p[0] + (q[0] - p[0]) * k, y: p[1] + (q[1] - p[1]) * k, ang: Math.atan2(a[1] - da[1], a[0] - da[0]) * 180 / Math.PI };
+  };
+  let sullaStrada = (o, t) => {
+    const giro = !!o.mov.giro, m = stradaDi(o.mov.pts, giro), passo = PASSO[velDi(o) - 1], T1 = m.lungo / passo || 1;
+    let d, indietro = 0;                                      // indietro: 0 = va, 1 = torna, in mezzo si sta girando
+    if (giro) d = (t % T1) * passo;
+    else {
+      const k = t % (2 * (T1 + VOLTATA));
+      if (k < T1) d = k * passo;
+      else if (k < T1 + VOLTATA) { d = m.lungo; indietro = (k - T1) / VOLTATA; }
+      else if (k < 2 * T1 + VOLTATA) { d = m.lungo - (k - T1 - VOLTATA) * passo; indietro = 1; }
+      else { d = 0; indietro = 1 + (k - 2 * T1 - VOLTATA) / VOLTATA; }
+    }
+    const q = lungoStrada(m, d), r = o.mov.volta === false ? o.r || 0 : q.ang + indietro * 180 - (FRONTE[o.t] ?? -90) + (o.r || 0) - (o.mov.r0 || 0);
+    return { ...o, x: o.x + q.x, y: o.y + q.y, r };
+  };
   let mossoA = (o, t) => {                                   // dov'è e come è girato l'oggetto al secondo t
     const v = velDi(o) - 1;
+    if (motoDi(o) === 'percorso') return sullaStrada(o, t);
     if (motoDi(o) === 'gira') return { ...o, r: (o.r || 0) + (t / GIRO[v] % 1) * 360 };
     const a = (t / ONDA[v]) * 2 * Math.PI + o.x * 1.7 + o.y * 2.3;                     // ognuno per conto suo
     return { ...o, x: o.x + 0.05 * Math.cos(a * 0.5), y: o.y + 0.07 * Math.sin(a), r: (o.r || 0) + 3 * Math.sin(a * 0.5 + 1) };
@@ -1442,8 +1481,12 @@
     const g = telaMoto.getContext('2d'), d = cv.width / cv.getBoundingClientRect().width || 1, { x, y, z } = vista, t = Date.now() / 1000;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, telaMoto.width, telaMoto.height); g.setTransform(d, 0, 0, d, 0, 0);
     const prima = D, tela = ctx, doc = PV || P;
-    D = { ...doc, ogg: doc.ogg.filter(motoDi).map(o => mossoA(o, t)) };
+    const sc = sel && sel.k === 'ogg' ? P.ogg[sel.i] : null, strade = doc.ogg.filter(o => motoDi(o) === 'percorso' && !nascosto(doc, o));
     try {
+      // il posto di partenza, in trasparenza: è lì che si clicca per sceglierlo
+      if (strade.length) { g.save(); g.globalAlpha = 0.35; D = { ...doc, ogg: strade }; disegnaOggetti(g, z, x, y, [0, 1, 2, 3]); g.restore(); }
+      if (sc && motoDi(sc) === 'percorso') { const m = stradaDi(sc.mov.pts, !!sc.mov.giro); disegnaStrada(g, m.q.map(([a, b]) => [x + (sc.x + a) * z, y + (sc.y + b) * z])); }
+      D = { ...doc, ogg: doc.ogg.filter(motoDi).map(o => mossoA(o, t)) };
       disegnaOggetti(g, z, x, y, [0, 1, 2, 3]);
       D = prima;
       // il segno di quello scelto va sopra, se no l'oggetto lo copre
@@ -1452,8 +1495,49 @@
       if (scelti.length && sel) disegnaManiglie();
     } finally { D = prima; ctx = tela; }
   }
-  function cambiaMoto(tipo, vel) {
-    cambiaOgg(q => { if (tipo === '') delete q.mov; else q.mov = { tipo: tipo || motoDi(q), vel: vel || velDi(q) }; });
+  let disegnaStrada = (g, punti) => {
+    g.save(); g.lineCap = g.lineJoin = 'round'; g.beginPath(); punti.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b));
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.setLineDash([8, 6]); g.stroke(); g.restore();
+  };
+  // «Fermo» toglie il movimento; il percorso disegnato resta da parte se si passa a «Gira» o «Ondeggia»
+  function cambiaMoto(tipo, vel, altro) {
+    cambiaOgg(q => { if (tipo === '') delete q.mov; else q.mov = { ...q.mov, ...altro, tipo: tipo || motoDi(q), vel: vel || velDi(q) }; });
+  }
+  // dal tratto a mano libera ai punti del percorso: parte dal centro dell'oggetto, senza tremolii
+  let lisciaStrada = (o, tratto) => {
+    let pts = [[0, 0]];
+    for (const p of tratto) { const q = [p.x - o.x, p.y - o.y], u = pts[pts.length - 1]; if (Math.hypot(q[0] - u[0], q[1] - u[1]) > 0.25) pts.push(q); }
+    for (let n = 0; n < 3; n++) pts = pts.map((p, i) => !i || i === pts.length - 1 ? p : [(pts[i - 1][0] + 2 * p[0] + pts[i + 1][0]) / 4, (pts[i - 1][1] + 2 * p[1] + pts[i + 1][1]) / 4]);
+    const salto = Math.ceil(pts.length / 400);
+    return pts.filter((p, i) => i % salto === 0 || i === pts.length - 1).map(([a, b]) => [+a.toFixed(2), +b.toFixed(2)]);
+  };
+  // il modo «disegna la strada»: un velo sopra la mappa prende il prossimo trascinamento (mouse o dito). Esc o «Annulla» lasciano tutto com'era
+  let chiudiStrada = null;
+  function chiediStrada() {
+    if (chiudiStrada) chiudiStrada();
+    const o = sel && sel.k === 'ogg' && P.ogg[sel.i]; if (!o) return;
+    const velo = document.createElement('canvas'); velo.className = 'mmStradaVelo'; velo.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;z-index:3';
+    const cartello = el('div', { class: 'mmStradaCartello', role: 'status' }, el('span', { text: T('Disegna la strada trascinando, col mouse o col dito.') }), el('button', { type: 'button', text: T('Annulla'), onclick: () => chiudiStrada() }));
+    cv.parentNode.append(velo, cartello);
+    const d = window.devicePixelRatio || 1, r = cv.getBoundingClientRect(); velo.width = r.width * d; velo.height = r.height * d;
+    const g = velo.getContext('2d'); g.scale(d, d);
+    let tratto = null, dito = null;
+    const punto_ = e => { const p = inCaselle(e); return { x: Math.max(0, Math.min(P.w, p.x)), y: Math.max(0, Math.min(P.h, p.y)) }; };
+    const mostraTratto = () => { g.clearRect(0, 0, r.width, r.height); disegnaStrada(g, [o, ...tratto].map(p => [vista.x + p.x * vista.z, vista.y + p.y * vista.z])); };
+    velo.addEventListener('pointerdown', e => { if (dito !== null || e.button > 0) return; e.preventDefault(); dito = e.pointerId; try { velo.setPointerCapture(dito); } catch { } tratto = [punto_(e)]; mostraTratto(); });
+    velo.addEventListener('pointermove', e => { if (e.pointerId !== dito) return; tratto.push(punto_(e)); mostraTratto(); });
+    velo.addEventListener('pointercancel', e => { if (e.pointerId !== dito) return; dito = null; tratto = null; g.clearRect(0, 0, r.width, r.height); });
+    velo.addEventListener('pointerup', e => {
+      if (e.pointerId !== dito) return; dito = null; tratto.push(punto_(e));
+      const pts = lisciaStrada(o, tratto), lungo = pts.reduce((n, p, i) => i ? n + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0, 0);
+      if (lungo < 0.8) { tratto = null; g.clearRect(0, 0, r.width, r.height); return; }      // un clic per sbaglio: si riprova
+      // finisce dove è cominciata: allora va in tondo
+      const fine = pts[pts.length - 1];
+      chiudiStrada(); cambiaMoto('percorso', 0, { pts, r0: o.r || 0, giro: lungo > 3 && Math.hypot(fine[0], fine[1]) < 1 });
+    });
+    const esc = e => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); chiudiStrada(); };
+    addEventListener('keydown', esc, true);
+    chiudiStrada = () => { removeEventListener('keydown', esc, true); velo.remove(); cartello.remove(); chiudiStrada = null; };
   }
   let inCoda = 0;                                          // più richieste nello stesso fotogramma diventano un ridisegno solo
   function programma() { if (!inCoda) inCoda = requestAnimationFrame(() => { inCoda = 0; ridisegna(); }); }
@@ -1976,8 +2060,12 @@
     // il movimento: il menu resta aperto, così si vede subito e si sceglie la velocità
     const scelta = (testo, attivo, fn) => el('button', { type: 'button', class: attivo ? 'attivo' : '', 'aria-pressed': String(attivo), onclick: () => { fn(); apriMenuOgg(ev); const b = radice.querySelector('.mmCtx .mmMotoRiga .attivo'); if (b) b.focus(); }, text: T(testo) });
     const moto = [el('div', { class: 'mmCtxH', text: T('Movimento') }),
-      el('div', { class: 'mmCtxQ mmMotoRiga', role: 'group', 'aria-label': T('Movimento') }, [['', 'Fermo'], ['gira', 'Gira'], ['ondeggia', 'Ondeggia']].map(([id, n]) => scelta(n, motoDi(o) === id, () => cambiaMoto(id)))),
+      el('div', { class: 'mmCtxQ mmMotoRiga', role: 'group', 'aria-label': T('Movimento') }, [['', 'Fermo'], ['gira', 'Gira'], ['percorso', 'Percorso'], ['ondeggia', 'Ondeggia']].map(([id, n]) => id === 'percorso' && !(o.mov && o.mov.pts && o.mov.pts.length > 1)
+        ? el('button', { type: 'button', 'aria-pressed': 'false', onclick: fai(chiediStrada), text: T(n) }) : scelta(n, motoDi(o) === id, () => cambiaMoto(id)))),
       motoDi(o) ? el('div', { class: 'mmCtxQ', role: 'group', 'aria-label': T('Velocità') }, ['Lenta', 'Media', 'Veloce'].map((n, i) => scelta(n, velDi(o) === i + 1, () => cambiaMoto(motoDi(o), i + 1)))) : null,
+      motoDi(o) === 'percorso' ? el('div', { class: 'mmCtxQ', role: 'group', 'aria-label': T('Percorso') }, [[false, 'Avanti e indietro'], [true, 'In giro']].map(([v, n]) => scelta(n, !!o.mov.giro === v, () => cambiaMoto('percorso', 0, { giro: v })))) : null,
+      motoDi(o) === 'percorso' ? el('button', { type: 'button', role: 'menuitem', 'aria-pressed': String(o.mov.volta !== false), onclick: () => { cambiaMoto('percorso', 0, { volta: o.mov.volta === false }); apriMenuOgg(ev); } }, (o.mov.volta !== false ? '✓ ' : '') + T('Si gira verso dove va')) : null,
+      motoDi(o) === 'percorso' ? el('button', { type: 'button', role: 'menuitem', onclick: fai(chiediStrada), text: T('Ridisegna la strada') }) : null,
       motoDi(o) && fermoPerScelta() ? el('div', { class: 'mmMotoNota', text: T('Qui resta fermo: il dispositivo chiede di ridurre il movimento.') }) : null];
     const m = el('div', { class: 'mmCtx', role: 'menu' }, moto,
       el('div', { class: 'mmCtxH', text: T('Livello') }),
@@ -3467,7 +3555,7 @@
     aggiornaUI();
     adatta(); avviaCopie(); emetti('mapmaker.opened', { window: FINESTRA });
   }
-  function chiudi() { if (SOLA) return; if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); if (window.SuDisco) window.SuDisco.attendi().then(() => window.close()); else window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
+  function chiudi() { if (SOLA) return; if (chiudiStrada) chiudiStrada(); if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); if (window.SuDisco) window.SuDisco.attendi().then(() => window.close()); else window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
   const api = {
     T, el, OGG, EDIF, TERRENI, vie: p => campioniVie(p), suVia: (v, x, y, m) => suVia(v, x, y, m), dipinto: t => dipinto(t), idTer: (p, v) => idTer(v, p), terA: (p, x, y) => terA(p, x, y), esaScopri: (p, i) => esaScopri(p, i), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
     esponi(f, opzioni) { for (const [k, v] of Object.entries(f)) funzioni['gen.' + k] = v; interni.generatori = opzioni; if (interni.pronti) interni.pronti(); },
@@ -3507,6 +3595,7 @@
     tasto: [() => tasto, v => { tasto = v; }], muriTagliati: [() => muriTagliati, v => { muriTagliati = v; }], spPorta: [() => spPorta, v => { spPorta = v; }], campioniVie: [() => campioniVie, v => { campioniVie = v; }], suVia: [() => suVia, v => { suVia = v; }], immagineProgetto: [() => immagineProgetto, v => { immagineProgetto = v; }], uvtt: [() => uvtt, v => { uvtt = v; }],
     esporta: [() => esporta, v => { esporta = v; }], programmaVivo: [() => programmaVivo, v => { programmaVivo = v; }], applica: [() => applica, v => { applica = v; }], ricevi: [() => ricevi, v => { ricevi = v; }],
     fermoPerScelta: [() => fermoPerScelta, v => { fermoPerScelta = v; }], senzaMossi: [() => senzaMossi, v => { senzaMossi = v; }], mossoA: [() => mossoA, v => { mossoA = v; }], motoDi: [() => motoDi, v => { motoDi = v; }], velDi: [() => velDi, v => { velDi = v; }], muoviOggetti: [() => muoviOggetti, v => { muoviOggetti = v; }], disegnaMossi: [() => disegnaMossi, v => { disegnaMossi = v; }], cambiaMoto: [() => cambiaMoto, v => { cambiaMoto = v; }],
+    stradaDi: [() => stradaDi, v => { stradaDi = v; }], lungoStrada: [() => lungoStrada, v => { lungoStrada = v; }], sullaStrada: [() => sullaStrada, v => { sullaStrada = v; }], disegnaStrada: [() => disegnaStrada, v => { disegnaStrada = v; }], lisciaStrada: [() => lisciaStrada, v => { lisciaStrada = v; }], chiediStrada: [() => chiediStrada, v => { chiediStrada = v; }],
     catalogoPronto: [() => catalogoPronto, v => { catalogoPronto = v; }], documentoSalvato: [() => documentoSalvato, v => { documentoSalvato = v; }], notteDoc: [() => notteDoc, v => { notteDoc = v; }], segnaAtmosfera: [() => segnaAtmosfera, v => { segnaAtmosfera = v; }], conDocumento: [() => conDocumento, v => { conDocumento = v; }], ora: [() => ora, v => { ora = v; }],
     giroCopie: [() => giroCopie, v => { giroCopie = v; }], avviaCopie: [() => avviaCopie, v => { avviaCopie = v; }], apriCopie: [() => apriCopie, v => { apriCopie = v; }], ripristina: [() => ripristina, v => { ripristina = v; }],
     salvaCampagna: [() => salvaCampagna, v => { salvaCampagna = v; }], nelBackup: [() => nelBackup, v => { nelBackup = v; }], inFinestra: [() => inFinestra, v => { inFinestra = v; }], avviso: [() => avviso, v => { avviso = v; }],
