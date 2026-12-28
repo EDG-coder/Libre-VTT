@@ -976,7 +976,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "h.tema.t": "Chiaro o scuro",
     "h.tema": "Accanto alla rotellina, il **sole** o la **luna** dicono che tema stai usando: un tocco passa da chiaro a scuro e viceversa.",
     "h.continua.t": "Riprendi da dove eri",
-    "h.continua": "Sul telefono la tua ultima campagna sta in primo piano: **Continua** la riapre subito, come l’avevi aperta l’ultima volta. La prima volta, da lì ne crei una.",
+    "h.continua": "La tua ultima campagna sta in primo piano: **Continua** la riapre subito, come l’avevi aperta l’ultima volta. Sul telefono, la prima volta, da lì ne crei una.",
     "h.solo.t": "Proviamo da soli",
     "h.solo": "Per imparare non serve nessuno: apri una partita solo per te.",
     "h.solo.do": "Premi **Gioco da solo**.",

@@ -386,6 +386,18 @@
   @media (pointer: coarse) and (max-width: 520px), (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
     .wrap:has(> #boxCamp:not(.hide)) > :is(.linkCasa, #piede, #aggRiga) { display: none; }
   }
+  /* ---------- sul computer: la fascia con l'ultima campagna sopra le scelte, i link in una riga ---------- */
+  html:not(.app) .wrap:not(:has(> #scelte.hide)) > #eroe:has(> #eroeNome:not(:empty)):not(.vuoto) { display: grid; }
+  html:not(.app) #eroe { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; margin-bottom: 12px; padding: 18px 20px; border-radius: 16px; color: #fff; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.22' stroke-width='.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7zM12 6l6 10H6zM12 6V2M12 6L3 7M12 6l9 1M18 16l3 1M18 16l-6 6M6 16l6 6M6 16l-3 1M6 16L3 7M18 16l3-9'/%3E%3C/svg%3E") right 120px center / 170px no-repeat, radial-gradient(120% 100% at 80% 0%, #a18bff 0%, #6a4cf0 45%, #2b1d78 100%); }
+  html:not(.app) #eroeSopra { grid-area: 1 / 1; font-size: 13px; opacity: .85; }
+  html:not(.app) #eroeNome { grid-area: 2 / 1; font-size: 1.5rem; line-height: 1.25; overflow-wrap: anywhere; }
+  html:not(.app) #eroeVai { grid-area: 1 / 2 / 3 / 3; min-width: 150px; border: 0; border-radius: 999px; background: #fff; color: #2b1d78; font-weight: 700; }
+  html:not(.app) .linkCasa { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 4px 24px; margin-top: 16px; font-size: 13px; }
+  html:not(.app) .linkCasa > * { margin: 0; font-size: 13px; }
+  html:not(.app) .linkCasa #discordRiga .lungo { display: none; }
+  html:not(.app) .linkCasa #discordRiga .corto { display: inline; }
+  html:not(.app) #dettagli[open] { order: 1; flex-basis: 100%; }
+  html:not(.app) footer { margin-top: 10px; }
   /* ---------- rotellina e impostazioni ---------- */
   #ingranaggio {
     position: fixed; z-index: 20; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
@@ -1438,12 +1450,14 @@ async function disegnaEroe() {
     : [tr(ultima ? 'Ultima campagna' : 'Campagna'), tr(quando(eroeCamp.modificata)), ultima && modo === 'host' ? tr('conduci tu') : ''].filter(Boolean).join(' · ');
   $('eroeNome').textContent = eroeCamp ? eroeCamp.nome : tr('La tua prima campagna');
   $('eroeVai').textContent = tr(eroeCamp ? 'Continua' : 'Crea la campagna');
+  $('eroe').classList.toggle('vuoto', !eroeCamp);      // sul computer senza campagne la home resta com'è
 }
 $('eroeVai').onclick = async () => {
   let modo = 'solo'; try { modo = localStorage.getItem('libre-modo') || 'solo'; } catch {}
   await apriCampagne(modo);
   if (eroeCamp) scegliCampagna(eroeCamp.path); else $('campNuova').click();
 };
+if (!NAT.disponibile) document.querySelector('.linkCasa').append($('aggRiga'));
 new MutationObserver(() => { if (!$('scelte').classList.contains('hide')) disegnaEroe(); }).observe($('scelte'), { attributeFilter: ['class'] });
 addEventListener('lingua', () => disegnaEroe());
 disegnaEroe();
