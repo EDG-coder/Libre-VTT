@@ -18,6 +18,10 @@ html.finestre .finW:popover-open {
 /* altezza che segue il contenuto (finché non la si ridimensiona dalla maniglia), mai oltre il fondo dello schermo */
 html.finestre .finW:popover-open.finAuto { height: auto !important; min-height: 110px !important; max-height: calc(100vh - var(--fy) - 6px) !important; max-height: calc(var(--fb, 100dvh - 6px - env(safe-area-inset-bottom)) - var(--fy)) !important; }
 html.finestre .finW:popover-open.finMuove { user-select: none; box-shadow: 0 14px 40px rgba(0, 0, 0, .65), 0 0 22px rgba(124, 92, 255, .5); }
+/* ridotta a barra (doppio clic sulla barra): il contenuto resta, nascosto */
+html.finestre .finW:popover-open.finMin { width: max-content !important; min-width: 170px !important; max-width: var(--fw) !important; height: auto !important; min-height: 0 !important; padding-bottom: 0 !important; overflow: hidden !important; gap: 0; }
+html.finestre .finW.finMin > :not(.finBar) { display: none !important; }
+html.finestre .finW.finMin > .finBar { margin-bottom: 0; border-bottom: 0; border-radius: 15px; }
 .finBar {
   position: sticky; top: 0; z-index: 3; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin: 0 -14px 2px; padding: 0 6px 0 14px; height: 36px; min-height: 36px; box-sizing: border-box;
@@ -30,7 +34,7 @@ html.finestre .finW:popover-open.finMuove { user-select: none; box-shadow: 0 14p
   flex: none; min-width: 0; width: 26px; height: 26px; padding: 0; display: grid; place-items: center;
   border: 0; border-radius: 50%; background: transparent; color: #fff; font-size: 13px; line-height: 1; cursor: pointer; box-shadow: none;
 }
-:is(#dice, .tool.glass, .tool) .finBar .finX:not(#diceToggle):hover { background: rgba(255, 90, 90, .6); }
+:is(#dice, .tool.glass, .tool) .finBar .finX:not(#diceToggle):is(:hover, :active) { background: rgba(124, 92, 255, .6); }
 .finMan {
   position: sticky; bottom: -14px; z-index: 3; flex: none; align-self: flex-end; width: 22px; height: 22px; margin: auto -10px -16px auto;
   display: grid; place-items: center; font-size: 15px; line-height: 1; color: rgba(255, 255, 255, .6);
