@@ -3414,7 +3414,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "La partita è aperta. Manda questo codice ai giocatori: entrano dal sito (Gioca ora) o dall'app (Mi unisco).": "The game is open. Send this code to your players: they join from the website (Play now) or from the app (Join).",
 "Copia il codice": "Copy the code",
 "Copia il link": "Copy the link",
-"La campagna è solo in questa pagina: prima di chiuderla scaricala con «Salva la campagna (.zip)», in basso a sinistra.": "The campaign exists only in this page: before closing it, download it with «Save the campaign (.zip)», bottom left.",
+"La campagna è solo in questa pagina: prima di chiuderla scaricala con «Salva la campagna (.zip)», fra gli strumenti (il dischetto).": "The campaign exists only in this page: before closing it, download it with «Save the campaign (.zip)», among the tools (the floppy disk).",
 "Tieni aperta questa scheda finché giocate: la partita gira qui. Il codice e i giocatori li ritrovi nel pannello della sessione (Impostazioni › Sessione).": "Keep this tab open while you play: the game runs here. You'll find the code and the players in the session panel (Settings › Session).",
 "Al tavolo": "To the table",
 "Salva la campagna (.zip)": "Save the campaign (.zip)",
