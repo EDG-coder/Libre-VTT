@@ -3,6 +3,7 @@
 // dentro il pulsante: compare accanto, come una finestra. Il pulsante resta dov'è (si sposta solo se
 // lo trascina l'utente). La finestra si sposta tenendo la sua barra, si ridimensiona dalla maniglia ◢,
 // si chiude con la X o riclicchando l'icona; posto e misura si ricordano per ogni strumento.
+// Il doppio clic sulla barra la riduce alla sola barra (lo strumento resta aperto, con i suoi dati); un altro la riapre.
 //
 // Il pannello (.tbody, o #diceBody per i dadi) resta dov'è nel documento, quindi le regole di stile e i
 // gestori di ogni strumento continuano a funzionare. Per farlo uscire dal pulsante, che è dentro il menu
@@ -85,12 +86,26 @@
   }
   const leggiG = corpo => ({ x: parseFloat(corpo.style.getPropertyValue('--fx')), y: parseFloat(corpo.style.getPropertyValue('--fy')),
     w: parseFloat(corpo.style.getPropertyValue('--fw')),
-    h: corpo.classList.contains('finAuto') ? Math.round(corpo.getBoundingClientRect().height) : parseFloat(corpo.style.getPropertyValue('--fh')),
+    // da ridotta a barra l'altezza sullo schermo non è quella della finestra: vale quella che aveva
+    h: corpo.classList.contains('finAuto') && !corpo.classList.contains('finMin') ? Math.round(corpo.getBoundingClientRect().height) : parseFloat(corpo.style.getPropertyValue('--fh')),
     auto: corpo.classList.contains('finAuto') });
+
+  // ridotta a barra: resta aperta con tutto il suo contenuto, ma occupa solo la barra
+  function riduci(corpo, si) {
+    if (si === corpo.classList.contains('finMin')) return;
+    if (si) { corpo._scorri = corpo.scrollTop; corpo.classList.add('finMin'); return; }
+    corpo.classList.remove('finMin');
+    const z = bordi(), g = leggiG(corpo);             // riaperta: torna tutta dentro lo schermo
+    g.x = dentro(g.x, z.L, Math.max(z.L, z.R - g.w));
+    if (!g.auto) g.y = dentro(g.y, z.T, Math.max(z.T, z.B - g.h));
+    metti(corpo, g);
+    alza(corpo);
+    corpo.scrollTop = corpo._scorri || 0;
+  }
 
   // altezza automatica: se il contenuto cresce (un avviso, un tiro) e la finestra uscirebbe in fondo, sale
   function alza(corpo) {
-    if (!corpo.classList.contains('finAuto') || !corpo.matches(':popover-open') || corpo.classList.contains('finMuove')) return;
+    if (!corpo.classList.contains('finAuto') || corpo.classList.contains('finMin') || !corpo.matches(':popover-open') || corpo.classList.contains('finMuove')) return;
     const z = bordi(), g = leggiG(corpo), serve = Math.min(corpo.scrollHeight, z.B - z.T);
     if (g.y + serve > z.B) metti(corpo, { ...g, y: Math.max(z.T, z.B - serve) });
   }
@@ -132,7 +147,7 @@
     barra.addEventListener('pointermove', e => {
       if (!mossa || e.pointerId !== mossa.id) return;
       const g = { ...mossa.g }, z = bordi();
-      g.x = dentro(mossa.g.x + e.clientX - mossa.sx, z.L - g.w + 80, z.R - 80);
+      g.x = dentro(mossa.g.x + e.clientX - mossa.sx, z.L - corpo.offsetWidth + 80, z.R - 80);
       g.y = dentro(mossa.g.y + e.clientY - mossa.sy, z.T - MARGINE, z.B - 34);   // la barra mai sotto la tacca
       metti(corpo, g);
     });
@@ -142,6 +157,10 @@
       salva(t.id, leggiG(corpo));
     };
     barra.addEventListener('pointerup', fineMossa); barra.addEventListener('pointercancel', fineMossa);
+    barra.addEventListener('dblclick', e => {        // doppio clic sulla barra: riduci / ripristina (non sui pulsanti)
+      e.stopPropagation();
+      if (!e.target.closest('button')) riduci(corpo, !corpo.classList.contains('finMin'));
+    });
 
     // ridimensiona: la maniglia in basso a destra
     let largo = null;
@@ -231,7 +250,7 @@
     aperte.delete(t);
     const c = f.corpo;
     try { c.hidePopover(); } catch {}
-    c.removeAttribute('popover'); c.classList.remove('finW', 'finMuove', 'finAuto');
+    c.removeAttribute('popover'); c.classList.remove('finW', 'finMuove', 'finAuto', 'finMin');
     t.el.classList.remove('finAperta');
     if (ultima === c) ultima = null;
     if (!aperte.size) { R.classList.remove('finestre'); riportaGiu(); }
