@@ -386,106 +386,18 @@
   @media (pointer: coarse) and (max-width: 520px), (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
     .wrap:has(> #boxCamp:not(.hide)) > :is(.linkCasa, #piede, #aggRiga) { display: none; }
   }
-  /* ---------- la home sul computer: la stessa del telefono, con la disposizione da finestra larga ---------- */
-  #recenti { display: none; }
-  html:not(.app) { --ombra: 0 10px 30px rgba(0, 0, 0, .35); --tinta: rgba(124, 92, 255, .18); }
-  html:not(.app).chiaro { --ombra: 0 6px 24px rgba(40, 40, 90, .10); --tinta: rgba(106, 76, 240, .12); --bad: #c62f3f; }
-  html:not(.app) .wrap { width: min(940px, 100%); }
-  html:not(.app) header { text-align: left; margin-bottom: 18px; display: flex; align-items: baseline; gap: 14px; }
-  html:not(.app) .logo { font-size: 1.5rem; margin: 0; }
-  html:not(.app) #ingranaggio { border: 0; border-radius: 50%; background: var(--panel-2); box-shadow: var(--ombra); }
-  html:not(.app).chiaro #ingranaggio { background: #fff; }
-
-  html:not(.app) #eroe, html:not(.app) #boxPronto::before { border-radius: 36px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.22' stroke-width='.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7zM12 6l6 10H6zM12 6V2M12 6L3 7M12 6l9 1M18 16l3 1M18 16l-6 6M6 16l6 6M6 16l-3 1M6 16L3 7M18 16l3-9'/%3E%3C/svg%3E") right -34px top -26px / 230px no-repeat, radial-gradient(120% 100% at 80% 0%, #a18bff 0%, #6a4cf0 45%, #2b1d78 100%); box-shadow: var(--ombra); }
-  html:not(.app).chiaro #eroe, html:not(.app).chiaro #boxPronto::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.13' stroke-width='.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7zM12 6l6 10H6zM12 6V2M12 6L3 7M12 6l9 1M18 16l3 1M18 16l-6 6M6 16l6 6M6 16l-3 1M6 16L3 7M18 16l3-9'/%3E%3C/svg%3E") right -34px top -26px / 230px no-repeat, radial-gradient(120% 100% at 80% 0%, #a18bff 0%, #6a4cf0 45%, #2b1d78 100%); }
-  html:not(.app) #eroe { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 28px; color: #fff; min-height: 300px; }
-  html:not(.app) .wrap:has(> #scelte.hide) > #eroe { display: none; }
-  html:not(.app) #eroeSopra { font-size: 13px; }
-  html:not(.app) #eroeNome { font-size: 36px; line-height: 1.15; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  html:not(.app) #eroeVai, html:not(.app) #boxPronto #vai { min-height: 50px; margin-top: 8px; border: 0; border-radius: 999px; background: #fff; color: #2b1d78; font-size: 17px; font-weight: 700; }
-  html:not(.app) #eroeVai::after, html:not(.app) #boxPronto #vai::after { content: " →"; }
-  html:not(.app) #eroeVai:hover, html:not(.app) #boxPronto #vai:hover { filter: brightness(.94); }
-
-  html:not(.app) #scelte:not(.hide) { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-  html:not(.app) #scelte .card { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; column-gap: 16px; min-height: 68px; padding: 8px 14px; border: 0; border-radius: 22px; background: none; transform: none; }
-  html:not(.app) #scelte .card:hover { background: var(--panel); box-shadow: var(--ombra); }
-  html:not(.app) #scelte .card .ic { grid-column: 1; grid-row: 1 / 3; align-self: center; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 15px; background: var(--tinta); color: var(--accent); font-size: 1.3rem; margin: 0; }
-  html:not(.app) #scelte .card > b { grid-column: 2; font-size: 16px; font-weight: 600; align-self: end; }
-  html:not(.app) #scelte .card > small { grid-column: 2; font-size: 13px; align-self: start; }
-  html:not(.app) #scelte .card .tutCardTesto { grid-column: 2; grid-row: 1 / 3; align-self: center; }
-  html:not(.app) #scelte .card .tutCardTesto b { font-size: 16px; }
-  html:not(.app) #scelte .card .tutCardTesto small { display: block; font-size: 13px; }
-  html:not(.app) #scelte .tutCardNuovo { display: none; }
-  html:not(.app) #scelte .card::after { content: "›"; grid-column: 3; grid-row: 1 / 3; align-self: center; color: var(--muted); font-size: 22px; }
-
-  /* finestre interne: stesso stile, niente bordi */
-  html:not(.app) .box:not(.blocco) { border: 0; border-radius: 28px; box-shadow: var(--ombra); padding: 22px; }
-  html:not(.app) .box .box { box-shadow: none; background: var(--panel-2); border-radius: 20px; }
-  html:not(.app) button.b { border: 0; border-radius: 999px; padding: 10px 18px; }
-  html:not(.app) button.b:hover:not(:disabled) { filter: brightness(1.12); }
-  html:not(.app) input[type=text] { border: 0; border-radius: 999px; padding: 10px 16px; }
-  html:not(.app) .cmain { border: 0; border-radius: 20px; }
-  html:not(.app) .cmain:hover:not(:disabled) { background: var(--tinta); }
-  html:not(.app) .crow.prima .cmain { background: var(--tinta); }
-  html:not(.app) .cact button { border: 0; border-radius: 50%; }
-
-  /* le ultime campagne, da aprire con un clic */
-  html:not(.app) .wrap:not(:has(> #scelte.hide)) > #recenti:not(.vuoto) { display: block; }
-  #recenti h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--muted); }
-  #recenti h2 button { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
-  #recentiLista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  #recentiLista button { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; align-items: center; padding: 12px 14px; border: 0; border-radius: 22px; background: var(--panel); box-shadow: var(--ombra); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  #recentiLista button:hover { background: var(--panel-2); }
-  #recentiLista i { grid-row: 1 / 3; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 15px; background: var(--tinta); color: var(--accent); font-style: normal; font-size: 1.2rem; }
-  #recentiLista b, #recentiLista small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #recentiLista small { color: var(--muted); font-size: 12px; }
-
-  /* piede: tutto su una riga */
-  html:not(.app) .linkCasa { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 4px 28px; margin-top: 22px; }
+  /* ---------- sul computer: la fascia con l'ultima campagna sopra le scelte, i link in una riga ---------- */
+  html:not(.app) .wrap:not(:has(> #scelte.hide)) > #eroe:has(> #eroeNome:not(:empty)):not(.vuoto) { display: grid; }
+  html:not(.app) #eroe { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; margin-bottom: 12px; padding: 18px 20px; border-radius: 16px; color: #fff; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.22' stroke-width='.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7zM12 6l6 10H6zM12 6V2M12 6L3 7M12 6l9 1M18 16l3 1M18 16l-6 6M6 16l6 6M6 16l-3 1M6 16L3 7M18 16l3-9'/%3E%3C/svg%3E") right 120px center / 170px no-repeat, radial-gradient(120% 100% at 80% 0%, #a18bff 0%, #6a4cf0 45%, #2b1d78 100%); }
+  html:not(.app) #eroeSopra { grid-area: 1 / 1; font-size: 13px; opacity: .85; }
+  html:not(.app) #eroeNome { grid-area: 2 / 1; font-size: 1.5rem; line-height: 1.25; overflow-wrap: anywhere; }
+  html:not(.app) #eroeVai { grid-area: 1 / 2 / 3 / 3; min-width: 150px; border: 0; border-radius: 999px; background: #fff; color: #2b1d78; font-weight: 700; }
+  html:not(.app) .linkCasa { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 4px 24px; margin-top: 16px; font-size: 13px; }
   html:not(.app) .linkCasa > * { margin: 0; font-size: 13px; }
-  html:not(.app) .linkCasa .lungo { display: none; }
-  html:not(.app) .linkCasa #dettagli .lungo { display: inline; }
-  html:not(.app) .linkCasa .corto { display: inline; }
-  html:not(.app) .linkCasa #dettagli .corto { display: none; }
-  html:not(.app) #dettagli[open] { flex-basis: 100%; }
-  html:not(.app) footer { margin-top: 10px; font-size: 12px; }
-
-  @media (min-width: 760px) {
-    html:not(.app) .wrap:has(> #scelte:not(.hide)) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 24px; }
-    html:not(.app) .wrap:has(> #scelte:not(.hide)) > * { grid-column: 1 / -1; }
-    html:not(.app) .wrap:has(> #scelte:not(.hide)) > #eroe { grid-column: 1; }
-    html:not(.app) .wrap:has(> #scelte:not(.hide)) > #scelte { grid-column: 2; }
-    html:not(.app) #recenti { margin-top: 22px; }
-    /* partita aperta: copertina a sinistra, codice e comandi a destra */
-    html:not(.app) #boxPronto:not(.hide) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: repeat(5, auto); column-gap: 24px; margin: 0; padding: 0; background: none; box-shadow: none; }
-    html:not(.app) #boxPronto::before { content: ""; grid-area: 1 / 1 / 6 / 2; min-height: 340px; }
-    html:not(.app) #prontoTit { grid-area: 1 / 1 / 6 / 2; align-self: end; position: relative; margin: 0; padding: 0 28px 98px; color: #fff; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; }
-    html:not(.app) #prontoTit::before { content: "● "; }
-    html:not(.app) #prontoTit[data-camp]::after { content: attr(data-camp); display: block; margin-top: 8px; font-size: 36px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
-    html:not(.app) #boxPronto #vai { grid-area: 1 / 1 / 6 / 2; align-self: end; position: relative; margin: 0 28px 28px; }
-    html:not(.app) #boxPronto > .row:has(> #vai) { display: contents; }
-    html:not(.app) #prontoRighe { grid-area: 1 / 2 / 3 / 3; }
-    html:not(.app) #prontoRighe > input, html:not(.app) .codiceGrande small { display: none; }
-    html:not(.app) #prontoRighe > span { flex-basis: 100%; }
-    html:not(.app) #prontoRighe .codiceGrande { display: block; flex-basis: 100%; padding: 14px 20px; border: 0; border-radius: 22px; background: var(--panel); box-shadow: var(--ombra); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-    html:not(.app) .codiceGrande span { display: block; font: 700 19px/1.5 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
-    html:not(.app) #pubblicaBox { grid-area: 3 / 2; margin-top: 12px; border: 0; border-radius: 22px; background: var(--panel); box-shadow: var(--ombra); }
-    html:not(.app) #prontoCamp { grid-area: 4 / 2; }
-    html:not(.app) #prontoCamp > span { color: var(--muted); }
-    html:not(.app) #pannello, html:not(.app) #ferma { grid-area: 5 / 2; justify-self: start; align-self: start; margin-top: 12px; background: var(--panel); box-shadow: var(--ombra); }
-    html:not(.app) #ferma { justify-self: end; color: var(--bad); }
-  }
-  @media (min-width: 760px) and (max-height: 720px) {
-    html:not(.app) body { padding-block: 14px; }
-    html:not(.app) header { margin-bottom: 10px; }
-    html:not(.app) #eroe { min-height: 250px; padding: 20px; }
-    html:not(.app) #eroeNome { font-size: 30px; }
-    html:not(.app) #scelte .card { min-height: 56px; padding-block: 4px; }
-    html:not(.app) #recenti { margin-top: 12px; }
-    html:not(.app) #recentiLista button { padding: 8px 12px; }
-    html:not(.app) .linkCasa { margin-top: 12px; }
-    html:not(.app) footer { margin-top: 4px; }
-  }
+  html:not(.app) .linkCasa #discordRiga .lungo { display: none; }
+  html:not(.app) .linkCasa #discordRiga .corto { display: inline; }
+  html:not(.app) #dettagli[open] { order: 1; flex-basis: 100%; }
+  html:not(.app) footer { margin-top: 10px; }
   /* ---------- rotellina e impostazioni ---------- */
   #ingranaggio {
     position: fixed; z-index: 20; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
@@ -770,11 +682,6 @@
     </button>
   </div>
 
-  <div id="recenti" class="vuoto">
-    <h2><span>Ultime campagne</span><button type="button" id="recentiTutte">Tutte le campagne ›</button></h2>
-    <div id="recentiLista"></div>
-  </div>
-
   <div class="box hide" id="boxJoin">
     <div id="uniteLista"></div>
     <h2 id="codiceTit">Il codice della partita</h2>
@@ -973,7 +880,6 @@ function disegna() {
         codice.type = 'button'; codice.className = 'codiceGrande'; codice.onclick = async () => { await cp.onclick(); come.textContent = 'Copiato'; setTimeout(() => come.textContent = 'Tocca il codice per copiarlo', 1400); };
         const intero = S.invito || S.sessionId;
         const corto = document.createElement('span'); corto.dataset.noi18n = ''; corto.textContent = intero.slice(0, 8) + '…' + intero.slice(-4); codice.append(corto);
-        if (!NAT.disponibile) { corto.textContent = intero; }
         const tutto = document.createElement('button');
         tutto.type = 'button'; tutto.className = 'codiceTutto'; tutto.title = 'Vedi il codice intero'; tutto.setAttribute('aria-label', 'Vedi il codice intero');
         tutto.onclick = () => mostraCodice();
@@ -1544,28 +1450,14 @@ async function disegnaEroe() {
     : [tr(ultima ? 'Ultima campagna' : 'Campagna'), tr(quando(eroeCamp.modificata)), ultima && modo === 'host' ? tr('conduci tu') : ''].filter(Boolean).join(' · ');
   $('eroeNome').textContent = eroeCamp ? eroeCamp.nome : tr('La tua prima campagna');
   $('eroeVai').textContent = tr(eroeCamp ? 'Continua' : 'Crea la campagna');
-  if (NAT.disponibile) return;
-  const altre = buone.filter(c => c !== eroeCamp).sort((a, b) => b.modificata - a.modificata).slice(0, 3);
-  $('recenti').classList.toggle('vuoto', !altre.length);
-  $('recentiLista').replaceChildren(...altre.map(c => {
-    const b = el('button'); b.type = 'button';
-    const n = el('b', '', c.nome); n.dataset.noi18n = '';
-    b.append(el('i', '', '⟦scroll⟧'), n, el('small', '', [conta(c.scene, 'scena', 'scene'), tr(quando(c.modificata))].filter(Boolean).join(' · ')));
-    b.onclick = () => apriEApri(c.path);
-    return b;
-  }));
+  $('eroe').classList.toggle('vuoto', !eroeCamp);      // sul computer senza campagne la home resta com'è
 }
-async function apriEApri(path) {
-  let modo = 'solo'; try { modo = localStorage.getItem('libre-modo') || 'solo'; } catch {}
-  await apriCampagne(modo);
-  scegliCampagna(path);
-}
-$('recentiTutte').onclick = () => { let modo = 'solo'; try { modo = localStorage.getItem('libre-modo') || 'solo'; } catch {} apriCampagne(modo); };
 $('eroeVai').onclick = async () => {
   let modo = 'solo'; try { modo = localStorage.getItem('libre-modo') || 'solo'; } catch {}
   await apriCampagne(modo);
   if (eroeCamp) scegliCampagna(eroeCamp.path); else $('campNuova').click();
 };
+if (!NAT.disponibile) document.querySelector('.linkCasa').append($('aggRiga'));
 new MutationObserver(() => { if (!$('scelte').classList.contains('hide')) disegnaEroe(); }).observe($('scelte'), { attributeFilter: ['class'] });
 addEventListener('lingua', () => disegnaEroe());
 disegnaEroe();
