@@ -1615,3 +1615,15 @@ html:not(.ui-tel) body.menu-open #sceneName { min-width: 0; }
 
 /* «⋯» nelle righe delle scene: solo sul telefono (mobile.css) */
 .sceneRow .altro { display: none; }
+
+/* «Tutte le scene / Questa scena» sopra l'elenco delle schede: la levetta scorre da un lato all'altro (schede-scena.js) */
+#schedeLato { flex: none; position: relative; isolation: isolate; background: var(--panel-3); }
+#schedeLato[hidden] { display: none; }
+#schedeLato::before { content: ''; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc(50% - 6px); border-radius: 7px; background: color-mix(in srgb, var(--aura, #7c5cff) 38%, var(--panel-3)); transition: transform .2s ease; }
+#schedeLato.scena::before { transform: translateX(calc(100% + 6px)); }
+#schedeLato button, #schedeLato button.active, #schedeLato button[aria-pressed="true"] { background: transparent; border: 0; }
+#schedeLato button.active { color: var(--text); font-weight: 600; }
+#schedeLato button.sopra { outline: 2px dashed var(--accent); outline-offset: -3px; }
+html.altoContrasto[data-theme] #schedeLato::before { background: var(--btn); }
+html.altoContrasto[data-theme] #schedeLato button.active { background: transparent; }
+@media (prefers-reduced-motion: reduce) { #schedeLato::before { transition: none; } }
