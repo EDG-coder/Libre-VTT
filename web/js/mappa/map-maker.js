@@ -173,6 +173,7 @@
     if (!p.fx || typeof p.fx !== 'object') p.fx = { on: false, buio: 0.55, tinta: '#0a0c1e', dinamiche: true };
     for (const k of ['muri', 'porte', 'scogliere', 'tracciati', 'zone', 'pavimenti', 'luci', 'ogg']) p[k] = (Array.isArray(p[k]) ? p[k] : []).filter(o => o && typeof o === 'object');
     for (const q of p.ogg) if (q.mov && q.mov.pts !== undefined && !(Array.isArray(q.mov.pts) && q.mov.pts.length > 1 && q.mov.pts.length <= 500 && q.mov.pts.every(t => Array.isArray(t) && t.length === 2 && t.every(Number.isFinite)))) delete q.mov;
+    for (const q of p.ogg) if (q.mov && q.mov.punti !== undefined) q.mov.punti = (Array.isArray(q.mov.punti) ? q.mov.punti : []).filter(x => x && ['aspetta', 'accelera', 'rallenta'].includes(x.tipo) && x.u >= 0 && x.u <= 1).slice(0, 30).map(x => ({ u: +x.u, tipo: x.tipo, ...(x.tipo === 'aspetta' ? { s: Math.max(1, Math.min(60, +x.s || 2)) } : {}) }));
     p.muri = p.muri.filter(m => [m.x1, m.y1, m.x2, m.y2].every(Number.isFinite)); p.porte = p.porte.filter(m => [m.x1, m.y1, m.x2, m.y2].every(Number.isFinite));
     for (const m of p.muri) { if (m.mat !== undefined && !Object.hasOwn(MATERIALI, m.mat)) delete m.mat; if (m.mat) m.sp = Math.max(0.2, Math.min(1, +m.sp || 0.4)); else delete m.sp; }
     for (const k of LINEE) p[k] = p[k].filter(q => Array.isArray(q.pts) && q.pts.length > 1 && q.pts.length <= 2000 && q.pts.every(t => Array.isArray(t) && t.length === 2 && t.every(Number.isFinite)));
@@ -1412,7 +1413,7 @@
     if (!p.porte.length) return p;
     return { ...p, muri: muriTagliati(p), porte: p.porte.map(m => ({ ...m, sp: spessoreSotto(m, p.muri) })) };
   }
-  // ---- oggetti che si muovono (o.mov = { tipo: 'gira' | 'ondeggia' | 'percorso', vel: 1..3 }; per il percorso anche pts, giro, volta, r0) ----
+  // ---- oggetti che si muovono (o.mov = { tipo: 'gira' | 'ondeggia' | 'percorso', vel: 1..3 }; per il percorso anche pts, giro, volta, r0 e punti [{ u: da 0 a 1 lungo la strada, tipo, s: secondi }]) ----
   // Sullo schermo non stanno nel disegno della mappa (che si tiene da parte e si riusa): vanno su una tela sopra, rifatta a ogni
   // fotogramma. Nell'immagine esportata e portata al tavolo restano fermi dove sono. Il tempo è quello dell'orologio.
   const MOTI = ['gira', 'ondeggia', 'percorso'], GIRO = [14, 7, 3], ONDA = [4.5, 2.8, 1.5];       // secondi per un giro o un'ondata: lenta, media, veloce
@@ -1444,15 +1445,38 @@
     const da = su(Math.max(0, d - 0.4)), a = su(Math.min(m.lungo, d + 0.4));
     return { x: p[0] + (q[0] - p[0]) * k, y: p[1] + (q[1] - p[1]) * k, ang: Math.atan2(a[1] - da[1], a[0] - da[0]) * 180 / Math.PI };
   };
+  // i punti sulla strada: «aspetta» ferma per s secondi; «accelera» e «rallenta» cambiano passo fino al punto seguente
+  const PUNTI = { aspetta: 1, accelera: 2.2, rallenta: 0.45 }, SFUMA = 0.8;          // moltiplicatore del passo; caselle per passare da un passo all'altro
+  const orari = new WeakMap(), SENZA = [];
+  // l'orario di un viaggio: a che secondo si è a quante caselle. Si conta una volta per strada, punti e velocità
+  let orarioDi = (m, punti, passo) => {
+    let perStrada = orari.get(punti); if (!perStrada) orari.set(punti, perStrada = new WeakMap());
+    let per = perStrada.get(m); if (!per) perStrada.set(m, per = new Map());
+    let q = per.get(passo); if (q) return q;
+    const p = punti.map(x => ({ d: x.u * m.lungo, k: PUNTI[x.tipo], s: x.tipo === 'aspetta' ? x.s : 0 })).sort((a, b) => a.d - b.d);
+    const t = [0], d = [0]; let ora = 0, qui = 0, i = 0, k = 1, prima = 1, cambio = 0;
+    while (qui < m.lungo - 1e-6 || i < p.length) {
+      if (i < p.length && p[i].d <= qui + 1e-6) { if (p[i].s) { ora += p[i].s; t.push(ora); d.push(qui); } prima = k; k = p[i].k; cambio = qui; i++; continue; }
+      const fino = Math.min(m.lungo, i < p.length ? p[i].d : m.lungo, qui + 0.1), v = passo * (prima + (k - prima) * Math.min(1, ((qui + fino) / 2 - cambio) / SFUMA));
+      ora += (fino - qui) / v; qui = fino; t.push(ora); d.push(qui);
+    }
+    per.set(passo, q = { t, d, durata: ora || 1 });
+    return q;
+  };
+  let alSecondo = (q, t) => {
+    let lo = 0, hi = q.t.length - 2; while (lo < hi) { const n = (lo + hi + 1) >> 1; if (q.t[n] <= t) lo = n; else hi = n - 1; }
+    if (hi < 0) return 0;
+    return q.d[lo] + (q.d[lo + 1] - q.d[lo]) * Math.max(0, Math.min(1, (t - q.t[lo]) / (q.t[lo + 1] - q.t[lo] || 1)));
+  };
   let sullaStrada = (o, t) => {
-    const giro = !!o.mov.giro, m = stradaDi(o.mov.pts, giro), passo = PASSO[velDi(o) - 1], T1 = m.lungo / passo || 1;
+    const giro = !!o.mov.giro, m = stradaDi(o.mov.pts, giro), q_ = orarioDi(m, o.mov.punti || SENZA, PASSO[velDi(o) - 1]), T1 = q_.durata;
     let d, indietro = 0;                                      // indietro: 0 = va, 1 = torna, in mezzo si sta girando
-    if (giro) d = (t % T1) * passo;
+    if (giro) d = alSecondo(q_, t % T1);
     else {
       const k = t % (2 * (T1 + VOLTATA));
-      if (k < T1) d = k * passo;
+      if (k < T1) d = alSecondo(q_, k);
       else if (k < T1 + VOLTATA) { d = m.lungo; indietro = (k - T1) / VOLTATA; }
-      else if (k < 2 * T1 + VOLTATA) { d = m.lungo - (k - T1 - VOLTATA) * passo; indietro = 1; }
+      else if (k < 2 * T1 + VOLTATA) { d = alSecondo(q_, 2 * T1 + VOLTATA - k); indietro = 1; }      // il ritorno è l'andata a rovescio
       else { d = 0; indietro = 1 + (k - 2 * T1 - VOLTATA) / VOLTATA; }
     }
     const q = lungoStrada(m, d), r = o.mov.volta === false ? o.r || 0 : q.ang + indietro * 180 - (FRONTE[o.t] ?? -90) + (o.r || 0) - (o.mov.r0 || 0);
@@ -1489,6 +1513,7 @@
       D = { ...doc, ogg: doc.ogg.filter(motoDi).map(o => mossoA(o, t)) };
       disegnaOggetti(g, z, x, y, [0, 1, 2, 3]);
       D = prima;
+      if (sc && motoDi(sc) === 'percorso') disegnaPuntiStrada(g, sc, stradaDi(sc.mov.pts, !!sc.mov.giro));
       // il segno di quello scelto va sopra, se no l'oggetto lo copre
       ctx = g; const scelti = [sel, ...gruppo().map(s => ({ k: nomeSel(s.k), i: P[s.k].indexOf(s.o) }))].filter(s => s && s.k === 'ogg' && P.ogg[s.i] && motoDi(P.ogg[s.i]));
       for (const s of scelti) evidenzia(s);
@@ -1498,6 +1523,63 @@
   let disegnaStrada = (g, punti) => {
     g.save(); g.lineCap = g.lineJoin = 'round'; g.beginPath(); punti.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b));
     g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.setLineDash([8, 6]); g.stroke(); g.restore();
+  };
+  const SEGNO = { aspetta: ['#6b4ef0', 'Aspetta'], accelera: ['#2e8b57', 'Accelera'], rallenta: ['#c4701c', 'Rallenta'] };
+  // dove cade sullo schermo un punto a frazione u della strada dell'oggetto o
+  let postoSu = (o, m, u) => { const q = lungoStrada(m, u * m.lungo); return [vista.x + (o.x + q.x) * vista.z, vista.y + (o.y + q.y) * vista.z]; };
+  let disegnaPuntiStrada = (g, o, m) => {
+    g.save(); g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const p of o.mov.punti || []) {
+      const [x, y] = postoSu(o, m, p.u), col = SEGNO[p.tipo][0], testo = p.tipo === 'aspetta' ? '❚❚ ' + p.s + ' s' : p.tipo === 'accelera' ? '▲▲' : '▼', w = g.measureText(testo).width + 16;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 20); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+      g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = col; g.fill(); g.stroke();
+      g.beginPath(); g.roundRect(x - w / 2, y - 42, w, 22, 11); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillText(testo, x, y - 30);
+    }
+    g.restore();
+  };
+  // il clic sulla strada dell'oggetto scelto: un punto nuovo (menu), o uno che c'è (trascinato scorre lungo la strada, toccato riapre il menu)
+  let toccaStrada = e => {
+    const o = sel && sel.k === 'ogg' && P.ogg[sel.i]; if (!o || motoDi(o) !== 'percorso' || fermoPerScelta() || maniglia(e)) return false;
+    const m = stradaDi(o.mov.pts, !!o.mov.giro), r = cv.getBoundingClientRect(), tol = e.pointerType === 'touch' ? 22 : 10;
+    const vicino = ev => {                                  // il punto della strada più vicino al puntatore
+      const px = ev.clientX - r.left, py = ev.clientY - r.top; let meglio = { dist: Infinity, u: 0 };
+      for (let d = 0; d <= m.lungo; d += 0.1) { const [x, y] = postoSu(o, m, d / m.lungo), dist = Math.hypot(x - px, y - py); if (dist < meglio.dist) meglio = { dist, u: d / m.lungo }; }
+      return meglio;
+    };
+    const punti = o.mov.punti || [], px = e.clientX - r.left, py = e.clientY - r.top;
+    let i = punti.findIndex(p => { const [x, y] = postoSu(o, m, p.u); return Math.hypot(x - px, y - py) <= tol + 4 || Math.abs(px - x) <= 22 && Math.abs(py - (y - 31)) <= 13; });
+    const qui = vicino(e);
+    if (i < 0 && (qui.dist > tol || qui.u * m.lungo < 0.6)) return false;     // lontano dalla strada, o sull'oggetto stesso
+    let mosso = false;
+    const muovi_ = ev => {
+      if (ev.pointerId !== e.pointerId || i < 0 || !mosso && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 6) return;
+      if (!mosso) { mosso = true; punto(); }
+      o.mov = { ...o.mov, punti: o.mov.punti.map((p, n) => n === i ? { ...p, u: +vicino(ev).u.toFixed(4) } : p) }; salvaAuto(); disegnaMossi();
+    };
+    const su_ = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      cv.removeEventListener('pointermove', muovi_); cv.removeEventListener('pointerup', su_); cv.removeEventListener('pointercancel', su_);
+      if (ev.type === 'pointerup' && !mosso) apriMenuPunto(ev, i, i < 0 ? qui.u : punti[i].u);
+    };
+    cv.addEventListener('pointermove', muovi_); cv.addEventListener('pointerup', su_); cv.addEventListener('pointercancel', su_);
+    return true;
+  };
+  let apriMenuPunto = (ev, i, u) => {
+    chiudiMenuArea(true);
+    const o = sel && sel.k === 'ogg' && P.ogg[sel.i]; if (!o || motoDi(o) !== 'percorso') return;
+    const punti = o.mov.punti || [], c = punti[i];
+    const metti = (tipo, s) => {                             // il punto nuovo o cambiato; null = via
+      const altri = punti.filter((p, n) => n !== i), nuovo = tipo ? { u: +u.toFixed(4), tipo, ...(tipo === 'aspetta' ? { s } : {}) } : null;
+      cambiaMoto('percorso', 0, { punti: nuovo ? [...altri, nuovo].slice(-30) : altri });
+      return nuovo ? altri.length : -1;
+    };
+    const voce = (tipo) => el('button', { type: 'button', role: 'menuitem', class: c && c.tipo === tipo ? 'attivo' : '', onclick: () => { const n = metti(tipo, c && c.s || 2); if (tipo === 'aspetta') apriMenuPunto(ev, n, u); else chiudiMenuArea(true); }, text: (tipo === 'aspetta' ? '❚❚  ' : tipo === 'accelera' ? '▲▲  ' : '▼  ') + T(SEGNO[tipo][1]) });
+    mettiPannello(ev, el('div', { class: 'mmCtx', role: 'menu' },
+      voce('aspetta'),
+      c && c.tipo === 'aspetta' ? el('div', { class: 'mmCtxH', text: T('Secondi di attesa') }) : null,
+      c && c.tipo === 'aspetta' ? el('div', { class: 'mmCtxQ', role: 'group', 'aria-label': T('Secondi di attesa') }, [1, 2, 5, 10].map(s => el('button', { type: 'button', class: c.s === s ? 'attivo' : '', 'aria-pressed': String(c.s === s), onclick: () => { metti('aspetta', s); chiudiMenuArea(true); }, text: s + ' s' }))) : null,
+      voce('accelera'), voce('rallenta'),
+      c ? el('hr') : null, c ? el('button', { type: 'button', role: 'menuitem', onclick: () => { metti(null); chiudiMenuArea(true); }, text: T('Togli il punto') }) : null));
   };
   // «Fermo» toglie il movimento; il percorso disegnato resta da parte se si passa a «Gira» o «Ondeggia»
   function cambiaMoto(tipo, vel, altro) {
@@ -1533,7 +1615,7 @@
       if (lungo < 0.8) { tratto = null; g.clearRect(0, 0, r.width, r.height); return; }      // un clic per sbaglio: si riprova
       // finisce dove è cominciata: allora va in tondo
       const fine = pts[pts.length - 1];
-      chiudiStrada(); cambiaMoto('percorso', 0, { pts, r0: o.r || 0, giro: lungo > 3 && Math.hypot(fine[0], fine[1]) < 1 });
+      chiudiStrada(); cambiaMoto('percorso', 0, { pts, punti: [], r0: o.r || 0, giro: lungo > 3 && Math.hypot(fine[0], fine[1]) < 1 });
     });
     const esc = e => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); chiudiStrada(); };
     addEventListener('keydown', esc, true);
@@ -2066,6 +2148,7 @@
       motoDi(o) === 'percorso' ? el('div', { class: 'mmCtxQ', role: 'group', 'aria-label': T('Percorso') }, [[false, 'Avanti e indietro'], [true, 'In giro']].map(([v, n]) => scelta(n, !!o.mov.giro === v, () => cambiaMoto('percorso', 0, { giro: v })))) : null,
       motoDi(o) === 'percorso' ? el('button', { type: 'button', role: 'menuitem', 'aria-pressed': String(o.mov.volta !== false), onclick: () => { cambiaMoto('percorso', 0, { volta: o.mov.volta === false }); apriMenuOgg(ev); } }, (o.mov.volta !== false ? '✓ ' : '') + T('Si gira verso dove va')) : null,
       motoDi(o) === 'percorso' ? el('button', { type: 'button', role: 'menuitem', onclick: fai(chiediStrada), text: T('Ridisegna la strada') }) : null,
+      motoDi(o) === 'percorso' && !fermoPerScelta() ? el('div', { class: 'mmMotoNota', text: T('Tocca la strada per aggiungere attese, accelerazioni e rallentamenti.') }) : null,
       motoDi(o) && fermoPerScelta() ? el('div', { class: 'mmMotoNota', text: T('Qui resta fermo: il dispositivo chiede di ridurre il movimento.') }) : null];
     const m = el('div', { class: 'mmCtx', role: 'menu' }, moto,
       el('div', { class: 'mmCtxH', text: T('Livello') }),
@@ -2271,6 +2354,7 @@
     }
     giuPunto = -1;
     if (api.tel && api.tel.chiudiSopra()) { trascina = { tipo: 'fermo' }; return; }
+    if (!PV && strum === 'seleziona' && e.button === 0 && !spazio && toccaStrada(e)) { chiudiMenuArea(true); trascina = { tipo: 'fermo' }; return; }
     // con «Seleziona» trascinando col destro si scelgono tutti gli elementi nel riquadro
     if (e.button === 2 && strum === 'seleziona' && !spazio && !PV) { chiudiMenuArea(); trascina = riquadro(e, true); return; }
     // altrimenti destro, centrale o Spazio spostano la vista (l'area scelta e il suo menu restano)
@@ -3596,6 +3680,7 @@
     esporta: [() => esporta, v => { esporta = v; }], programmaVivo: [() => programmaVivo, v => { programmaVivo = v; }], applica: [() => applica, v => { applica = v; }], ricevi: [() => ricevi, v => { ricevi = v; }],
     fermoPerScelta: [() => fermoPerScelta, v => { fermoPerScelta = v; }], senzaMossi: [() => senzaMossi, v => { senzaMossi = v; }], mossoA: [() => mossoA, v => { mossoA = v; }], motoDi: [() => motoDi, v => { motoDi = v; }], velDi: [() => velDi, v => { velDi = v; }], muoviOggetti: [() => muoviOggetti, v => { muoviOggetti = v; }], disegnaMossi: [() => disegnaMossi, v => { disegnaMossi = v; }], cambiaMoto: [() => cambiaMoto, v => { cambiaMoto = v; }],
     stradaDi: [() => stradaDi, v => { stradaDi = v; }], lungoStrada: [() => lungoStrada, v => { lungoStrada = v; }], sullaStrada: [() => sullaStrada, v => { sullaStrada = v; }], disegnaStrada: [() => disegnaStrada, v => { disegnaStrada = v; }], lisciaStrada: [() => lisciaStrada, v => { lisciaStrada = v; }], chiediStrada: [() => chiediStrada, v => { chiediStrada = v; }],
+    orarioDi: [() => orarioDi, v => { orarioDi = v; }], alSecondo: [() => alSecondo, v => { alSecondo = v; }], postoSu: [() => postoSu, v => { postoSu = v; }], disegnaPuntiStrada: [() => disegnaPuntiStrada, v => { disegnaPuntiStrada = v; }], toccaStrada: [() => toccaStrada, v => { toccaStrada = v; }], apriMenuPunto: [() => apriMenuPunto, v => { apriMenuPunto = v; }],
     catalogoPronto: [() => catalogoPronto, v => { catalogoPronto = v; }], documentoSalvato: [() => documentoSalvato, v => { documentoSalvato = v; }], notteDoc: [() => notteDoc, v => { notteDoc = v; }], segnaAtmosfera: [() => segnaAtmosfera, v => { segnaAtmosfera = v; }], conDocumento: [() => conDocumento, v => { conDocumento = v; }], ora: [() => ora, v => { ora = v; }],
     giroCopie: [() => giroCopie, v => { giroCopie = v; }], avviaCopie: [() => avviaCopie, v => { avviaCopie = v; }], apriCopie: [() => apriCopie, v => { apriCopie = v; }], ripristina: [() => ripristina, v => { ripristina = v; }],
     salvaCampagna: [() => salvaCampagna, v => { salvaCampagna = v; }], nelBackup: [() => nelBackup, v => { nelBackup = v; }], inFinestra: [() => inFinestra, v => { inFinestra = v; }], avviso: [() => avviso, v => { avviso = v; }],
