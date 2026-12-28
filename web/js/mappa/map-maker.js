@@ -1415,7 +1415,7 @@
   }
   // ---- oggetti che si muovono (o.mov = { tipo: 'gira' | 'ondeggia' | 'percorso', vel: 1..3 }; per il percorso anche pts, giro, volta, r0 e punti [{ u: da 0 a 1 lungo la strada, tipo, s: secondi }]) ----
   // Sullo schermo non stanno nel disegno della mappa (che si tiene da parte e si riusa): vanno su una tela sopra, rifatta a ogni
-  // fotogramma. Nell'immagine esportata e portata al tavolo restano fermi dove sono. Il tempo è quello dell'orologio.
+  // fotogramma. Nell'immagine esportata restano fermi dove sono; al tavolo li muove mappa-moto.js. Il tempo è quello dell'orologio.
   const MOTI = ['gira', 'ondeggia', 'percorso'], GIRO = [14, 7, 3], ONDA = [4.5, 2.8, 1.5];       // secondi per un giro o un'ondata: lenta, media, veloce
   const PASSO = [0.7, 1.5, 3], VOLTATA = 0.8;                // percorso: caselle al secondo, e secondi per girarsi in fondo
   // da che parte sta il «davanti» dei disegni che ne hanno uno (gradi, 90 = in basso); per gli altri, in alto
@@ -1488,6 +1488,40 @@
     if (motoDi(o) === 'gira') return { ...o, r: (o.r || 0) + (t / GIRO[v] % 1) * 360 };
     const a = (t / ONDA[v]) * 2 * Math.PI + o.x * 1.7 + o.y * 2.3;                     // ognuno per conto suo
     return { ...o, x: o.x + 0.05 * Math.cos(a * 0.5), y: o.y + 0.07 * Math.sin(a), r: (o.r || 0) + 3 * Math.sin(a * 0.5 + 1) };
+  };
+  // le parti mobili da portare al tavolo: per ognuna un'immagine piccola (dritta e senza ombra, con i colori dell'atmosfera) e come si muove
+  let mosse = cella => P.ogg.filter(o => motoDi(o) && !o.segreto && !nascosto(P, o)).slice(0, 60).map(o => {
+    const s = figurina(o, cella); if (!s) return null;
+    return { t: o.t, x: o.x, y: o.y, r: o.r || 0, liv: liv(o), mov: o.mov, ...s };
+  }).filter(Boolean).sort((a, b) => a.liv - b.liv);
+  let figurina = (o, cella) => {
+    const def = OGG[o.t], cat = catalogo.find(q => q.id === o.t), ed = EDIF[o.t], k = o.s || 1;
+    const im = cat && !def && !ed ? immagine(cat.file) : null;
+    if (im && !(im.complete && im.naturalWidth)) return null;
+    if (!def && !ed && !im) return null;
+    const lato = ed ? Math.max(o.cw || ed.cw, o.ch || ed.ch) * k : (def ? def.w : cat.w) * k;
+    const alta = im ? lato * im.naturalHeight / im.naturalWidth : lato;
+    const spazio = Math.max(lato, alta) * (im ? 1.05 : 1.6) + 0.2, z = Math.max(8, Math.min(cella, 384 / spazio)), n = Math.ceil(spazio * z);
+    const c = document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d'), prima = D;
+    try {
+      D = { ...P, w: n / z, h: n / z, atm: P.atm && { ...P.atm, vign: 0 } };
+      g.save(); g.translate(n / 2, n / 2);
+      if (ed) edificio(g, z, { ...o, ombra: true }, 1);
+      else if (def) { g.scale(z * lato, z * lato); def.d(g, o); }
+      else g.drawImage(im, -lato * z / 2, -alta * z / 2, lato * z, alta * z);
+      g.restore();
+      const forma = document.createElement('canvas'); forma.width = forma.height = n; forma.getContext('2d').drawImage(c, 0, 0);
+      atmosfera(g, z, 0, 0);
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(forma, 0, 0);
+    } finally { D = prima; }
+    // si ritaglia il vuoto, lasciando il centro al centro
+    const a = g.getImageData(0, 0, n, n).data; let mx = 0, my = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (a[(y * n + x) * 4 + 3] > 8) { mx = Math.max(mx, Math.abs(x + 0.5 - n / 2)); my = Math.max(my, Math.abs(y + 0.5 - n / 2)); }
+    if (!mx) return null;
+    const w = Math.min(n, Math.ceil(mx) * 2), h = Math.min(n, Math.ceil(my) * 2), q = document.createElement('canvas'); q.width = w; q.height = h;
+    q.getContext('2d').drawImage(c, -(n - w) / 2, -(n - h) / 2);
+    return { w: +(w / z).toFixed(3), h: +(h / z).toFixed(3), img: q.toDataURL('image/webp', 0.9) };
   };
   let tMoto = 0, telaMoto = null, ultimoMoto = 0;
   function muoviOggetti() {
@@ -2685,7 +2719,8 @@
   // senzaPorte: per «Apri come scena», dove le porte le disegna il tavolo (chiuse o aperte)
   // quello che va nell'immagine (anche stampata): muri tagliati dalle porte, senza trappole né segni
   function datiImmagine(senzaPorte) {
-    return { ...P, muri: muriTagliati(), ogg: P.ogg.filter(o => !o.segreto), porte: (senzaPorte ? P.porte.filter(m => m.segreta) : P.porte).map(m => ({ ...m, sp: spessoreSotto(m, P.muri) })) };
+    // «per la scena» (senzaPorte) gli oggetti in movimento non si dipingono: al tavolo li disegna mappa-moto.js, sopra l'immagine
+    return { ...P, muri: muriTagliati(), ogg: P.ogg.filter(o => !o.segreto && !(senzaPorte && motoDi(o))), porte: (senzaPorte ? P.porte.filter(m => m.segreta) : P.porte).map(m => ({ ...m, sp: spessoreSotto(m, P.muri) })) };
   }
   // disegna la mappa su una tela qualsiasi: z pixel a casella, l'angolo in (ox, oy)
   function disegnaPer(c, z, ox, oy, W, H) { D = datiImmagine(); disegnaMappa(c, z, ox, oy, W, H); D = P; }
@@ -2725,7 +2760,7 @@
       ...(P.esa && !P.libera ? { libre_griglia: { forma: 6, rot: P.esa.rot, x: P.esa.x || 0, y: P.esa.y || 0 } } : {}),
       ...(perScena ? { libre_disegno_scena: true, libre_notte: !!(P.atm && P.atm.notte > 0) } : {}),
       lights: (P.fx.on && !P.fx.dinamiche ? [] : fuochi(P)).map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
-      ...(perScena ? { libre_ombre: oggettiAlti() } : {}),
+      ...(perScena ? { libre_ombre: oggettiAlti(), libre_mosse: mosse(cella) } : {}),
       environment: { baked_lighting: true, ambient_light: 'ffffffff' }, image: c.toDataURL('image/png').split(',')[1]
     };
   }
@@ -2741,7 +2776,7 @@
     const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillRect(0, 0, c.width, c.height);
     sagomine.set(cat.file, u = c.toDataURL('image/png')); return u;
   };
-  let oggettiAlti = () => P.ogg.map(o => {
+  let oggettiAlti = () => P.ogg.filter(o => !motoDi(o)).map(o => {
     const cat = catalogo.find(k => k.id === o.t); if (!cat || o.segreto || nascosto(P, o) || liv(o) > 1 || !aTerra(o, cat) && !eFiamma(o)) return null;
     const im = immagine(cat.file), w = cat.w * (o.s || 1), h = w * (im.naturalWidth ? im.naturalHeight / im.naturalWidth : 1);
     return { x: o.x, y: o.y, w, h, a: (o.r || 0) * Math.PI / 180, alt: altezza(o, cat), f: cat.file.startsWith('data:') ? sagomina(cat) || undefined : cat.file };
@@ -2798,7 +2833,7 @@
       if (typeof scenaDaUvtt !== 'function' || document.documentElement.classList.contains('vista-giocatore')) throw new Error(T('Qui non si possono creare scene.'));
       const nome = String(opz.nome || 'mappa').slice(0, 40);
       const nuova = newScene(nome, 'map');
-      let alti = [], notte = false; try { const d = JSON.parse(testo); alti = d.libre_ombre || []; notte = !!d.libre_notte; } catch { }
+      let alti = [], notte = false, mobili = [], celle = 0; try { const d = JSON.parse(testo); alti = d.libre_ombre || []; notte = !!d.libre_notte; mobili = d.libre_mosse || []; celle = d.resolution.map_size.x; } catch { }
       await scenaDaUvtt(new File([testo], nome + '.dd2vtt'), nuova);
       if (typeof reload === 'function') await reload();    // l'immagine compare subito nella scheda Immagini
       let sc = scenes.find(s => s.id === opz.scena);
@@ -2810,8 +2845,15 @@
       const sagome = {}, nomeForma = f => { if (!f || !String(f).startsWith('data:')) return f; let h = 2166136261; for (let i = 0; i < f.length; i++) h = Math.imul(h ^ f.charCodeAt(i), 16777619); const n = 's:' + (h >>> 0).toString(36); sagome[n] = f; return n; };
       const ombre = alti.slice(0, 2000).map(o => ({ x: tondo(b.x + o.x * k), y: tondo(b.y + o.y * k), w: tondo(o.w * k), h: tondo(o.h * k), a: tondo(o.a), alt: tondo(o.alt * k), ...(o.f ? { f: nomeForma(o.f) } : {}) }));
       // sc.mm: cosa ha messo il map maker (immagine, muri e luci), per cambiare solo quello la volta dopo
-      const esa = nuova.mmForma, fatti = () => ({ ...(esa ? { esa: true } : {}), notte, img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre, sagome });
       if (sc && sc.bg && !sc.mm) sc = null;                // ha un'immagine sua, non del map maker: non si tocca
+      // parti mobili: le immagini una volta sola (due ingranaggi uguali ne usano una); chi c'era già resta come l'ha lasciato il master
+      const figure = {}, moto = mobili.map(m => {
+        const n = nomeForma(m.img); figure[n] = m.img; delete sagome[n];
+        const chi = `${m.t}|${m.x}|${m.y}`, era = sc && sc.mm && (sc.mm.moto || []).find(q => q.chi === chi);
+        const { img, ...resto } = m;
+        return { ...resto, id: era ? era.id : 'mo' + Math.random().toString(36).slice(2, 9), chi, f: n, ...(era ? { dx: era.dx, dy: era.dy, da: era.da, fermo: era.fermo } : {}) };
+      });
+      const esa = nuova.mmForma, fatti = () => ({ ...(moto.length ? { moto, figure, celle } : {}), ...(esa ? { esa: true } : {}), notte, img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre, sagome });
       if (!sc) { sc = nuova; for (let i = 1; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 28)} (${T('mappa')}${i > 1 ? ' ' + i : ''})`; sc.mm = fatti(); delete sc.mmImg; delete sc.mmForma; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
       await salvaCampagna(sc.id);
@@ -2863,7 +2905,7 @@
     d.atm = { notte: 0, ...(notte ? ATMOSFERE.find(a => a[0] === 'Notte')[1] : giorno || ATMOSFERE[0][1]) };
     // le immagini si caricano man mano che il disegno le chiede: si ridisegna finché non ne manca nessuna
     for (let giro = 0; giro < 4; giro++) {
-      conDocumento(d, () => immagineProgetto(true));
+      conDocumento(d, () => { immagineProgetto(true); mosse(64); });
       const mancano = [...immagini.values()].filter(i => i.serve && !i.complete);
       if (!mancano.length) break;
       await Promise.race([Promise.all(mancano.map(i => i.decode().catch(() => { }))), new Promise(ok => setTimeout(ok, 8000))]);
@@ -3640,6 +3682,8 @@
     adatta(); avviaCopie(); emetti('mapmaker.opened', { window: FINESTRA });
   }
   function chiudi() { if (SOLA) return; if (chiudiStrada) chiudiStrada(); if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); if (window.SuDisco) window.SuDisco.attendi().then(() => window.close()); else window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
+  // il conto dei movimenti serve anche al tavolo (mappa-moto.js)
+  window.LibreMoto = { dove: (o, t) => mossoA(o, t), fermoPerScelta: () => fermoPerScelta() };
   const api = {
     T, el, OGG, EDIF, TERRENI, vie: p => campioniVie(p), suVia: (v, x, y, m) => suVia(v, x, y, m), dipinto: t => dipinto(t), idTer: (p, v) => idTer(v, p), terA: (p, x, y) => terA(p, x, y), esaScopri: (p, i) => esaScopri(p, i), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
     esponi(f, opzioni) { for (const [k, v] of Object.entries(f)) funzioni['gen.' + k] = v; interni.generatori = opzioni; if (interni.pronti) interni.pronti(); },
@@ -3678,7 +3722,7 @@
     livNuovo: [() => livNuovo, v => { livNuovo = v; }], muovi: [() => muovi, v => { muovi = v; }], su: [() => su, v => { su = v; }], rotella: [() => rotella, v => { rotella = v; }],
     tasto: [() => tasto, v => { tasto = v; }], muriTagliati: [() => muriTagliati, v => { muriTagliati = v; }], spPorta: [() => spPorta, v => { spPorta = v; }], campioniVie: [() => campioniVie, v => { campioniVie = v; }], suVia: [() => suVia, v => { suVia = v; }], immagineProgetto: [() => immagineProgetto, v => { immagineProgetto = v; }], uvtt: [() => uvtt, v => { uvtt = v; }],
     esporta: [() => esporta, v => { esporta = v; }], programmaVivo: [() => programmaVivo, v => { programmaVivo = v; }], applica: [() => applica, v => { applica = v; }], ricevi: [() => ricevi, v => { ricevi = v; }],
-    fermoPerScelta: [() => fermoPerScelta, v => { fermoPerScelta = v; }], senzaMossi: [() => senzaMossi, v => { senzaMossi = v; }], mossoA: [() => mossoA, v => { mossoA = v; }], motoDi: [() => motoDi, v => { motoDi = v; }], velDi: [() => velDi, v => { velDi = v; }], muoviOggetti: [() => muoviOggetti, v => { muoviOggetti = v; }], disegnaMossi: [() => disegnaMossi, v => { disegnaMossi = v; }], cambiaMoto: [() => cambiaMoto, v => { cambiaMoto = v; }],
+    fermoPerScelta: [() => fermoPerScelta, v => { fermoPerScelta = v; }], senzaMossi: [() => senzaMossi, v => { senzaMossi = v; }], mossoA: [() => mossoA, v => { mossoA = v; }], motoDi: [() => motoDi, v => { motoDi = v; }], velDi: [() => velDi, v => { velDi = v; }], muoviOggetti: [() => muoviOggetti, v => { muoviOggetti = v; }], disegnaMossi: [() => disegnaMossi, v => { disegnaMossi = v; }], mosse: [() => mosse, v => { mosse = v; }], figurina: [() => figurina, v => { figurina = v; }], cambiaMoto: [() => cambiaMoto, v => { cambiaMoto = v; }],
     stradaDi: [() => stradaDi, v => { stradaDi = v; }], lungoStrada: [() => lungoStrada, v => { lungoStrada = v; }], sullaStrada: [() => sullaStrada, v => { sullaStrada = v; }], disegnaStrada: [() => disegnaStrada, v => { disegnaStrada = v; }], lisciaStrada: [() => lisciaStrada, v => { lisciaStrada = v; }], chiediStrada: [() => chiediStrada, v => { chiediStrada = v; }],
     orarioDi: [() => orarioDi, v => { orarioDi = v; }], alSecondo: [() => alSecondo, v => { alSecondo = v; }], postoSu: [() => postoSu, v => { postoSu = v; }], disegnaPuntiStrada: [() => disegnaPuntiStrada, v => { disegnaPuntiStrada = v; }], toccaStrada: [() => toccaStrada, v => { toccaStrada = v; }], apriMenuPunto: [() => apriMenuPunto, v => { apriMenuPunto = v; }],
     catalogoPronto: [() => catalogoPronto, v => { catalogoPronto = v; }], documentoSalvato: [() => documentoSalvato, v => { documentoSalvato = v; }], notteDoc: [() => notteDoc, v => { notteDoc = v; }], segnaAtmosfera: [() => segnaAtmosfera, v => { segnaAtmosfera = v; }], conDocumento: [() => conDocumento, v => { conDocumento = v; }], ora: [() => ora, v => { ora = v; }],
