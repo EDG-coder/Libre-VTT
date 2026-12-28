@@ -48,6 +48,10 @@ html[data-theme="light"] #sceneBtn:focus-visible, html[data-theme="light"] #laye
 html[data-theme="light"] #zoomBox { color: var(--text); background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(20, 30, 55, 0.24); box-shadow: 0 6px 22px rgba(20, 30, 55, 0.16), 0 0 18px rgba(47, 140, 255, .3); }
 html[data-theme="light"] #zoomBox button { background: none; color: inherit; }
 html[data-theme="light"] #zoomBox button:hover { background: rgba(47, 140, 255, .18); }
+/* sul telefono i pannelli degli strumenti aperti (la barra dello zoom, i dadi) sono un foglio in basso */
+html[data-theme="light"]:is(.ui-tel, .ui-cassetto) :is(.tool, #dice).open:not(.finAperta), html[data-theme="light"]:is(.ui-tel, .ui-cassetto) #toolDrawer .slot > .tool.open:not(.finAperta) { background: rgba(255, 255, 255, 0.96); color: var(--text); }
+html[data-theme="light"] #schermoIntTasto { color: var(--text); background: rgba(255, 255, 255, 0.92); border-color: rgba(20, 30, 55, 0.24); box-shadow: 0 6px 22px rgba(20, 30, 55, 0.16); }
+html[data-theme="light"] #schermoIntTasto:focus-visible { outline-color: rgba(20, 30, 55, 0.6); }
 html[data-theme="light"] #dice.dragging { box-shadow: 0 12px 34px rgba(20, 30, 55, 0.22), 0 0 22px rgba(124, 92, 255, .5); }
 html[data-theme="light"] #dicePop { background: rgba(255, 255, 255, 0.94); color: var(--text); border: 1px solid rgba(165, 139, 255, .7); box-shadow: 0 10px 30px rgba(20, 30, 55, 0.2), 0 0 22px rgba(124, 92, 255, .4); }
 html[data-theme="light"] #dicePop span { color: var(--text); }
