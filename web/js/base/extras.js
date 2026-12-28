@@ -686,6 +686,7 @@ const tokBox = mk('div', 'tool glass',
      <div class="trow">Colore <span id="tkSw" class="trow"></span><input id="tkColor" type="color" value="#d9534f" title="Altro colore"></div>
      <div class="trow">Bordo <input id="tkRing" type="color" value="#ffffff"> <label><input id="tkNoRing" type="checkbox"> senza bordo</label></div>
      <div class="trow">Immagine <button id="tkImg" type="button">Scegli…</button><button id="tkImgX" type="button" hidden>Togli</button></div>
+     <div class="trow">Busto <button id="tkBusto" type="button">Crea…</button></div>
      <label class="trow">Grandezza <select id="tkSize"><option value="0.5">½ casella</option><option value="1" selected>1 casella</option><option value="2">2 caselle</option><option value="3">3 caselle</option><option value="4">4 caselle</option></select></label>
      <label class="trow">Scheda <select id="tkSheet"></select></label>
      <label class="trow"><input id="tkUseIcon" type="checkbox" disabled> Usa come immagine della scheda</label>
@@ -708,7 +709,8 @@ function tokUrl() {
 }
 function refreshTok() {
   $('tkRound').classList.toggle('on', tok.round); $('tkSquare').classList.toggle('on', !tok.round);
-  $('tkImgX').hidden = !tok.img; $('tkImg').textContent = tok.img ? tok.img.name.slice(0, 18) : 'Scegli…';
+  $('tkImgX').hidden = !tok.img; $('tkImg').textContent = tok.img ? tok.img.name.replace(/\.busto(-\d+)?(?=\.\w+$)/, '').slice(0, 18) : 'Scegli…';
+  $('tkBusto').textContent = tr(tok.img && typeof bustoE === 'function' && bustoE(tok.img) ? 'Modifica…' : 'Crea…');
   $('tkSw').querySelectorAll('.sw').forEach(b => b.classList.toggle('active', !tok.img && b.dataset.color === tok.color));
   const im = new Image(); im.src = tokUrl(); im.alt = '';
   if (tok.img && !tok.baked && tok.round) im.style.borderRadius = '50%';
