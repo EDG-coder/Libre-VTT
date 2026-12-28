@@ -65,6 +65,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     { id: 'i.segnalino', el: '#toolDrawer button[aria-label="Crea segnalino"]', before: [DRAWER], need: '#toolDrawer button[aria-label="Crea segnalino"]', place: 'right', do: { visible: '#tokBox.open' } },
     { id: 'i.segnalinoMuovi', covers: ['v.tok'], around: '#tokBox', el: '#tokBox .tbody', before: [TOOL('#tokBox', '#tokBox .tgrip')] },
     { id: 'i.segnalinoChiudi', el: '#tokBox .tgrip', before: [TOOL('#tokBox', '#tokBox .tgrip')], do: { hidden: '#tokBox.open' } },
+    { id: 'i.salva', el: '#salvaStrumento', before: [DRAWER], need: '#salvaStrumento', place: 'right' },   // solo sul sito
     { id: 'i.trascina', el: '#toolDrawer', only: 'mouse', place: 'right' },
     { id: 'i.lato', el: '#sideToggle', do: { visible: '#side.open' } },
     { id: 'i.schede', around: '#side', el: '#side .tabs', before: [SIDE] },
@@ -483,6 +484,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "i.segnalinoChiudi.t": "Chiudere il pannello",
     "i.segnalinoChiudi": "Come per i dadi, il pannello si chiude premendo di nuovo la sua icona.",
     "i.segnalinoChiudi.do": "Premi di nuovo il bersaglio per chiudere.",
+    "i.salva.t": "Salva la campagna",
+    "i.salva": "Il **dischetto** scarica la campagna in un file .zip: è la tua copia, da riaprire quando vuoi.",
     "i.trascina.t": "Gli strumenti si spostano",
     "i.trascina": "Puoi **trascinare** un'icona fuori dal menu per tenerla aperta dove vuoi sulla mappa, e riportarla nel menu quando non ti serve. Il **clic destro** su un'icona dà altre opzioni, e la rotellina **⟦gear⟧** nella finestra apre le impostazioni di quello strumento. Un **doppio clic** sulla barra della finestra la riduce alla sola barra, senza chiuderla; un altro la riapre. L'ordine delle icone si cambia in Impostazioni.",
     "i.lato.t": "Il pannello di destra",

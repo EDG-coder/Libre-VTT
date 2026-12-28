@@ -63,6 +63,8 @@
     "Chiudere un pannello": "Closing a panel",
     "Ogni pannello si chiude premendo di nuovo la sua icona.": "Every panel closes by pressing its icon again.",
     "Premi di nuovo l'icona dei dadi per chiudere il pannello.": "Press the dice icon again to close the panel.",
+    "Salva la campagna": "Save the campaign",
+    "Il **dischetto** scarica la campagna in un file .zip: è la tua copia, da riaprire quando vuoi.": "The **floppy disk** downloads the campaign as a .zip file: it is your copy, ready to reopen whenever you want.",
     "Gli strumenti si spostano": "Tools can be moved",
     "Puoi **trascinare** un'icona fuori dal menu per tenerla aperta dove vuoi sulla mappa, e riportarla nel menu quando non ti serve. Il **clic destro** su un'icona dà altre opzioni, e la rotellina **⟦gear⟧** nella finestra apre le impostazioni di quello strumento. Un **doppio clic** sulla barra della finestra la riduce alla sola barra, senza chiuderla; un altro la riapre. L'ordine delle icone si cambia in Impostazioni.": "You can **drag** an icon out of the menu to keep it open wherever you like on the map, and put it back when you do not need it. **Right-click** an icon for more options, and the **⟦gear⟧** cog in the window opens that tool's settings. A **double click** on the window's title bar shrinks it to just the bar without closing it; another one opens it again. The order of the icons is changed in Settings.",
     "Il pannello di destra": "The right panel",
