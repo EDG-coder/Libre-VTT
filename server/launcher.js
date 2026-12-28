@@ -2081,7 +2081,7 @@ const server = http.createServer(async (req, res) => {
   // finestra di LIBRE VTT, che si presenta la prima volta con il segreto avuto dall'app.
   if (SEGRETO) {
     if ((u.pathname === '/' || u.pathname === '/index.html') && u.searchParams.get('k') === SEGRETO) {
-      res.writeHead(302, { 'Set-Cookie': `libre_k=${encodeURIComponent(SEGRETO)}; Path=/; HttpOnly; SameSite=Strict`, Location: '/', 'Cache-Control': 'no-store' });
+      res.writeHead(302, { 'Set-Cookie': `libre_k=${encodeURIComponent(SEGRETO)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict`, Location: '/', 'Cache-Control': 'no-store' });
       return res.end();
     }
     const ck = /(?:^|;\s*)libre_k=([^;]*)/.exec(req.headers.cookie || '');

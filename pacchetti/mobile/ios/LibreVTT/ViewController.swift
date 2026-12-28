@@ -141,6 +141,12 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     /// Si torna nell'app: se nel frattempo iOS ha chiuso la pagina, la si riapre.
     func tornaInPrimoPiano() {
         guard caricata else { return }
+        // dopo un po' in altre app iOS può aver dimenticato il lasciapassare: senza, il programma rifiuta la pagina
+        web.configuration.websiteDataStore.httpCookieStore.getAllCookies { [weak self] biscotti in
+            guard let self = self, !Motore.segreto.isEmpty,
+                  !biscotti.contains(where: { $0.name == "libre_k" && $0.value == Motore.segreto }) else { return }
+            self.rimettiLasciapassare { self.ricarica() }
+        }
         web.evaluateJavaScript("document.readyState") { [weak self] risultato, errore in
             if errore != nil || risultato == nil { self?.ricarica() }
         }
@@ -152,6 +158,30 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
 
     // MARK: - pagina che non si carica
+
+    /// Rimette il cookie con cui la finestra si presenta al programma (vedi launcher.js).
+    private func rimettiLasciapassare(_ poi: @escaping () -> Void) {
+        guard let c = HTTPCookie(properties: [
+            .domain: "127.0.0.1", .path: "/", .name: "libre_k", .value: Motore.segreto,
+            .expires: Date(timeIntervalSinceNow: 31_536_000), .sameSitePolicy: HTTPCookieStringPolicy.sameSiteStrict,
+            HTTPCookiePropertyKey("HttpOnly"): "TRUE",
+        ]) else { poi(); return }
+        web.configuration.websiteDataStore.httpCookieStore.setCookie(c, completionHandler: poi)
+    }
+
+    /// Il programma ha rifiutato la finestra (lasciapassare perso): lo si rimette e si riapre la stessa pagina.
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
+                 decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        guard webView === web, navigationResponse.isForMainFrame,
+              let r = navigationResponse.response as? HTTPURLResponse, r.statusCode == 403,
+              let u = r.url, ViewController.locale(u) else { decisionHandler(.allow); return }
+        decisionHandler(.cancel)
+        NSLog("LIBRE VTT: la finestra è stata rifiutata, rimetto il lasciapassare")
+        daRiaprire = u
+        guard tentativi < 3 else { mostraGuasto(); return }
+        tentativi += 1
+        rimettiLasciapassare { [weak self] in self?.ricarica() }
+    }
 
     /// Ricarica la pagina dov'era (o la home). Non tocca campagne né impostazioni.
     private func ricarica() {
