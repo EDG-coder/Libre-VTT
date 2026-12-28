@@ -1411,6 +1411,50 @@
     if (!p.porte.length) return p;
     return { ...p, muri: muriTagliati(p), porte: p.porte.map(m => ({ ...m, sp: spessoreSotto(m, p.muri) })) };
   }
+  // ---- oggetti che si muovono (o.mov = { tipo: 'gira' | 'ondeggia', vel: 1..3 }) ----
+  // Sullo schermo non stanno nel disegno della mappa (che si tiene da parte e si riusa): vanno su una tela sopra, rifatta a ogni
+  // fotogramma. Nell'immagine esportata e portata al tavolo restano fermi dove sono. Il tempo è quello dell'orologio.
+  const MOTI = ['gira', 'ondeggia'], GIRO = [14, 7, 3], ONDA = [4.5, 2.8, 1.5];       // secondi per un giro o un'ondata: lenta, media, veloce
+  let motoDi = o => o.mov && MOTI.includes(o.mov.tipo) ? o.mov.tipo : '';
+  let velDi = o => Math.max(1, Math.min(3, Math.round(+(o.mov && o.mov.vel) || 2)));
+  let fermoPerScelta = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+  // la mappa come si disegna sullo schermo: senza gli oggetti in movimento
+  let senzaMossi = p => fermoPerScelta() || !p.ogg.some(motoDi) ? p : { ...p, ogg: p.ogg.filter(o => !motoDi(o)) };
+  let mossoA = (o, t) => {                                   // dov'è e come è girato l'oggetto al secondo t
+    const v = velDi(o) - 1;
+    if (motoDi(o) === 'gira') return { ...o, r: (o.r || 0) + (t / GIRO[v] % 1) * 360 };
+    const a = (t / ONDA[v]) * 2 * Math.PI + o.x * 1.7 + o.y * 2.3;                     // ognuno per conto suo
+    return { ...o, x: o.x + 0.05 * Math.cos(a * 0.5), y: o.y + 0.07 * Math.sin(a), r: (o.r || 0) + 3 * Math.sin(a * 0.5 + 1) };
+  };
+  let tMoto = 0, telaMoto = null, ultimoMoto = 0;
+  function muoviOggetti() {
+    cancelAnimationFrame(tMoto); tMoto = 0;
+    const serve = radice && !radice.hidden && cv && !fermoPerScelta() && (PV || P).ogg.some(motoDi);
+    if (!serve) { if (telaMoto) telaMoto.remove(); telaMoto = null; return; }
+    if (!telaMoto || !telaMoto.isConnected) { telaMoto = document.createElement('canvas'); telaMoto.className = 'mmMoto'; telaMoto.setAttribute('aria-hidden', 'true'); telaMoto.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; cv.after(telaMoto); }
+    disegnaMossi();
+    const giro = ora => { tMoto = requestAnimationFrame(giro); if (ora - ultimoMoto < 30 || !radice || radice.hidden) return; ultimoMoto = ora; disegnaMossi(); };   // 30 al secondo: basta e consuma meno
+    tMoto = requestAnimationFrame(giro);
+  }
+  function disegnaMossi() {
+    if (!telaMoto || !cv.width) return;
+    if (telaMoto.width !== cv.width || telaMoto.height !== cv.height) { telaMoto.width = cv.width; telaMoto.height = cv.height; }
+    const g = telaMoto.getContext('2d'), d = cv.width / cv.getBoundingClientRect().width || 1, { x, y, z } = vista, t = Date.now() / 1000;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, telaMoto.width, telaMoto.height); g.setTransform(d, 0, 0, d, 0, 0);
+    const prima = D, tela = ctx, doc = PV || P;
+    D = { ...doc, ogg: doc.ogg.filter(motoDi).map(o => mossoA(o, t)) };
+    try {
+      disegnaOggetti(g, z, x, y, [0, 1, 2, 3]);
+      D = prima;
+      // il segno di quello scelto va sopra, se no l'oggetto lo copre
+      ctx = g; const scelti = [sel, ...gruppo().map(s => ({ k: nomeSel(s.k), i: P[s.k].indexOf(s.o) }))].filter(s => s && s.k === 'ogg' && P.ogg[s.i] && motoDi(P.ogg[s.i]));
+      for (const s of scelti) evidenzia(s);
+      if (scelti.length && sel) disegnaManiglie();
+    } finally { D = prima; ctx = tela; }
+  }
+  function cambiaMoto(tipo, vel) {
+    cambiaOgg(q => { if (tipo === '') delete q.mov; else q.mov = { tipo: tipo || motoDi(q), vel: vel || velDi(q) }; });
+  }
   let inCoda = 0;                                          // più richieste nello stesso fotogramma diventano un ridisegno solo
   function programma() { if (!inCoda) inCoda = requestAnimationFrame(() => { inCoda = 0; ridisegna(); }); }
   function ridisegna() {
@@ -1420,7 +1464,7 @@
     if (!r.width || !r.height) return;                   // editor chiuso: non c'è niente su cui disegnare
     if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
     ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#26282c'; ctx.fillRect(0, 0, r.width, r.height);
-    D = conPorteAperte(PV || P);
+    D = senzaMossi(conPorteAperte(PV || P));
     const { x: ox, y: oy, z } = vista;
     if (inMoto && foto && costo > VELOCE) disegnaInMoto(r, d);
     else { const da = performance.now(); disegnaMappa(ctx, z, ox, oy, r.width, r.height); ctx.getImageData(0, 0, 1, 1); costo = performance.now() - da; scatta(r, d); tieniSotto(r, d); if (costo > VELOCE) prepara(sotto && sotto.grezza === versione ? 250 : 60); }
@@ -1446,6 +1490,7 @@
     if (trascina && trascina.tipo === 'riquadro' && trascina.mosso) { const { a, b } = trascina; ctx.save(); ctx.fillStyle = 'rgba(143,116,255,.14)'; ctx.strokeStyle = '#8f74ff'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.fillRect(ox + a.x * z, oy + a.y * z, (b.x - a.x) * z, (b.y - a.y) * z); ctx.strokeRect(ox + a.x * z, oy + a.y * z, (b.x - a.x) * z, (b.y - a.y) * z); ctx.restore(); }
     if (areaSel) { ctx.save(); ctx.fillStyle = 'rgba(255,210,74,.14)'; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2; ctx.setLineDash([8, 5]); const q = areaSel; ctx.fillRect(ox + q.x0 * z, oy + q.y0 * z, (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); ctx.strokeRect(ox + q.x0 * z, oy + q.y0 * z, (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); ctx.restore(); }
     if (dimTerr) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(ox + dimTerr.x * z + 0.5, oy + dimTerr.y * z + 0.5, dimTerr.w * z, dimTerr.h * z); }
+    muoviOggetti();
   }
   // ---- spostare e ingrandire ----
   // Ridisegnare la mappa intera a ogni movimento è troppo lento (su un telefono quasi un secondo): mentre ci si muove
@@ -1499,7 +1544,7 @@
     if (!cv || !radice || radice.hidden) return;
     if (dita.size || trascina) return prepara(300);         // col dito o il tasto giù non si ruba tempo al movimento
     const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
-    D = conPorteAperte(PV || P);
+    D = senzaMossi(conPorteAperte(PV || P));
     let pronte = 0; for (const i of immagini.values()) if (i.complete) pronte++;
     const f = JSON.stringify([D, pronte, mieVer, catalogo.length]); if (f !== firma) { firma = f; versione++; }
     if (rifaiSotto()) return prepara(60);
@@ -1595,7 +1640,7 @@
   let sosta = 0;
   function inSpostamento() {
     togliVelina();
-    if (foto && !inMoto && costo > VELOCE && durataSotto < 400) { D = conPorteAperte(PV || P); rifaiSotto(); }
+    if (foto && !inMoto && costo > VELOCE && durataSotto < 400) { D = senzaMossi(conPorteAperte(PV || P)); rifaiSotto(); }
     if (foto) inMoto = true; clearTimeout(fineMoto); programma();
     // ci si ferma un attimo senza lasciare: se nella foto manca qualcosa, si disegna per bene
     clearTimeout(sosta); sosta = setTimeout(() => { if (inMoto && foto && costo > VELOCE && trascina && trascina.tipo === 'pan' && !tuttaNellaFoto(foto.W, foto.H) && !coperta(cv.getBoundingClientRect())) { inMoto = false; nitida(); } }, 220);
@@ -1928,7 +1973,13 @@
       semplice.querySelector('button').focus(); return;
     }
     const o = P.ogg[sel.i];
-    const m = el('div', { class: 'mmCtx', role: 'menu' },
+    // il movimento: il menu resta aperto, così si vede subito e si sceglie la velocità
+    const scelta = (testo, attivo, fn) => el('button', { type: 'button', class: attivo ? 'attivo' : '', 'aria-pressed': String(attivo), onclick: () => { fn(); apriMenuOgg(ev); const b = radice.querySelector('.mmCtx .mmMotoRiga .attivo'); if (b) b.focus(); }, text: T(testo) });
+    const moto = [el('div', { class: 'mmCtxH', text: T('Movimento') }),
+      el('div', { class: 'mmCtxQ mmMotoRiga', role: 'group', 'aria-label': T('Movimento') }, [['', 'Fermo'], ['gira', 'Gira'], ['ondeggia', 'Ondeggia']].map(([id, n]) => scelta(n, motoDi(o) === id, () => cambiaMoto(id)))),
+      motoDi(o) ? el('div', { class: 'mmCtxQ', role: 'group', 'aria-label': T('Velocità') }, ['Lenta', 'Media', 'Veloce'].map((n, i) => scelta(n, velDi(o) === i + 1, () => cambiaMoto(motoDi(o), i + 1)))) : null,
+      motoDi(o) && fermoPerScelta() ? el('div', { class: 'mmMotoNota', text: T('Qui resta fermo: il dispositivo chiede di ridurre il movimento.') }) : null];
+    const m = el('div', { class: 'mmCtx', role: 'menu' }, moto,
       el('div', { class: 'mmCtxH', text: T('Livello') }),
       el('div', { class: 'mmCtxQ', role: 'group' }, LIVELLI.map((n, i) => el('button', { type: 'button', class: i === liv(o) ? 'attivo' : '', 'aria-pressed': String(i === liv(o)), onclick: fai(() => metLivello(i)), text: T(n) }))),
       el('button', { type: 'button', role: 'menuitem', onclick: fai(() => duplica()) }, T('Duplica'), el('small', { class: 'mmTasto', text: 'Ctrl+D' })),
@@ -3455,6 +3506,7 @@
     livNuovo: [() => livNuovo, v => { livNuovo = v; }], muovi: [() => muovi, v => { muovi = v; }], su: [() => su, v => { su = v; }], rotella: [() => rotella, v => { rotella = v; }],
     tasto: [() => tasto, v => { tasto = v; }], muriTagliati: [() => muriTagliati, v => { muriTagliati = v; }], spPorta: [() => spPorta, v => { spPorta = v; }], campioniVie: [() => campioniVie, v => { campioniVie = v; }], suVia: [() => suVia, v => { suVia = v; }], immagineProgetto: [() => immagineProgetto, v => { immagineProgetto = v; }], uvtt: [() => uvtt, v => { uvtt = v; }],
     esporta: [() => esporta, v => { esporta = v; }], programmaVivo: [() => programmaVivo, v => { programmaVivo = v; }], applica: [() => applica, v => { applica = v; }], ricevi: [() => ricevi, v => { ricevi = v; }],
+    fermoPerScelta: [() => fermoPerScelta, v => { fermoPerScelta = v; }], senzaMossi: [() => senzaMossi, v => { senzaMossi = v; }], mossoA: [() => mossoA, v => { mossoA = v; }], motoDi: [() => motoDi, v => { motoDi = v; }], velDi: [() => velDi, v => { velDi = v; }], muoviOggetti: [() => muoviOggetti, v => { muoviOggetti = v; }], disegnaMossi: [() => disegnaMossi, v => { disegnaMossi = v; }], cambiaMoto: [() => cambiaMoto, v => { cambiaMoto = v; }],
     catalogoPronto: [() => catalogoPronto, v => { catalogoPronto = v; }], documentoSalvato: [() => documentoSalvato, v => { documentoSalvato = v; }], notteDoc: [() => notteDoc, v => { notteDoc = v; }], segnaAtmosfera: [() => segnaAtmosfera, v => { segnaAtmosfera = v; }], conDocumento: [() => conDocumento, v => { conDocumento = v; }], ora: [() => ora, v => { ora = v; }],
     giroCopie: [() => giroCopie, v => { giroCopie = v; }], avviaCopie: [() => avviaCopie, v => { avviaCopie = v; }], apriCopie: [() => apriCopie, v => { apriCopie = v; }], ripristina: [() => ripristina, v => { ripristina = v; }],
     salvaCampagna: [() => salvaCampagna, v => { salvaCampagna = v; }], nelBackup: [() => nelBackup, v => { nelBackup = v; }], inFinestra: [() => inFinestra, v => { inFinestra = v; }], avviso: [() => avviso, v => { avviso = v; }],
