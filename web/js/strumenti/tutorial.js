@@ -344,8 +344,10 @@
       if (invito.parentNode !== mp) mp.appendChild(invito);
       // sopra il «?», per non finire sotto la finestra; in cima allo schermo, di fianco
       const sopra = !stretto && y - 6 >= invito.offsetHeight;   // ci sta per intero
-      invito.style.left = Math.max(2, Math.min(innerWidth - invito.offsetWidth - 4, sopra ? x : x + 34)) + 'px';
-      invito.style.top = (sopra ? y - 6 : stretto ? y - 4 : y) + 'px';
+      // accanto al pannello di destra non c'è posto né sopra né di fianco: di fianco coprirebbe le linguette, va sotto il «?»
+      const sotto = !sopra && !stretto && fuori === 36;
+      invito.style.left = Math.max(2, Math.min(innerWidth - invito.offsetWidth - 4, sotto ? x + 28 - invito.offsetWidth : sopra ? x : x + 34)) + 'px';
+      invito.style.top = (sotto ? y + 34 : sopra ? y - 6 : stretto ? y - 4 : y) + 'px';
       invito.style.transform = sopra ? 'translateY(-100%)' : '';
     }
   }
