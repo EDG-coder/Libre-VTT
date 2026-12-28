@@ -6,35 +6,45 @@
 const BUSTO_MARCA = '\nLIBRE-BUSTO:';
 const BUSTO_NOME = /\.busto(-\d+)?\.(webp|png)$/i;     // così si riconosce tra le immagini, senza aprirle
 
-const BUSTO_PELLI = ['#f2cdb0', '#e8b894', '#d99c74', '#c9855f', '#a86b48', '#8a5a41', '#5e3b2e', '#7d9a5a', '#5f7f6a', '#8d93a8', '#b06a7a'];
-const BUSTO_PELI = ['#2a2226', '#4f3326', '#8a3f22', '#b8612a', '#d9a04a', '#e8d49a', '#d9d4dc', '#8f8f96', '#7a2f3a', '#3b5a8a', '#4c7a4a'];
+const BUSTO_PELLI = ['#f2cdb0', '#e8b894', '#d99c74', '#c9855f', '#a86b48', '#8a5a41', '#5e3b2e', '#7d9a5a', '#4f8a5a', '#8d93a8', '#b0505e', '#e9e1c9'];
+const BUSTO_PELI = ['#2a2226', '#4f3326', '#8a3f22', '#b8612a', '#d9a04a', '#e8d49a', '#d9d4dc', '#8f8f96', '#7a2f3a', '#3b5a8a', '#4c7a4a', '#8a55c4'];
 const BUSTO_IRIDI = ['#3f8a7a', '#3f6fb0', '#6b4a2a', '#4c7a3a', '#d8a02a', '#8a4fc0', '#b23a3a', '#7a8088'];
-const BUSTO_STOFFE = ['#2f5a46', '#2f4a7a', '#6a2f55', '#8a3030', '#3d3366', '#59403c', '#3a3a42', '#8a6a2a'];
+const BUSTO_STOFFE = ['#2f5a46', '#2f4a7a', '#6a2f55', '#8a3030', '#3d3366', '#59403c', '#3a3a42', '#8a6a2a', '#d8cfc0', '#2f6a6a'];
 const BUSTO_FONDI = ['#4a5a82', '#2f6a6a', '#8a4638', '#5a4a7a', '#4a6a3a', '#6a6f7a', '#2b2f3a', '#a88a4a'];
 const BUSTO_CORNICI = ['#c9973b', '#3f9b62', '#b23a3a', '#3f76c4', '#8a55c4', '#9aa3ad', '#2b2f3a', '#e8e2d2'];
+const BUSTO_TINTE = ['#b23a3a', '#2a2226', '#f1ead8', '#3f76c4', '#3f9b62', '#e0ae40', '#8a55c4'];
 
-// una linguetta: le scelte (con miniatura), i cursori, i colori, le caselle
+// una linguetta: le scelte (con miniatura), i cursori, i colori, le caselle. `vedi` = il pezzo di tela
+// mostrato nella miniatura: [x, y, lato] su 1000
+const scelta = (chiave, gruppo, vedi, titolo) => ({ chiave, gruppo, vedi, titolo });
 const BUSTO_SCHEDE = [
-  { nome: 'Specie', scelte: { chiave: 'specie', vedi: [170, 90, 660], voci: [['umano', 'Umano'], ['elfo', 'Elfo'], ['nano', 'Nano'], ['orco', 'Orco']] },
-    colori: [['pelle', 'Pelle', BUSTO_PELLI]] },
-  { nome: 'Viso', scelte: { chiave: 'viso', vedi: [230, 150, 540], voci: [['ovale', 'Ovale'], ['squadrato', 'Squadrato'], ['affilato', 'Affilato']] },
-    cursori: [['visoLargo', 'Larghezza'], ['mento', 'Mento']] },
-  { nome: 'Occhi', scelte: { chiave: 'occhi', vedi: [340, 305, 320], voci: [['mandorla', 'A mandorla'], ['tondi', 'Tondi'], ['stretti', 'Stretti']] },
-    cursori: [['occhiGrandi', 'Grandezza'], ['occhiDistanza', 'Distanza'], ['occhiAltezza', 'Altezza'], ['sopraccigli', 'Sopracciglia']],
+  { nome: 'Pronti', pronti: true },
+  { nome: 'Specie', scelte: [scelta('specie', 'specie', [130, 80, 740])],
+    colori: [['pelle', 'Pelle', BUSTO_PELLI]],
+    cursori: [['spalle', 'Corporatura']],
+    eta: true },
+  { nome: 'Viso', scelte: [scelta('viso', null, [230, 160, 540])], cursori: [['visoLargo', 'Larghezza'], ['mento', 'Mento']] },
+  { nome: 'Occhi', scelte: [scelta('occhi', 'occhi', [340, 230, 320]), scelta('sopracciglia', 'sopracciglia', [340, 220, 320], 'Sopracciglia')],
+    cursori: [['occhiGrandi', 'Grandezza'], ['occhiDistanza', 'Distanza'], ['occhiAltezza', 'Altezza'], ['sopraccigli', 'Inclinazione sopracciglia']],
     colori: [['colOcchi', 'Colore', BUSTO_IRIDI]] },
-  { nome: 'Naso', scelte: { chiave: 'naso', vedi: [395, 370, 210], voci: [['dritto', 'Dritto'], ['piccolo', 'Piccolo'], ['largo', 'Largo'], ['aquilino', 'Aquilino']] },
-    cursori: [['nasoGrande', 'Grandezza'], ['nasoLargo', 'Larghezza'], ['nasoAltezza', 'Altezza']] },
-  { nome: 'Bocca', scelte: { chiave: 'bocca', vedi: [395, 440, 210], voci: [['calma', 'Calma'], ['sorriso', 'Sorriso'], ['broncio', 'Broncio']] },
+  { nome: 'Naso', scelte: [scelta('naso', 'naso', [395, 350, 210])], cursori: [['nasoGrande', 'Grandezza'], ['nasoLargo', 'Larghezza'], ['nasoAltezza', 'Altezza']] },
+  { nome: 'Bocca', scelte: [scelta('bocca', 'bocca', [390, 410, 220]), scelta('zanne', 'zanne', [390, 400, 220], 'Zanne')],
     cursori: [['boccaLarga', 'Larghezza'], ['boccaAltezza', 'Altezza']] },
-  { nome: 'Capelli', scelte: { chiave: 'capelli', vedi: [170, 90, 660], voci: [['nessuno', 'Rasato'], ['corti', 'Corti'], ['lunghi', 'Lunghi'], ['treccia', 'Con treccia']] },
-    colori: [['colCapelli', 'Colore', BUSTO_PELI]] },
-  { nome: 'Barba', scelte: { chiave: 'barba', vedi: [280, 320, 440], voci: [['nessuna', 'Nessuna'], ['baffi', 'Baffi'], ['corta', 'Corta'], ['lunga', 'Lunga']] },
-    colori: [['colCapelli', 'Colore', BUSTO_PELI]] },
-  { nome: 'Vestiti', scelte: { chiave: 'vestito', vedi: [150, 420, 700], voci: [['corazza', 'Corazza'], ['veste', 'Veste da mago'], ['tunica', 'Tunica']] },
-    colori: [['colVestito', 'Colore', BUSTO_STOFFE]] },
-  { nome: 'Accessori', caselle: [['cicatrice', 'Cicatrice'], ['benda', 'Benda sull\'occhio'], ['orecchino', 'Orecchino'], ['cerchietto', 'Cerchietto']] },
-  { nome: 'Cornice', colori: [['cornice', 'Cornice', BUSTO_CORNICI], ['sfondo', 'Sfondo', BUSTO_FONDI]] }
+  { nome: 'Capelli', scelte: [scelta('capelli', 'capelli', [150, 70, 700])], colori: [['colCapelli', 'Colore', BUSTO_PELI]] },
+  { nome: 'Barba', scelte: [scelta('barba', 'barba', [270, 300, 460])], colori: [['colCapelli', 'Colore', BUSTO_PELI]] },
+  { nome: 'Orecchie e corna', scelte: [scelta('orecchie', 'orecchie', [110, 60, 780], 'Orecchie'), scelta('corna', 'corna', [110, 40, 780], 'Corna')] },
+  { nome: 'Segni', scelte: [scelta('cicatrice', 'cicatrice', [290, 230, 420], 'Cicatrici'), scelta('pittura', 'pittura', [290, 230, 420], 'Trucco e tatuaggi')],
+    colori: [['colPittura', 'Colore di trucco e tatuaggi', BUSTO_TINTE]] },
+  { nome: 'In testa', scelte: [scelta('copricapo', 'copricapo', [110, 40, 780], 'Copricapo'), scelta('volto', 'volto', [260, 220, 480], 'Sul volto')],
+    colori: [['colCopricapo', 'Colore', BUSTO_STOFFE]] },
+  { nome: 'Vestiti', scelte: [scelta('vestito', 'vestito', [150, 420, 700])],
+    colori: [['colVestito', 'Colore', BUSTO_STOFFE]],
+    caselle: [['orecchino', 'Orecchino'], ['anelloNaso', 'Anello al naso'], ['collana', 'Collana'], ['cerchietto', 'Cerchietto']] },
+  { nome: 'Oggetti', scelte: [scelta('oggetto', 'oggetto', [40, 40, 920])] },
+  { nome: 'Cornice e sfondo', scelte: [scelta('bordo', 'cornice', [0, 0, 1000], 'Cornice'), scelta('motivo', 'sfondo', [0, 0, 1000], 'Sfondo')],
+    colori: [['cornice', 'Colore della cornice', BUSTO_CORNICI], ['sfondo', 'Colore dello sfondo', BUSTO_FONDI]] }
 ];
+const bustoVoci = c => Object.entries(c.gruppo ? BUSTO[c.gruppo] : BUSTO_VISI);
 
 // ---------- La ricetta dentro l'immagine ----------
 /** Il busto come file immagine (WebP, o PNG dove il WebP non c'è) con la ricetta in coda. */
@@ -50,7 +60,7 @@ async function bustoFile(ricetta, lato) {
 async function bustoLeggi(url) {
   try {
     const b = new Uint8Array(await (await fetch(url)).arrayBuffer());
-    const coda = new TextDecoder().decode(b.subarray(Math.max(0, b.length - 2000)));
+    const coda = new TextDecoder().decode(b.subarray(Math.max(0, b.length - 4000)));
     const i = coda.lastIndexOf(BUSTO_MARCA);
     return i < 0 ? null : bustoPulisci(JSON.parse(coda.slice(i + BUSTO_MARCA.length)));
   } catch { return null; }
@@ -78,7 +88,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <div class="buSin">
       <canvas id="buTela" width="720" height="720" role="img" aria-label="Anteprima del segnalino"></canvas>
       <div class="buRiga buTasti">
-        <button type="button" id="buCaso" class="btn ghost">A caso</button>
+        <button type="button" id="buCaso" class="btn ghost">Tutto a caso</button>
         <button type="button" id="buAnnulla" class="btn ghost" disabled>Annulla ultima modifica</button>
       </div>
       <div class="buRiga buMappa"><span>Sulla mappa:</span><canvas id="buMini" width="136" height="136" aria-hidden="true"></canvas></div>
@@ -121,10 +131,12 @@ function bustoCambia(cambi) {
   bustoDipingi(); bustoPannello();
 }
 
-// una specie porta con sé le sue misure; il resto (capelli, vestiti, colori…) resta com'è
-function bustoSpecie(specie) {
-  const b = BUSTO_BASE;
-  return { specie, pelle: b.pelle, viso: b.viso, visoLargo: 0, mento: 0, naso: b.naso, nasoGrande: 0, sopraccigli: 0, ...BUSTO_SPECIE[specie].dati };
+// Una specie porta con sé le sue misure. Quelle che aveva portato la specie di prima tornano normali
+// (se nel frattempo non le si è cambiate); il resto (vestiti, colori…) resta com'è.
+function bustoSpecie(specie, da = busto.ricetta) {
+  const r = { ...da, specie }, prima = BUSTO.specie[da.specie].dati;
+  for (const [k, v] of Object.entries(prima)) if (r[k] === v) r[k] = BUSTO_BASE[k];
+  return Object.assign(r, BUSTO.specie[specie].dati);
 }
 
 function bustoPannello() {
@@ -132,19 +144,51 @@ function bustoPannello() {
   const fuoco = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
   box.replaceChildren();
   const titolo = t => box.append(mk('h4', '', esc(tr(t))));
-  if (s.scelte) {
-    const { chiave, voci, vedi } = s.scelte, griglia = mk('div', 'buScelte');
-    for (const [val, nome] of voci) {
-      const b = mk('button', busto.ricetta[chiave] === val ? 'on' : ''); b.type = 'button'; b.dataset.k = chiave + val;
-      b.setAttribute('aria-pressed', busto.ricetta[chiave] === val);
-      const cambi = chiave === 'specie' ? bustoSpecie(val) : { [chiave]: val };
-      const img = bustoDisegna({ ...busto.ricetta, ...cambi }, 144, { ritaglio: vedi });
-      const scritta = mk('span'); scritta.textContent = tr(nome);
-      b.append(img, scritta);
-      b.addEventListener('click', () => { if (busto.ricetta[chiave] !== val) bustoCambia(cambi); });
-      griglia.append(b);
+  const miniatura = (griglia, k, nome, immagine, acceso, fai) => {
+    const b = mk('button', acceso ? 'on' : ''); b.type = 'button'; b.dataset.k = k;
+    b.setAttribute('aria-pressed', acceso);
+    const scritta = mk('span'); scritta.textContent = tr(nome);
+    b.append(immagine, scritta);
+    b.addEventListener('click', fai);
+    griglia.append(b);
+  };
+  if (s.pronti) {
+    const griglia = mk('div', 'buScelte');
+    BUSTO_PRONTI.forEach((p, n) => miniatura(griglia, 'pronto' + n, p.n, bustoDisegna(p.r, 144), false,
+      () => bustoCambia({ ...BUSTO_BASE, ...p.r })));
+    box.append(griglia);
+  } else {
+    const caso = mk('button', 'btn ghost buSolo'); caso.type = 'button'; caso.dataset.k = 'caso';
+    caso.textContent = tr('A caso solo questa parte');
+    caso.addEventListener('click', () => bustoCaso(s));
+    box.append(caso);
+  }
+  for (const c of s.scelte || []) {
+    // un muso (drago, gatto, teschio…) prende il posto del naso: restano i cursori
+    if (c.chiave === 'naso' && BUSTO.specie[busto.ricetta.specie].muso) {
+      const p = mk('p', 'buNota'); p.textContent = tr('Questa specie ha il muso: lo aggiusti con i cursori.'); box.append(p);
+      continue;
+    }
+    if (c.titolo) titolo(c.titolo);
+    const griglia = mk('div', 'buScelte');
+    for (const [val, voce] of bustoVoci(c)) {
+      const r = c.chiave === 'specie' ? bustoSpecie(val) : { ...busto.ricetta, [c.chiave]: val };
+      const acceso = busto.ricetta[c.chiave] === val;
+      miniatura(griglia, c.chiave + val, voce.n, bustoDisegna(r, 144, { ritaglio: c.gruppo === 'cornice' ? null : c.vedi }), acceso,
+        () => { if (!acceso) bustoCambia(r); });
     }
     box.append(griglia);
+  }
+  if (s.eta) {
+    titolo('Età');
+    const riga = mk('div', 'buRiga buEta');
+    for (const [val, nome] of [['giovane', 'Giovane'], ['adulto', 'Adulto'], ['anziano', 'Anziano']]) {
+      const b = mk('button', busto.ricetta.eta === val ? 'on' : ''); b.type = 'button'; b.dataset.k = 'eta' + val;
+      b.textContent = tr(nome); b.setAttribute('aria-pressed', busto.ricetta.eta === val);
+      b.addEventListener('click', () => bustoCambia({ eta: val }));
+      riga.append(b);
+    }
+    box.append(riga);
   }
   for (const [chiave, nome] of s.cursori || []) {
     const riga = mk('label', 'buCursore'), t = mk('span'), i = mk('input');
@@ -195,19 +239,35 @@ function bustoLinguette() {
   }));
 }
 
-/** Un personaggio a caso: la cornice resta quella scelta (di solito dice chi è amico e chi no). */
-function bustoCaso() {
+// quante volte «a caso» lascia vuoto un pezzo che di solito non c'è
+const BUSTO_VUOTI = { cicatrice: ['nessuna', .8], pittura: ['nessuna', .85], volto: ['niente', .85], copricapo: ['nessuno', .55], oggetto: ['nessuno', .5] };
+
+/** A caso: tutto il personaggio, o solo le voci di una linguetta. La cornice resta quella scelta
+    (di solito dice chi è amico e chi no), salvo chiederlo dalla sua linguetta. */
+function bustoCaso(scheda) {
   const uno = l => l[Math.floor(Math.random() * l.length)];
-  const scelte = k => uno(BUSTO_SCHEDE.find(s => s.scelte?.chiave === k).scelte.voci)[0];
   const po = () => Math.round((Math.random() - .5) * 90);
-  const specie = scelte('specie');
-  const r = { ...busto.ricetta, ...bustoSpecie(specie) };
-  for (const k of ['viso', 'occhi', 'naso', 'bocca', 'capelli', 'barba', 'vestito']) r[k] = scelte(k);
-  for (const k of ['visoLargo', 'mento', 'nasoGrande', 'sopraccigli']) r[k] = Math.max(-100, Math.min(100, r[k] + po()));
-  for (const k of ['occhiGrandi', 'occhiDistanza', 'occhiAltezza', 'nasoLargo', 'nasoAltezza', 'boccaLarga', 'boccaAltezza']) r[k] = po();
-  if (specie !== 'orco') r.pelle = uno(BUSTO_PELLI.slice(0, 7));
-  r.colCapelli = uno(BUSTO_PELI); r.colOcchi = uno(BUSTO_IRIDI); r.colVestito = uno(BUSTO_STOFFE); r.sfondo = uno(BUSTO_FONDI);
-  for (const k of ['cicatrice', 'benda', 'orecchino', 'cerchietto']) r[k] = Math.random() < .15;
+  const schede = scheda ? [scheda] : BUSTO_SCHEDE.filter(s => !s.pronti && s.nome !== 'Cornice e sfondo');
+  let r = { ...busto.ricetta };
+  if (!scheda) {
+    r = bustoSpecie(uno(Object.keys(BUSTO.specie)), { ...BUSTO_BASE, cornice: r.cornice, bordo: r.bordo });
+    r.motivo = uno(Object.keys(BUSTO.sfondo)); r.sfondo = uno(BUSTO_FONDI);
+  }
+  const suoi = BUSTO.specie[r.specie].dati;
+  for (const s of schede) {
+    for (const c of s.scelte || []) {
+      const k = c.chiave;
+      // nel personaggio intero quello che la specie porta con sé resta (corna, zanne, orecchie…)
+      if (!scheda && (k === 'specie' || k in suoi || k === 'corna' || k === 'zanne' || k === 'orecchie')) continue;
+      const vuoto = BUSTO_VUOTI[k];
+      if (k === 'specie') r = bustoSpecie(uno(Object.keys(BUSTO.specie)), r);
+      else r[k] = vuoto && Math.random() < vuoto[1] ? vuoto[0] : uno(bustoVoci(c))[0];
+    }
+    for (const [k] of s.cursori || []) r[k] = Math.max(-100, Math.min(100, (scheda ? 0 : suoi[k] || 0) + po()));
+    for (const [k, , lista] of s.colori || []) if (scheda || (!(k in suoi) && k !== 'colPittura')) r[k] = uno(k === 'pelle' && !scheda ? lista.slice(0, 7) : lista);
+    for (const [k] of s.caselle || []) r[k] = suoi[k] ?? Math.random() < .15;
+    if (s.eta) r.eta = uno(['giovane', 'adulto', 'adulto', 'anziano']);
+  }
   bustoCambia(r);
 }
 
@@ -223,7 +283,7 @@ async function openBusto({ url, name, onDone } = {}) {
   buDlg.showModal();
 }
 
-$('buCaso').addEventListener('click', bustoCaso);
+$('buCaso').addEventListener('click', () => bustoCaso());
 $('buAnnulla').addEventListener('click', () => {
   const r = busto.prima.pop();
   if (!r) return;
