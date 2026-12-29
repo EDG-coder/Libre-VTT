@@ -28,6 +28,8 @@
   let nomeCampagna = '';
   let chiave = null;             // { seme, codice, privata } la chiave del codice (data/invito.chiave)
   let relayHost = null;
+  const incorniciato = window.parent !== window;            // dentro «Gioca ora»
+  const alPadre = m => { if (incorniciato) try { window.parent.postMessage(m, location.origin); } catch {} };
   let rispondiMotore;
   const motorePronto = new Promise(r => { rispondiMotore = r; });
   // il tavolo del master entra nella partita quando lascia la schermata d'ingresso («Al tavolo»): prima le sue
@@ -380,9 +382,7 @@
   .mwCard .stato.ok::before { background: #4caf7a; }
   .mwCard .stato.no::before { background: #ff8a80; }
   .mwSv { margin: 6px 0; } .mwSv button { width: auto; } .mwSv button:first-child { flex: 1 1 auto; min-width: 0; text-align: left; } .mwSv .mwElimina { flex: 0 0 auto; font-size: 13px; }
-  .mwSalva { position: fixed; left: 12px; bottom: 12px; z-index: 900; padding: 9px 14px; border: 0; border-radius: 999px; background: #7c5cff; color: #fff;
-    font: 600 14px system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
-  .mwSalva[hidden] { display: none; }`;
+`;
   document.head.append(st);
   const box = document.createElement('div');
   box.id = 'masterWeb'; box.className = 'mwBox';
@@ -417,16 +417,21 @@
     <div class="due"><button type="button" id="mwCopia" data-t="Copia il codice">Copia il codice</button><button type="button" id="mwCopiaLink" data-t="Copia il link">Copia il link</button></div>
     <p class="stato" id="mwRelay" role="status"></p>
     <p class="piccolo" id="mwNelBrowser" hidden data-t="La campagna si salva da sola in questo browser, su questo dispositivo. Per averne una copia (o spostarla) usa «Salva la campagna (.zip)».">La campagna si salva da sola in questo browser, su questo dispositivo. Per averne una copia (o spostarla) usa «Salva la campagna (.zip)».</p>
-    <p class="piccolo" id="mwMemoria" hidden data-t="La campagna è solo in questa pagina: prima di chiuderla scaricala con «Salva la campagna (.zip)», in basso a sinistra.">La campagna è solo in questa pagina: prima di chiuderla scaricala con «Salva la campagna (.zip)», in basso a sinistra.</p>
+    <p class="piccolo" id="mwMemoria" hidden data-t="La campagna è solo in questa pagina: prima di chiuderla scaricala con «Salva la campagna (.zip)», fra gli strumenti (il dischetto).">La campagna è solo in questa pagina: prima di chiuderla scaricala con «Salva la campagna (.zip)», fra gli strumenti (il dischetto).</p>
     <p class="piccolo" data-t="Tieni aperta questa scheda finché giocate: la partita gira qui. Il codice e i giocatori li ritrovi nel pannello della sessione (Impostazioni › Sessione).">Tieni aperta questa scheda finché giocate: la partita gira qui. Il codice e i giocatori li ritrovi nel pannello della sessione (Impostazioni › Sessione).</p>
     <button type="button" class="forte" id="mwTavolo" data-t="Al tavolo">Al tavolo</button>
   </div>`);
   document.body.append(box);
+  // «Salva la campagna (.zip)»: uno strumento del tavolo, con il dischetto (c'è solo se la campagna non sta in una cartella)
+  const salvaBox = document.createElement('div');
+  salvaBox.id = 'salvaStrumento'; salvaBox.className = 'glass';
   const salvaBtn = document.createElement('button');
-  salvaBtn.type = 'button'; salvaBtn.className = 'mwSalva'; salvaBtn.hidden = true; salvaBtn.dataset.t = '⟦downArrow⟧ Salva la campagna (.zip)';
-  IC.rich(salvaBtn, '⟦downArrow⟧ Salva la campagna (.zip)');
-  document.body.append(salvaBtn);
-  for (const el of [...box.querySelectorAll('[data-t]'), salvaBtn]) IC.rich(el, tr(el.dataset.t));
+  salvaBtn.type = 'button';
+  salvaBtn.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.500 3.500h10.700l4.300 4.300v10.700a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2z"/><path d="M7.500 3.800v3.900a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V3.800"/><path d="M13 5.400v1.700"/><path d="M7 20.200v-5.700a1.500 1.500 0 0 1 1.500-1.500h7a1.500 1.500 0 0 1 1.500 1.500v5.700"/><path d="M9.800 16.500h4.400"/></svg>';
+  salvaBox.append(salvaBtn);
+  const nomeSalva = () => { salvaBtn.title = tr('Salva la campagna (.zip)'); salvaBtn.setAttribute('aria-label', salvaBtn.title); };
+  nomeSalva(); addEventListener('lingua', nomeSalva);
+  for (const el of [...box.querySelectorAll('[data-t]')]) IC.rich(el, tr(el.dataset.t));
   // (i pulsanti con la riga piccola: il testo sta negli span)
   const errore = t => { $('mwErr').textContent = t || ''; };
   const occupato = si => { for (const b of $('mwApri').querySelectorAll('button')) b.disabled = si; };
@@ -577,6 +582,7 @@
   };
   // «Cosa vuoi fare?» (tappe.js): la cripta di prova sta solo in memoria, non tocca nessuna campagna
   window.LIBRE_APRI_STRADA = async k => {
+    if (k === 'entro' && incorniciato) { alPadre({ libre: 'master-unisciti' }); return; }
     if (k === 'entro') { location.href = location.pathname + location.search.replace(/[?&](master|strada)(=[^&]*)?/g, '').replace(/^&/, '?'); return; }
     if (k === 'tappe') { $('mwNuova').onclick(); $('mwNomeIn').value = tr('La mia prima sessione'); return; }
     occupato(true); errore('');
@@ -643,8 +649,10 @@
     $('mwTitolo').textContent = nomeCampagna || tr('Campagna');
     $('mwMemoria').hidden = C.tipo !== 'memoria';
     $('mwNelBrowser').hidden = C.tipo !== 'browser';
-    salvaBtn.hidden = C.tipo === 'disco';
+    if (C.tipo !== 'disco' && !TOOLS.some(x => x.id === 'salva')) registerTool('salva', salvaBox, salvaBtn, 'Salva la campagna (.zip)');
     mostraCodice();
+    // per «Continua» nella home di «Gioca ora»
+    if (C.tipo !== 'memoria') ls.set('libre-web-ultima-master', JSON.stringify({ nome: nomeCampagna || C.nome, cartella: C.nome, tipo: C.tipo, t: Date.now() }));
     promemoriaZip();
     document.title = (nomeCampagna ? nomeCampagna + ' · ' : '') + 'LIBRE VTT';
     $('mwTavolo').focus();
@@ -666,7 +674,10 @@
       ultimiZip({ [k]: Date.now() - SETTE_GIORNI + 24 * 3600 * 1000 });      // lo si ricorda di nuovo fra un giorno
     }
   }
-  function mostraCodice() { $('mwCodice').textContent = codiceIntero(); }
+  function mostraCodice() {
+    $('mwCodice').textContent = codiceIntero();
+    alPadre({ libre: 'master-aperta', nome: nomeCampagna || tr('Campagna'), codice: codiceIntero() });
+  }
   function statoRelay(s) {
     const el = $('mwRelay');
     el.className = 'stato' + (s.collegato ? ' ok' : s.errore && !s.attivo ? ' no' : '');
@@ -716,9 +727,9 @@
 
   // ---------- i link del tavolo: la home è il sito, il pannello si apre qui ----------
   const porta = $('netPortIn'); if (porta && porta.closest('label')) porta.closest('label').hidden = true;
-  // dentro la finestra del master di «Gioca ora» (iframe) «home» non cambia pagina: dice alla pagina di chiudere la finestra
-  const incorniciato = window.parent !== window;
-  const esci = e => { if (e) e.preventDefault(); try { window.parent.postMessage({ libre: 'chiudi-master' }, location.origin); } catch {} };
+  // dentro «Gioca ora» (iframe) «home» non cambia pagina: dice alla pagina di mostrare la sua home (la partita,
+  // se ce n'è una, resta accesa)
+  const esci = e => { if (e) e.preventDefault(); alPadre({ libre: 'master-home', aperta: !!C }); };
   for (const a of [$('netHome'), $('sceneHome')]) {
     if (!a) continue;
     a.href = '../gioca-ora/'; a.hidden = false; a.removeAttribute('target');
@@ -727,6 +738,26 @@
   if (incorniciato) for (const a of box.querySelectorAll('a[href="../gioca-ora/"], a[href="./"]')) a.addEventListener('click', esci);
   const pn = $('netPanel');
   if (pn) { pn.removeAttribute('target'); pn.href = 'pannello.html'; pn.addEventListener('click', apriPannello, true); }
+  // dalla schermata «partita aperta» si torna alla home senza entrare al tavolo
+  if (incorniciato) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Torna alla home'); b.style.textAlign = 'center'; b.onclick = esci;
+    $('mwAperta').append(b);
+  }
+  // «Continua» dalla home: si riapre l'ultima campagna (se la cartella non ha più il permesso, resta «Riapri»)
+  const continua = new URLSearchParams(location.search).get('continua');
+  if (continua) (async () => {
+    try {
+      const u = JSON.parse(ls.get('libre-web-ultima-master') || 'null');
+      if (!u) return;
+      if (continua === 'browser') {
+        const x = (await LibreCartella.salvate()).find(s => s.nome === u.cartella);
+        if (x) apri(await LibreCartella.apriSalvata(x.id));
+      } else {
+        const h = await IDB.prendi();
+        if (h && h.name === u.cartella && (await h.queryPermission({ mode: 'readwrite' })) === 'granted') apri(LibreCartella.daHandle(h));
+      }
+    } catch (e) { errore(e.message); }
+  })();
   // il master non si scollega da sé stesso: «Ricollegati» riapre il collegamento finto
   window.libreWebMasterSchermata = () => { box.hidden = false; };
 })();

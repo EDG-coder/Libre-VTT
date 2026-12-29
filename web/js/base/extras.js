@@ -71,7 +71,7 @@ function fineTiro(e) {
 maniglia.addEventListener('pointerup', fineTiro);
 maniglia.addEventListener('pointercancel', fineTiro);
 // il nome sotto ogni icona (cassetto del telefono) e sulla linguetta
-const NOMI_CORTI = { luce: 'Visibilità', aree: 'Aree', folder: 'Schede', dice: 'Dadi', pen: 'Penna', token: 'Segnalino', calc: 'Calcolo', ruler: 'Righello', zoom: 'Zoom', sound: 'Suoni', note: 'Note', music: 'Musica', turni: 'Turni' };
+const NOMI_CORTI = { luce: 'Visibilità', aree: 'Aree', folder: 'Schede', dice: 'Dadi', pen: 'Penna', token: 'Segnalino', calc: 'Calcolo', ruler: 'Righello', zoom: 'Zoom', sound: 'Suoni', note: 'Note', music: 'Musica', turni: 'Turni', salva: 'Salva' };
 function nomiStrumenti() {
   maniglia.dataset.testo = tr('Strumenti');
   for (const t of TOOLS) if (t.slot) t.slot.dataset.nome = tr(NOMI_CORTI[t.id] || t.name);
