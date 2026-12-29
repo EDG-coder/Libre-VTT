@@ -71,7 +71,7 @@ function fineTiro(e) {
 maniglia.addEventListener('pointerup', fineTiro);
 maniglia.addEventListener('pointercancel', fineTiro);
 // il nome sotto ogni icona (cassetto del telefono) e sulla linguetta
-const NOMI_CORTI = { luce: 'Visibilità', aree: 'Aree', folder: 'Schede', dice: 'Dadi', pen: 'Penna', token: 'Segnalino', calc: 'Calcolo', ruler: 'Righello', zoom: 'Zoom', sound: 'Suoni', note: 'Note', music: 'Musica', turni: 'Turni' };
+const NOMI_CORTI = { luce: 'Visibilità', aree: 'Aree', folder: 'Schede', dice: 'Dadi', pen: 'Penna', token: 'Segnalino', calc: 'Calcolo', ruler: 'Righello', zoom: 'Zoom', sound: 'Suoni', note: 'Note', music: 'Musica', turni: 'Turni', salva: 'Salva' };
 function nomiStrumenti() {
   maniglia.dataset.testo = tr('Strumenti');
   for (const t of TOOLS) if (t.slot) t.slot.dataset.nome = tr(NOMI_CORTI[t.id] || t.name);
@@ -874,14 +874,36 @@ function calcRefresh() {
   const v = calcEval($('calcDisp').value);
   $('calcRes').textContent = Number.isFinite(v) && $('calcDisp').value.trim() ? '= ' + fmtNum(v) : '';
 }
+// Col dito (o la penna) i tasti scrivono nel campo senza dargli il fuoco: su telefono e tablet si aprirebbe la tastiera,
+// che si apre solo toccando il campo. Col mouse e con la tastiera fisica resta tutto come prima.
+let calcCursore = null;                                          // dov'era il cursore quando il campo ha perso il fuoco (null = in fondo)
+$('calcDisp').addEventListener('blur', e => { calcCursore = [e.target.selectionStart, e.target.selectionEnd]; });
+function calcScrivi(k) {                                         // un tasto toccato: scrive nel punto del cursore
+  const d = $('calcDisp'), attivo = document.activeElement === d, n = d.value.length;
+  let [a, b] = attivo ? [d.selectionStart, d.selectionEnd] : calcCursore || [n, n];
+  if (k === 'C') { d.value = ''; a = 0; k = ''; }
+  else {
+    if (k === '⌫') { k = ''; if (a === b) a = Math.max(0, a - 1); }
+    d.value = d.value.slice(0, a) + k + d.value.slice(b);
+    a += k.length;
+  }
+  calcCursore = [a, a];
+  if (attivo) d.setSelectionRange(a, a);                         // solo se ha già il fuoco: su iOS lo darebbe
+  else if (a === d.value.length) d.scrollLeft = d.scrollWidth;
+}
 {
   const keys = calcBox.querySelector('#calcKeys');
+  let tocco = false;
+  keys.addEventListener('pointerdown', e => { tocco = e.pointerType !== 'mouse'; });
+  keys.addEventListener('mousedown', e => { if (tocco) e.preventDefault(); });      // il campo, se è attivo, non perde il fuoco
+  keys.addEventListener('click', () => { tocco = false; });
   for (const k of KEYS) {
     const b = mk('button', k === '÷' || k === '×' || k === '−' || k === '+' ? 'op' : ''); b.type = 'button'; b.textContent = k;
     b.addEventListener('click', () => {
       const d = $('calcDisp');
+      if (tocco) { calcScrivi(k); calcRefresh(); return; }
       if (k === 'C') d.value = ''; else if (k === '⌫') d.value = d.value.slice(0, -1); else d.value += k;
-      calcRefresh(); d.focus();
+      calcCursore = null; calcRefresh(); d.focus();
     });
     keys.appendChild(b);
   }
@@ -891,7 +913,7 @@ function calcRefresh() {
 }
 function calcEquals() {
   const v = calcEval($('calcDisp').value);
-  if (Number.isFinite(v)) { $('calcDisp').value = fmtNum(v); $('calcRes').textContent = ''; } else $('calcRes').textContent = 'Operazione non valida';
+  if (Number.isFinite(v)) { $('calcDisp').value = fmtNum(v); $('calcRes').textContent = ''; calcCursore = null; } else $('calcRes').textContent = 'Operazione non valida';
 }
 $('calcDisp').addEventListener('input', calcRefresh);
 $('calcDisp').addEventListener('keydown', e => { if (e.key === 'Enter') calcEquals(); });

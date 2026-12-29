@@ -48,6 +48,10 @@ html[data-theme="light"] #sceneBtn:focus-visible, html[data-theme="light"] #laye
 html[data-theme="light"] #zoomBox { color: var(--text); background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(20, 30, 55, 0.24); box-shadow: 0 6px 22px rgba(20, 30, 55, 0.16), 0 0 18px rgba(47, 140, 255, .3); }
 html[data-theme="light"] #zoomBox button { background: none; color: inherit; }
 html[data-theme="light"] #zoomBox button:hover { background: rgba(47, 140, 255, .18); }
+/* sul telefono i pannelli degli strumenti aperti (la barra dello zoom, i dadi) sono un foglio in basso */
+html[data-theme="light"]:is(.ui-tel, .ui-cassetto) :is(.tool, #dice).open:not(.finAperta), html[data-theme="light"]:is(.ui-tel, .ui-cassetto) #toolDrawer .slot > .tool.open:not(.finAperta) { background: rgba(255, 255, 255, 0.96); color: var(--text); }
+html[data-theme="light"] #schermoIntTasto { color: var(--text); background: rgba(255, 255, 255, 0.92); border-color: rgba(20, 30, 55, 0.24); box-shadow: 0 6px 22px rgba(20, 30, 55, 0.16); }
+html[data-theme="light"] #schermoIntTasto:focus-visible { outline-color: rgba(20, 30, 55, 0.6); }
 html[data-theme="light"] #dice.dragging { box-shadow: 0 12px 34px rgba(20, 30, 55, 0.22), 0 0 22px rgba(124, 92, 255, .5); }
 html[data-theme="light"] #dicePop { background: rgba(255, 255, 255, 0.94); color: var(--text); border: 1px solid rgba(165, 139, 255, .7); box-shadow: 0 10px 30px rgba(20, 30, 55, 0.2), 0 0 22px rgba(124, 92, 255, .4); }
 html[data-theme="light"] #dicePop span { color: var(--text); }
@@ -147,3 +151,22 @@ html[data-theme="light"].finestre .finW:popover-open.finMuove { box-shadow: 0 14
 html[data-theme="light"] .finBar { background: rgba(255, 255, 255, 0.98); border-bottom: 1px solid rgba(20, 30, 55, 0.24); }
 html[data-theme="light"] :is(#dice, .tool.glass, .tool) .finBar .finX:not(#diceToggle) { background: transparent; color: var(--text); }
 html[data-theme="light"] :is(#dice, .tool.glass, .tool) .finBar .finX:not(#diceToggle):is(:hover, :active) { background: rgba(106, 76, 240, .18); }
+
+/* Telefono e iPad in verticale: cassetto degli strumenti e linguetta chiari */
+html[data-theme="light"].ui-cassetto.ui-cassetto:not(.altoContrasto) #toolDrawer:not(.closed) { border-color: rgba(20, 30, 55, .14); box-shadow: 0 -8px 28px rgba(20, 30, 55, .18); }
+html[data-theme="light"].ui-cassetto.ui-cassetto.graficaLeggera:not(.altoContrasto) #toolDrawer:not(.closed) { background: rgba(242, 243, 247, .97); }
+html[data-theme="light"].ui-cassetto.ui-cassetto:not(.altoContrasto, .graficaLeggera) #toolDrawer:not(.closed)::before { background: rgba(255, 255, 255, .72); }
+html[data-theme="light"].ui-cassetto.ui-cassetto:not(.altoContrasto) #toolDrawer.closed { background: none; border: 0; box-shadow: none; }
+html[data-theme="light"].ui-cassetto.ui-cassetto:not(.altoContrasto) #toolDrawer:not(.closed) > .dhandle { background: none; border: 0; }
+html[data-theme="light"].ui-cassetto.ui-cassetto:not(.altoContrasto) #toolDrawer:not(.closed) > .dhandle::before { background: rgba(20, 30, 55, .35); }
+html[data-theme="light"].ui-cassetto.ui-cassetto:not(.altoContrasto) #toolDrawer.closed:not(:has(.toolOn)) > .dhandle { background: rgba(255, 255, 255, .92); border: 1px solid rgba(20, 30, 55, .2); border-bottom: 0; color: #1b2230; }
+html[data-theme="light"].ui-cassetto.ui-cassetto:not(.altoContrasto) #toolDrawer .slot::after { color: #1b2230; text-shadow: none; }
+
+/* Computer (e iPad in orizzontale): anche il fondo della barra degli strumenti è chiaro */
+html[data-theme="light"]:not(.ui-cassetto, .ui-coricato, .altoContrasto) #toolDrawer { background: rgba(255, 255, 255, .72); }
+
+/* Telefono coricato: pulsante e semicerchio chiari (il pulsante resta viola con uno strumento scelto) */
+html[data-theme="light"].ui-coricato:not(.altoContrasto) .arcoFascia { fill: rgba(255, 255, 255, .92); stroke: rgba(20, 30, 55, .2); }
+html[data-theme="light"].ui-coricato:not(.altoContrasto) #toolDrawer .dhandle:not(.scelto),
+html[data-theme="light"].ui-coricato:not(.altoContrasto) #toolDrawer:not(.closed) .dhandle { background: rgba(255, 255, 255, .92); border-color: rgba(20, 30, 55, .2); color: #1b2230; box-shadow: 0 4px 14px rgba(20, 30, 55, .25); }
+html[data-theme="light"].ui-coricato:not(.altoContrasto) #toolDrawer .slot > .tool:not(.open, .toolOn) > .tgrip { color: #1b2230; }

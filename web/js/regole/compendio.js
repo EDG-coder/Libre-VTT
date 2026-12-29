@@ -674,6 +674,7 @@
   }
   function mostroSullaMappa(v, wx, wy) {
     const s = schedaDaMostro(v);
+    if (typeof schedaNelLato === 'function') schedaNelLato(s);
     sheets.push(s); renderSheetList(); scheduleSheets();
     if (typeof onSheetCreated === 'function') onSheetCreated(s);
     const x = wx ?? (innerWidth / 2 - view.x) / view.s, y = wy ?? (innerHeight / 2 - view.y) / view.s;

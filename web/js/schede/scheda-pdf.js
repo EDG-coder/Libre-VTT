@@ -318,6 +318,7 @@
     const s = { id: uid(), icon: c.icon || null, name: c.name, tpl: c.tpl, f: c.f };
     // «Aspetto del personaggio» mostra sempre il segnalino della scheda (se il PDF non ne aveva uno, quello di partenza)
     if (c.ritratto === null && typeof makeIcon === 'function') s.f.img_portrait = makeIcon(s);
+    if (typeof schedaNelLato === 'function') schedaNelLato(s);
     sheets.push(s); renderSheetList(); scheduleSheets();
     if (typeof onSheetCreated === 'function') onSheetCreated(s);
     $('sheetDialog').close();

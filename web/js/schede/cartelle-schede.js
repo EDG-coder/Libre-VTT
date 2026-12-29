@@ -21,7 +21,8 @@ function csPulisci(v) {
   for (const c of Array.isArray(v.cartelle) ? v.cartelle.slice(0, 300) : []) {
     if (!c || typeof c.id !== 'string' || !c.id || ids.has(c.id)) continue;
     ids.add(c.id);
-    out.cartelle.push({ id: c.id.slice(0, 60), nome: String(c.nome || 'Cartella').slice(0, 40), padre: typeof c.padre === 'string' ? c.padre : null, chiusa: !!c.chiusa });
+    out.cartelle.push({ id: c.id.slice(0, 60), nome: String(c.nome || 'Cartella').slice(0, 40), padre: typeof c.padre === 'string' ? c.padre : null, chiusa: !!c.chiusa,
+      ...(typeof c.scena === 'string' && c.scena ? { scena: c.scena.slice(0, 60) } : {}) });    // cartella delle schede di una scena
   }
   for (const c of out.cartelle) if (c.padre && (!ids.has(c.padre) || c.padre === c.id)) c.padre = null;
   // un giro (A dentro B dentro A), da un file rovinato: si spezza mettendo la cartella in cima
@@ -54,9 +55,16 @@ function salvaCartelleSchede() {
   else scheduleBoardSave();
 }
 const cartellaScheda = id => (id && cartelleSchede().cartelle.find(c => c.id === id)) || null;
-const cartellaDellaScheda = id => { const d = cartelleSchede().dove[id]; return cartellaScheda(d) ? d : null; };
+// una cartella vale solo per le schede del suo stesso lato (tutte le scene, o una scena: schede-scena.js)
+const cartellaDellaScheda = id => {
+  const c = cartellaScheda(cartelleSchede().dove[id]);
+  if (!c) return null;
+  if (typeof latoDi === 'function' && latiAttivi() && latoDi(c) !== latoDi(sheets.find(s => s.id === id))) return null;
+  return c.id;
+};
 function livelloCartellaScheda(c) { let n = 0; for (let x = c; x && n < 20; x = cartellaScheda(x.padre)) n++; return n; }
-const figlieCartella = padre => cartelleSchede().cartelle.filter(c => (cartellaScheda(c.padre) ? c.padre : null) === (padre || null));
+// solo quelle del lato che si sta guardando
+const figlieCartella = padre => cartelleSchede().cartelle.filter(c => (cartellaScheda(c.padre) ? c.padre : null) === (padre || null) && (typeof nelLato !== 'function' || nelLato(c)));
 /** id della cartella e di tutte quelle dentro. */
 function discendentiCartella(id) {
   const out = new Set([id]);
@@ -70,7 +78,7 @@ function discendentiCartella(id) {
 /** Le righe dell'elenco: cartelle (col contenuto, se aperte) e schede, rientrate per livello. */
 function alberoSchede(viste, rigaScheda) {
   const st = cartelleSchede();
-  if (!st.cartelle.length) return viste.map(rigaScheda);
+  if (!figlieCartella(null).length) return viste.map(rigaScheda);
   const out = [], perCartella = new Map();
   for (const s of viste) {
     const d = cartellaDellaScheda(s.id);
@@ -160,6 +168,7 @@ function nuovaCartellaScheda(padre = null, conScheda) {
   const n = prompt(tr('Nome della nuova cartella'), tr('Cartella') + ' ' + (st.cartelle.length + 1));
   if (!n || !n.trim()) return null;
   const c = { id: uid(), nome: n.trim().slice(0, 40), padre: cartellaScheda(padre) ? padre : null, chiusa: false };
+  if (typeof schedaNelLato === 'function') schedaNelLato(c);
   st.cartelle.push(c);
   const p = cartellaScheda(padre); if (p) p.chiusa = false;
   if (conScheda) st.dove[conScheda] = c.id;
@@ -195,7 +204,7 @@ function vociCartelleSchede(fn, attuale, esclusi = new Set()) {
 /** Le voci per il menu di una scheda. */
 function menuCartellaPerScheda(id) {
   const ora = cartellaDellaScheda(id);
-  const voci = cartelleSchede().cartelle.length ? vociCartelleSchede(d => spostaScheda(id, d), ora) : [];
+  const voci = figlieCartella(null).length ? vociCartelleSchede(d => spostaScheda(id, d), ora) : [];
   voci.push('-', { label: tr('＋ Nuova cartella…'), fn: () => nuovaCartellaScheda(ora, id) });
   return [{ label: '⟦fileFolder⟧ Sposta in una cartella', items: voci }];
 }
@@ -229,9 +238,9 @@ $('sheetFolderNew').addEventListener('click', () => nuovaCartellaScheda());
 // nella finestra «Nuova scheda»: in quale cartella metterla
 $('sheetNameIn').closest('label').insertAdjacentHTML('afterend', '<label class="field" id="sheetFolderWrap" hidden>Cartella <select id="sheetFolderIn"></select></label>');
 $('sheetNew').addEventListener('click', () => {
-  const st = cartelleSchede(), sel = $('sheetFolderIn'), qui = cartellaScheda(csNuovaQui) ? csNuovaQui : '';
+  const sel = $('sheetFolderIn'), qui = cartellaScheda(csNuovaQui) ? csNuovaQui : '';
   csNuovaQui = null;
-  $('sheetFolderWrap').hidden = !st.cartelle.length;
+  $('sheetFolderWrap').hidden = !figlieCartella(null).length;
   const opz = [['', tr('(fuori dalle cartelle)')]];
   const giu = (padre, liv) => { for (const c of figlieCartella(padre)) { opz.push([c.id, ' '.repeat(liv) + '⟦fileFolder⟧ ' + c.nome]); giu(c.id, liv + 1); } };
   giu(null, 0);
@@ -239,7 +248,7 @@ $('sheetNew').addEventListener('click', () => {
   sel.value = qui;
 });
 // lasciando una scheda (o una cartella) sulla zona vuota dell'elenco, esce dalle cartelle
-$('sheetList').addEventListener('dragover', e => { if (csTrascinabile(e) && cartelleSchede().cartelle.length) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } });
+$('sheetList').addEventListener('dragover', e => { if (csTrascinabile(e) && figlieCartella(null).length) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } });
 $('sheetList').addEventListener('drop', e => {
   if (!csTrascinabile(e) || e.target.closest('.sheetFolder')) return;
   e.preventDefault();

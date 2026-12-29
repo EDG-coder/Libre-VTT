@@ -88,7 +88,7 @@ function netSend(o) { try { NET.ws && NET.ws.readyState === 1 && NET.ws.send(JSO
 // e i pezzi delle immagini non aspettano: senza collegamento non partono (le immagini hanno la loro attesa).
 NET.coda = []; NET.n = 0;
 NET.sessione = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
-const NET_SUBITO = new Set(['percorso.prova', 'ping', 'sound', 'righello', 'asset.put', 'asset.have', 'asset.get', 'doc.open', 'doc.close', 'doc.update', 'doc.aw', 'plugin.msg']);   // (i documenti si rimettono a posto da soli al ritorno: non servono in coda)
+const NET_SUBITO = new Set(['percorso.prova', 'ping', 'sound', 'righello', 'asset.put', 'asset.have', 'asset.get', 'doc.open', 'doc.close', 'doc.update', 'doc.aw', 'plugin.msg', 'luce.moto']);   // (i documenti si rimettono a posto da soli al ritorno: non servono in coda)
 function netChiave(op, x) {
   switch (op) {
     case 'token.move': return 'mv:' + x.scene + ':' + x.id;
@@ -941,8 +941,9 @@ function mergeSheets(list, tolte) {
   for (const s of list) {
     const old = have.get(s.id);
     if (!old) { sheets.push(s); touched = true; continue; }
-    if (JSON.stringify(old.f) !== JSON.stringify(s.f) || old.name !== s.name) {
+    if (JSON.stringify(old.f) !== JSON.stringify(s.f) || old.name !== s.name || (old.scena || '') !== (s.scena || '')) {
       old.f = s.f; old.name = s.name; old.owner = s.owner; touched = true;
+      if (s.scena) old.scena = s.scena; else delete old.scena;      // di tutte le scene o di una (schede-scena.js)
     }
     // l'icona cambiata da un giocatore (solo quelle già nel deposito della partita: le altre sono del master)
     if (s.icon && String(s.icon.url || '').startsWith('gs:') && JSON.stringify(old.icon || null) !== JSON.stringify(s.icon)) {

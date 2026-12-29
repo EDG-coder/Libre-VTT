@@ -328,6 +328,7 @@
     c.id = uid(); c.name = (sc.name + ' ' + tr('(copia)')).slice(0, 40);
     for (const p of c.photos || []) { p.id = uid(); delete p.owner; }
     scenes.splice(scenes.indexOf(sc) + 1, 0, c);
+    if (typeof schedeScenaCopia === 'function') schedeScenaCopia(sc.id, c);
     const u = mini.get(sc.id); if (u) mini.set(c.id, u);
     renderSceneUI(); scheduleBoardSave(); disegnaGriglia();
     aggiorna(c, true);

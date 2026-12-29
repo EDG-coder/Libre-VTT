@@ -1384,6 +1384,19 @@ function handleIntent(c, m) {
       return;
     }
 
+    // le luci delle parti mobili della mappa (mappa-moto.js): dove sono arrivate. Non si salva: lo dice di nuovo l'ora
+    case 'luce.moto': {
+      if (c.role !== 'master') return deny(c, m.op, 'solo il master');
+      const sc = findScene(m.scene);
+      if (!sc || !sc.luce || !Array.isArray(sc.luce.luci) || !Array.isArray(m.luci)) return;
+      for (const v of m.luci.slice(0, 200)) {
+        if (!Array.isArray(v) || !Number.isFinite(v[1]) || !Number.isFinite(v[2])) continue;
+        const l = sc.luce.luci.find(x => x.id === v[0] && x.mo); if (l) { l.x = v[1]; l.y = v[2]; }
+      }
+      schedulePush();
+      return;
+    }
+
     // --- nebbia ---
     case 'fog.set': {
       if (!p.revealFog) return deny(c, m.op, 'solo chi conduce può toccare la nebbia');
