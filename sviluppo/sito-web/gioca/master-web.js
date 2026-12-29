@@ -381,6 +381,15 @@
   .mwCard .stato::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #e0b341; }
   .mwCard .stato.ok::before { background: #4caf7a; }
   .mwCard .stato.no::before { background: #ff8a80; }
+  :root[data-theme="light"] .mwBox { background: radial-gradient(120% 70% at 50% 0%, #eeebfd, #f6f7fa 70%); color: #2a3142; }
+  :root[data-theme="light"] .mwCard { background: #fff; border-color: transparent; border-radius: 28px; box-shadow: 0 8px 28px rgba(40,35,90,.1); }
+  :root[data-theme="light"] .mwCard :is(p, label, .stato, .piccolo, button small) { color: #4b5468; }
+  :root[data-theme="light"] .mwCard button:not(.forte) { background: #f0f1f7; color: #171c29; border-radius: 16px; }
+  :root[data-theme="light"] .mwCard button.forte { border-radius: 999px; }
+  :root[data-theme="light"] .mwCard button.forte small { color: #fff; }
+  :root[data-theme="light"] .mwCard :is(input[type=text], .codice) { background: #f0f1f7; color: #171c29; border-color: transparent; }
+  :root[data-theme="light"] .mwCard a { color: #5a3fd6; }
+  :root[data-theme="light"] .mwCard .err { color: #b3261e; }
   .mwSv { margin: 6px 0; } .mwSv button { width: auto; } .mwSv button:first-child { flex: 1 1 auto; min-width: 0; text-align: left; } .mwSv .mwElimina { flex: 0 0 auto; font-size: 13px; }
 `;
   document.head.append(st);
