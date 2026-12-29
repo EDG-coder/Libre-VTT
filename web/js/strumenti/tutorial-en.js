@@ -3,6 +3,17 @@
 (function () {
   const en = (window.LIBRE_LINGUE = window.LIBRE_LINGUE || {}).en = (window.LIBRE_LINGUE || {}).en || {};
   const testi = {
+    "Le tue musichette": "Your tunes",
+    "Apre la griglia per comporre musica a 8 bit, anche senza sapere la musica.": "Opens the grid to compose 8-bit music, even if you know nothing about music.",
+    "Scegli lo strumento in alto (melodia, accompagnamento, basso, batteria): suonano tutti insieme. La musichetta si salva da sola.": "Pick the instrument at the top (melody, chords, bass, drums): they all play together. The tune saves itself.",
+    "I quadratini": "The squares",
+    "Un clic mette una nota, un altro la toglie; trascinando la allunghi. La griglia scorre e si allunga da sola.": "One click adds a note, another removes it; drag to make it longer. The grid scrolls and grows by itself.",
+    "Un tocco mette una nota, un altro la toglie; scorri col dito per andare avanti. La griglia si allunga da sola.": "One tap adds a note, another removes it; swipe to move on. The grid grows by itself.",
+    "Sottofondo o stacchetto": "Background or jingle",
+    "Con ⟦repeatButton⟧ acceso la musica ricomincia da capo (sottofondo), spento suona una volta sola.": "With ⟦repeatButton⟧ on the music starts over (background); off, it plays once.",
+    "Al tavolo": "At the table",
+    "La mette nella scaletta dello strumento Musica, come le altre canzoni.": "Puts it in the Music tool playlist, like any other song.",
+    "Crea musichetta": "Make a tune",
     "Tutorial": "Tutorial",
     "Su telefono e tablet": "On phones and tablets",
     "La mappa prende tutto lo schermo. Gli strumenti si aprono da **Strumenti** (in basso, o dal pulsante al bordo col telefono girato); le loro opzioni dal pulsante con il nome dello strumento, o dalla linguetta a destra. In **⋯** ci sono misure, griglia, generatori e file.\nCon un dito disegni, con due ingrandisci e sposti; con **Seleziona**, trascinando dal vuoto sposti la mappa.": "The map fills the screen. The tools open from **Tools** (at the bottom, or from the button on the edge with the phone turned); their options from the button with the tool's name, or from the tab on the right. **⋯** has size, grid, generators and files.\nOne finger draws, two zoom and move; with **Select**, dragging from an empty spot moves the map.",

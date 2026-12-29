@@ -123,7 +123,8 @@ const PERMS = Object.freeze([
   'editScene',        // cambiare scena, sfondo, griglia
   'editAnySheet',     // aprire e modificare le schede degli altri
   'controlMusic',     // scegliere la musica per tutti
-  'playSounds'        // far partire i suoni della soundboard per tutti
+  'playSounds',       // far partire i suoni della soundboard per tutti
+  'createMusic'       // comporre musichette e metterle nella scaletta
 ]);
 const ALL = v => Object.fromEntries(PERMS.map(p => [p, v]));
 
@@ -328,7 +329,7 @@ let session = Object.assign({ locked: false, approval: !DEDICATO, maxPlayers: 0,
 
 // Le cose che cambiano il mondo: chi è congelato o in pausa non le può fare.
 const MUTATING = new Set(['board', 'token.move', 'scatta', 'token.luce', 'token.add', 'token.del', 'fog.set', 'luce.dimentica', 'luce.porta', 'scene.show',
-  'sheet.add', 'sheet.save', 'sheet.del', 'music', 'sound', 'soundboard', 'asset.put', 'notes.save', 'notes.edit', 'doc.create', 'doc.update', 'doc.meta', 'doc.del']);
+  'sheet.add', 'sheet.save', 'sheet.del', 'music', 'sound', 'soundboard', 'tune', 'asset.put', 'notes.save', 'notes.edit', 'doc.create', 'doc.update', 'doc.meta', 'doc.del']);
 
 /** Rilegge il mondo da world.json (per un backup appena ripristinato) e lo rimanda a tutti: quello che c'era in memoria si butta. */
 function ricaricaMondo() {
@@ -1739,6 +1740,17 @@ function handleIntent(c, m) {
       c.suoniA.push(ora);
       const msg = m.stop ? { t: 'sound', stop: true, by: c.name } : { t: 'sound', id: str(m.id, 60), by: c.name };
       broadcast(msg, k => k !== c && !k.pending && !k.leggera);
+      return;
+    }
+
+    // --- musichette: un giocatore manda solo le note, il file lo fa il master (che le ricontrolla) ---
+    case 'tune': {
+      if (!p.createMusic) return deny(c, m.op, 'la musica la crea chi ha il permesso');
+      if (!m.song || typeof m.song !== 'object' || JSON.stringify(m.song).length > 200 * 1024) return deny(c, m.op, 'musichetta non valida');
+      if (c.role !== 'master' && !consuma(c, 'tune', 3, 0.2)) return troppeRichieste(c, m.op);
+      const capo = [...clients].find(k => k !== c && k.role === 'master' && alTavolo(k));
+      if (capo) capo.send({ t: 'tune', song: m.song, by: c.name });
+      c.send(capo ? { t: 'tune', ok: 1 } : { t: 'tune', no: 1 });
       return;
     }
 

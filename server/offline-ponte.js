@@ -92,7 +92,7 @@ module.exports = function creaOffline({ dir, id }) {
     p.chat = !!(p.chat && cfg.chat);
     p.roll = !!(p.roll && cfg.dadi);
     p.moveOwnTokens = !!(p.moveOwnTokens && cfg.segnalini);
-    for (const k of ['moveAnyToken', 'createTokens', 'uploadTokenImage', 'uploadAssets', 'revealFog', 'editScene', 'editAnySheet', 'controlMusic', 'playSounds']) p[k] = false;
+    for (const k of ['moveAnyToken', 'createTokens', 'uploadTokenImage', 'uploadAssets', 'revealFog', 'editScene', 'editAnySheet', 'controlMusic', 'playSounds', 'createMusic']) p[k] = false;
     return p;
   }
 

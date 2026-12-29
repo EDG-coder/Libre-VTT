@@ -506,6 +506,7 @@ function netHandle(m) {
       if (typeof musicApply === 'function' && m.state) musicApply(m.state);
       return;
     case 'sound': if (typeof soundDaRete === 'function') soundDaRete(m); return;
+    case 'tune': if (typeof musichetteDaRete === 'function') musichetteDaRete(m); return;
     case 'denied':
       if (m.q) { NET.coda = NET.coda.filter(e => e.q !== m.q); netCodaSalva(); }
       netSay(tr('Non si può:') + ' ' + tr(m.reason || 'il master non te l\'ha permesso.'), 'warn');
@@ -1235,7 +1236,7 @@ function applyRole() {
   b.classList.toggle('net-on', on);
   b.classList.toggle('net-player', on && !isMaster());
   b.classList.toggle('net-retry', !NET.on && on);
-  for (const p of ['seeHiddenLayer', 'seeAllScenes', 'editScene', 'uploadAssets', 'draw', 'revealFog', 'controlMusic', 'playSounds', 'createTokens', 'ping', 'roll', 'chat']) {
+  for (const p of ['seeHiddenLayer', 'seeAllScenes', 'editScene', 'uploadAssets', 'draw', 'revealFog', 'controlMusic', 'playSounds', 'createMusic', 'createTokens', 'ping', 'roll', 'chat']) {
     b.classList.toggle('no-' + p, on && !can(p));
   }
   // se il livello nascosto è vietato e ci sei dentro, torna ai segnalini

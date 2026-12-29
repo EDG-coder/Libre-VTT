@@ -1,0 +1,37 @@
+/* Crea musichette: la finestra con la griglia */
+#musichette {
+  position: fixed; inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 60;
+  width: min(780px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); margin: 0; padding: 0; overflow: auto;
+  display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--panel); color: var(--text); box-shadow: 0 12px 34px rgba(0, 0, 0, .5); font-size: 14px;
+}
+#musichette[hidden] { display: none; }
+#musichette .muTesta { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 16px; background: var(--panel-3); cursor: move; touch-action: none; }
+#musichette .muTesta em { font-style: normal; font-size: 11px; background: var(--btn); color: #fff; border-radius: 99px; padding: 2px 8px; }
+#musichette .muTesta button { margin-left: auto; background: transparent; }
+#musichette .muCorpo { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+#musichette .muRiga { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#musichette button, #musichette select, #musichette input[type=text] {
+  border: 0; border-radius: 99px; background: var(--panel-3); color: var(--text); font: inherit; min-height: 36px; padding: 6px 14px;
+}
+#musichette button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+#musichette button:disabled { opacity: .45; cursor: default; }
+#musichette button.on, #musichette button.muVia { background: var(--btn); color: #fff; }
+#musichette #muNome { flex: 1 1 160px; min-width: 0; background: var(--panel-2); }
+#musichette #muElenco { max-width: 190px; }
+#musichette .muParti { display: flex; background: var(--panel-3); border-radius: 99px; padding: 3px; }
+#musichette .muParti button { flex: 1 1 auto; min-width: 0; padding: 4px 6px; min-height: 32px; overflow: hidden; }
+#musichette .muScorri { overflow: auto; flex: none; overscroll-behavior: contain; }
+#musichette #muTela { display: block; position: sticky; left: 0; top: 0; cursor: pointer; touch-action: pan-x pan-y; }
+#musichette .muEti { font-size: 12px; color: var(--muted); }
+#musichette .muVel { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: 0 1 240px; }
+#musichette .muVel input { flex: 1; min-width: 0; accent-color: var(--accent); }
+#musichette .muGrande { min-height: 42px; }
+#musichette .muAvviso { margin: 0; font-size: 12px; color: var(--muted); }
+.no-createMusic #musicBox .muRigaApri { display: none; }
+@media (max-width: 700px) {
+  #musichette { left: 6px; right: 6px; top: auto; bottom: calc(6px + env(safe-area-inset-bottom)); transform: none; width: auto; max-height: calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  #musichette .muCorpo { padding: 10px; gap: 8px; }
+  #musichette .muParti button { font-size: 13px; }
+  #musichette .muVel { flex-basis: 100%; }
+}
