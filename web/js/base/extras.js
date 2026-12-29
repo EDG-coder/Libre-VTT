@@ -21,11 +21,21 @@ function setDrawer(open) {
 }
 const maniglia = drawer.querySelector('.dhandle');
 let tiro = null, tirato = 0;
-// Semicerchio: il pulsante porta l'icona dell'ultimo strumento scelto; tenendolo premuto lo si apre o chiude
-let scelto = null, premuta = null;
+// Semicerchio: il pulsante porta l'icona dello strumento in uso (finestra aperta, o righello acceso sulla mappa);
+// tenendolo premuto lo si chiude. Con più strumenti in uso vale l'ultimo acceso.
+let premuta = null;
+const inUso = [];                                              // dal meno al più recente
+const usato = t => t.el.classList.contains('open') || (t.id === 'ruler' && t.el.classList.contains('toolOn'));
+const scelto = () => inUso.filter(t => t.slot).pop();
+function segui(t) {
+  const i = inUso.indexOf(t);
+  if (usato(t) === (i >= 0)) return;
+  if (i < 0) inUso.push(t); else inUso.splice(i, 1);
+  mostraScelto();
+}
 function mostraScelto() {
   let ic = maniglia.querySelector('.arcoScelto');
-  const t = TOOLS.find(x => x.id === scelto && x.slot);
+  const t = scelto();
   maniglia.classList.toggle('scelto', !!t);
   if (!t) return;
   if (!ic) ic = maniglia.appendChild(mk('span', 'arcoScelto'));
@@ -38,7 +48,7 @@ maniglia.addEventListener('pointerdown', e => {
   smettiPremuta();
   premuta = { x: e.clientX, y: e.clientY, timer: setTimeout(() => {
     premuta = null; tirato = Infinity;                          // al rilascio non si apre il semicerchio
-    TOOLS.find(x => x.id === scelto && x.slot)?.grip.click();
+    scelto()?.grip.click();
     if (window.LibreAptico) LibreAptico.colpo(0.7, 0.5);       // la pressione lunga è scattata
   }, 350) };
 });
@@ -89,7 +99,6 @@ slotsEl.addEventListener('click', e => {
   if (!aScomparsa() || (coricato() && !window.LibreFinestre?.attivo())) return;   // nel tutorial il pannello sta nel semicerchio
   const t = TOOLS.find(x => x.slot && x.slot.contains(e.target));
   if (t && t.grip.contains(e.target)) {
-    if (coricato() && e.isTrusted) { scelto = t.id; mostraScelto(); }
     setTimeout(() => setDrawer(false), 0);
   }
 });
@@ -139,6 +148,7 @@ function registerTool(id, el, grip, name) {
   TOOLS.push(t);
   nomiStrumenti();
   if (window.LibreFinestre) LibreFinestre.registra(t);           // sul computer il pannello si apre come finestra mobile (finestre.js)
+  new MutationObserver(() => segui(t)).observe(el, { attributes: true, attributeFilter: ['class'] });
   // si osserva il contenuto intero (non solo i pezzi che c'erano all'inizio): righe nuove dei turni,
   // finestre messe nella cartella, testi che vanno a capo… il pannello aperto si allunga da solo
   // (il pannello ha un'altezza massima, quindi si osservano i pezzi dentro, anche quelli aggiunti dopo)
