@@ -26,6 +26,12 @@
 .buPannello { flex: 1; min-height: 0; overflow: auto; padding: 14px 18px 18px; }
 .buPannello h4 { margin: 16px 0 8px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 
+.buSolo { font-size: .82rem; padding: 6px 12px; margin-bottom: 10px; }
+.buNota { margin: 4px 0; font-size: .85rem; color: var(--muted); }
+.buEta button { border: 1px solid var(--line); background: var(--panel-3); color: inherit; font: inherit; font-size: .88rem; padding: 8px 14px; border-radius: 9px; }
+.buEta button.on { background: var(--btn); border-color: transparent; color: #fff; }
+.buEta { justify-content: flex-start; }
+.buScelte span { line-height: 1.2; text-align: center; }
 .buScelte { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
 .buScelte button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 4px 6px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel-3); color: inherit; font: inherit; font-size: .78rem; }
 .buScelte button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
