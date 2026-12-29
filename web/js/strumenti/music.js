@@ -450,7 +450,10 @@ function musicPlayId(id, title) {
 // La canzone è finita (solo chi comanda decide cosa viene dopo).
 function musicEnded() {
   const m = settings.music;
-  if (m.loop === 'one') { musicSet({ at: 0, playing: true }); return; }
+  // una musichetta sa da sé se è un sottofondo (ripete) o uno stacchetto (una volta); la canzone della scena segue la scena
+  const it = !m.scena && m.list.find(x => x.id === m.id);
+  if (it && it.ripeti === false) { musicSet({ playing: false, at: 0 }); return; }
+  if (m.loop === 'one' || (it && it.ripeti)) { musicSet({ at: 0, playing: true }); return; }
   if (m.scena && !m.loop) { musicSet({ playing: false, at: 0 }); return; }   // la canzone della scena, una volta sola
   musicNext(1, true);
 }
