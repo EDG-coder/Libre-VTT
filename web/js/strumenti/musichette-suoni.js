@@ -62,7 +62,7 @@
   function passi(c) {
     let fine = 0;
     for (const k of ['mel', 'acc', 'bas']) for (const [, s, l] of c.t[k]) fine = Math.max(fine, s + l);
-    for (const [, s] of c.t.bat) fine = Math.max(fine, s + 1);
+    for (const [, s] of c.t.bat) fine = Math.max(fine, s + 0.5);
     return Math.ceil(fine / 8) * 8;
   }
   // La musichetta intera. La coda dei suoni che sforano la fine torna all'inizio, così il giro non ha scalini.
