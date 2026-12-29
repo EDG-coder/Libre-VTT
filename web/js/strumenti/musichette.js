@@ -82,7 +82,7 @@
         <button id="muMidi" type="button" title="Carica un file MIDI">Carica MIDI</button><input id="muFile" type="file" accept=".mid,.midi,audio/midi" hidden>
         <button id="muElimina" type="button" title="Elimina questa musichetta" aria-label="Elimina questa musichetta">⟦wastebasket⟧</button></div>
       <div class="muParti" role="tablist">${PARTI.map(([k, n], i) => `<button type="button" role="tab" data-parte="${i}">${n}</button>`).join('')}</div>
-      <div class="muRiga"><label class="muStr">Strumento <select id="muStrumento"></select></label>
+      <div class="muRiga"><label class="muStr"><span id="muStrNome" data-noi18n>Strumento</span> <select id="muStrumento"></select></label>
         <button id="muImporta" type="button" title="Importa uno strumento dai tuoi file audio">Importa</button>
         <button id="muTogliStr" type="button" title="Elimina questo strumento" aria-label="Elimina questo strumento">⟦wastebasket⟧</button>
         <input id="muCampioni" type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" multiple hidden>
@@ -105,6 +105,8 @@
   const q = id => box.querySelector('#' + id);
   const scorri = q('muScorri'), area = q('muArea'), tela = q('muTela');
   const avviso = t => { const el = q('muAvviso'); el.textContent = t || ''; el.hidden = !t; };
+  // qui «Strumento» è quello musicale: in inglese non è il «Tool» del tavolo
+  if (tr('Strumento musicale') !== 'Strumento musicale') q('muStrNome').textContent = tr('Strumento musicale');
 
   function elenco() {
     const sel = q('muElenco'), lista = salvate();
