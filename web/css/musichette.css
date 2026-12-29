@@ -21,6 +21,9 @@
 #musichette #muElenco { max-width: 190px; }
 #musichette #muLunghezze { flex-wrap: nowrap; }
 #musichette .muOttave { display: flex; gap: 6px; margin-left: auto; }
+#musichette .muStr { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+#musichette .muStr select { font-size: 14px; max-width: 220px; }
+#musichette .muFrecce { display: flex; gap: 6px; }
 #musichette .muParti { display: flex; background: var(--panel-3); border-radius: 99px; padding: 3px; }
 #musichette .muParti button { flex: 1 1 auto; min-width: 0; padding: 4px 6px; min-height: 32px; overflow: hidden; }
 #musichette .muScorri { overflow: auto; flex: none; overscroll-behavior: contain; }
@@ -34,8 +37,9 @@
 @media (max-width: 700px) {
   #musichette { left: 6px; right: 6px; top: auto; bottom: calc(6px + env(safe-area-inset-bottom)); transform: none; width: auto; max-height: calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   #musichette .muCorpo { padding: 10px; gap: 8px; }
-  #musichette .muParti button { font-size: 13px; }
+  #musichette .muParti button { font-size: 12px; padding: 4px 2px; }
   #musichette .muVel { flex-basis: 100%; }
+  #musichette #muElenco { flex: 1 1 0; min-width: 0; }
   #musichette #muLunghezze button, #musichette .muRiga button:not(.muGrande) { padding: 6px 10px; font-size: 13px; }
   #musichette .muOttave button { min-width: 38px; }
 }

@@ -6,7 +6,7 @@
   const S = window.MusicaSuoni;
   const CHIAVE = 'libre-musichette';
   const MAX_BATTUTE = 400, MAX_NOTE = 6000, MAX_SALVATE = 200;
-  const PARTI = [['mel', 'Melodia', 24, 108, 84], ['acc', 'Accompagnamento', 24, 108, 72], ['bas', 'Bassi', 24, 108, 52], ['bat', 'Batteria']];
+  const PARTI = [['mel', 'Melodia', 24, 108, 84], ['mel2', 'Melodia 2', 24, 108, 84], ['acc', 'Accompagnamento', 24, 108, 72], ['bas', 'Bassi', 24, 108, 52], ['bat', 'Batteria']];
   const NOMI_IT = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
   const NOMI_EN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
   settings.musichette = settings.musichette || [];
@@ -15,7 +15,7 @@
   const rid = () => Math.random().toString(36).slice(2, 10);
 
   // ---------- I dati ----------
-  const vuota = () => ({ id: rid(), name: '', bpm: 112, ripeti: true, t: { mel: [], acc: [], bas: [], bat: [] } });
+  const vuota = () => ({ id: rid(), name: '', bpm: 112, ripeti: true, str: { ...S.PREDEFINITI }, vol: {}, t: { mel: [], mel2: [], acc: [], bas: [], bat: [] } });
   // Qualunque cosa arrivi (un file della campagna, un giocatore) torna una musichetta sana.
   function pulita(c) {
     if (!c || typeof c !== 'object' || !c.t) return null;
@@ -26,6 +26,10 @@
     out.bpm = Math.max(60, Math.min(220, Math.round(+c.bpm) || 112));
     out.ripeti = c.ripeti !== false;
     if (c.da) out.da = String(c.da).slice(0, 40);
+    for (const [k] of PARTI) {
+      if (k !== 'bat') out.str[k] = S.scelto(c, k);
+      if (c.vol && intero(c.vol[k], 0, 150)) out.vol[k] = c.vol[k];
+    }
     let tot = 0;
     for (const [k, , min, max] of PARTI) {
       for (const n of Array.isArray(c.t[k]) ? c.t[k] : []) {
@@ -45,6 +49,17 @@
     else { try { localStorage.setItem(CHIAVE, JSON.stringify(lista)); } catch {} }
   }
   const haNote = c => PARTI.some(([k]) => c.t[k].length);
+  // prima di ogni modifica alle note si tiene com'erano: ↶ torna indietro, ↷ rifà
+  const indietro = [], avanti = [];
+  const ricorda = () => { indietro.push(JSON.stringify(st.c.t)); if (indietro.length > 100) indietro.shift(); avanti.length = 0; frecce(); };
+  function sposta(da, a) {
+    if (!da.length) return;
+    a.push(JSON.stringify(st.c.t));
+    st.c.t = JSON.parse(da.pop());
+    cambiato(); comandiBattuta(); frecce();
+  }
+  const annulla = () => sposta(indietro, avanti), rifai = () => sposta(avanti, indietro);
+  function frecce() { q('muIndietro').disabled = !indietro.length; q('muAvanti').disabled = !avanti.length; }
 
   const st = { c: vuota(), parte: 0, lung: 1, bat: 0, appunti: null, fitta: false, audio: null, gain: null, src: null, buf: null, dal: 0, raf: 0, timer: 0, extra: 0 };
   function salva() {
@@ -64,11 +79,16 @@
     <div class="muCorpo">
       <div class="muRiga"><input id="muNome" type="text" maxlength="60" placeholder="Nome della musichetta" aria-label="Nome della musichetta" autocomplete="off">
         <select id="muElenco" aria-label="Le mie musichette"></select><button id="muNuova" type="button">Nuova</button>
+        <button id="muMidi" type="button" title="Carica un file MIDI">Carica MIDI</button><input id="muFile" type="file" accept=".mid,.midi,audio/midi" hidden>
         <button id="muElimina" type="button" title="Elimina questa musichetta" aria-label="Elimina questa musichetta">⟦wastebasket⟧</button></div>
       <div class="muParti" role="tablist">${PARTI.map(([k, n], i) => `<button type="button" role="tab" data-parte="${i}">${n}</button>`).join('')}</div>
+      <div class="muRiga"><label class="muStr">Strumento <select id="muStrumento"></select></label>
+        <label class="muVel"><span class="muEti">Volume</span><input id="muVol" type="range" min="0" max="150" step="5" aria-label="Volume della parte"></label></div>
       <div id="muScorri" class="muScorri"><div id="muArea"><canvas id="muTela" aria-label="Griglia delle note"></canvas></div></div>
       <div class="muRiga"><span id="muLunghezze" class="muRiga"><button type="button" data-lung="1">Nota corta</button><button type="button" data-lung="2">Nota media</button><button type="button" data-lung="4">Nota lunga</button></span></div>
       <div class="muRiga"><button id="muCopia" type="button" data-noi18n></button><button id="muIncolla" type="button" data-noi18n></button>
+        <span class="muFrecce"><button id="muIndietro" type="button" title="Annulla l'ultima modifica (Ctrl+Z)" aria-label="Annulla l'ultima modifica (Ctrl+Z)">↶</button>
+        <button id="muAvanti" type="button" title="Rifai (Ctrl+Maiusc+Z)" aria-label="Rifai (Ctrl+Maiusc+Z)">↷</button></span>
         <span id="muOttave" class="muOttave"><button type="button" data-ottava="1" title="Un'ottava più su" aria-label="Un'ottava più su">▲</button><button type="button" data-ottava="-1" title="Un'ottava più giù" aria-label="Un'ottava più giù">▼</button></span></div>
       <div class="muRiga"><button id="muAscolta" type="button" class="muVia">⟦playButton⟧ Ascolta</button>
         <button id="muFerma" type="button" title="Ferma" aria-label="Ferma">⟦stopButton⟧</button>
@@ -99,7 +119,7 @@
   const RIGHELLO = 24;          // alto abbastanza da toccarci il numero di una battuta
   const misure = () => {
     const [k] = PARTI[st.parte], bat = k === 'bat', W = scorri.clientWidth || 320, stretta = W < 500;
-    const et = bat ? (stretta ? 104 : 124) : 40, ch = stretta ? 26 : 21;
+    const et = bat ? (stretta ? 104 : 124) : 40, ch = stretta ? 24 : 21;
     const cw = Math.max(stretta ? 34 : 20, (W - et) / (stretta ? 8 : 32));
     const righe = bat ? S.BATTERIA.length : PARTI[st.parte][3] - PARTI[st.parte][2] + 1;
     const u = st.fitta ? 0.5 : 1, massime = MAX_BATTUTE * 8 / u;          // quanti passi vale una casella
@@ -109,7 +129,7 @@
   const valore = (m, riga) => (m.bat ? riga : PARTI[st.parte][3] - riga);   // riga sullo schermo -> nota o pezzo
   function disegna() {
     if (box.hidden) return;
-    const m = misure(), H = RIGHELLO + 13 * m.ch;
+    const m = misure(), H = RIGHELLO + (m.W < 500 && innerHeight < 900 ? 10 : 13) * m.ch;    // sui telefoni ci sta tutto
     scorri.style.height = H + 'px';
     area.style.width = (m.et + m.colonne * m.cw) + 'px';
     area.style.height = (RIGHELLO + m.righe * m.ch) + 'px';
@@ -199,7 +219,7 @@
   const trova = (k, v, da, u) => st.c.t[k].findIndex(n => n[0] === v && (k === 'bat' ? n[1] >= da && n[1] < da + u : n[1] < da + u && da < n[1] + n[2]));
   function tocca(p) {
     const k = p.m.k, da = p.c * p.m.u, i = trova(k, p.v, da, p.m.u);
-    if (i >= 0) { st.c.t[k].splice(i, 1); cambiato(); return null; }
+    if (i >= 0) { ricorda(); st.c.t[k].splice(i, 1); cambiato(); return null; }
     if (PARTI.reduce((n, [x]) => n + st.c.t[x].length, 0) >= MAX_NOTE) { avviso('La musichetta è piena.'); return null; }
     let n;
     if (k === 'bat') n = [p.v, da];
@@ -208,7 +228,7 @@
       for (const x of st.c.t[k]) if (x[0] === p.v && x[1] > da) l = Math.min(l, x[1] - da);
       n = [p.v, da, l];
     }
-    st.c.t[k].push(n); assaggia(k, p.v); cambiato();
+    ricorda(); st.c.t[k].push(n); assaggia(k, p.v); cambiato();
     return n;
   }
   tela.addEventListener('pointerdown', e => {
@@ -261,6 +281,7 @@
     if (!ap || ap.batteria !== (k === 'bat')) return;
     const restano = st.c.t[k].filter(n => n[1] < da || n[1] >= da + 8);
     if (PARTI.reduce((t, [x]) => t + (x === k ? 0 : st.c.t[x].length), 0) + restano.length + ap.note.length > MAX_NOTE) { avviso('La musichetta è piena.'); return; }
+    ricorda();
     // le note lunghe non si sovrappongono a quelle della stessa altezza
     if (k !== 'bat') for (const x of restano) if (x[1] < da && ap.note.some(n => n[0] === x[0] && da + n[1] < x[1] + x[2])) x[2] = da + Math.min(...ap.note.filter(n => n[0] === x[0]).map(n => n[1])) - x[1];
     const nuove = ap.note.map(n => {
@@ -299,7 +320,7 @@
   function assaggia(k, v) {
     const a = audio();
     if (!a) return;
-    const s = a.createBufferSource(); s.buffer = tampone(a, S.assaggio(k, v, st.c.bpm)); s.connect(st.gain); s.start();
+    const s = a.createBufferSource(); s.buffer = tampone(a, S.assaggio(st.c, k, v)); s.connect(st.gain); s.start();
   }
   function posizione() {
     if (!st.src) return 0;
@@ -404,10 +425,17 @@
     for (const b of box.querySelectorAll('[data-lung]')) { const si = +b.dataset.lung === st.lung; b.classList.toggle('on', si); b.setAttribute('aria-pressed', si); }
     for (const id of ['muLunghezze', 'muOttave']) q(id).style.visibility = PARTI[st.parte][0] === 'bat' ? 'hidden' : '';
     comandiBattuta();
+    const k = PARTI[st.parte][0], sel = q('muStrumento');
+    sel.closest('label').style.display = k === 'bat' ? 'none' : '';
+    if (k !== 'bat') {
+      sel.replaceChildren(...S.STRUMENTI.filter(x => S.adatto(k, x[0])).map(([id, nome]) => { const o = document.createElement('option'); o.value = id; o.textContent = nome; return o; }));
+      sel.value = S.scelto(st.c, k);
+    }
+    q('muVol').value = st.c.vol && st.c.vol[k] >= 0 ? st.c.vol[k] : 100;
     q('muFitta').classList.toggle('on', st.fitta); q('muFitta').setAttribute('aria-pressed', st.fitta);
     elenco(); disegna();
   }
-  function apriBrano(c) { ferma(); avviso(''); st.c = c; st.extra = 0; st.bat = 0;
+  function apriBrano(c) { ferma(); avviso(''); st.c = c; st.extra = 0; st.bat = 0; indietro.length = avanti.length = 0; frecce();
     st.fitta = PARTI.some(([k]) => c.t[k].some(n => n[1] % 1 || (k !== 'bat' && n[2] % 1)));   // ha dei sedicesimi: si apre fitta
     scorri.scrollLeft = 0; mostra(); centra(); disegna(); }
   q('muNome').addEventListener('input', e => { st.c.name = e.target.value.slice(0, 60); salva(); });
@@ -425,6 +453,38 @@
     const x = scorri.scrollLeft;
     st.fitta = !st.fitta; st.extra = 0; mostra();
     scorri.scrollLeft = st.fitta ? x * 2 : x / 2; disegna();
+  });
+  q('muStrumento').addEventListener('change', e => {
+    const k = PARTI[st.parte][0];
+    st.c.str = { ...S.PREDEFINITI, ...st.c.str, [k]: e.target.value };
+    const note = st.c.t[k];
+    assaggia(k, note.length ? note[0][0] : PARTI[st.parte][4] - 12);
+    cambiato();
+  });
+  q('muVol').addEventListener('input', e => { st.c.vol = { ...st.c.vol, [PARTI[st.parte][0]]: +e.target.value }; cambiato(); });
+  q('muIndietro').addEventListener('click', annulla);
+  q('muAvanti').addEventListener('click', rifai);
+  // Ctrl+Z (⌘Z) vale per la musichetta solo se si sta lavorando nella finestra, se no resta al tavolo
+  let qui = false;
+  document.addEventListener('pointerdown', e => { qui = box.contains(e.target); }, true);
+  window.addEventListener('keydown', e => {
+    const t = e.key.toLowerCase();
+    if (box.hidden || !qui || !(e.ctrlKey || e.metaKey) || (t !== 'z' && t !== 'y') || e.target.id === 'muNome') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (t === 'y' || e.shiftKey) rifai(); else annulla();
+  }, true);
+  q('muMidi').addEventListener('click', () => q('muFile').click());
+  q('muFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      if (f.size > 1024 * 1024) throw new Error(T('Il file è troppo grande (al massimo 1 MB).'));
+      const letto = window.MusichetteMidi.leggi(await f.arrayBuffer());
+      const c = pulita({ ...letto, name: f.name.replace(/\.midi?$/i, ''), ripeti: true });
+      if (!c || !haNote(c)) throw new Error(T('Nel file non ci sono note.'));
+      apriBrano(c); salva();
+      avviso(letto.tagliate ? 'Caricato, ma il file è troppo lungo: ne è entrata solo una parte.' : 'File MIDI caricato come nuova musichetta.');
+    } catch (err) { avviso(T('Non riesco a leggere il file MIDI.') + ' ' + (err.message || err)); }
   });
   q('muCopia').addEventListener('click', copiaBattuta);
   q('muIncolla').addEventListener('click', incollaBattuta);
