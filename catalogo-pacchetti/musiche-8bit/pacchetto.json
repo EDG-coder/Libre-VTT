@@ -1,0 +1,89 @@
+{
+  "id": "musiche-8bit",
+  "tipo": "suoni",
+  "versione": "1",
+  "nome": {
+    "it": "Musiche 8 bit",
+    "en": "8-bit music"
+  },
+  "descrizione": {
+    "it": "Brani originali in loop per combattimenti, misteri e una taverna. Uso libero.",
+    "en": "Original looping tracks for fights, mysteries and a tavern. Free to use."
+  },
+  "autore": "LIBRE VTT",
+  "licenza": "CC0 1.0",
+  "contenuto": [
+    {
+      "tipo": "musica",
+      "file": "combattimento-1-assalto.ogg",
+      "nome": {
+        "it": "Combattimento: assalto",
+        "en": "Combat: assault"
+      }
+    },
+    {
+      "tipo": "musica",
+      "file": "combattimento-2-inseguimento.ogg",
+      "nome": {
+        "it": "Combattimento: inseguimento",
+        "en": "Combat: chase"
+      }
+    },
+    {
+      "tipo": "musica",
+      "file": "combattimento-3-boss.ogg",
+      "nome": {
+        "it": "Combattimento: contro il boss",
+        "en": "Combat: boss fight"
+      }
+    },
+    {
+      "tipo": "musica",
+      "file": "combattimento-4-guerra.ogg",
+      "nome": {
+        "it": "Combattimento: guerra",
+        "en": "Combat: war"
+      }
+    },
+    {
+      "tipo": "musica",
+      "file": "combattimento-5-duello.ogg",
+      "nome": {
+        "it": "Combattimento: duello",
+        "en": "Combat: duel"
+      }
+    },
+    {
+      "tipo": "musica",
+      "file": "mistero-1-cripta.ogg",
+      "nome": {
+        "it": "Mistero: la cripta",
+        "en": "Mystery: the crypt"
+      }
+    },
+    {
+      "tipo": "musica",
+      "file": "mistero-2-bosco.ogg",
+      "nome": {
+        "it": "Mistero: il bosco di notte",
+        "en": "Mystery: woods at night"
+      }
+    },
+    {
+      "tipo": "musica",
+      "file": "mistero-3-indagine.ogg",
+      "nome": {
+        "it": "Mistero: l’indagine",
+        "en": "Mystery: the investigation"
+      }
+    },
+    {
+      "tipo": "musica",
+      "file": "taverna.ogg",
+      "nome": {
+        "it": "Taverna allegra",
+        "en": "Merry tavern"
+      }
+    }
+  ]
+}
