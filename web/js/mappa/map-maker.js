@@ -172,6 +172,8 @@
     if (!p || typeof p !== 'object') return false;
     if (!p.fx || typeof p.fx !== 'object') p.fx = { on: false, buio: 0.55, tinta: '#0a0c1e', dinamiche: true };
     for (const k of ['muri', 'porte', 'scogliere', 'tracciati', 'zone', 'pavimenti', 'luci', 'ogg']) p[k] = (Array.isArray(p[k]) ? p[k] : []).filter(o => o && typeof o === 'object');
+    for (const q of p.ogg) if (q.mov && q.mov.pts !== undefined && !(Array.isArray(q.mov.pts) && q.mov.pts.length > 1 && q.mov.pts.length <= 500 && q.mov.pts.every(t => Array.isArray(t) && t.length === 2 && t.every(Number.isFinite)))) delete q.mov;
+    for (const q of p.ogg) if (q.mov && q.mov.punti !== undefined) q.mov.punti = (Array.isArray(q.mov.punti) ? q.mov.punti : []).filter(x => x && ['aspetta', 'accelera', 'rallenta'].includes(x.tipo) && x.u >= 0 && x.u <= 1).slice(0, 30).map(x => ({ u: +x.u, tipo: x.tipo, ...(x.tipo === 'aspetta' ? { s: Math.max(1, Math.min(60, +x.s || 2)) } : {}) }));
     p.muri = p.muri.filter(m => [m.x1, m.y1, m.x2, m.y2].every(Number.isFinite)); p.porte = p.porte.filter(m => [m.x1, m.y1, m.x2, m.y2].every(Number.isFinite));
     for (const m of p.muri) { if (m.mat !== undefined && !Object.hasOwn(MATERIALI, m.mat)) delete m.mat; if (m.mat) m.sp = Math.max(0.2, Math.min(1, +m.sp || 0.4)); else delete m.sp; }
     for (const k of LINEE) p[k] = p[k].filter(q => Array.isArray(q.pts) && q.pts.length > 1 && q.pts.length <= 2000 && q.pts.every(t => Array.isArray(t) && t.length === 2 && t.every(Number.isFinite)));
@@ -1411,6 +1413,258 @@
     if (!p.porte.length) return p;
     return { ...p, muri: muriTagliati(p), porte: p.porte.map(m => ({ ...m, sp: spessoreSotto(m, p.muri) })) };
   }
+  // ---- oggetti che si muovono (o.mov = { tipo: 'gira' | 'ondeggia' | 'percorso', vel: 1..3 }; per il percorso anche pts, giro, volta, r0 e punti [{ u: da 0 a 1 lungo la strada, tipo, s: secondi }]) ----
+  // Sullo schermo non stanno nel disegno della mappa (che si tiene da parte e si riusa): vanno su una tela sopra, rifatta a ogni
+  // fotogramma. Nell'immagine esportata restano fermi dove sono; al tavolo li muove mappa-moto.js. Il tempo è quello dell'orologio.
+  const MOTI = ['gira', 'ondeggia', 'percorso'], GIRO = [14, 7, 3], ONDA = [4.5, 2.8, 1.5];       // secondi per un giro o un'ondata: lenta, media, veloce
+  const PASSO = [0.7, 1.5, 3], VOLTATA = 0.8;                // percorso: caselle al secondo, e secondi per girarsi in fondo
+  // da che parte sta il «davanti» dei disegni che ne hanno uno (gradi, 90 = in basso); per gli altri, in alto
+  const FRONTE = { 'oggetto:carro': 90 };
+  let motoDi = o => o.mov && MOTI.includes(o.mov.tipo) && (o.mov.tipo !== 'percorso' || Array.isArray(o.mov.pts) && o.mov.pts.length > 1) ? o.mov.tipo : '';
+  let velDi = o => Math.max(1, Math.min(3, Math.round(+(o.mov && o.mov.vel) || 2)));
+  let fermoPerScelta = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+  // la mappa come si disegna sullo schermo: senza gli oggetti in movimento
+  let senzaMossi = p => fermoPerScelta() || !p.ogg.some(motoDi) ? p : { ...p, ogg: p.ogg.filter(o => !motoDi(o)) };
+  // il percorso: punti [dx, dy] rispetto all'oggetto (spostandolo, la strada lo segue). Le lunghezze si contano una volta sola
+  const misure = new WeakMap();
+  let stradaDi = (pts, giro) => {
+    let m = misure.get(pts);
+    if (!m || m.giro !== giro) {
+      const q = giro ? [...pts, pts[0]] : pts, a = [0];
+      for (let i = 1; i < q.length; i++) a.push(a[i - 1] + Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]));
+      misure.set(pts, m = { q, a, lungo: a[a.length - 1], giro });
+    }
+    return m;
+  };
+  // dove si è dopo d caselle di strada, e verso dove si guarda (gradi)
+  let lungoStrada = (m, d) => {
+    let lo = 0, hi = m.a.length - 2; while (lo < hi) { const n = (lo + hi + 1) >> 1; if (m.a[n] <= d) lo = n; else hi = n - 1; }
+    const p = m.q[lo], q = m.q[lo + 1], k = Math.max(0, Math.min(1, (d - m.a[lo]) / (m.a[lo + 1] - m.a[lo] || 1)));
+    // la direzione si prende su un tratto un po' lungo, se no il disegno a mano fa tremare l'oggetto
+    const su = x => { let i = 0; while (i < m.a.length - 2 && m.a[i + 1] < x) i++; const t = (x - m.a[i]) / (m.a[i + 1] - m.a[i] || 1); return [m.q[i][0] + (m.q[i + 1][0] - m.q[i][0]) * t, m.q[i][1] + (m.q[i + 1][1] - m.q[i][1]) * t]; };
+    const da = su(Math.max(0, d - 0.4)), a = su(Math.min(m.lungo, d + 0.4));
+    return { x: p[0] + (q[0] - p[0]) * k, y: p[1] + (q[1] - p[1]) * k, ang: Math.atan2(a[1] - da[1], a[0] - da[0]) * 180 / Math.PI };
+  };
+  // i punti sulla strada: «aspetta» ferma per s secondi; «accelera» e «rallenta» cambiano passo fino al punto seguente
+  const PUNTI = { aspetta: 1, accelera: 2.2, rallenta: 0.45 }, SFUMA = 0.8;          // moltiplicatore del passo; caselle per passare da un passo all'altro
+  const orari = new WeakMap(), SENZA = [];
+  // l'orario di un viaggio: a che secondo si è a quante caselle. Si conta una volta per strada, punti e velocità
+  let orarioDi = (m, punti, passo) => {
+    let perStrada = orari.get(punti); if (!perStrada) orari.set(punti, perStrada = new WeakMap());
+    let per = perStrada.get(m); if (!per) perStrada.set(m, per = new Map());
+    let q = per.get(passo); if (q) return q;
+    const p = punti.map(x => ({ d: x.u * m.lungo, k: PUNTI[x.tipo], s: x.tipo === 'aspetta' ? x.s : 0 })).sort((a, b) => a.d - b.d);
+    const t = [0], d = [0]; let ora = 0, qui = 0, i = 0, k = 1, prima = 1, cambio = 0;
+    while (qui < m.lungo - 1e-6 || i < p.length) {
+      if (i < p.length && p[i].d <= qui + 1e-6) { if (p[i].s) { ora += p[i].s; t.push(ora); d.push(qui); } prima = k; k = p[i].k; cambio = qui; i++; continue; }
+      const fino = Math.min(m.lungo, i < p.length ? p[i].d : m.lungo, qui + 0.1), v = passo * (prima + (k - prima) * Math.min(1, ((qui + fino) / 2 - cambio) / SFUMA));
+      ora += (fino - qui) / v; qui = fino; t.push(ora); d.push(qui);
+    }
+    per.set(passo, q = { t, d, durata: ora || 1 });
+    return q;
+  };
+  let alSecondo = (q, t) => {
+    let lo = 0, hi = q.t.length - 2; while (lo < hi) { const n = (lo + hi + 1) >> 1; if (q.t[n] <= t) lo = n; else hi = n - 1; }
+    if (hi < 0) return 0;
+    return q.d[lo] + (q.d[lo + 1] - q.d[lo]) * Math.max(0, Math.min(1, (t - q.t[lo]) / (q.t[lo + 1] - q.t[lo] || 1)));
+  };
+  let sullaStrada = (o, t) => {
+    const giro = !!o.mov.giro, m = stradaDi(o.mov.pts, giro), q_ = orarioDi(m, o.mov.punti || SENZA, PASSO[velDi(o) - 1]), T1 = q_.durata;
+    let d, indietro = 0;                                      // indietro: 0 = va, 1 = torna, in mezzo si sta girando
+    if (giro) d = alSecondo(q_, t % T1);
+    else {
+      const k = t % (2 * (T1 + VOLTATA));
+      if (k < T1) d = alSecondo(q_, k);
+      else if (k < T1 + VOLTATA) { d = m.lungo; indietro = (k - T1) / VOLTATA; }
+      else if (k < 2 * T1 + VOLTATA) { d = alSecondo(q_, 2 * T1 + VOLTATA - k); indietro = 1; }      // il ritorno è l'andata a rovescio
+      else { d = 0; indietro = 1 + (k - 2 * T1 - VOLTATA) / VOLTATA; }
+    }
+    const q = lungoStrada(m, d), r = o.mov.volta === false ? o.r || 0 : q.ang + indietro * 180 - (FRONTE[o.t] ?? -90) + (o.r || 0) - (o.mov.r0 || 0);
+    return { ...o, x: o.x + q.x, y: o.y + q.y, r };
+  };
+  let mossoA = (o, t) => {                                   // dov'è e come è girato l'oggetto al secondo t
+    const v = velDi(o) - 1;
+    if (motoDi(o) === 'percorso') return sullaStrada(o, t);
+    if (motoDi(o) === 'gira') return { ...o, r: (o.r || 0) + (t / GIRO[v] % 1) * 360 };
+    const a = (t / ONDA[v]) * 2 * Math.PI + o.x * 1.7 + o.y * 2.3;                     // ognuno per conto suo
+    return { ...o, x: o.x + 0.05 * Math.cos(a * 0.5), y: o.y + 0.07 * Math.sin(a), r: (o.r || 0) + 3 * Math.sin(a * 0.5 + 1) };
+  };
+  // le parti mobili da portare al tavolo: per ognuna un'immagine piccola (dritta e senza ombra, con i colori dell'atmosfera) e come si muove
+  let mosse = cella => P.ogg.filter(o => motoDi(o) && !o.segreto && !nascosto(P, o)).slice(0, 60).map(o => {
+    const s = figurina(o, cella); if (!s) return null;
+    // le sue luci (fuochi, torce, lanterne): al tavolo si muovono con lui. Posto rispetto al centro, come se fosse dritto
+    const luci = fuochi({ ...P, ogg: [{ ...o, r: 0 }] }).filter(l => l.di).map(l => ({ dx: +(l.x - o.x).toFixed(2), dy: +(l.y - o.y).toFixed(2), r: l.r, col: l.col }));
+    const buio = Math.max(quantoNotteDi(P), P.fx.on ? P.fx.buio : 0);
+    return { t: o.t, x: o.x, y: o.y, r: o.r || 0, liv: liv(o), mov: o.mov, ...(luci.length ? { luci, buio: +buio.toFixed(2), din: !(P.fx.on && !P.fx.dinamiche) } : {}), ...s };
+  }).filter(Boolean).sort((a, b) => a.liv - b.liv);
+  let quantoNotteDi = p => Math.min(1, ((p.atm && p.atm.notte) || 0) / 0.75);
+  let figurina = (o, cella) => {
+    const def = OGG[o.t], cat = catalogo.find(q => q.id === o.t), ed = EDIF[o.t], k = o.s || 1;
+    const im = cat && !def && !ed ? immagine(cat.file) : null;
+    if (im && !(im.complete && im.naturalWidth)) return null;
+    if (!def && !ed && !im) return null;
+    const lato = ed ? Math.max(o.cw || ed.cw, o.ch || ed.ch) * k : (def ? def.w : cat.w) * k;
+    const alta = im ? lato * im.naturalHeight / im.naturalWidth : lato;
+    const spazio = Math.max(lato, alta) * (im ? 1.05 : 1.6) + 0.2, z = Math.max(8, Math.min(cella, 384 / spazio)), n = Math.ceil(spazio * z);
+    const c = document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d'), prima = D;
+    try {
+      D = { ...P, w: n / z, h: n / z, atm: P.atm && { ...P.atm, vign: 0 } };
+      g.save(); g.translate(n / 2, n / 2);
+      if (ed) edificio(g, z, { ...o, ombra: true }, 1);
+      else if (def) { g.scale(z * lato, z * lato); def.d(g, o); }
+      else g.drawImage(im, -lato * z / 2, -alta * z / 2, lato * z, alta * z);
+      g.restore();
+      const forma = document.createElement('canvas'); forma.width = forma.height = n; forma.getContext('2d').drawImage(c, 0, 0);
+      atmosfera(g, z, 0, 0);
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(forma, 0, 0);
+    } finally { D = prima; }
+    // si ritaglia il vuoto, lasciando il centro al centro
+    const a = g.getImageData(0, 0, n, n).data; let mx = 0, my = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (a[(y * n + x) * 4 + 3] > 8) { mx = Math.max(mx, Math.abs(x + 0.5 - n / 2)); my = Math.max(my, Math.abs(y + 0.5 - n / 2)); }
+    if (!mx) return null;
+    const w = Math.min(n, Math.ceil(mx) * 2), h = Math.min(n, Math.ceil(my) * 2), q = document.createElement('canvas'); q.width = w; q.height = h;
+    q.getContext('2d').drawImage(c, -(n - w) / 2, -(n - h) / 2);
+    return { w: +(w / z).toFixed(3), h: +(h / z).toFixed(3), img: q.toDataURL('image/webp', 0.9) };
+  };
+  let tMoto = 0, telaMoto = null, ultimoMoto = 0;
+  function muoviOggetti() {
+    cancelAnimationFrame(tMoto); tMoto = 0;
+    const serve = radice && !radice.hidden && cv && !fermoPerScelta() && (PV || P).ogg.some(motoDi);
+    if (!serve) { if (telaMoto) telaMoto.remove(); telaMoto = null; return; }
+    if (!telaMoto || !telaMoto.isConnected) { telaMoto = document.createElement('canvas'); telaMoto.className = 'mmMoto'; telaMoto.setAttribute('aria-hidden', 'true'); telaMoto.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; cv.after(telaMoto); }
+    disegnaMossi();
+    const giro = ora => { tMoto = requestAnimationFrame(giro); if (ora - ultimoMoto < 30 || !radice || radice.hidden) return; ultimoMoto = ora; disegnaMossi(); };   // 30 al secondo: basta e consuma meno
+    tMoto = requestAnimationFrame(giro);
+  }
+  function disegnaMossi() {
+    if (!telaMoto || !cv.width) return;
+    if (telaMoto.width !== cv.width || telaMoto.height !== cv.height) { telaMoto.width = cv.width; telaMoto.height = cv.height; }
+    const g = telaMoto.getContext('2d'), d = cv.width / cv.getBoundingClientRect().width || 1, { x, y, z } = vista, t = Date.now() / 1000;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, telaMoto.width, telaMoto.height); g.setTransform(d, 0, 0, d, 0, 0);
+    const prima = D, tela = ctx, doc = PV || P;
+    const sc = sel && sel.k === 'ogg' ? P.ogg[sel.i] : null, strade = doc.ogg.filter(o => motoDi(o) === 'percorso' && !nascosto(doc, o));
+    try {
+      // il posto di partenza, in trasparenza: è lì che si clicca per sceglierlo
+      if (strade.length) { g.save(); g.globalAlpha = 0.35; D = { ...doc, ogg: strade }; disegnaOggetti(g, z, x, y, [0, 1, 2, 3]); g.restore(); }
+      if (sc && motoDi(sc) === 'percorso') { const m = stradaDi(sc.mov.pts, !!sc.mov.giro); disegnaStrada(g, m.q.map(([a, b]) => [x + (sc.x + a) * z, y + (sc.y + b) * z])); }
+      D = { ...doc, ogg: doc.ogg.filter(motoDi).map(o => mossoA(o, t)) };
+      // di notte l'alone di fuochi e lanterne va con loro (nel disegno della mappa non ci sono: sono in movimento)
+      if (quantoNotteDi(doc)) for (const f of fuochi({ ...D, luci: [] })) {
+        const cx = x + f.x * z, cy = y + f.y * z, gr = g.createRadialGradient(cx, cy, 0, cx, cy, f.r * z);
+        gr.addColorStop(0, 'rgba(255,175,80,.34)'); gr.addColorStop(0.45, 'rgba(255,160,60,.18)'); gr.addColorStop(1, 'rgba(255,160,60,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, f.r * z, 0, 7); g.fill();
+      }
+      disegnaOggetti(g, z, x, y, [0, 1, 2, 3]);
+      D = prima;
+      if (sc && motoDi(sc) === 'percorso') disegnaPuntiStrada(g, sc, stradaDi(sc.mov.pts, !!sc.mov.giro));
+      // il segno di quello scelto va sopra, se no l'oggetto lo copre
+      ctx = g; const scelti = [sel, ...gruppo().map(s => ({ k: nomeSel(s.k), i: P[s.k].indexOf(s.o) }))].filter(s => s && s.k === 'ogg' && P.ogg[s.i] && motoDi(P.ogg[s.i]));
+      for (const s of scelti) evidenzia(s);
+      if (scelti.length && sel) disegnaManiglie();
+    } finally { D = prima; ctx = tela; }
+  }
+  let disegnaStrada = (g, punti) => {
+    g.save(); g.lineCap = g.lineJoin = 'round'; g.beginPath(); punti.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b));
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.setLineDash([8, 6]); g.stroke(); g.restore();
+  };
+  const SEGNO = { aspetta: ['#6b4ef0', 'Aspetta'], accelera: ['#2e8b57', 'Accelera'], rallenta: ['#c4701c', 'Rallenta'] };
+  // dove cade sullo schermo un punto a frazione u della strada dell'oggetto o
+  let postoSu = (o, m, u) => { const q = lungoStrada(m, u * m.lungo); return [vista.x + (o.x + q.x) * vista.z, vista.y + (o.y + q.y) * vista.z]; };
+  let disegnaPuntiStrada = (g, o, m) => {
+    g.save(); g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const p of o.mov.punti || []) {
+      const [x, y] = postoSu(o, m, p.u), col = SEGNO[p.tipo][0], testo = p.tipo === 'aspetta' ? '❚❚ ' + p.s + ' s' : p.tipo === 'accelera' ? '▲▲' : '▼', w = g.measureText(testo).width + 16;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 20); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+      g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = col; g.fill(); g.stroke();
+      g.beginPath(); g.roundRect(x - w / 2, y - 42, w, 22, 11); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillText(testo, x, y - 30);
+    }
+    g.restore();
+  };
+  // il clic sulla strada dell'oggetto scelto: un punto nuovo (menu), o uno che c'è (trascinato scorre lungo la strada, toccato riapre il menu)
+  let toccaStrada = e => {
+    const o = sel && sel.k === 'ogg' && P.ogg[sel.i]; if (!o || motoDi(o) !== 'percorso' || fermoPerScelta() || maniglia(e)) return false;
+    const m = stradaDi(o.mov.pts, !!o.mov.giro), r = cv.getBoundingClientRect(), tol = e.pointerType === 'touch' ? 22 : 10;
+    const vicino = ev => {                                  // il punto della strada più vicino al puntatore
+      const px = ev.clientX - r.left, py = ev.clientY - r.top; let meglio = { dist: Infinity, u: 0 };
+      for (let d = 0; d <= m.lungo; d += 0.1) { const [x, y] = postoSu(o, m, d / m.lungo), dist = Math.hypot(x - px, y - py); if (dist < meglio.dist) meglio = { dist, u: d / m.lungo }; }
+      return meglio;
+    };
+    const punti = o.mov.punti || [], px = e.clientX - r.left, py = e.clientY - r.top;
+    let i = punti.findIndex(p => { const [x, y] = postoSu(o, m, p.u); return Math.hypot(x - px, y - py) <= tol + 4 || Math.abs(px - x) <= 22 && Math.abs(py - (y - 31)) <= 13; });
+    const qui = vicino(e);
+    if (i < 0 && (qui.dist > tol || qui.u * m.lungo < 0.6)) return false;     // lontano dalla strada, o sull'oggetto stesso
+    let mosso = false;
+    const muovi_ = ev => {
+      if (ev.pointerId !== e.pointerId || i < 0 || !mosso && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 6) return;
+      if (!mosso) { mosso = true; punto(); }
+      o.mov = { ...o.mov, punti: o.mov.punti.map((p, n) => n === i ? { ...p, u: +vicino(ev).u.toFixed(4) } : p) }; salvaAuto(); disegnaMossi();
+    };
+    const su_ = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      cv.removeEventListener('pointermove', muovi_); cv.removeEventListener('pointerup', su_); cv.removeEventListener('pointercancel', su_);
+      if (ev.type === 'pointerup' && !mosso) apriMenuPunto(ev, i, i < 0 ? qui.u : punti[i].u);
+    };
+    cv.addEventListener('pointermove', muovi_); cv.addEventListener('pointerup', su_); cv.addEventListener('pointercancel', su_);
+    return true;
+  };
+  let apriMenuPunto = (ev, i, u) => {
+    chiudiMenuArea(true);
+    const o = sel && sel.k === 'ogg' && P.ogg[sel.i]; if (!o || motoDi(o) !== 'percorso') return;
+    const punti = o.mov.punti || [], c = punti[i];
+    const metti = (tipo, s) => {                             // il punto nuovo o cambiato; null = via
+      const altri = punti.filter((p, n) => n !== i), nuovo = tipo ? { u: +u.toFixed(4), tipo, ...(tipo === 'aspetta' ? { s } : {}) } : null;
+      cambiaMoto('percorso', 0, { punti: nuovo ? [...altri, nuovo].slice(-30) : altri });
+      return nuovo ? altri.length : -1;
+    };
+    const voce = (tipo) => el('button', { type: 'button', role: 'menuitem', class: c && c.tipo === tipo ? 'attivo' : '', onclick: () => { const n = metti(tipo, c && c.s || 2); if (tipo === 'aspetta') apriMenuPunto(ev, n, u); else chiudiMenuArea(true); }, text: (tipo === 'aspetta' ? '❚❚  ' : tipo === 'accelera' ? '▲▲  ' : '▼  ') + T(SEGNO[tipo][1]) });
+    mettiPannello(ev, el('div', { class: 'mmCtx', role: 'menu' },
+      voce('aspetta'),
+      c && c.tipo === 'aspetta' ? el('div', { class: 'mmCtxH', text: T('Secondi di attesa') }) : null,
+      c && c.tipo === 'aspetta' ? el('div', { class: 'mmCtxQ', role: 'group', 'aria-label': T('Secondi di attesa') }, [1, 2, 5, 10].map(s => el('button', { type: 'button', class: c.s === s ? 'attivo' : '', 'aria-pressed': String(c.s === s), onclick: () => { metti('aspetta', s); chiudiMenuArea(true); }, text: s + ' s' }))) : null,
+      voce('accelera'), voce('rallenta'),
+      c ? el('hr') : null, c ? el('button', { type: 'button', role: 'menuitem', onclick: () => { metti(null); chiudiMenuArea(true); }, text: T('Togli il punto') }) : null));
+  };
+  // «Fermo» toglie il movimento; il percorso disegnato resta da parte se si passa a «Gira» o «Ondeggia»
+  function cambiaMoto(tipo, vel, altro) {
+    cambiaOgg(q => { if (tipo === '') delete q.mov; else q.mov = { ...q.mov, ...altro, tipo: tipo || motoDi(q), vel: vel || velDi(q) }; });
+  }
+  // dal tratto a mano libera ai punti del percorso: parte dal centro dell'oggetto, senza tremolii
+  let lisciaStrada = (o, tratto) => {
+    let pts = [[0, 0]];
+    for (const p of tratto) { const q = [p.x - o.x, p.y - o.y], u = pts[pts.length - 1]; if (Math.hypot(q[0] - u[0], q[1] - u[1]) > 0.25) pts.push(q); }
+    for (let n = 0; n < 3; n++) pts = pts.map((p, i) => !i || i === pts.length - 1 ? p : [(pts[i - 1][0] + 2 * p[0] + pts[i + 1][0]) / 4, (pts[i - 1][1] + 2 * p[1] + pts[i + 1][1]) / 4]);
+    const salto = Math.ceil(pts.length / 400);
+    return pts.filter((p, i) => i % salto === 0 || i === pts.length - 1).map(([a, b]) => [+a.toFixed(2), +b.toFixed(2)]);
+  };
+  // il modo «disegna la strada»: un velo sopra la mappa prende il prossimo trascinamento (mouse o dito). Esc o «Annulla» lasciano tutto com'era
+  let chiudiStrada = null;
+  function chiediStrada() {
+    if (chiudiStrada) chiudiStrada();
+    const o = sel && sel.k === 'ogg' && P.ogg[sel.i]; if (!o) return;
+    const velo = document.createElement('canvas'); velo.className = 'mmStradaVelo'; velo.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;z-index:3';
+    const cartello = el('div', { class: 'mmStradaCartello', role: 'status' }, el('span', { text: T('Disegna la strada trascinando, col mouse o col dito.') }), el('button', { type: 'button', text: T('Annulla'), onclick: () => chiudiStrada() }));
+    cv.parentNode.append(velo, cartello);
+    const d = window.devicePixelRatio || 1, r = cv.getBoundingClientRect(); velo.width = r.width * d; velo.height = r.height * d;
+    const g = velo.getContext('2d'); g.scale(d, d);
+    let tratto = null, dito = null;
+    const punto_ = e => { const p = inCaselle(e); return { x: Math.max(0, Math.min(P.w, p.x)), y: Math.max(0, Math.min(P.h, p.y)) }; };
+    const mostraTratto = () => { g.clearRect(0, 0, r.width, r.height); disegnaStrada(g, [o, ...tratto].map(p => [vista.x + p.x * vista.z, vista.y + p.y * vista.z])); };
+    velo.addEventListener('pointerdown', e => { if (dito !== null || e.button > 0) return; e.preventDefault(); dito = e.pointerId; try { velo.setPointerCapture(dito); } catch { } tratto = [punto_(e)]; mostraTratto(); });
+    velo.addEventListener('pointermove', e => { if (e.pointerId !== dito) return; tratto.push(punto_(e)); mostraTratto(); });
+    velo.addEventListener('pointercancel', e => { if (e.pointerId !== dito) return; dito = null; tratto = null; g.clearRect(0, 0, r.width, r.height); });
+    velo.addEventListener('pointerup', e => {
+      if (e.pointerId !== dito) return; dito = null; tratto.push(punto_(e));
+      const pts = lisciaStrada(o, tratto), lungo = pts.reduce((n, p, i) => i ? n + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0, 0);
+      if (lungo < 0.8) { tratto = null; g.clearRect(0, 0, r.width, r.height); return; }      // un clic per sbaglio: si riprova
+      // finisce dove è cominciata: allora va in tondo
+      const fine = pts[pts.length - 1];
+      chiudiStrada(); cambiaMoto('percorso', 0, { pts, punti: [], r0: o.r || 0, giro: lungo > 3 && Math.hypot(fine[0], fine[1]) < 1 });
+    });
+    const esc = e => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); chiudiStrada(); };
+    addEventListener('keydown', esc, true);
+    chiudiStrada = () => { removeEventListener('keydown', esc, true); velo.remove(); cartello.remove(); chiudiStrada = null; };
+  }
   let inCoda = 0;                                          // più richieste nello stesso fotogramma diventano un ridisegno solo
   function programma() { if (!inCoda) inCoda = requestAnimationFrame(() => { inCoda = 0; ridisegna(); }); }
   function ridisegna() {
@@ -1420,7 +1674,7 @@
     if (!r.width || !r.height) return;                   // editor chiuso: non c'è niente su cui disegnare
     if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
     ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#26282c'; ctx.fillRect(0, 0, r.width, r.height);
-    D = conPorteAperte(PV || P);
+    D = senzaMossi(conPorteAperte(PV || P));
     const { x: ox, y: oy, z } = vista;
     if (inMoto && foto && costo > VELOCE) disegnaInMoto(r, d);
     else { const da = performance.now(); disegnaMappa(ctx, z, ox, oy, r.width, r.height); ctx.getImageData(0, 0, 1, 1); costo = performance.now() - da; scatta(r, d); tieniSotto(r, d); if (costo > VELOCE) prepara(sotto && sotto.grezza === versione ? 250 : 60); }
@@ -1446,6 +1700,7 @@
     if (trascina && trascina.tipo === 'riquadro' && trascina.mosso) { const { a, b } = trascina; ctx.save(); ctx.fillStyle = 'rgba(143,116,255,.14)'; ctx.strokeStyle = '#8f74ff'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.fillRect(ox + a.x * z, oy + a.y * z, (b.x - a.x) * z, (b.y - a.y) * z); ctx.strokeRect(ox + a.x * z, oy + a.y * z, (b.x - a.x) * z, (b.y - a.y) * z); ctx.restore(); }
     if (areaSel) { ctx.save(); ctx.fillStyle = 'rgba(255,210,74,.14)'; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2; ctx.setLineDash([8, 5]); const q = areaSel; ctx.fillRect(ox + q.x0 * z, oy + q.y0 * z, (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); ctx.strokeRect(ox + q.x0 * z, oy + q.y0 * z, (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); ctx.restore(); }
     if (dimTerr) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(ox + dimTerr.x * z + 0.5, oy + dimTerr.y * z + 0.5, dimTerr.w * z, dimTerr.h * z); }
+    muoviOggetti();
   }
   // ---- spostare e ingrandire ----
   // Ridisegnare la mappa intera a ogni movimento è troppo lento (su un telefono quasi un secondo): mentre ci si muove
@@ -1499,7 +1754,7 @@
     if (!cv || !radice || radice.hidden) return;
     if (dita.size || trascina) return prepara(300);         // col dito o il tasto giù non si ruba tempo al movimento
     const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
-    D = conPorteAperte(PV || P);
+    D = senzaMossi(conPorteAperte(PV || P));
     let pronte = 0; for (const i of immagini.values()) if (i.complete) pronte++;
     const f = JSON.stringify([D, pronte, mieVer, catalogo.length]); if (f !== firma) { firma = f; versione++; }
     if (rifaiSotto()) return prepara(60);
@@ -1595,7 +1850,7 @@
   let sosta = 0;
   function inSpostamento() {
     togliVelina();
-    if (foto && !inMoto && costo > VELOCE && durataSotto < 400) { D = conPorteAperte(PV || P); rifaiSotto(); }
+    if (foto && !inMoto && costo > VELOCE && durataSotto < 400) { D = senzaMossi(conPorteAperte(PV || P)); rifaiSotto(); }
     if (foto) inMoto = true; clearTimeout(fineMoto); programma();
     // ci si ferma un attimo senza lasciare: se nella foto manca qualcosa, si disegna per bene
     clearTimeout(sosta); sosta = setTimeout(() => { if (inMoto && foto && costo > VELOCE && trascina && trascina.tipo === 'pan' && !tuttaNellaFoto(foto.W, foto.H) && !coperta(cv.getBoundingClientRect())) { inMoto = false; nitida(); } }, 220);
@@ -1928,7 +2183,18 @@
       semplice.querySelector('button').focus(); return;
     }
     const o = P.ogg[sel.i];
-    const m = el('div', { class: 'mmCtx', role: 'menu' },
+    // il movimento: il menu resta aperto, così si vede subito e si sceglie la velocità
+    const scelta = (testo, attivo, fn) => el('button', { type: 'button', class: attivo ? 'attivo' : '', 'aria-pressed': String(attivo), onclick: () => { fn(); apriMenuOgg(ev); const b = radice.querySelector('.mmCtx .mmMotoRiga .attivo'); if (b) b.focus(); }, text: T(testo) });
+    const moto = [el('div', { class: 'mmCtxH', text: T('Movimento') }),
+      el('div', { class: 'mmCtxQ mmMotoRiga', role: 'group', 'aria-label': T('Movimento') }, [['', 'Fermo'], ['gira', 'Gira'], ['percorso', 'Percorso'], ['ondeggia', 'Ondeggia']].map(([id, n]) => id === 'percorso' && !(o.mov && o.mov.pts && o.mov.pts.length > 1)
+        ? el('button', { type: 'button', 'aria-pressed': 'false', onclick: fai(chiediStrada), text: T(n) }) : scelta(n, motoDi(o) === id, () => cambiaMoto(id)))),
+      motoDi(o) ? el('div', { class: 'mmCtxQ', role: 'group', 'aria-label': T('Velocità') }, ['Lenta', 'Media', 'Veloce'].map((n, i) => scelta(n, velDi(o) === i + 1, () => cambiaMoto(motoDi(o), i + 1)))) : null,
+      motoDi(o) === 'percorso' ? el('div', { class: 'mmCtxQ', role: 'group', 'aria-label': T('Percorso') }, [[false, 'Avanti e indietro'], [true, 'In giro']].map(([v, n]) => scelta(n, !!o.mov.giro === v, () => cambiaMoto('percorso', 0, { giro: v })))) : null,
+      motoDi(o) === 'percorso' ? el('button', { type: 'button', role: 'menuitem', 'aria-pressed': String(o.mov.volta !== false), onclick: () => { cambiaMoto('percorso', 0, { volta: o.mov.volta === false }); apriMenuOgg(ev); } }, (o.mov.volta !== false ? '✓ ' : '') + T('Si gira verso dove va')) : null,
+      motoDi(o) === 'percorso' ? el('button', { type: 'button', role: 'menuitem', onclick: fai(chiediStrada), text: T('Ridisegna la strada') }) : null,
+      motoDi(o) === 'percorso' && !fermoPerScelta() ? el('div', { class: 'mmMotoNota', text: T('Tocca la strada per aggiungere attese, accelerazioni e rallentamenti.') }) : null,
+      motoDi(o) && fermoPerScelta() ? el('div', { class: 'mmMotoNota', text: T('Qui resta fermo: il dispositivo chiede di ridurre il movimento.') }) : null];
+    const m = el('div', { class: 'mmCtx', role: 'menu' }, moto,
       el('div', { class: 'mmCtxH', text: T('Livello') }),
       el('div', { class: 'mmCtxQ', role: 'group' }, LIVELLI.map((n, i) => el('button', { type: 'button', class: i === liv(o) ? 'attivo' : '', 'aria-pressed': String(i === liv(o)), onclick: fai(() => metLivello(i)), text: T(n) }))),
       el('button', { type: 'button', role: 'menuitem', onclick: fai(() => duplica()) }, T('Duplica'), el('small', { class: 'mmTasto', text: 'Ctrl+D' })),
@@ -2132,6 +2398,7 @@
     }
     giuPunto = -1;
     if (api.tel && api.tel.chiudiSopra()) { trascina = { tipo: 'fermo' }; return; }
+    if (!PV && strum === 'seleziona' && e.button === 0 && !spazio && toccaStrada(e)) { chiudiMenuArea(true); trascina = { tipo: 'fermo' }; return; }
     // con «Seleziona» trascinando col destro si scelgono tutti gli elementi nel riquadro
     if (e.button === 2 && strum === 'seleziona' && !spazio && !PV) { chiudiMenuArea(); trascina = riquadro(e, true); return; }
     // altrimenti destro, centrale o Spazio spostano la vista (l'area scelta e il suo menu restano)
@@ -2462,7 +2729,8 @@
   // senzaPorte: per «Apri come scena», dove le porte le disegna il tavolo (chiuse o aperte)
   // quello che va nell'immagine (anche stampata): muri tagliati dalle porte, senza trappole né segni
   function datiImmagine(senzaPorte) {
-    return { ...P, muri: muriTagliati(), ogg: P.ogg.filter(o => !o.segreto), porte: (senzaPorte ? P.porte.filter(m => m.segreta) : P.porte).map(m => ({ ...m, sp: spessoreSotto(m, P.muri) })) };
+    // «per la scena» (senzaPorte) gli oggetti in movimento non si dipingono: al tavolo li disegna mappa-moto.js, sopra l'immagine
+    return { ...P, muri: muriTagliati(), ogg: P.ogg.filter(o => !o.segreto && !(senzaPorte && motoDi(o))), porte: (senzaPorte ? P.porte.filter(m => m.segreta) : P.porte).map(m => ({ ...m, sp: spessoreSotto(m, P.muri) })) };
   }
   // disegna la mappa su una tela qualsiasi: z pixel a casella, l'angolo in (ox, oy)
   function disegnaPer(c, z, ox, oy, W, H) { D = datiImmagine(); disegnaMappa(c, z, ox, oy, W, H); D = P; }
@@ -2501,8 +2769,8 @@
       ...(perScena && P.libera ? { libre_senza_griglia: true } : {}),
       ...(P.esa && !P.libera ? { libre_griglia: { forma: 6, rot: P.esa.rot, x: P.esa.x || 0, y: P.esa.y || 0 } } : {}),
       ...(perScena ? { libre_disegno_scena: true, libre_notte: !!(P.atm && P.atm.notte > 0) } : {}),
-      lights: (P.fx.on && !P.fx.dinamiche ? [] : fuochi(P)).map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
-      ...(perScena ? { libre_ombre: oggettiAlti() } : {}),
+      lights: (P.fx.on && !P.fx.dinamiche ? [] : fuochi(P).filter(l => !(perScena && l.di && motoDi(l.di)))).map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
+      ...(perScena ? { libre_ombre: oggettiAlti(), libre_mosse: mosse(cella) } : {}),
       environment: { baked_lighting: true, ambient_light: 'ffffffff' }, image: c.toDataURL('image/png').split(',')[1]
     };
   }
@@ -2518,7 +2786,7 @@
     const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillRect(0, 0, c.width, c.height);
     sagomine.set(cat.file, u = c.toDataURL('image/png')); return u;
   };
-  let oggettiAlti = () => P.ogg.map(o => {
+  let oggettiAlti = () => P.ogg.filter(o => !motoDi(o)).map(o => {
     const cat = catalogo.find(k => k.id === o.t); if (!cat || o.segreto || nascosto(P, o) || liv(o) > 1 || !aTerra(o, cat) && !eFiamma(o)) return null;
     const im = immagine(cat.file), w = cat.w * (o.s || 1), h = w * (im.naturalWidth ? im.naturalHeight / im.naturalWidth : 1);
     return { x: o.x, y: o.y, w, h, a: (o.r || 0) * Math.PI / 180, alt: altezza(o, cat), f: cat.file.startsWith('data:') ? sagomina(cat) || undefined : cat.file };
@@ -2575,7 +2843,7 @@
       if (typeof scenaDaUvtt !== 'function' || document.documentElement.classList.contains('vista-giocatore')) throw new Error(T('Qui non si possono creare scene.'));
       const nome = String(opz.nome || 'mappa').slice(0, 40);
       const nuova = newScene(nome, 'map');
-      let alti = [], notte = false; try { const d = JSON.parse(testo); alti = d.libre_ombre || []; notte = !!d.libre_notte; } catch { }
+      let alti = [], notte = false, mobili = [], celle = 0; try { const d = JSON.parse(testo); alti = d.libre_ombre || []; notte = !!d.libre_notte; mobili = d.libre_mosse || []; celle = d.resolution.map_size.x; } catch { }
       await scenaDaUvtt(new File([testo], nome + '.dd2vtt'), nuova);
       if (typeof reload === 'function') await reload();    // l'immagine compare subito nella scheda Immagini
       let sc = scenes.find(s => s.id === opz.scena);
@@ -2587,8 +2855,17 @@
       const sagome = {}, nomeForma = f => { if (!f || !String(f).startsWith('data:')) return f; let h = 2166136261; for (let i = 0; i < f.length; i++) h = Math.imul(h ^ f.charCodeAt(i), 16777619); const n = 's:' + (h >>> 0).toString(36); sagome[n] = f; return n; };
       const ombre = alti.slice(0, 2000).map(o => ({ x: tondo(b.x + o.x * k), y: tondo(b.y + o.y * k), w: tondo(o.w * k), h: tondo(o.h * k), a: tondo(o.a), alt: tondo(o.alt * k), ...(o.f ? { f: nomeForma(o.f) } : {}) }));
       // sc.mm: cosa ha messo il map maker (immagine, muri e luci), per cambiare solo quello la volta dopo
-      const esa = nuova.mmForma, fatti = () => ({ ...(esa ? { esa: true } : {}), notte, img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre, sagome });
       if (sc && sc.bg && !sc.mm) sc = null;                // ha un'immagine sua, non del map maker: non si tocca
+      // parti mobili: le immagini una volta sola (due ingranaggi uguali ne usano una); chi c'era già resta come l'ha lasciato il master
+      const figure = {}, moto = mobili.map(m => {
+        const n = nomeForma(m.img); figure[n] = m.img; delete sagome[n];
+        const chi = `${m.t}|${m.x}|${m.y}`, era = sc && sc.mm && (sc.mm.moto || []).find(q => q.chi === chi);
+        const { img, ...resto } = m;
+        return { ...resto, id: era ? era.id : 'mo' + Math.random().toString(36).slice(2, 9), chi, f: n, ...(era ? { dx: era.dx, dy: era.dy, da: era.da, fermo: era.fermo } : {}) };
+      });
+      // le luci di quello che si muove: nella luce dinamica sono segnate (mo), e mappa-moto.js le sposta con l'oggetto
+      for (const m of moto) if (m.din) (m.luci || []).forEach((l, i) => { const meta = Math.min(200, Math.round(l.r * 5) / 10); nuova.luce.luci.push({ id: `lm${m.id}_${i}`, x: tondo(b.x + (m.x + l.dx) * k), y: tondo(b.y + (m.y + l.dy) * k), r: meta, rf: meta, col: l.col, fissa: true, mo: m.id, moi: i }); nuova.luce.ambiente = 'buio'; });
+      const esa = nuova.mmForma, fatti = () => ({ ...(moto.length ? { moto, figure, celle } : {}), ...(esa ? { esa: true } : {}), notte, img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre, sagome });
       if (!sc) { sc = nuova; for (let i = 1; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 28)} (${T('mappa')}${i > 1 ? ' ' + i : ''})`; sc.mm = fatti(); delete sc.mmImg; delete sc.mmForma; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
       await salvaCampagna(sc.id);
@@ -2640,7 +2917,7 @@
     d.atm = { notte: 0, ...(notte ? ATMOSFERE.find(a => a[0] === 'Notte')[1] : giorno || ATMOSFERE[0][1]) };
     // le immagini si caricano man mano che il disegno le chiede: si ridisegna finché non ne manca nessuna
     for (let giro = 0; giro < 4; giro++) {
-      conDocumento(d, () => immagineProgetto(true));
+      conDocumento(d, () => { immagineProgetto(true); mosse(64); });
       const mancano = [...immagini.values()].filter(i => i.serve && !i.complete);
       if (!mancano.length) break;
       await Promise.race([Promise.all(mancano.map(i => i.decode().catch(() => { }))), new Promise(ok => setTimeout(ok, 8000))]);
@@ -3416,7 +3693,9 @@
     aggiornaUI();
     adatta(); avviaCopie(); emetti('mapmaker.opened', { window: FINESTRA });
   }
-  function chiudi() { if (SOLA) return; if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); if (window.SuDisco) window.SuDisco.attendi().then(() => window.close()); else window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
+  function chiudi() { if (SOLA) return; if (chiudiStrada) chiudiStrada(); if (radice && !radice.hidden) { emetti('mapmaker.closed', { window: FINESTRA }); clearInterval(tCopie); copia('chiusura'); const b = radice.querySelector('.mmCopie'); if (b) b.remove(); } if (FINESTRA && radice && !radice.hidden) { scrivi(); if (window.SuDisco) window.SuDisco.attendi().then(() => window.close()); else window.close(); return; } if (api.gen && radice && !radice.hidden) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } if (radice) radice.hidden = true; }
+  // il conto dei movimenti serve anche al tavolo (mappa-moto.js)
+  window.LibreMoto = { dove: (o, t) => mossoA(o, t), fermoPerScelta: () => fermoPerScelta() };
   const api = {
     T, el, OGG, EDIF, TERRENI, vie: p => campioniVie(p), suVia: (v, x, y, m) => suVia(v, x, y, m), dipinto: t => dipinto(t), idTer: (p, v) => idTer(v, p), terA: (p, x, y) => terA(p, x, y), esaScopri: (p, i) => esaScopri(p, i), texBase: () => terreniCat.filter(t => t.tipo === 'base'), eAcqua(p, v) { if (v === 6) return true; if (!(v >= 100) || !p.tex) return false; const t = terreniCat.find(x => x.id === p.tex[v]); return !!(t && t.blocca); }, get P() { return P; }, get catalogo() { return catalogo; }, ridisegna: () => ridisegna(), aggiornaUI: () => aggiornaUI(), avviso: t => avviso(t), distSeg, vista: () => vista, TETTI,
     esponi(f, opzioni) { for (const [k, v] of Object.entries(f)) funzioni['gen.' + k] = v; interni.generatori = opzioni; if (interni.pronti) interni.pronti(); },
@@ -3455,6 +3734,9 @@
     livNuovo: [() => livNuovo, v => { livNuovo = v; }], muovi: [() => muovi, v => { muovi = v; }], su: [() => su, v => { su = v; }], rotella: [() => rotella, v => { rotella = v; }],
     tasto: [() => tasto, v => { tasto = v; }], muriTagliati: [() => muriTagliati, v => { muriTagliati = v; }], spPorta: [() => spPorta, v => { spPorta = v; }], campioniVie: [() => campioniVie, v => { campioniVie = v; }], suVia: [() => suVia, v => { suVia = v; }], immagineProgetto: [() => immagineProgetto, v => { immagineProgetto = v; }], uvtt: [() => uvtt, v => { uvtt = v; }],
     esporta: [() => esporta, v => { esporta = v; }], programmaVivo: [() => programmaVivo, v => { programmaVivo = v; }], applica: [() => applica, v => { applica = v; }], ricevi: [() => ricevi, v => { ricevi = v; }],
+    fermoPerScelta: [() => fermoPerScelta, v => { fermoPerScelta = v; }], senzaMossi: [() => senzaMossi, v => { senzaMossi = v; }], mossoA: [() => mossoA, v => { mossoA = v; }], motoDi: [() => motoDi, v => { motoDi = v; }], velDi: [() => velDi, v => { velDi = v; }], muoviOggetti: [() => muoviOggetti, v => { muoviOggetti = v; }], disegnaMossi: [() => disegnaMossi, v => { disegnaMossi = v; }], mosse: [() => mosse, v => { mosse = v; }], figurina: [() => figurina, v => { figurina = v; }], quantoNotteDi: [() => quantoNotteDi, v => { quantoNotteDi = v; }], cambiaMoto: [() => cambiaMoto, v => { cambiaMoto = v; }],
+    stradaDi: [() => stradaDi, v => { stradaDi = v; }], lungoStrada: [() => lungoStrada, v => { lungoStrada = v; }], sullaStrada: [() => sullaStrada, v => { sullaStrada = v; }], disegnaStrada: [() => disegnaStrada, v => { disegnaStrada = v; }], lisciaStrada: [() => lisciaStrada, v => { lisciaStrada = v; }], chiediStrada: [() => chiediStrada, v => { chiediStrada = v; }],
+    orarioDi: [() => orarioDi, v => { orarioDi = v; }], alSecondo: [() => alSecondo, v => { alSecondo = v; }], postoSu: [() => postoSu, v => { postoSu = v; }], disegnaPuntiStrada: [() => disegnaPuntiStrada, v => { disegnaPuntiStrada = v; }], toccaStrada: [() => toccaStrada, v => { toccaStrada = v; }], apriMenuPunto: [() => apriMenuPunto, v => { apriMenuPunto = v; }],
     catalogoPronto: [() => catalogoPronto, v => { catalogoPronto = v; }], documentoSalvato: [() => documentoSalvato, v => { documentoSalvato = v; }], notteDoc: [() => notteDoc, v => { notteDoc = v; }], segnaAtmosfera: [() => segnaAtmosfera, v => { segnaAtmosfera = v; }], conDocumento: [() => conDocumento, v => { conDocumento = v; }], ora: [() => ora, v => { ora = v; }],
     giroCopie: [() => giroCopie, v => { giroCopie = v; }], avviaCopie: [() => avviaCopie, v => { avviaCopie = v; }], apriCopie: [() => apriCopie, v => { apriCopie = v; }], ripristina: [() => ripristina, v => { ripristina = v; }],
     salvaCampagna: [() => salvaCampagna, v => { salvaCampagna = v; }], nelBackup: [() => nelBackup, v => { nelBackup = v; }], inFinestra: [() => inFinestra, v => { inFinestra = v; }], avviso: [() => avviso, v => { avviso = v; }],
