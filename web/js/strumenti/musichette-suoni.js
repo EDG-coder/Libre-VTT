@@ -172,11 +172,28 @@
     ['quadra', 'Onda quadra (8 bit)', 0.68], ['triangolo', 'Onda triangolare (8 bit)', 0.99]];
   const NOTE = ['mel', 'mel2', 'acc', 'bas'];            // le parti con le note
   const PREDEFINITI = { mel: 'marimba', mel2: 'flauto', acc: 'pizzicato', bas: 'contrabbasso' };
-  const adatto = (k, s) => !!VOCI[s] && (k === 'acc' || s !== 'xilofono');
+  const adatto = (k, s) => Object.prototype.hasOwnProperty.call(VOCI, s) && (k === 'acc' || s !== 'xilofono');
   const scelto = (c, k) => (c.str && adatto(k, c.str[k]) ? c.str[k] : PREDEFINITI[k]);
   const VOL = { mel: 0.26, mel2: 0.2, acc: 0.1, bas: 0.28 };
   const volume = (c, k) => (c.vol && c.vol[k] >= 0 ? c.vol[k] / 100 : 1);
   const PARI = new Map(STRUMENTI.map(x => [x[0], x[2]]));
+  // Strumento importato: per ogni nota si prende il campione più vicino e lo si legge più in fretta o più piano.
+  function aggiungi(id, nome, zone) {
+    VOCI[id] = (o, t, m, d, v) => {
+      const z = zone.reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a)), r = Math.pow(2, (m - z.m) / 12);
+      metti(o, t, Math.min(d + 0.25, (z.x.length - 2) / r / SR), s => {
+        const p = s * SR * r, i = p | 0, f = p - i;
+        return v * 1.5 * (z.x[i] * (1 - f) + z.x[i + 1] * f || 0) * (s > d ? Math.exp(-(s - d) / 0.07) : 1);
+      });
+    };
+    PARI.set(id, 1); STRUMENTI.push([id, nome, 1]);
+  }
+  function togli(id) {
+    if (!id.startsWith('mio:')) return;
+    delete VOCI[id]; PARI.delete(id);
+    const i = STRUMENTI.findIndex(x => x[0] === id);
+    if (i >= 0) STRUMENTI.splice(i, 1);
+  }
   // una nota della parte «k»: più è acuta più è piano
   const suonaNota = (o, t, k, strumento, m, d, caso, forza = 1) =>
     VOCI[strumento](o, t, m, d, VOL[k] * PARI.get(strumento) * forza * Math.min(1, Math.pow(2, -(m - 76) / 16)), caso);
@@ -282,5 +299,5 @@
     for (let i = 0; i < campioni.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, campioni[i])) * 32767, true);
     return new Uint8Array(b.buffer);
   }
-  window.MusicaSuoni = { SR, BATTERIA, STRUMENTI, NOTE, PREDEFINITI, adatto, scelto, VOCI, passo, passi, rendi, assaggio, wav };
+  window.MusicaSuoni = { SR, BATTERIA, STRUMENTI, aggiungi, togli, NOTE, PREDEFINITI, adatto, scelto, VOCI, passo, passi, rendi, assaggio, wav };
 })();

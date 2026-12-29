@@ -39,7 +39,9 @@
   #musichette .muCorpo { padding: 10px; gap: 8px; }
   #musichette .muParti button { font-size: 12px; padding: 4px 2px; }
   #musichette .muVel { flex-basis: 100%; }
-  #musichette #muElenco { flex: 1 1 0; min-width: 0; }
+  #musichette #muElenco { flex: 1 1 120px; min-width: 0; }
+  #musichette .muStr { flex: 1 1 100%; }
+  #musichette .muStr select { flex: 1; min-width: 0; }
   #musichette #muLunghezze button, #musichette .muRiga button:not(.muGrande) { padding: 6px 10px; font-size: 13px; }
   #musichette .muOttave button { min-width: 38px; }
 }

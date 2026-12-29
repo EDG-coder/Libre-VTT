@@ -27,7 +27,7 @@
     out.ripeti = c.ripeti !== false;
     if (c.da) out.da = String(c.da).slice(0, 40);
     for (const [k] of PARTI) {
-      if (k !== 'bat') out.str[k] = S.scelto(c, k);
+      if (k !== 'bat') out.str[k] = c.str && /^mio:[a-z0-9]{1,12}$/.test(c.str[k]) ? c.str[k] : S.scelto(c, k);
       if (c.vol && intero(c.vol[k], 0, 150)) out.vol[k] = c.vol[k];
     }
     let tot = 0;
@@ -83,6 +83,9 @@
         <button id="muElimina" type="button" title="Elimina questa musichetta" aria-label="Elimina questa musichetta">⟦wastebasket⟧</button></div>
       <div class="muParti" role="tablist">${PARTI.map(([k, n], i) => `<button type="button" role="tab" data-parte="${i}">${n}</button>`).join('')}</div>
       <div class="muRiga"><label class="muStr">Strumento <select id="muStrumento"></select></label>
+        <button id="muImporta" type="button" title="Importa uno strumento dai tuoi file audio">Importa</button>
+        <button id="muTogliStr" type="button" title="Elimina questo strumento" aria-label="Elimina questo strumento">⟦wastebasket⟧</button>
+        <input id="muCampioni" type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" multiple hidden>
         <label class="muVel"><span class="muEti">Volume</span><input id="muVol" type="range" min="0" max="150" step="5" aria-label="Volume della parte"></label></div>
       <div id="muScorri" class="muScorri"><div id="muArea"><canvas id="muTela" aria-label="Griglia delle note"></canvas></div></div>
       <div class="muRiga"><span id="muLunghezze" class="muRiga"><button type="button" data-lung="1">Nota corta</button><button type="button" data-lung="2">Nota media</button><button type="button" data-lung="4">Nota lunga</button></span></div>
@@ -360,6 +363,7 @@
   const nomeFile = n => (n.replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'musichetta') + '.wav';
   // Il WAV entra nella scaletta; se la musichetta c'era già, prende il posto di quella vecchia (anche nelle scene).
   async function mettiInScaletta(c) {
+    await window.MusichetteStrumenti.pronti;
     const dati = S.wav(S.rendi(c));
     if (dati.length > MUSIC_MAX) throw new Error(T('La musichetta è troppo lunga: supera i 40 MB.'));
     const titolo = c.name || T('Musichetta'), chiave = (c.da ? c.da + '/' : '') + c.id;
@@ -426,9 +430,11 @@
     for (const id of ['muLunghezze', 'muOttave']) q(id).style.visibility = PARTI[st.parte][0] === 'bat' ? 'hidden' : '';
     comandiBattuta();
     const k = PARTI[st.parte][0], sel = q('muStrumento');
-    sel.closest('label').style.display = k === 'bat' ? 'none' : '';
+    sel.closest('label').style.display = q('muImporta').style.display = k === 'bat' ? 'none' : '';
+    q('muTogliStr').style.display = k !== 'bat' && S.scelto(st.c, k).startsWith('mio:') ? '' : 'none';
     if (k !== 'bat') {
-      sel.replaceChildren(...S.STRUMENTI.filter(x => S.adatto(k, x[0])).map(([id, nome]) => { const o = document.createElement('option'); o.value = id; o.textContent = nome; return o; }));
+      sel.replaceChildren(...S.STRUMENTI.filter(x => S.adatto(k, x[0])).map(([id, nome]) => { const o = document.createElement('option'); o.value = id; o.textContent = nome || T('Strumento importato');
+        if (id.startsWith('mio:')) o.setAttribute('data-noi18n', ''); return o; }));
       sel.value = S.scelto(st.c, k);
     }
     q('muVol').value = st.c.vol && st.c.vol[k] >= 0 ? st.c.vol[k] : 100;
@@ -459,8 +465,31 @@
     st.c.str = { ...S.PREDEFINITI, ...st.c.str, [k]: e.target.value };
     const note = st.c.t[k];
     assaggia(k, note.length ? note[0][0] : PARTI[st.parte][4] - 12);
-    cambiato();
+    cambiato(); mostra();
   });
+  q('muImporta').addEventListener('click', () => q('muCampioni').click());
+  q('muCampioni').addEventListener('change', async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    if (!files.length) return;
+    const k = PARTI[st.parte][0];
+    avviso('Leggo i file…');
+    try {
+      const id = await window.MusichetteStrumenti.importa(files);
+      st.c.str = { ...S.PREDEFINITI, ...st.c.str, [k]: id };
+      cambiato(); mostra(); assaggia(k, PARTI[st.parte][4] - 12);
+      avviso(master() ? 'Strumento importato. Resta in questo browser.' : 'Strumento importato: lo senti tu, ma il master userà uno di quelli di serie.');
+    } catch (err) {
+      avviso(err.message === 'troppi' ? 'Troppi file: al massimo 100, e 30 MB in tutto.' : 'Non riesco a leggere questi file audio.');
+    }
+  });
+  q('muTogliStr').addEventListener('click', async () => {
+    const k = PARTI[st.parte][0], id = S.scelto(st.c, k);
+    if (!confirm(T('Eliminare questo strumento? Le musichette che lo usano torneranno a quello di serie.'))) return;
+    await window.MusichetteStrumenti.togli(id);
+    for (const x of S.NOTE) if (st.c.str && st.c.str[x] === id) st.c.str[x] = S.PREDEFINITI[x];
+    cambiato(); mostra();
+  });
+  window.MusichetteStrumenti.pronti.then(() => { if (!box.hidden) mostra(); });
   q('muVol').addEventListener('input', e => { st.c.vol = { ...st.c.vol, [PARTI[st.parte][0]]: +e.target.value }; cambiato(); });
   q('muIndietro').addEventListener('click', annulla);
   q('muAvanti').addEventListener('click', rifai);

@@ -21,6 +21,8 @@
     "↶ (o Ctrl+Z, ⌘Z sul Mac) annulla l'ultima modifica alle note, ↷ la rifà.": "↶ (or Ctrl+Z, ⌘Z on a Mac) undoes the last change to the notes, ↷ redoes it.",
     "File MIDI": "MIDI file",
     "Carica un file MIDI: le note entrano nella griglia come nuova musichetta, da ritoccare.": "Load a MIDI file: the notes land in the grid as a new tune you can edit.",
+    "I tuoi strumenti": "Your instruments",
+    "«Importa» crea uno strumento dai tuoi file audio. Con più file, metti la nota nel nome (per esempio C4 o F#3).": "“Import” makes an instrument from your audio files. With several files, put the note in the name (for example C4 or F#3).",
     "Sottofondo o stacchetto": "Background or jingle",
     "Con ⟦repeatButton⟧ acceso la musica ricomincia da capo (sottofondo), spento suona una volta sola.": "With ⟦repeatButton⟧ on the music starts over (background); off, it plays once.",
     "Al tavolo": "At the table",

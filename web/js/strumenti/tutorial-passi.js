@@ -170,6 +170,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     { id: 'musichette', around: '#musichette', when: '#musichette.open', steps: [
       { id: 'v.mu', el: '#musichette' },
       { id: 'v.mu.strumento', el: '#muStrumento' },
+      { id: 'v.mu.importa', el: '#muImporta' },
       { id: 'v.mu.griglia', el: '#muScorri' },
       { id: 'v.mu.indietro', el: '#muIndietro' },
       { id: 'v.mu.midi', el: '#muMidi' },
@@ -664,6 +665,8 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.mu.indietro": "↶ (o Ctrl+Z, ⌘Z sul Mac) annulla l'ultima modifica alle note, ↷ la rifà.",
     "v.mu.midi.t": "File MIDI",
     "v.mu.midi": "Carica un file MIDI: le note entrano nella griglia come nuova musichetta, da ritoccare.",
+    "v.mu.importa.t": "I tuoi strumenti",
+    "v.mu.importa": "«Importa» crea uno strumento dai tuoi file audio. Con più file, metti la nota nel nome (per esempio C4 o F#3).",
     "v.mu.ripeti.t": "Sottofondo o stacchetto",
     "v.mu.ripeti": "Con ⟦repeatButton⟧ acceso la musica ricomincia da capo (sottofondo), spento suona una volta sola.",
     "v.mu.metti.t": "Al tavolo",
