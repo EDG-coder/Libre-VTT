@@ -19,6 +19,8 @@
 #musichette button.on, #musichette button.muVia { background: var(--btn); color: #fff; }
 #musichette #muNome { flex: 1 1 160px; min-width: 0; background: var(--panel-2); }
 #musichette #muElenco { max-width: 190px; }
+#musichette #muLunghezze { flex-wrap: nowrap; }
+#musichette .muOttave { display: flex; gap: 6px; margin-left: auto; }
 #musichette .muParti { display: flex; background: var(--panel-3); border-radius: 99px; padding: 3px; }
 #musichette .muParti button { flex: 1 1 auto; min-width: 0; padding: 4px 6px; min-height: 32px; overflow: hidden; }
 #musichette .muScorri { overflow: auto; flex: none; overscroll-behavior: contain; }
@@ -34,4 +36,6 @@
   #musichette .muCorpo { padding: 10px; gap: 8px; }
   #musichette .muParti button { font-size: 13px; }
   #musichette .muVel { flex-basis: 100%; }
+  #musichette #muLunghezze button, #musichette .muRiga button:not(.muGrande) { padding: 6px 10px; font-size: 13px; }
+  #musichette .muOttave button { min-width: 38px; }
 }

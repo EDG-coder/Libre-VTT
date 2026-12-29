@@ -6,7 +6,7 @@
   const S = window.MusicaSuoni;
   const CHIAVE = 'libre-musichette';
   const MAX_BATTUTE = 400, MAX_NOTE = 6000, MAX_SALVATE = 200;
-  const PARTI = [['mel', 'Melodia', 60, 96, 84], ['acc', 'Accompagnamento', 48, 84, 72], ['bas', 'Bassi', 36, 72, 52], ['bat', 'Batteria']];
+  const PARTI = [['mel', 'Melodia', 24, 108, 84], ['acc', 'Accompagnamento', 24, 108, 72], ['bas', 'Bassi', 24, 108, 52], ['bat', 'Batteria']];
   const NOMI_IT = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
   const NOMI_EN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
   settings.musichette = settings.musichette || [];
@@ -20,6 +20,7 @@
   function pulita(c) {
     if (!c || typeof c !== 'object' || !c.t) return null;
     const out = vuota(), intero = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+    const mezzo = (v, a, b) => Number.isInteger(v * 2) && v >= a && v <= b;    // i sedicesimi sono mezzi passi
     if (typeof c.id === 'string' && /^[\w:-]{1,60}$/.test(c.id)) out.id = c.id;
     out.name = String(c.name || '').slice(0, 60);
     out.bpm = Math.max(60, Math.min(220, Math.round(+c.bpm) || 112));
@@ -28,9 +29,9 @@
     let tot = 0;
     for (const [k, , min, max] of PARTI) {
       for (const n of Array.isArray(c.t[k]) ? c.t[k] : []) {
-        if (tot >= MAX_NOTE || !Array.isArray(n) || !intero(n[1], 0, MAX_BATTUTE * 8 - 1)) continue;
+        if (tot >= MAX_NOTE || !Array.isArray(n) || !mezzo(n[1], 0, MAX_BATTUTE * 8 - 0.5)) continue;
         if (k === 'bat') { if (!intero(n[0], 0, S.BATTERIA.length - 1)) continue; out.t[k].push([n[0], n[1]]); }
-        else { if (!intero(n[0], min, max) || !intero(n[2], 1, 64)) continue; out.t[k].push([n[0], n[1], Math.min(n[2], MAX_BATTUTE * 8 - n[1])]); }
+        else { if (!intero(n[0], min, max) || !mezzo(n[2], 0.5, 64)) continue; out.t[k].push([n[0], n[1], Math.min(n[2], MAX_BATTUTE * 8 - n[1])]); }
         tot++;
       }
     }
@@ -45,7 +46,7 @@
   }
   const haNote = c => PARTI.some(([k]) => c.t[k].length);
 
-  const st = { c: vuota(), parte: 0, lung: 1, audio: null, gain: null, src: null, buf: null, dal: 0, raf: 0, timer: 0, extra: 0 };
+  const st = { c: vuota(), parte: 0, lung: 1, bat: 0, appunti: null, fitta: false, audio: null, gain: null, src: null, buf: null, dal: 0, raf: 0, timer: 0, extra: 0 };
   function salva() {
     const lista = [...salvate()], i = lista.findIndex(x => x.id === st.c.id);
     const copia = JSON.parse(JSON.stringify(st.c));
@@ -66,10 +67,13 @@
         <button id="muElimina" type="button" title="Elimina questa musichetta" aria-label="Elimina questa musichetta">⟦wastebasket⟧</button></div>
       <div class="muParti" role="tablist">${PARTI.map(([k, n], i) => `<button type="button" role="tab" data-parte="${i}">${n}</button>`).join('')}</div>
       <div id="muScorri" class="muScorri"><div id="muArea"><canvas id="muTela" aria-label="Griglia delle note"></canvas></div></div>
-      <div class="muRiga" id="muLunghezze"><button type="button" data-lung="1">Nota corta</button><button type="button" data-lung="2">Nota media</button><button type="button" data-lung="4">Nota lunga</button></div>
+      <div class="muRiga"><span id="muLunghezze" class="muRiga"><button type="button" data-lung="1">Nota corta</button><button type="button" data-lung="2">Nota media</button><button type="button" data-lung="4">Nota lunga</button></span></div>
+      <div class="muRiga"><button id="muCopia" type="button" data-noi18n></button><button id="muIncolla" type="button" data-noi18n></button>
+        <span id="muOttave" class="muOttave"><button type="button" data-ottava="1" title="Un'ottava più su" aria-label="Un'ottava più su">▲</button><button type="button" data-ottava="-1" title="Un'ottava più giù" aria-label="Un'ottava più giù">▼</button></span></div>
       <div class="muRiga"><button id="muAscolta" type="button" class="muVia">⟦playButton⟧ Ascolta</button>
         <button id="muFerma" type="button" title="Ferma" aria-label="Ferma">⟦stopButton⟧</button>
         <button id="muRipeti" type="button">⟦repeatButton⟧ In ciclo</button>
+        <button id="muFitta" type="button">Griglia fitta</button>
         <label class="muVel"><span class="muEti">Velocità</span><input id="muBpm" type="range" min="60" max="220" step="2" aria-label="Velocità"></label></div>
       <button id="muMetti" type="button" class="muVia muGrande">Metti tra le musiche</button>
       <p id="muAvviso" class="muAvviso" role="status" hidden></p>
@@ -92,14 +96,15 @@
   }
 
   // ---------- La griglia (una tela grande quanto si vede: la canzone può essere lunga quanto si vuole) ----------
-  const RIGHELLO = 18;
+  const RIGHELLO = 24;          // alto abbastanza da toccarci il numero di una battuta
   const misure = () => {
     const [k] = PARTI[st.parte], bat = k === 'bat', W = scorri.clientWidth || 320, stretta = W < 500;
     const et = bat ? (stretta ? 104 : 124) : 40, ch = stretta ? 26 : 21;
     const cw = Math.max(stretta ? 34 : 20, (W - et) / (stretta ? 8 : 32));
     const righe = bat ? S.BATTERIA.length : PARTI[st.parte][3] - PARTI[st.parte][2] + 1;
-    const colonne = Math.min(MAX_BATTUTE * 8, Math.max(32, S.passi(st.c) + 16, st.extra));
-    return { k, bat, W, et, ch, cw, righe, colonne };
+    const u = st.fitta ? 0.5 : 1, massime = MAX_BATTUTE * 8 / u;          // quanti passi vale una casella
+    const colonne = Math.min(massime, Math.max(32 / u, (S.passi(st.c) + 16) / u, st.extra));
+    return { k, bat, W, et, ch, cw, righe, colonne, u, massime, perBattuta: 8 / u };
   };
   const valore = (m, riga) => (m.bat ? riga : PARTI[st.parte][3] - riga);   // riga sullo schermo -> nota o pezzo
   function disegna() {
@@ -127,16 +132,18 @@
     const nera = r => !m.bat && NOMI_IT[valore(m, r) % 12].includes('♯');
     for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
       g.globalAlpha = nera(r) ? 0.55 : 1;
-      riquadro(X(c) + 1 + (c % 8 === 0 ? 2 : 0), Y(r) + 1, m.cw - 2 - (c % 8 === 0 ? 2 : 0), m.ch - 2,
-        nera(r) ? scura : c % 2 ? casella : casella2);
+      const stacco = c % m.perBattuta === 0 ? 2 : 0;
+      riquadro(X(c) + 1 + stacco, Y(r) + 1, m.cw - 2 - stacco, m.ch - 2,
+        nera(r) ? scura : Math.floor(c * m.u) % 2 ? casella : casella2);
     }
     g.globalAlpha = 1;
-    const suono = st.src ? posizione() / S.passo(st.c.bpm) : -1;
+    g.fillStyle = acceso; g.globalAlpha = 0.14; g.fillRect(X(st.bat * m.perBattuta), 0, m.perBattuta * m.cw, h); g.globalAlpha = 1;
+    const suono = st.src ? posizione() / S.passo(st.c.bpm) / m.u : -1;
     if (suono >= 0) { g.fillStyle = acceso; g.globalAlpha = 0.25; g.fillRect(X(Math.floor(suono)), 0, m.cw, h); g.globalAlpha = 1; }
     for (const n of st.c.t[m.k]) {
-      const r = m.bat ? n[0] : PARTI[st.parte][3] - n[0], l = m.bat ? 1 : n[2];
-      if (r < r0 - 1 || r > r1 || n[1] + l < c0 || n[1] > c1) continue;
-      riquadro(X(n[1]) + 2, Y(r) + 1, l * m.cw - 3, m.ch - 2, acceso);
+      const r = m.bat ? n[0] : PARTI[st.parte][3] - n[0], da = n[1] / m.u, l = (m.bat ? largo(n[1]) : n[2]) / m.u;
+      if (r < r0 - 1 || r > r1 || da + l < c0 || da > c1) continue;
+      riquadro(X(da) + 2, Y(r) + 1, l * m.cw - 3, m.ch - 2, acceso);
     }
     // nomi a sinistra e numeri di battuta in alto, sempre in vista
     g.fillStyle = sfondo; g.fillRect(0, 0, m.et, h); g.fillRect(0, 0, w, RIGHELLO);
@@ -150,10 +157,14 @@
     }
     g.restore();
     g.save(); g.beginPath(); g.rect(m.et, 0, w - m.et, RIGHELLO); g.clip();
-    g.fillStyle = tenue;
-    for (let c = c0 - (c0 % 8); c < c1; c += 8) g.fillText(String(c / 8 + 1), X(c) + 4, RIGHELLO / 2);
+    for (let c = c0 - (c0 % m.perBattuta); c < c1; c += m.perBattuta) {
+      const scelta = c === st.bat * m.perBattuta;
+      if (scelta) riquadro(X(c) + 2, 2, m.perBattuta * m.cw - 4, RIGHELLO - 4, acceso);
+      g.fillStyle = scelta ? '#fff' : tenue; g.fillText(String(c / m.perBattuta + 1), X(c) + 8, RIGHELLO / 2);
+    }
     g.restore();
   }
+  const largo = passo => (st.fitta || passo % 1 ? 0.5 : 1);
   // Ogni parte si apre sulle note già scritte, o sull'ottava più usata.
   function centra() {
     const m = misure();
@@ -166,7 +177,7 @@
   scorri.addEventListener('scroll', () => {
     const m = misure();
     // si arriva in fondo: la griglia si allunga
-    if (scorri.scrollLeft + scorri.clientWidth > scorri.scrollWidth - 4 * m.cw && m.colonne < MAX_BATTUTE * 8) st.extra = m.colonne + 32;
+    if (scorri.scrollLeft + scorri.clientWidth > scorri.scrollWidth - 4 * m.cw && m.colonne < m.massime) st.extra = m.colonne + 4 * m.perBattuta;
     disegna();
   });
   if (window.ResizeObserver) new ResizeObserver(() => disegna()).observe(scorri);
@@ -178,22 +189,24 @@
     const x = e.clientX - r.left, y = e.clientY - r.top;
     if (x >= scorri.clientWidth || y >= scorri.clientHeight) return null;
     const riga = Math.floor((y - RIGHELLO + scorri.scrollTop) / m.ch);
-    if (riga < 0 || riga >= m.righe || y < RIGHELLO) return null;
+    if (y < RIGHELLO) return x < m.et ? null : { m, righello: Math.floor((x - m.et + scorri.scrollLeft) / m.cw / m.perBattuta) };
+    if (riga < 0 || riga >= m.righe) return null;
     if (x < m.et) return { m, nome: true, v: valore(m, riga) };
     const c = Math.floor((x - m.et + scorri.scrollLeft) / m.cw);
     return c >= 0 && c < m.colonne ? { m, c, v: valore(m, riga) } : null;
   }
-  const trova = (k, v, c) => st.c.t[k].findIndex(n => n[0] === v && (k === 'bat' ? n[1] === c : c >= n[1] && c < n[1] + n[2]));
+  // la nota che sta (anche in parte) nella casella che parte dal passo «da» e ne dura «u»
+  const trova = (k, v, da, u) => st.c.t[k].findIndex(n => n[0] === v && (k === 'bat' ? n[1] >= da && n[1] < da + u : n[1] < da + u && da < n[1] + n[2]));
   function tocca(p) {
-    const k = p.m.k, i = trova(k, p.v, p.c);
+    const k = p.m.k, da = p.c * p.m.u, i = trova(k, p.v, da, p.m.u);
     if (i >= 0) { st.c.t[k].splice(i, 1); cambiato(); return null; }
     if (PARTI.reduce((n, [x]) => n + st.c.t[x].length, 0) >= MAX_NOTE) { avviso('La musichetta è piena.'); return null; }
     let n;
-    if (k === 'bat') n = [p.v, p.c];
+    if (k === 'bat') n = [p.v, da];
     else {
-      let l = Math.min(st.lung, MAX_BATTUTE * 8 - p.c);
-      for (const x of st.c.t[k]) if (x[0] === p.v && x[1] > p.c) l = Math.min(l, x[1] - p.c);
-      n = [p.v, p.c, l];
+      let l = Math.min(st.lung * p.m.u, MAX_BATTUTE * 8 - da);
+      for (const x of st.c.t[k]) if (x[0] === p.v && x[1] > da) l = Math.min(l, x[1] - da);
+      n = [p.v, da, l];
     }
     st.c.t[k].push(n); assaggia(k, p.v); cambiato();
     return n;
@@ -201,6 +214,7 @@
   tela.addEventListener('pointerdown', e => {
     const p = punto(e);
     if (!p || e.button > 0) return;
+    if (p.righello !== undefined) { st.bat = Math.min(MAX_BATTUTE - 1, p.righello); comandiBattuta(); disegna(); return; }
     if (p.nome) { assaggia(p.m.k, p.v); return; }
     giu = { p, x: e.clientX, y: e.clientY, tocco: e.pointerType === 'touch', n: null };
     if (giu.tocco) return;                 // col dito si aspetta: potrebbe voler solo scorrere
@@ -212,10 +226,11 @@
     if (!giu || giu.tocco || !giu.n || giu.p.m.bat) return;
     const p = punto(e);
     if (!p || p.c === undefined) return;
-    let l = Math.max(st.lung, p.c - giu.n[1] + 1);
+    const u = p.m.u, base = st.lung * u;
+    let l = Math.max(base, (p.c + 1) * u - giu.n[1]);
     for (const x of st.c.t[p.m.k]) if (x !== giu.n && x[0] === giu.n[0] && x[1] > giu.n[1]) l = Math.min(l, x[1] - giu.n[1]);
     l = Math.min(64, l);
-    if (l !== giu.n[2] && (p.c > giu.p.c || giu.n[2] > st.lung)) { giu.n[2] = l; cambiato(); }
+    if (l !== giu.n[2] && (p.c > giu.p.c || giu.n[2] > base)) { giu.n[2] = l; cambiato(); }
   });
   tela.addEventListener('pointerup', e => {
     if (giu && giu.tocco && Math.hypot(e.clientX - giu.x, e.clientY - giu.y) < 10) tocca(giu.p);
@@ -227,6 +242,46 @@
     avviso('');
     salva(); disegna();
     if (st.src) { clearTimeout(st.timer); st.timer = setTimeout(() => suona(posizione() / S.passo(st.c.bpm)), 150); }
+  }
+
+  // ---------- Copiare una battuta ----------
+  // Si copia la parte che si sta guardando; si può incollare anche in un'altra parte a note (non nella batteria).
+  function copiaBattuta() {
+    const k = PARTI[st.parte][0], da = st.bat * 8;
+    const note = st.c.t[k].filter(n => n[1] >= da && n[1] < da + 8).map(n => (k === 'bat' ? [n[0], n[1] - da] : [n[0], n[1] - da, n[2]]));
+    if (!note.length) { avviso('Questa battuta è vuota: tocca il numero di un\'altra in alto.'); return; }
+    st.appunti = { batteria: k === 'bat', note };
+    avviso('Copiata. Tocca in alto il numero della battuta dove incollarla.');
+    if (st.bat < MAX_BATTUTE - 1) st.bat++;          // di solito si incolla subito dopo
+    comandiBattuta(); mostraBattuta(); disegna();
+  }
+  // La battuta di arrivo viene sostituita.
+  function incollaBattuta() {
+    const k = PARTI[st.parte][0], da = st.bat * 8, ap = st.appunti;
+    if (!ap || ap.batteria !== (k === 'bat')) return;
+    const restano = st.c.t[k].filter(n => n[1] < da || n[1] >= da + 8);
+    if (PARTI.reduce((t, [x]) => t + (x === k ? 0 : st.c.t[x].length), 0) + restano.length + ap.note.length > MAX_NOTE) { avviso('La musichetta è piena.'); return; }
+    // le note lunghe non si sovrappongono a quelle della stessa altezza
+    if (k !== 'bat') for (const x of restano) if (x[1] < da && ap.note.some(n => n[0] === x[0] && da + n[1] < x[1] + x[2])) x[2] = da + Math.min(...ap.note.filter(n => n[0] === x[0]).map(n => n[1])) - x[1];
+    const nuove = ap.note.map(n => {
+      if (k === 'bat') return [n[0], da + n[1]];
+      let l = Math.min(n[2], MAX_BATTUTE * 8 - da - n[1]);
+      for (const x of restano) if (x[0] === n[0] && x[1] > da + n[1]) l = Math.min(l, x[1] - da - n[1]);
+      return [n[0], da + n[1], l];
+    });
+    st.c.t[k] = restano.concat(nuove);
+    if (st.bat < MAX_BATTUTE - 1) st.bat++;          // premendo di nuovo si riempie quella dopo
+    cambiato(); comandiBattuta(); mostraBattuta(); disegna();
+  }
+  function comandiBattuta() {
+    const n = st.bat + 1, bat = PARTI[st.parte][0] === 'bat';
+    q('muCopia').textContent = tr('Copia batt. {n}', { n });
+    q('muIncolla').textContent = tr('Incolla in {n}', { n });
+    q('muIncolla').disabled = !st.appunti || st.appunti.batteria !== bat;
+  }
+  function mostraBattuta() {
+    const m = misure(), x = st.bat * m.perBattuta * m.cw, vista = scorri.clientWidth - m.et;
+    if (x < scorri.scrollLeft || x + m.perBattuta * m.cw > scorri.scrollLeft + vista) scorri.scrollLeft = x;
   }
 
   // ---------- Ascolto (solo per chi sta componendo) ----------
@@ -268,7 +323,7 @@
     let ultimo = -1;
     const giro = () => {
       if (st.src !== s) return;
-      const m = misure(), c = Math.floor(posizione() / S.passo(st.c.bpm));
+      const m = misure(), c = Math.floor(posizione() / S.passo(st.c.bpm) / m.u);
       if (c !== ultimo) {
         ultimo = c;
         const x = c * m.cw, vista = scorri.clientWidth - m.et;
@@ -347,10 +402,14 @@
     q('muRipeti').classList.toggle('on', st.c.ripeti); q('muRipeti').setAttribute('aria-pressed', st.c.ripeti);
     for (const b of box.querySelectorAll('[data-parte]')) { const si = +b.dataset.parte === st.parte; b.classList.toggle('on', si); b.setAttribute('aria-selected', si); }
     for (const b of box.querySelectorAll('[data-lung]')) { const si = +b.dataset.lung === st.lung; b.classList.toggle('on', si); b.setAttribute('aria-pressed', si); }
-    q('muLunghezze').style.visibility = PARTI[st.parte][0] === 'bat' ? 'hidden' : '';
+    for (const id of ['muLunghezze', 'muOttave']) q(id).style.visibility = PARTI[st.parte][0] === 'bat' ? 'hidden' : '';
+    comandiBattuta();
+    q('muFitta').classList.toggle('on', st.fitta); q('muFitta').setAttribute('aria-pressed', st.fitta);
     elenco(); disegna();
   }
-  function apriBrano(c) { ferma(); avviso(''); st.c = c; st.extra = 0; scorri.scrollLeft = 0; mostra(); centra(); disegna(); }
+  function apriBrano(c) { ferma(); avviso(''); st.c = c; st.extra = 0; st.bat = 0;
+    st.fitta = PARTI.some(([k]) => c.t[k].some(n => n[1] % 1 || (k !== 'bat' && n[2] % 1)));   // ha dei sedicesimi: si apre fitta
+    scorri.scrollLeft = 0; mostra(); centra(); disegna(); }
   q('muNome').addEventListener('input', e => { st.c.name = e.target.value.slice(0, 60); salva(); });
   q('muElenco').addEventListener('change', e => { const c = pulita(salvate().find(x => x.id === e.target.value)); if (c) apriBrano(c); });
   q('muNuova').addEventListener('click', () => apriBrano(vuota()));
@@ -360,6 +419,15 @@
   });
   for (const b of box.querySelectorAll('[data-parte]')) b.addEventListener('click', () => { st.parte = +b.dataset.parte; mostra(); centra(); disegna(); });
   for (const b of box.querySelectorAll('[data-lung]')) b.addEventListener('click', () => { st.lung = +b.dataset.lung; mostra(); });
+  for (const b of box.querySelectorAll('[data-ottava]')) b.addEventListener('click', () => { scorri.scrollTop -= +b.dataset.ottava * 12 * misure().ch; });
+  // si resta sullo stesso punto della musica
+  q('muFitta').addEventListener('click', () => {
+    const x = scorri.scrollLeft;
+    st.fitta = !st.fitta; st.extra = 0; mostra();
+    scorri.scrollLeft = st.fitta ? x * 2 : x / 2; disegna();
+  });
+  q('muCopia').addEventListener('click', copiaBattuta);
+  q('muIncolla').addEventListener('click', incollaBattuta);
   q('muAscolta').addEventListener('click', () => { if (!haNote(st.c)) { avviso('Prima tocca qualche quadratino.'); return; } avviso(''); suona(0); });
   q('muFerma').addEventListener('click', ferma);
   q('muRipeti').addEventListener('click', () => { st.c.ripeti = !st.c.ripeti; if (st.src) st.src.loop = st.c.ripeti; salva(); mostra(); });

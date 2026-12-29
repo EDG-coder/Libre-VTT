@@ -170,6 +170,9 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     { id: 'musichette', around: '#musichette', when: '#musichette.open', steps: [
       { id: 'v.mu', el: '#musichette' },
       { id: 'v.mu.griglia', el: '#muScorri' },
+      { id: 'v.mu.ottave', el: '#muOttave', need: '#muOttave' },
+      { id: 'v.mu.copia', el: '#muCopia' },
+      { id: 'v.mu.fitta', el: '#muFitta' },
       { id: 'v.mu.ripeti', el: '#muRipeti' },
       { id: 'v.mu.metti', el: '#muMetti' }
     ] },
@@ -646,6 +649,12 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.mu": "Scegli lo strumento in alto (melodia, accompagnamento, basso, batteria): suonano tutti insieme. La musichetta si salva da sola.",
     "v.mu.griglia.t": "I quadratini",
     "v.mu.griglia": "Un clic mette una nota, un altro la toglie; trascinando la allunghi. La griglia scorre e si allunga da sola.",
+    "v.mu.ottave.t": "Più acuto, più grave",
+    "v.mu.ottave": "La griglia scorre anche in su e in giù: con ▲ e ▼ salti di un'ottava.",
+    "v.mu.copia.t": "Copia battuta",
+    "v.mu.copia": "Tocca in alto il numero di una battuta, copiala e incollala dove vuoi: quella di arrivo viene sostituita.",
+    "v.mu.fitta.t": "Note più veloci",
+    "v.mu.fitta": "Con «Griglia fitta» le caselle si dimezzano: 16 per battuta invece di 8, per i sedicesimi.",
     "v.mu.ripeti.t": "Sottofondo o stacchetto",
     "v.mu.ripeti": "Con ⟦repeatButton⟧ acceso la musica ricomincia da capo (sottofondo), spento suona una volta sola.",
     "v.mu.metti.t": "Al tavolo",

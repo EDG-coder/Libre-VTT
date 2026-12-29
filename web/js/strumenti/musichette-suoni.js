@@ -1,5 +1,5 @@
 // ---------- I suoni delle musichette a 8 bit: tutto calcolato qui, senza file audio ----------
-// Una musichetta è una griglia di passi (un passo è un ottavo, otto passi una battuta):
+// Una musichetta è una griglia di passi (un passo è un ottavo, otto passi una battuta; mezzo passo è un sedicesimo):
 //   { bpm, t: { mel: [[nota MIDI, passo, lunghezza]], acc: [...], bas: [...], bat: [[pezzo, passo]] } }
 // musicaRendi() la trasforma in campioni (Float32Array): è lo stesso calcolo per «Ascolta» e per il file
 // che finisce nella scaletta, così si sente sempre la stessa cosa.
