@@ -88,7 +88,7 @@ function netSend(o) { try { NET.ws && NET.ws.readyState === 1 && NET.ws.send(JSO
 // e i pezzi delle immagini non aspettano: senza collegamento non partono (le immagini hanno la loro attesa).
 NET.coda = []; NET.n = 0;
 NET.sessione = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
-const NET_SUBITO = new Set(['percorso.prova', 'ping', 'sound', 'righello', 'asset.put', 'asset.have', 'asset.get', 'doc.open', 'doc.close', 'doc.update', 'doc.aw', 'plugin.msg']);   // (i documenti si rimettono a posto da soli al ritorno: non servono in coda)
+const NET_SUBITO = new Set(['percorso.prova', 'ping', 'sound', 'righello', 'asset.put', 'asset.have', 'asset.get', 'doc.open', 'doc.close', 'doc.update', 'doc.aw', 'plugin.msg', 'luce.moto']);   // (i documenti si rimettono a posto da soli al ritorno: non servono in coda)
 function netChiave(op, x) {
   switch (op) {
     case 'token.move': return 'mv:' + x.scene + ':' + x.id;

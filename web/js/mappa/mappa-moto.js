@@ -9,6 +9,7 @@
   const T = window.tr || (s => s);
   const box = document.createElement('div'); box.id = 'mossaBox'; box.setAttribute('aria-hidden', 'true');
   bgBox.append(box);
+  const alone = document.createElement('div'); alone.className = 'mossaLuci';    // tagliati al bordo della mappa
   const anello = document.createElement('div'); anello.className = 'mossaAnello'; anello.hidden = true;
 
   let lista = [], figure = null, nodi = new Map(), giro = 0, ultimo = 0, firma = '';
@@ -21,18 +22,30 @@
   const posto = m => LibreMoto.dove({ t: m.t, x: m.x + (m.dx || 0), y: m.y + (m.dy || 0), r: m.r, mov: m.mov }, Math.max(0, tempo(m)));
   const cella = () => (parseFloat(bgBox.style.width) || 0) / cur.mm.celle;     // pixel del tavolo per casella della mappa
 
+  // l'alone di fuochi e lanterne che si muovono, sulle mappe scure (nell'immagine non c'è: la loro luce è qui)
+  const aloni = m => (m.buio && m.luci || []).map(l => {
+    const d = document.createElement('div'), col = /^#[0-9a-f]{6}$/i.test(l.col) ? l.col : '#ffb45a';
+    d.className = 'mossaLuce'; d.style.background = `radial-gradient(closest-side, ${col}b3, ${col}66 45%, ${col}00)`; d.style.opacity = Math.min(1, 0.35 + m.buio * 0.65);
+    return d;
+  });
+  // dov'è la fiamma di una parte mobile, in caselle: gira con lei
+  const fiamma = (l, p) => { const a = p.r * Math.PI / 180; return { x: p.x + l.dx * Math.cos(a) - l.dy * Math.sin(a), y: p.y + l.dx * Math.sin(a) + l.dy * Math.cos(a) }; };
+
   function rifai() {
     nodi = new Map();
+    const luci = [];
     const tutti = lista.map(m => {
       const src = figure && figure[m.f];
       if (!src || !/^data:image\//.test(src)) return null;
       const d = document.createElement('div'); d.className = 'mossa';
       const ombra = new Image(), corpo = new Image();
       ombra.className = 'mossaOmbra'; ombra.alt = corpo.alt = ''; ombra.src = corpo.src = src; ombra.draggable = corpo.draggable = false;
-      d.append(ombra, corpo); nodi.set(m.id, { d, ombra, corpo, stato: '' });
+      d.append(ombra, corpo);
+      const al = aloni(m); luci.push(...al); nodi.set(m.id, { d, ombra, corpo, aloni: al, stato: '' });
       return d;
     }).filter(Boolean);
-    box.replaceChildren(...tutti, anello);
+    alone.replaceChildren(...luci);
+    box.replaceChildren(...tutti, alone, anello);
   }
   function disegna() {
     if (!scena()) return;
@@ -54,6 +67,10 @@
       n.d.style.width = w + 'px'; n.d.style.height = h + 'px'; n.d.style.transform = `translate(${x}px, ${y}px)`;
       n.corpo.style.transform = `rotate(${p.r}deg)`;
       n.ombra.style.transform = `translate(${k * 0.07}px, ${k * 0.09}px) rotate(${p.r}deg)`;
+      n.aloni.forEach((d, i) => {
+        const l = m.luci[i], q = fiamma(l, p), r = l.r * k;
+        d.style.width = d.style.height = 2 * r + 'px'; d.style.transform = `translate(${q.x * k - r}px, ${q.y * k - r}px)`;
+      });
     }
     anello.hidden = !cerchiato;
   }
@@ -72,6 +89,27 @@
     disegna();
   }
   setInterval(controlla, 300);
+
+  // Con la luce dinamica quello che si vede lo calcola l'host: chi conduce gli dice dove sono arrivate le luci che si
+  // muovono. Non più di tre volte al secondo, e solo se si sono spostate di almeno un quarto di casella.
+  const mandate = new Map();
+  function seguiLuci() {
+    const sc = scena(); if (!sc || !sc.luce || !Array.isArray(sc.luce.luci) || typeof isMaster !== 'function' || !isMaster()) return;
+    if (document.documentElement.classList.contains('vista-giocatore')) return;
+    const k = cella(), l = parti(), bx = parseFloat(bgBox.style.left) || 0, by = parseFloat(bgBox.style.top) || 0, nuove = [];
+    for (const q of sc.luce.luci) {
+      if (!q.mo) continue;
+      const m = l.find(v => v.id === q.mo), fonte = m && m.luci && m.luci[q.moi]; if (!fonte) continue;
+      const c = fiamma(fonte, posto(m)), x = +(bx + c.x * k).toFixed(1), y = +(by + c.y * k).toFixed(1);
+      const prima = mandate.get(sc.id + q.id);
+      if (prima && Math.hypot(x - prima.x, y - prima.y) < k * 0.25 && Math.hypot(q.x - prima.x, q.y - prima.y) < 1) continue;
+      mandate.set(sc.id + q.id, { x, y }); q.x = x; q.y = y; nuove.push([q.id, x, y]);
+    }
+    if (!nuove.length) return;
+    if (sc.luce.on && typeof intent === 'function') intent('luce.moto', { scene: sc.id, luci: nuove });
+    if (typeof luceRidisegna === 'function' && (sc.luce.on || sc.ora === 'notte')) luceRidisegna();
+  }
+  setInterval(seguiLuci, 330);
 
   // ---- comandi del master, solo sul livello «Mappa» ----
   const comanda = () => typeof layer !== 'undefined' && layer === 'map' && typeof isMaster === 'function' && isMaster()

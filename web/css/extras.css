@@ -513,6 +513,8 @@ svg.drawSvg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; over
 #mossaBox .mossaOmbra { filter: brightness(0) blur(3px); opacity: .35; }
 .mossaAnello { border: 3px dashed #fff; border-radius: 50%; box-sizing: border-box; filter: drop-shadow(0 0 3px #6b4ef0) drop-shadow(0 0 2px #000); }
 .mossaAnello[hidden] { display: none; }
+.mossaLuci { position: absolute; inset: 0; overflow: hidden; }
+.mossaLuce { position: absolute; left: 0; top: 0; border-radius: 50%; mix-blend-mode: color-dodge; }
 
 #fogCanvas {
   position: absolute; pointer-events: none; z-index: 3;

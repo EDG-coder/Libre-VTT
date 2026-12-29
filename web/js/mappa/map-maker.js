@@ -1492,8 +1492,12 @@
   // le parti mobili da portare al tavolo: per ognuna un'immagine piccola (dritta e senza ombra, con i colori dell'atmosfera) e come si muove
   let mosse = cella => P.ogg.filter(o => motoDi(o) && !o.segreto && !nascosto(P, o)).slice(0, 60).map(o => {
     const s = figurina(o, cella); if (!s) return null;
-    return { t: o.t, x: o.x, y: o.y, r: o.r || 0, liv: liv(o), mov: o.mov, ...s };
+    // le sue luci (fuochi, torce, lanterne): al tavolo si muovono con lui. Posto rispetto al centro, come se fosse dritto
+    const luci = fuochi({ ...P, ogg: [{ ...o, r: 0 }] }).filter(l => l.di).map(l => ({ dx: +(l.x - o.x).toFixed(2), dy: +(l.y - o.y).toFixed(2), r: l.r, col: l.col }));
+    const buio = Math.max(quantoNotteDi(P), P.fx.on ? P.fx.buio : 0);
+    return { t: o.t, x: o.x, y: o.y, r: o.r || 0, liv: liv(o), mov: o.mov, ...(luci.length ? { luci, buio: +buio.toFixed(2), din: !(P.fx.on && !P.fx.dinamiche) } : {}), ...s };
   }).filter(Boolean).sort((a, b) => a.liv - b.liv);
+  let quantoNotteDi = p => Math.min(1, ((p.atm && p.atm.notte) || 0) / 0.75);
   let figurina = (o, cella) => {
     const def = OGG[o.t], cat = catalogo.find(q => q.id === o.t), ed = EDIF[o.t], k = o.s || 1;
     const im = cat && !def && !ed ? immagine(cat.file) : null;
@@ -1545,6 +1549,12 @@
       if (strade.length) { g.save(); g.globalAlpha = 0.35; D = { ...doc, ogg: strade }; disegnaOggetti(g, z, x, y, [0, 1, 2, 3]); g.restore(); }
       if (sc && motoDi(sc) === 'percorso') { const m = stradaDi(sc.mov.pts, !!sc.mov.giro); disegnaStrada(g, m.q.map(([a, b]) => [x + (sc.x + a) * z, y + (sc.y + b) * z])); }
       D = { ...doc, ogg: doc.ogg.filter(motoDi).map(o => mossoA(o, t)) };
+      // di notte l'alone di fuochi e lanterne va con loro (nel disegno della mappa non ci sono: sono in movimento)
+      if (quantoNotteDi(doc)) for (const f of fuochi({ ...D, luci: [] })) {
+        const cx = x + f.x * z, cy = y + f.y * z, gr = g.createRadialGradient(cx, cy, 0, cx, cy, f.r * z);
+        gr.addColorStop(0, 'rgba(255,175,80,.34)'); gr.addColorStop(0.45, 'rgba(255,160,60,.18)'); gr.addColorStop(1, 'rgba(255,160,60,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, f.r * z, 0, 7); g.fill();
+      }
       disegnaOggetti(g, z, x, y, [0, 1, 2, 3]);
       D = prima;
       if (sc && motoDi(sc) === 'percorso') disegnaPuntiStrada(g, sc, stradaDi(sc.mov.pts, !!sc.mov.giro));
@@ -2759,7 +2769,7 @@
       ...(perScena && P.libera ? { libre_senza_griglia: true } : {}),
       ...(P.esa && !P.libera ? { libre_griglia: { forma: 6, rot: P.esa.rot, x: P.esa.x || 0, y: P.esa.y || 0 } } : {}),
       ...(perScena ? { libre_disegno_scena: true, libre_notte: !!(P.atm && P.atm.notte > 0) } : {}),
-      lights: (P.fx.on && !P.fx.dinamiche ? [] : fuochi(P)).map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
+      lights: (P.fx.on && !P.fx.dinamiche ? [] : fuochi(P).filter(l => !(perScena && l.di && motoDi(l.di)))).map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
       ...(perScena ? { libre_ombre: oggettiAlti(), libre_mosse: mosse(cella) } : {}),
       environment: { baked_lighting: true, ambient_light: 'ffffffff' }, image: c.toDataURL('image/png').split(',')[1]
     };
@@ -2853,6 +2863,8 @@
         const { img, ...resto } = m;
         return { ...resto, id: era ? era.id : 'mo' + Math.random().toString(36).slice(2, 9), chi, f: n, ...(era ? { dx: era.dx, dy: era.dy, da: era.da, fermo: era.fermo } : {}) };
       });
+      // le luci di quello che si muove: nella luce dinamica sono segnate (mo), e mappa-moto.js le sposta con l'oggetto
+      for (const m of moto) if (m.din) (m.luci || []).forEach((l, i) => { const meta = Math.min(200, Math.round(l.r * 5) / 10); nuova.luce.luci.push({ id: `lm${m.id}_${i}`, x: tondo(b.x + (m.x + l.dx) * k), y: tondo(b.y + (m.y + l.dy) * k), r: meta, rf: meta, col: l.col, fissa: true, mo: m.id, moi: i }); nuova.luce.ambiente = 'buio'; });
       const esa = nuova.mmForma, fatti = () => ({ ...(moto.length ? { moto, figure, celle } : {}), ...(esa ? { esa: true } : {}), notte, img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre, sagome });
       if (!sc) { sc = nuova; for (let i = 1; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 28)} (${T('mappa')}${i > 1 ? ' ' + i : ''})`; sc.mm = fatti(); delete sc.mmImg; delete sc.mmForma; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
@@ -3722,7 +3734,7 @@
     livNuovo: [() => livNuovo, v => { livNuovo = v; }], muovi: [() => muovi, v => { muovi = v; }], su: [() => su, v => { su = v; }], rotella: [() => rotella, v => { rotella = v; }],
     tasto: [() => tasto, v => { tasto = v; }], muriTagliati: [() => muriTagliati, v => { muriTagliati = v; }], spPorta: [() => spPorta, v => { spPorta = v; }], campioniVie: [() => campioniVie, v => { campioniVie = v; }], suVia: [() => suVia, v => { suVia = v; }], immagineProgetto: [() => immagineProgetto, v => { immagineProgetto = v; }], uvtt: [() => uvtt, v => { uvtt = v; }],
     esporta: [() => esporta, v => { esporta = v; }], programmaVivo: [() => programmaVivo, v => { programmaVivo = v; }], applica: [() => applica, v => { applica = v; }], ricevi: [() => ricevi, v => { ricevi = v; }],
-    fermoPerScelta: [() => fermoPerScelta, v => { fermoPerScelta = v; }], senzaMossi: [() => senzaMossi, v => { senzaMossi = v; }], mossoA: [() => mossoA, v => { mossoA = v; }], motoDi: [() => motoDi, v => { motoDi = v; }], velDi: [() => velDi, v => { velDi = v; }], muoviOggetti: [() => muoviOggetti, v => { muoviOggetti = v; }], disegnaMossi: [() => disegnaMossi, v => { disegnaMossi = v; }], mosse: [() => mosse, v => { mosse = v; }], figurina: [() => figurina, v => { figurina = v; }], cambiaMoto: [() => cambiaMoto, v => { cambiaMoto = v; }],
+    fermoPerScelta: [() => fermoPerScelta, v => { fermoPerScelta = v; }], senzaMossi: [() => senzaMossi, v => { senzaMossi = v; }], mossoA: [() => mossoA, v => { mossoA = v; }], motoDi: [() => motoDi, v => { motoDi = v; }], velDi: [() => velDi, v => { velDi = v; }], muoviOggetti: [() => muoviOggetti, v => { muoviOggetti = v; }], disegnaMossi: [() => disegnaMossi, v => { disegnaMossi = v; }], mosse: [() => mosse, v => { mosse = v; }], figurina: [() => figurina, v => { figurina = v; }], quantoNotteDi: [() => quantoNotteDi, v => { quantoNotteDi = v; }], cambiaMoto: [() => cambiaMoto, v => { cambiaMoto = v; }],
     stradaDi: [() => stradaDi, v => { stradaDi = v; }], lungoStrada: [() => lungoStrada, v => { lungoStrada = v; }], sullaStrada: [() => sullaStrada, v => { sullaStrada = v; }], disegnaStrada: [() => disegnaStrada, v => { disegnaStrada = v; }], lisciaStrada: [() => lisciaStrada, v => { lisciaStrada = v; }], chiediStrada: [() => chiediStrada, v => { chiediStrada = v; }],
     orarioDi: [() => orarioDi, v => { orarioDi = v; }], alSecondo: [() => alSecondo, v => { alSecondo = v; }], postoSu: [() => postoSu, v => { postoSu = v; }], disegnaPuntiStrada: [() => disegnaPuntiStrada, v => { disegnaPuntiStrada = v; }], toccaStrada: [() => toccaStrada, v => { toccaStrada = v; }], apriMenuPunto: [() => apriMenuPunto, v => { apriMenuPunto = v; }],
     catalogoPronto: [() => catalogoPronto, v => { catalogoPronto = v; }], documentoSalvato: [() => documentoSalvato, v => { documentoSalvato = v; }], notteDoc: [() => notteDoc, v => { notteDoc = v; }], segnaAtmosfera: [() => segnaAtmosfera, v => { segnaAtmosfera = v; }], conDocumento: [() => conDocumento, v => { conDocumento = v; }], ora: [() => ora, v => { ora = v; }],
