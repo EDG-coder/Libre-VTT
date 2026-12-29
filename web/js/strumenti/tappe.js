@@ -388,7 +388,8 @@
     if (window.LIBRE_WEB && window.LIBRE_WEB_MASTER && B && (Q.get('strada') || !B.proposta())) {
       for (let n = 0; n < 200 && !window.LIBRE_APRI_STRADA; n++) await new Promise(r => setTimeout(r, 100));
       if (window.LIBRE_APRI_STRADA) {
-        const k = Q.get('strada') || await B.cosaFare({ no: 'So già come funziona' });
+        const q = Q.get('strada');           // «scegli» (da «Gioca ora»): si fa la domanda
+        const k = q && q !== 'scegli' ? q : await B.cosaFare({ no: 'So già come funziona' });
         if (k !== 'home') { sceltaSito = k; window.LIBRE_APRI_STRADA(k); }
       }
     }

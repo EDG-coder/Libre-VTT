@@ -337,6 +337,7 @@ $('importSheetForm').addEventListener('submit', async ev => {
   }
   const c = contenutoDa(j);
   const s = { id: uid(), icon: c.icon, name: c.name, tpl: c.tpl, f: c.f };
+  if (typeof schedaNelLato === 'function') schedaNelLato(s);
   sheets.push(s); renderSheetList(); scheduleSheets();
   if (typeof onSheetCreated === 'function') onSheetCreated(s);
   daImportare = null;

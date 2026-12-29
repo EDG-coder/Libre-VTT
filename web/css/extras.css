@@ -506,6 +506,16 @@ svg.drawSvg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; over
 #musicPlayerHost iframe { width: 100%; height: 100%; border: 0; display: block; }
 
 /* ---------- Nebbia di guerra ---------- */
+/* parti mobili della mappa (mappa-moto.js): dentro lo sfondo, sotto griglia e segnalini */
+#mossaBox { position: absolute; inset: 0; pointer-events: none; }
+.mossa, .mossaAnello { position: absolute; left: 0; top: 0; }
+.mossa img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; user-select: none; }
+#mossaBox .mossaOmbra { filter: brightness(0) blur(3px); opacity: .35; }
+.mossaAnello { border: 3px dashed #fff; border-radius: 50%; box-sizing: border-box; filter: drop-shadow(0 0 3px #6b4ef0) drop-shadow(0 0 2px #000); }
+.mossaAnello[hidden] { display: none; }
+.mossaLuci { position: absolute; inset: 0; overflow: hidden; }
+.mossaLuce { position: absolute; left: 0; top: 0; border-radius: 50%; mix-blend-mode: color-dodge; }
+
 #fogCanvas {
   position: absolute; pointer-events: none; z-index: 3;
   image-rendering: pixelated;
@@ -1615,3 +1625,15 @@ html:not(.ui-tel) body.menu-open #sceneName { min-width: 0; }
 
 /* «⋯» nelle righe delle scene: solo sul telefono (mobile.css) */
 .sceneRow .altro { display: none; }
+
+/* «Tutte le scene / Questa scena» sopra l'elenco delle schede: la levetta scorre da un lato all'altro (schede-scena.js) */
+#schedeLato { flex: none; position: relative; isolation: isolate; background: var(--panel-3); }
+#schedeLato[hidden] { display: none; }
+#schedeLato::before { content: ''; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc(50% - 6px); border-radius: 7px; background: color-mix(in srgb, var(--aura, #7c5cff) 38%, var(--panel-3)); transition: transform .2s ease; }
+#schedeLato.scena::before { transform: translateX(calc(100% + 6px)); }
+#schedeLato button, #schedeLato button.active, #schedeLato button[aria-pressed="true"] { background: transparent; border: 0; }
+#schedeLato button.active { color: var(--text); font-weight: 600; }
+#schedeLato button.sopra { outline: 2px dashed var(--accent); outline-offset: -3px; }
+html.altoContrasto[data-theme] #schedeLato::before { background: var(--btn); }
+html.altoContrasto[data-theme] #schedeLato button.active { background: transparent; }
+@media (prefers-reduced-motion: reduce) { #schedeLato::before { transition: none; } }

@@ -1,32 +1,44 @@
-// La finestra del master dentro «Gioca ora»: il tavolo di chi conduce dal browser (/gioca/?master) si apre qui sopra,
-// in una finestra della pagina e non più in un'altra pagina. «Riduci» la nasconde ma la partita resta aperta (si riapre
-// dalla pillola in basso); «Chiudi la partita» la termina. Il tavolo, se chiede «Torna alla home», manda un messaggio.
+// Il master dentro «Gioca ora»: il tavolo di chi conduce dal browser (/gioca/?master) si apre qui sopra, a tutta
+// pagina e senza barre. «Torna alla home», dal tavolo, lo nasconde: la partita resta accesa e la home mostra il codice,
+// «Apri il tavolo» e «Chiudi la partita», come nell'app.
 (function () {
   const $ = id => document.getElementById(id);
-  const fin = $('masterFin'), frame = $('masterFrame'), pillola = $('masterPillola');
+  const fin = $('masterFin'), frame = $('masterFrame');
   if (!fin || !frame) return;
   let acceso = false;
   const lingua = () => document.documentElement.lang === 'en' ? 'en' : 'it';
-  function apri() {
-    if (!acceso) { frame.src = '../gioca/?master&incorniciato=1'; acceso = true; }
-    fin.hidden = false; pillola.hidden = true; document.body.classList.add('master-aperto');
-    $('masterRiduci').focus();
+  const mostra = si => { fin.hidden = !si; document.body.classList.toggle('master-aperto', si); };
+  function apri(extra) {
+    if (!acceso) { frame.src = '../gioca/?master&incorniciato=1' + (typeof extra === 'string' ? extra : ''); acceso = true; }
+    mostra(true); frame.focus();
   }
-  function riduci() { fin.hidden = true; pillola.hidden = !acceso; document.body.classList.remove('master-aperto'); $('apriMaster').focus(); }
   function chiudi() {
-    fin.hidden = true; pillola.hidden = true; document.body.classList.remove('master-aperto');
-    frame.src = 'about:blank'; acceso = false;
+    mostra(false); frame.src = 'about:blank'; acceso = false;
+    $('boxPronto').hidden = true; window.LIBRE_HOME.disegna();
   }
-  $('apriMaster').addEventListener('click', apri);
-  pillola.addEventListener('click', apri);
-  $('masterRiduci').addEventListener('click', riduci);
-  $('masterChiudi').addEventListener('click', () => {
+  window.LIBRE_MASTER = { apri };
+  $('apriMaster').addEventListener('click', () => apri());
+  $('apriStrada').addEventListener('click', () => apri('&strada=scegli'));
+  $('prontoVai').addEventListener('click', () => apri());
+  $('prontoChiudi').addEventListener('click', () => {
     const msg = lingua() === 'en' ? 'Close the game? Players will be disconnected. Unsaved changes could be lost.' : 'Chiudere la partita? I giocatori verranno scollegati e le modifiche non salvate potrebbero andare perse.';
-    if (!acceso || window.confirm(msg)) chiudi();
+    if (window.confirm(msg)) chiudi();
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !fin.hidden && !document.querySelector('dialog[open]')) riduci(); });
-  // il tavolo dentro la finestra dice «torna alla home»: si esce dalla partita (nessun avviso, l'ha chiesto lui)
-  addEventListener('message', e => { if (e.origin === location.origin && e.source === frame.contentWindow && e.data && e.data.libre === 'chiudi-master') chiudi(); });
+  $('prontoCopia').addEventListener('click', async () => {
+    const b = $('prontoCopia'), i = $('prontoCodice');
+    try { await navigator.clipboard.writeText(i.value); b.textContent = lingua() === 'en' ? 'Copied' : 'Copiato'; setTimeout(() => { b.textContent = lingua() === 'en' ? 'Copy' : 'Copia'; }, 1400); }
+    catch { i.select(); }
+  });
+  // quello che il tavolo dentro la finestra racconta alla home
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data) return;
+    const d = e.data;
+    if (d.libre === 'master-aperta') { $('prontoNome').textContent = String(d.nome || ''); $('prontoCodice').value = String(d.codice || ''); }
+    else if (d.libre === 'master-home') {
+      if (!d.aperta) { chiudi(); return; }
+      mostra(false); $('boxPronto').hidden = false; window.LIBRE_HOME.disegna(); $('prontoVai').focus();
+    } else if (d.libre === 'master-unisciti') { chiudi(); window.LIBRE_HOME.unisco(true); }
+  });
   addEventListener('beforeunload', e => { if (acceso) { e.preventDefault(); e.returnValue = ''; } });
   if (/[?&]master\b/.test(location.search) || location.hash === '#master') apri();
 })();
