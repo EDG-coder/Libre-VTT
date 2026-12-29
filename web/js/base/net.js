@@ -940,8 +940,9 @@ function mergeSheets(list, tolte) {
   for (const s of list) {
     const old = have.get(s.id);
     if (!old) { sheets.push(s); touched = true; continue; }
-    if (JSON.stringify(old.f) !== JSON.stringify(s.f) || old.name !== s.name) {
+    if (JSON.stringify(old.f) !== JSON.stringify(s.f) || old.name !== s.name || (old.scena || '') !== (s.scena || '')) {
       old.f = s.f; old.name = s.name; old.owner = s.owner; touched = true;
+      if (s.scena) old.scena = s.scena; else delete old.scena;      // di tutte le scene o di una (schede-scena.js)
     }
     // l'icona cambiata da un giocatore (solo quelle già nel deposito della partita: le altre sono del master)
     if (s.icon && String(s.icon.url || '').startsWith('gs:') && JSON.stringify(old.icon || null) !== JSON.stringify(s.icon)) {

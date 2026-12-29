@@ -1309,7 +1309,9 @@ function renderSceneUI() {
       const del = document.createElement('button');
       del.type = 'button'; IC.rich(del, '⟦wastebasket⟧'); del.title = 'Elimina'; del.setAttribute('aria-label', 'Elimina ' + sc.name);
       del.addEventListener('click', async () => {
-        if (!confirm(`Eliminare la scena «${sc.name}» con tutti i suoi segnalini?`)) return;
+        const schede = typeof sheets !== 'undefined' ? sheets.filter(s => s.scena === sc.id).length : 0;
+        const resto = schede ? '\n\n' + tr('Le sue schede ({n}) non si cancellano: passano in «Tutte le scene».', { n: schede }) : '';
+        if (!confirm(tr('Eliminare la scena «{name}» con tutti i suoi segnalini?', { name: sc.name }) + resto)) return;
         const i = scenes.indexOf(sc);
         if (sc === cur) { const next = scenes[i + 1] || scenes[i - 1]; scenes.splice(i, 1); cur = null; await showScene(next); }
         else { scenes.splice(i, 1); renderSceneUI(); }
@@ -1327,6 +1329,7 @@ function renderSceneUI() {
     return row;
   }));
   if (typeof afterSceneUI === 'function') afterSceneUI();
+  if (typeof schedeLatoAggiorna === 'function') schedeLatoAggiorna();
 }
 
 // ---------- Cartelle delle scene (solo per chi conduce) ----------

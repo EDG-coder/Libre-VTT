@@ -270,6 +270,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     ] },
     { id: 'schede', around: '#side', when: '#tab-sheets.active', steps: [
       { id: 'v.schede', el: '#tab-sheets' },
+      { id: 'v.schede.lato', el: '#schedeLato' },
       { id: 'v.schede.nuova', el: '#sheetNew' },
       { id: 'v.schede.cartella', el: '#sheetFolderNew' },
       { id: 'v.schede.lista', el: '#sheetList' },
@@ -738,6 +739,9 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.assets.griglia": "Trascina una miniatura sulla mappa per aggiungerla. Con ⟦framedPicture⟧ la usi come sfondo della scena, con ⟦eye⟧ la **mostri ai giocatori**.",
     "v.schede.t": "Le schede",
     "v.schede": "Le schede dei personaggi e dei mostri.",
+    "v.schede.lato.t": "Tutte le scene o questa",
+    "v.schede.lato": "**Tutte le scene** sono le schede che hai sempre con te. **Questa scena** sono quelle della scena aperta: mostri e PNG che ti servono lì, pronti quando la riapri. Col **clic destro** su una scheda la sposti o la copi dall'altra parte.",
+    "v.schede.lato.touch": "**Tutte le scene** sono le schede che hai sempre con te. **Questa scena** sono quelle della scena aperta: mostri e PNG che ti servono lì, pronti quando la riapri. **Tieni premuta** una scheda per spostarla o copiarla dall'altra parte.",
     "v.schede.nuova.t": "Nuova scheda",
     "v.schede.nuova": "Crea una scheda: vuota, guidata passo passo, da un file o da un PDF.",
     "v.schede.cartella.t": "Cartelle",

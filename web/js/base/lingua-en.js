@@ -4438,5 +4438,19 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Ridipingo la mappa, un momento…": "Repainting the map, one moment…",
 "Questa immagine è scura di suo: se è stata disegnata di notte, il buio è dentro l'immagine e da qui non si toglie. Serve la versione di giorno.": "This image is dark by itself: if it was drawn at night, the darkness is part of the picture and cannot be removed here. You need the day version.",
 "La notte è dipinta in questa mappa e il suo progetto del map maker non è su questo dispositivo: fai giorno dal computer dove l'hai fatta.": "Night is painted into this map and its map maker project is not on this device: switch to day on the computer where you made it.",
- "Tocco": "Touch"
+ "Tocco": "Touch",
+"Tutte le scene": "All scenes",
+"Questa scena": "This scene",
+"Quali schede vedere": "Which sheets to show",
+"Schede di «{n}»: cambiando scena vedi quelle dell'altra.": "Sheets of «{n}»: switch scene to see the other one's.",
+"«{n}» ora è tra le schede di questa scena.": "«{n}» is now among this scene's sheets.",
+"«{n}» ora è in «Tutte le scene».": "«{n}» is now in «All scenes».",
+"Copia di «{n}» tra le schede di questa scena.": "Copy of «{n}» added to this scene's sheets.",
+"Copia di «{n}» in «Tutte le scene».": "Copy of «{n}» added to «All scenes».",
+"⟦clapperBoard⟧ Sposta in «Tutte le scene»": "⟦clapperBoard⟧ Move to «All scenes»",
+"Copia in «Tutte le scene»": "Copy to «All scenes»",
+"⟦clapperBoard⟧ Sposta in questa scena": "⟦clapperBoard⟧ Move to this scene",
+"Copia in questa scena": "Copy to this scene",
+"Nessuna scheda in questa scena. Creane una con «Nuova scheda», o portane una da «Tutte le scene» dal suo menu.": "No sheets in this scene. Create one with «New sheet», or bring one over from «All scenes» using its menu.",
+"Le sue schede ({n}) non si cancellano: passano in «Tutte le scene».": "Its sheets ({n}) are not deleted: they move to «All scenes»."
 });

@@ -214,6 +214,7 @@ $('sheetNew').addEventListener('click', () => {
 $('sheetForm').addEventListener('submit', e => {
   e.preventDefault();
   const s = newSheet($('sheetNameIn').value.trim().slice(0, 40) || tr('Personaggio'), $('sheetForm').elements.tpl.value);
+  if (typeof schedaNelLato === 'function') schedaNelLato(s);
   sheets.push(s);
   if (typeof cartellaNuovaScheda === 'function') cartellaNuovaScheda(s);
   renderSheetList(); scheduleSheets();
@@ -232,8 +233,16 @@ const schedeNascoste = {
 };
 function renderSheetList() {
   const list = $('sheetList');
-  if (!sheets.length && !(typeof cartelleSchede === 'function' && cartelleSchede().cartelle.length)) { list.innerHTML = '<div class="empty">Nessuna scheda. Creane una con «Nuova scheda».</div>'; return; }
-  const nascoste = schedeNascoste.leggi(), viste = sheets.filter(s => !nascoste.has(s.id)), quante = sheets.length - viste.length;
+  if (typeof disegnaLato === 'function') disegnaLato();
+  // «Tutte le scene» o «Questa scena» (schede-scena.js)
+  const qui = typeof nelLato === 'function' ? sheets.filter(nelLato) : sheets;
+  if (!qui.length && !(typeof figlieCartella === 'function' && figlieCartella(null).length)) {
+    list.innerHTML = typeof latoAttuale === 'function' && latoAttuale()
+      ? '<div class="empty">Nessuna scheda in questa scena. Creane una con «Nuova scheda», o portane una da «Tutte le scene» dal suo menu.</div>'
+      : '<div class="empty">Nessuna scheda. Creane una con «Nuova scheda».</div>';
+    return;
+  }
+  const nascoste = schedeNascoste.leggi(), viste = qui.filter(s => !nascoste.has(s.id)), quante = qui.length - viste.length;
   const mostra = document.createElement('button');
   mostra.type = 'button'; mostra.className = 'btn ghost mostraNascoste'; IC.rich(mostra, tr('⟦eye⟧ Mostra le schede nascoste ({n})', { n: quante }));
   mostra.addEventListener('click', () => { schedeNascoste.scrivi(new Set()); renderSheetList(); });
@@ -340,6 +349,7 @@ const sheetItemMenu = id => {
     { label: '⟦framedPicture⟧ Cambia icona…', fn: () => (typeof scegliIconaScheda === 'function' ? scegliIconaScheda(s) : pickAsset(a => setSheetIcon(s, a))) },
     ...(s && mia && (s.tpl === 'standard' || s.tpl === 'dnd5e') && typeof creaCompleta === 'function' ? [{ label: '⟦compass⟧ Completa con la creazione guidata…', fn: () => creaCompleta(id) }] : []),
     { label: 'Duplica', fn: () => duplicateSheet(id) },
+    ...(typeof menuLatoScheda === 'function' ? menuLatoScheda(id) : []),
     ...(typeof menuCartellaPerScheda === 'function' ? menuCartellaPerScheda(id) : []),
     '-', mia ? { label: 'Elimina', danger: true, fn: () => deleteSheet(id) } : { label: '⟦seeNoEvilMonkey⟧ Nascondi dalla mia lista', fn: () => nascondiScheda(id) }
   ];
@@ -396,7 +406,9 @@ function tokenMenu(el) {
   const s = el.dataset.sheet && sheets.find(x => x.id === el.dataset.sheet);
   const group = selection.length > 1 && selection.includes(el) ? selection : [el], many = group.length > 1;
   const lay = el.dataset.layer || 'tokens';
-  const pickSheet = fn => sheets.length ? sheets.map(x => ({ label: x.name, fn: () => fn(x) })) : [{ label: 'Nessuna scheda: creane una', off: true }];
+  // le schede delle altre scene non si propongono
+  const scelte = typeof latoDi === 'function' && cur ? sheets.filter(x => !latoDi(x) || latoDi(x) === cur.id) : sheets;
+  const pickSheet = fn => scelte.length ? scelte.map(x => ({ label: x.name, fn: () => fn(x) })) : [{ label: 'Nessuna scheda: creane una', off: true }];
   const items = [];
   if (!el._shape) {
     if (typeof anteprimaSegnalino === 'function' && el.querySelector(':scope > img')) items.push({ label: '⟦eye⟧ Guarda da vicino', fn: () => anteprimaSegnalino(el) });
