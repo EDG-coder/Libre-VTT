@@ -583,7 +583,7 @@
       if (w) closeWin(w);
       renderSheetList(); scheduleSheets(); updateTokenBars(); scheduleBoardSave();
     } else {
-      s = nuova; sheets.push(s); renderSheetList(); scheduleSheets();
+      s = nuova; if (typeof schedaNelLato === 'function') schedaNelLato(s); sheets.push(s); renderSheetList(); scheduleSheets();
       if (typeof onSheetCreated === 'function') onSheetCreated(s);
     }
     dlg.close();

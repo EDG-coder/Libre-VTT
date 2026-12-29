@@ -21,7 +21,7 @@
 <script src="../lingua.js"></script>
 <script src="../tema.js"></script>
 </head>
-<body>
+<body class="casa">
 <header class="testa">
   <a class="marchio" href="../"><img src="../favicon.svg" alt="" width="28" height="28"> LIBRE VTT</a>
   <nav>
@@ -33,66 +33,51 @@
   </nav>
 </header>
 
-<main>
-  <section class="giocaOra">
-    <h1 data-t="Le tue partite e come unirti a una nuova partita">Le tue partite e come unirti a una nuova partita</h1>
-    <p class="sotto" data-t="Le partite a cui ti sei unito da questo browser. Un tocco e rientri, con lo stesso nome.">Le partite a cui ti sei unito da questo browser. Un tocco e rientri, con lo stesso nome.</p>
+<main class="home">
+  <header class="logoCasa">
+    <h1>LIBRE <span>VTT</span></h1>
+    <p id="sottotitolo" data-t="Che cosa facciamo?">Che cosa facciamo?</p>
+  </header>
 
+  <div id="eroe" hidden>
+    <small id="eroeSopra"></small>
+    <b id="eroeNome"></b>
+    <button type="button" id="eroeVai" data-t="Continua">Continua</button>
+  </div>
+
+  <div class="cards" id="scelte">
+    <button type="button" class="card" id="apriMaster"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><b data-t="Conduco io">Conduco io</b><small data-t="Apro una partita e invito gli altri con un codice.">Apro una partita e invito gli altri con un codice.</small></button>
+    <button type="button" class="card" id="apriUnisco"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5"/></svg></span><b data-t="Mi unisco">Mi unisco</b><small data-t="Ho il codice di chi conduce.">Ho il codice di chi conduce.</small></button>
+    <button type="button" class="card larga" id="apriStrada"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.500 6-3v-5M22 9v6"/></svg></span><b data-t="Cosa vuoi fare?">Cosa vuoi fare?</b><small data-t="Prova subito, prepara una sessione o entra in una partita.">Prova subito, prepara una sessione o entra in una partita.</small></button>
+  </div>
+
+  <div class="box" id="boxJoin" hidden>
     <div id="unite" class="unite" aria-live="polite"></div>
-    <p id="vuoto" class="vuoto" data-t="Ancora nessuna partita: unisciti alla prima qui sotto e comparirà qui, con la sua immagine.">Ancora nessuna partita: unisciti alla prima qui sotto e comparirà qui, con la sua immagine.</p>
-
-    <div class="due-card">
-        <form class="entra nuova" id="entra" novalidate>
-      <h2 data-t="Gioca da giocatore">Gioca da giocatore</h2>
+    <form id="entra" novalidate>
       <label for="codice" data-t="Codice della partita">Codice della partita</label>
       <input id="codice" spellcheck="false" autocapitalize="off" autocomplete="off" data-p="Incolla qui il codice del master" placeholder="Incolla qui il codice del master">
       <label for="nome" data-t="Il tuo nome">Il tuo nome</label>
       <input id="nome" maxlength="40" autocomplete="nickname" data-p="Come ti vedranno gli altri" placeholder="Come ti vedranno gli altri">
       <p class="err" id="codiceErr" role="alert"></p>
-      <button class="btn primo" type="submit" data-t="Entra">Entra</button>
-</form>
-    <article class="entra nuova master-card">
-      <h2 data-t="Fai il master">Fai il master</h2>
-      <p data-t="Conduci la partita direttamente dal browser: la campagna resta in una cartella del tuo computer e i giocatori entrano con il tuo codice.">Conduci la partita direttamente dal browser: la campagna resta in una cartella del tuo computer e i giocatori entrano con il tuo codice.</p>
-      <p class="nota" data-t="Oppure conduci dall'app, con «Partita pubblica» accesa.">Oppure conduci dall'app, con «Partita pubblica» accesa.</p>
-      <button class="btn primo" type="button" id="apriMaster" data-t="Conduci dal browser">Conduci dal browser</button>
-    </article>
-    </div>
-  </section>
+      <div class="riga"><button type="button" class="b" id="indietro" data-t="Indietro">Indietro</button><button type="submit" class="b go" data-t="Entra">Entra</button></div>
+    </form>
+    <p class="nota" data-t="Il codice te lo manda il master. Niente account e niente download: l'elenco delle partite resta solo in questo browser.">Il codice te lo manda il master. Niente account e niente download: l'elenco delle partite resta solo in questo browser.</p>
+  </div>
 
-  <section class="modi">
-    <h2 data-t="Come mi unisco">Come mi unisco</h2>
-    <div class="tre">
-      <article>
-        <span class="num">1</span>
-        <h3 data-t="Chiedi il codice al master">Chiedi il codice al master</h3>
-        <p data-t="Nell'app il master lo trova nella schermata della partita aperta, con «Partita pubblica» accesa. Te lo manda dove volete: WhatsApp, Telegram, Discord.">Nell'app il master lo trova nella schermata della partita aperta, con «Partita pubblica» accesa. Te lo manda dove volete: WhatsApp, Telegram, Discord.</p>
-      </article>
-      <article>
-        <span class="num">2</span>
-        <h3 data-t="Incollalo qui e scegli il nome">Incollalo qui e scegli il nome</h3>
-        <p data-t="Funziona anche incollando il link intero che ti ha mandato il master. Niente account e niente download, nemmeno dal telefono.">Funziona anche incollando il link intero che ti ha mandato il master. Niente account e niente download, nemmeno dal telefono.</p>
-      </article>
-      <article>
-        <span class="num">3</span>
-        <h3 data-t="Le volte dopo basta un tocco">Le volte dopo basta un tocco</h3>
-        <p data-t="La partita resta qui fra i riquadri, con la foto dell'ultima scena che hai visto, come nell'elenco «Mi unisco» dell'app. Per toglierla usa la ✕.">La partita resta qui fra i riquadri, con la foto dell'ultima scena che hai visto, come nell'elenco «Mi unisco» dell'app. Per toglierla usa la ✕.</p>
-      </article>
-    </div>
-    <p class="nota" data-t="L'elenco sta solo in questo browser: non viene mandato a nessuno. Cancellando i dati del sito (o cambiando browser) scompare, ma basta rimettere il codice.">L'elenco sta solo in questo browser: non viene mandato a nessuno. Cancellando i dati del sito (o cambiando browser) scompare, ma basta rimettere il codice.</p>
-  </section>
+  <div class="box" id="boxPronto" hidden>
+    <small class="stato" data-t="Partita aperta">Partita aperta</small>
+    <b id="prontoNome"></b>
+    <label for="prontoCodice" data-t="Codice della partita">Codice della partita</label>
+    <div class="riga"><input id="prontoCodice" readonly><button type="button" class="b" id="prontoCopia" data-t="Copia">Copia</button></div>
+    <div class="riga"><button type="button" class="b go" id="prontoVai" data-t="Apri il tavolo">Apri il tavolo</button><button type="button" class="b" id="prontoChiudi" data-t="Chiudi la partita">Chiudi la partita</button></div>
+  </div>
+
+  <p class="linkCasa"><a href="https://discord.gg/D9fA3fjqEW" target="_blank" rel="noopener">Discord</a><a href="../privacy/" data-t="Privacy">Privacy</a></p>
 </main>
 
 <div id="masterFin" class="master-fin" hidden>
-  <div class="master-testa">
-    <strong data-t="Conduci la partita">Conduci la partita</strong>
-    <span class="spazio"></span>
-    <button type="button" class="btn" id="masterRiduci" data-t="Riduci">Riduci</button>
-    <button type="button" class="btn" id="masterChiudi" data-t="Chiudi la partita">Chiudi la partita</button>
-  </div>
   <iframe id="masterFrame" title="LIBRE VTT master" allow="fullscreen; clipboard-read; clipboard-write; autoplay"></iframe>
 </div>
-<button type="button" id="masterPillola" class="master-pillola" hidden data-t="Partita del master in corso: riapri">Partita del master in corso: riapri</button>
 
 <footer class="piede">
   <p><span data-t="LIBRE VTT è software libero (AGPL-3.0).">LIBRE VTT è software libero (AGPL-3.0).</span> <a href="https://github.com/EDG-coder/Libre-VTT" rel="noopener" data-t="Codice e segnalazioni su GitHub">Codice e segnalazioni su GitHub</a> · <a href="../privacy/" data-t="Privacy">Privacy</a></p>

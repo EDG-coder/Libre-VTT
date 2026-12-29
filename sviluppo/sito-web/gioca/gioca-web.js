@@ -7,6 +7,9 @@
 //     l'impronta e si mettono nella cache del browser, da dove le dà sw-asset.js agli indirizzi «asset/<hash>»
 (function () {
   if (!window.LIBRE_WEB || typeof NET === 'undefined') return;
+  // le schermate d'ingresso seguono il tema scelto nel sito (o quello del sistema); una campagna aperta porta poi il suo
+  try { settings.theme = localStorage.getItem('libre-tema') || 'system'; } catch { settings.theme = 'system'; }
+  applyTheme();
   const tr = window.tr || (s => s);
   const $ = id => document.getElementById(id);
   const CACHE = 'libre-asset-v1', K_CODICE = 'libre-web-codice', K_ACCOUNT = 'libre-web-account';

@@ -48,7 +48,6 @@
   }
   function disegna() {
     const lista = leggi();
-    $('vuoto').hidden = lista.length > 0;
     $('unite').replaceChildren(...lista.map(e => {
       const c = document.createElement('div'); c.className = 'unita';
       const b = document.createElement('button'); b.type = 'button'; b.className = 'apri';
@@ -66,7 +65,52 @@
       c.append(b, via);
       return c;
     }));
+    disegnaEroe();
   }
+
+
+  // ---------- la home, come quella dell'app: scelte, «Mi unisco», l'ultima campagna o partita con «Continua» ----------
+  const leggiMaster = () => { try { return JSON.parse(ls.get('libre-web-ultima-master') || 'null'); } catch { return null; } };
+  let ultima = null;                 // quello che fa «Continua»
+  function disegnaEroe() {
+    const m = leggiMaster(), g = leggi()[0];
+    const conduco = m && m.nome && (!g || (m.t || 0) >= (g.ultimo || 0));
+    ultima = conduco ? { master: m } : g ? { partita: g } : null;
+    const aperta = !$('boxPronto').hidden, unisco = !$('boxJoin').hidden;
+    $('eroe').hidden = !ultima || aperta || unisco;
+    $('scelte').hidden = aperta || unisco;
+    $('sottotitolo').hidden = aperta || unisco;
+    if (!ultima) return;
+    $('eroeSopra').textContent = conduco ? t('Ultima campagna') : t('Ultima partita');
+    $('eroeNome').textContent = conduco ? m.nome : (g.nome || t('Partita') + ' ' + g.codice.slice(0, 6));
+  }
+  function unisco(si) {
+    $('boxJoin').hidden = !si; disegnaEroe();
+    (si ? $('codice') : $('apriUnisco')).focus();
+  }
+  $('apriUnisco').addEventListener('click', () => unisco(true));
+  $('indietro').addEventListener('click', () => unisco(false));
+  // la cartella dell'ultima campagna: il permesso si può chiedere solo qui, dentro il clic su «Continua»
+  function permessoCartella() {
+    return new Promise(res => {
+      const r = indexedDB.open('libre-web-master', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('cartelle');
+      r.onerror = () => res();
+      r.onsuccess = () => {
+        const q = r.result.transaction('cartelle').objectStore('cartelle').get('ultima');
+        q.onerror = () => { r.result.close(); res(); };
+        q.onsuccess = () => { r.result.close(); const h = q.result; (h && h.requestPermission ? h.requestPermission({ mode: 'readwrite' }) : Promise.resolve()).then(res, res); };
+      };
+    });
+  }
+  $('eroeVai').addEventListener('click', async () => {
+    if (!ultima) return;
+    if (ultima.partita) { vai(ultima.partita.intero || ultima.partita.codice, true); return; }
+    const tipo = ultima.master.tipo === 'browser' ? 'browser' : 'disco';
+    if (tipo === 'disco') await permessoCartella().catch(() => {});
+    window.LIBRE_MASTER.apri('&continua=' + tipo);
+  });
+  window.LIBRE_HOME = { disegna: disegnaEroe, unisco };
 
   $('nome').value = ls.get('uffa-name');
   $('entra').addEventListener('submit', ev => {

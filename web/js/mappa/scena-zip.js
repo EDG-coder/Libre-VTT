@@ -100,10 +100,11 @@
     }
     copia.photos = foto;
     delete copia.cartella;
-    // le schede collegate ai segnalini, con la loro icona
+    // le schede collegate ai segnalini e quelle di questa scena, con la loro icona
     const ids = new Set(foto.map(p => p.sheet).filter(Boolean)), schede = [];
-    for (const s of sheets.filter(x => ids.has(x.id))) {
+    for (const s of sheets.filter(x => ids.has(x.id) || x.scena === sc.id)) {
       const c = JSON.parse(JSON.stringify({ id: s.id, name: s.name, tpl: s.tpl, icon: s.icon || null, f: s.f || {}, avanzate: s.avanzate || undefined }));
+      if (s.scena === sc.id) c.diScena = true;
       if (c.icon && c.icon.url) c.icon = comeZip(c.icon, await immagine(c.icon, s.name)) || null;
       schede.push(c);
     }
@@ -165,21 +166,23 @@
       return out;
     }
     // le schede: id nuovi; con lo stesso nome di una che c'è già si sceglie
-    const mappaSchede = new Map();
+    const mappaSchede = new Map(), idScena = uid();
     for (const s of schede) {
       if (!s || !s.id || !s.name) continue;
-      const uguale = sheets.find(x => x.name.trim().toLowerCase() === String(s.name).trim().toLowerCase());
+      // quelle della scena arrivano con la scena: non si confondono con un'omonima di un'altra
+      const uguale = !s.diScena && sheets.find(x => x.name.trim().toLowerCase() === String(s.name).trim().toLowerCase());
       if (uguale && confirm(tr('Nella campagna c\'è già una scheda «{n}». OK: usa quella che c\'è. Annulla: crea una copia.', { n: s.name }))) { mappaSchede.set(s.id, uguale.id); continue; }
       const nuova = { id: uid(), name: String(s.name).slice(0, 40), tpl: s.tpl || 'standard', icon: s.icon ? await rifDa(s.icon) : null, f: s.f && typeof s.f === 'object' ? s.f : {} };
       if (s.avanzate && typeof s.avanzate === 'object') nuova.avanzate = s.avanzate;
+      if (s.diScena) nuova.scena = idScena;
       sheets.push(nuova);
       if (typeof onSheetCreated === 'function') onSheetCreated(nuova);
       mappaSchede.set(s.id, nuova.id);
     }
-    if (mappaSchede.size) { renderSheetList(); scheduleSheets(); }
+    if (mappaSchede.size) scheduleSheets();
     // la scena, con id nuovi e i riferimenti riscritti
     const sc = JSON.parse(JSON.stringify(testa.scena));
-    sc.id = uid(); delete sc.cartella;
+    sc.id = idScena; delete sc.cartella;
     sc.name = String(sc.name || file.name.replace(/\.libre-scena\.zip$|\.zip$/i, '')).slice(0, 40);
     if (scenes.some(s => s.name === sc.name)) sc.name = (sc.name.slice(0, 34) + ' (2)');
     sc.bg = sc.bg ? await rifDa(sc.bg) : null;
@@ -200,6 +203,7 @@
     sc.grid = sc.grid || { ...settings.gridDefault };
     sc.type = sc.type === 'cinematic' ? 'cinematic' : 'map';
     scenes.push(sc);
+    renderSheetList();
     await reload();
     await showScene(sc);
     scheduleBoardSave();

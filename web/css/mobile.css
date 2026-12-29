@@ -133,6 +133,12 @@
   transition: bottom .2s ease-out;
 }
 .ui-cassetto #toolDrawer.tirato { transition: none; }
+/* La sfocatura sta in un piano dietro, non sul cassetto: sul contenitore intrappolerebbe gli strumenti aperti */
+html.ui-cassetto:not(.altoContrasto, .graficaLeggera) #toolDrawer { background: none; }
+html.ui-cassetto:not(.altoContrasto, .graficaLeggera) #toolDrawer:not(.closed)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: rgba(18, 21, 28, .6); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+}
 .ui-cassetto #toolDrawer .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px 4px; }
 .ui-cassetto #toolDrawer .slot { width: auto; height: 76px; border-radius: 16px; }
 .ui-cassetto #toolDrawer .slot > .tool:is(:not(.open), .finAperta) { left: calc(50% - 26px) !important; }
