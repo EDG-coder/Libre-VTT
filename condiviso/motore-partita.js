@@ -1132,7 +1132,9 @@ function schedaPerParlare(c, id) {
 }
 
 // Un giocatore non può parlare con una scheda che si chiama come il master o come un altro giocatore
-const nomePiano = v => String(v || '').normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(il|the) /, '').replace(/ /g, '');
+// le lettere cirilliche identiche a quelle latine contano come latine
+const SOSIA = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'і': 'i', 'м': 'm', 'т': 't' };
+const nomePiano = v => String(v || '').normalize('NFKD').toLowerCase().replace(/[аеорсхуімт]/g, x => SOSIA[x]).replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(il|the) /, '').replace(/ /g, '');
 const NOMI_MASTER = new Set(['master', 'gm', 'dm', 'gamemaster', 'dungeonmaster', 'narratore', 'narrator']);
 function nomeRiservato(c, nome) {
   const n = nomePiano(nome);
@@ -1153,8 +1155,9 @@ function identita(c, m) {
     return chi;
   }
   if (!s) return chi;
-  if (recOf(c.token).role !== 'master' && nomeRiservato(c, s.name)) {
-    chi.bloccato = { motivo: 'nome', come: str(s.name, 40).trim() };
+  const nome = str(s.name, 40).trim();                  // si controlla il nome come uscirà, già accorciato
+  if (recOf(c.token).role !== 'master' && nomeRiservato(c, nome)) {
+    chi.bloccato = { motivo: 'nome', come: nome };
     return chi;
   }
   const chiave = 'sh:' + str(s.id, 60);
@@ -1164,7 +1167,7 @@ function identita(c, m) {
     for (const k of Object.keys(f).slice(0, -FACCE_SCHEDE)) delete f[k];
     world.facce = f;                                                      // a chi serve la manda addChat
   }
-  return Object.assign(chi, { by: str(s.name, 40).trim() || 'Senza nome', come: str(s.id, 60), vero: c.name, f: chiave });
+  return Object.assign(chi, { by: nome || 'Senza nome', come: str(s.id, 60), vero: c.name, f: chiave });
 }
 /** Il messaggio bloccato: si avvisano chi l'ha mandato e il master, senza accusare (può bastare un permesso appena cambiato). */
 function avvisaBloccato(m) {

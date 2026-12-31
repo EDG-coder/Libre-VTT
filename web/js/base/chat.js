@@ -324,3 +324,10 @@ $('chatCercaIn').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); chatCercaPasso(e.shiftKey ? 1 : -1); }
   else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chatCercaApri(false); }
 });
+
+// Se la riga per scrivere cresce («Scrivi come…», testo su più righe) e si era in fondo, si resta in fondo.
+if (typeof ResizeObserver === 'function') {
+  let inFondo = true;
+  chatLog.addEventListener('scroll', () => { inFondo = chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 8; }, { passive: true });
+  new ResizeObserver(() => { if (inFondo) chatLog.scrollTop = chatLog.scrollHeight; }).observe(chatLog);
+}
