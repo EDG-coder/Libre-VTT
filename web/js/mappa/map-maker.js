@@ -3861,6 +3861,9 @@
     w = Math.max(4, Math.min(200, Math.round(w) || P.w)); h = Math.max(4, Math.min(200, Math.round(h) || P.h));
     if (w === P.w && h === P.h) return;
     punto(); const ter = new Array(w * h).fill(0);
+    // anche gli altri piani cambiano misura: uno rimasto con quella di prima non si rileggerebbe più
+    for (const n of numeriPiani(P)) if (n !== (P.piano || 0)) { const v = vistaPiano(P, n); misuraPiano(v, 0, 0, w, h); P.piani[n] = prendiPiano(v); }
+    fantasma = null;
     for (let y = 0; y < Math.min(h, P.h); y++) for (let x = 0; x < Math.min(w, P.w); x++) ter[y * w + x] = P.ter[y * P.w + x];
     P.ter = ter; P.w = w; P.h = h; esaRitaglia(P); aggiornaUI(); adatta();
   }
