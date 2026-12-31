@@ -15,6 +15,10 @@
 //   tieni premuto su un punto libero: menu della mappa (la prima voce è il ping)
 //   tocco con due dita: menu della mappa (scorciatoia)
 //   doppio tocco = doppio clic (apre la scheda del segnalino, modifica un testo…)
+//   doppio tocco su un punto libero: porta al centro il proprio segnalino (master: quello di turno, o tutta la mappa)
+//   (i due doppi tocchi sulla mappa si spengono da Impostazioni › Accessibilità)
+// Solo nell'app per iPhone (lì il bordo di lato non serve al sistema), in più ai pulsanti:
+//   dal bordo sinistro verso dentro: strumenti    dal bordo destro: chat e schede (da sinistra si richiude)
 
 (() => {
   'use strict';
@@ -280,6 +284,82 @@
     return wx >= r.x && wx <= r.x + r.w && wy >= r.y && wy <= r.y + r.h;
   }
 
+  // ======================= Scorrere dal bordo (solo app per iPhone) =======================
+  const K_BORDI = 'libre-swipe-bordi';          // '0' = spento (vale per questo dispositivo)
+  const bordiAccesi = () => { try { return localStorage.getItem(K_BORDI) !== '0'; } catch { return true; } };
+  const BORDO = 24, CORSA = 50;                 // px: la striscia da cui si parte, e quanto si scorre
+  /** 'sx' o 'dx' se il dito è partito da un bordo di lato (in orizzontale conta anche la striscia della tacca). */
+  function daBordo(x) {
+    if (NAT.piattaforma !== 'ios' || !bordiAccesi()) return null;
+    const st = getComputedStyle(R), sa = k => parseFloat(st.getPropertyValue('--sa-' + k)) || 0;
+    return x <= sa('left') + BORDO ? 'sx' : x >= innerWidth - sa('right') - BORDO ? 'dx' : null;
+  }
+  const versoDentro = (b, dx, dy) => (b === 'sx' ? dx : -dx) > Math.abs(dy) * 1.5;
+  function apriDalBordo(b) {
+    if (b === 'sx') setDrawer(true);
+    else if (!side.classList.contains('open')) sideToggle.click();
+    vibra();
+  }
+  // Fuori dalla mappa: le due linguette (stanno proprio sul bordo, a metà altezza: il dito parte spesso da lì) e il
+  // pannello a tutto schermo, che si richiude scorrendo da sinistra come il «indietro» dell'iPhone
+  // Con gli eventi «touch» e non con i «pointer»: preventDefault ferma lo scorrimento del browser solo quando il
+  // dito va davvero verso dentro (altrimenti il pannello scorre come sempre).
+  let suUi = null;
+  addEventListener('touchstart', e => {
+    suUi = null;
+    const t = e.touches[0], el = e.target;
+    if (e.touches.length !== 1 || !nodo(e) || !el.closest) return;
+    const b = daBordo(t.clientX);
+    const apre = (b === 'sx' && el.closest('#toolDrawer.closed > .dhandle')) || (b === 'dx' && el.closest('#sideToggle') && !side.classList.contains('open'));
+    const chiude = b === 'sx' && telefono() && side.contains(el);
+    if (apre || chiude) suUi = { x: t.clientX, y: t.clientY, b, chiude };
+  }, { capture: true, passive: true });
+  addEventListener('touchmove', e => {
+    if (!suUi) return;
+    const t = e.touches[0], dx = t.clientX - suUi.x, dy = t.clientY - suUi.y;
+    if (e.touches.length !== 1 || !versoDentro(suUi.b, dx, dy)) { if (Math.hypot(dx, dy) > SOGLIA) suUi = null; return; }
+    if (e.cancelable) e.preventDefault();
+    if (Math.abs(dx) < CORSA) return;
+    const { b, chiude } = suUi; suUi = null;
+    if (!chiude) apriDalBordo(b);
+    else { if (side.classList.contains('open')) sideToggle.click(); vibra(); }
+    mangiaClick = performance.now() + 700;      // dopo, o si mangerebbe anche i «click()» qui sopra
+  }, { capture: true, passive: false });
+
+  // ======================= Doppio tocco su un punto libero = trova il segnalino =======================
+  // Questi «pointerup» il doppio tocco più sotto non li vede (fineDito li ferma): si contano qui.
+  const K_DOPPIO = 'libre-doppio-tocco';       // '0' = spento (vale per questo dispositivo)
+  const doppioAcceso = () => { try { return localStorage.getItem(K_DOPPIO) !== '0'; } catch { return true; } };
+  let toccoPrima = null;
+  function toccoLibero(x, y) {
+    const d = toccoPrima, t = performance.now();
+    toccoPrima = { t, x, y };
+    if (!d || t - d.t > 330 || Math.hypot(x - d.x, y - d.y) > 26) return;
+    toccoPrima = null;
+    if (doppioAcceso()) centraSegnalino();
+  }
+  /** Chi gioca: il proprio segnalino (se ne ha più d'uno, a ogni doppio tocco il successivo). Il master, o chi
+   *  non ne ha: quello di turno; senza turni, tutta la mappa. */
+  function centraSegnalino() {
+    const tutti = [...world.querySelectorAll('.photo')].filter(p => !p._shape && (p.dataset.layer || 'tokens') === 'tokens' &&
+      !p.classList.contains('fuoriVista') && getComputedStyle(p).visibility !== 'hidden');
+    let miei = [];
+    if (typeof NET !== 'undefined' && NET.on && NET.me && !isMaster()) miei = tutti.filter(p =>
+      p.dataset.owner === NET.me.token || sheets.some(s => s.id === p.dataset.sheet && s.owner === NET.me.token));
+    if (!miei.length) {
+      const st = window.turniStato ? window.turniStato() : null, r = st && st.on && st.righe[st.cur];
+      const el = r && (tutti.find(p => r.pid && p.dataset.pid === r.pid) || tutti.find(p => r.sheet && p.dataset.sheet === r.sheet));
+      if (el) miei = [el];
+    }
+    if (!miei.length) { fitView(true); scheduleBoardSave(); return; }
+    const a = areaVista(), cx = (a.L + a.R) / 2, cy = (a.T + a.B) / 2;
+    const punti = miei.map(p => { const q = p.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+    const qui = punti.findIndex(q => Math.hypot(q.x - cx, q.y - cy) < 12);
+    const q = punti[(qui + 1) % punti.length];
+    setView({ s: view.s, x: view.x + cx - q.x, y: view.y + cy - q.y }, true);
+    scheduleBoardSave();
+  }
+
   function inizioZoom() {
     const [a, b] = [...dita.values()];
     stopTween();
@@ -307,7 +387,7 @@
       if (pan) clearTimeout(pan.menuTimer);
       if (lungo) { clearTimeout(lungo.timer); lungo = null; }
       annullaGesto();
-      pan = null;
+      pan = null; toccoPrima = null;
       for (const id of dita.keys()) ignora.add(id);
       inizioZoom();
       ferma(e);
@@ -348,7 +428,7 @@
     stopTween();
     if (typeof select === 'function') select(null);
     if (typeof closeCtx === 'function') closeCtx();
-    pan = { id: e.pointerId, vx: view.x, vy: view.y, mosso: false, menu: false };
+    pan = { id: e.pointerId, vx: view.x, vy: view.y, mosso: false, menu: false, bordo: daBordo(e.clientX), aperto: false };
     const x = e.clientX, y = e.clientY;
     pan.menuTimer = setTimeout(() => {
       if (!pan || pan.mosso || pan.id !== e.pointerId) return;
@@ -370,6 +450,14 @@
       const dx = d.x - d.x0, dy = d.y - d.y0;
       if (!pan.mosso && Math.hypot(dx, dy) <= SOGLIA) return;
       pan.mosso = true; clearTimeout(pan.menuTimer);
+      if (pan.bordo) {                          // partito dal bordo verso dentro: apre il pannello, la mappa sta ferma
+        if (versoDentro(pan.bordo, dx, dy)) {
+          if (!pan.aperto && Math.abs(dx) >= CORSA) { pan.aperto = true; apriDalBordo(pan.bordo); }
+          return;
+        }
+        if (pan.aperto) return;
+        pan.bordo = null;                       // ha preso un'altra direzione: si sposta la vista
+      }
       view.x = pan.vx + dx; view.y = pan.vy + dy;
       richiediVista();
     }
@@ -383,7 +471,9 @@
     if (pan && pan.id === e.pointerId) {
       ferma(e);
       clearTimeout(pan.menuTimer);
-      if (pan.mosso) scheduleBoardSave();
+      if (pan.mosso) { if (!pan.aperto) scheduleBoardSave(); }
+      else if (!pan.menu && e.type === 'pointerup') toccoLibero(e.clientX, e.clientY);
+      if (pan.mosso || pan.menu) toccoPrima = null;
       pan = null;
       return;
     }
@@ -436,6 +526,8 @@
     tap = null;
     const el = document.elementFromPoint(e.clientX, e.clientY);
     if (!el) return;
+    // spento: il doppio tocco su un segnalino non apre la scheda (la maniglia per girarlo e i testi restano)
+    if (!doppioAcceso() && viewport.contains(el) && el.closest('.photo[data-sheet]:not(.shape)') && !el.closest('.handle')) return;
     const ev = new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, view: window });
     ev._libre = true;
     setTimeout(() => el.dispatchEvent(ev), 0);
@@ -443,6 +535,18 @@
   addEventListener('dblclick', e => {
     if (!e._libre && performance.now() - ultimoTocco < 700) { e.stopImmediatePropagation(); e.preventDefault(); }
   }, true);
+
+  const doppioCk = document.getElementById('doppioToccoCk');
+  if (doppioCk) {
+    doppioCk.checked = doppioAcceso();
+    doppioCk.addEventListener('change', () => { try { localStorage.setItem(K_DOPPIO, doppioCk.checked ? '1' : '0'); } catch {} });
+  }
+
+  const bordiCk = document.getElementById('swipeBordiCk');
+  if (bordiCk) {
+    bordiCk.checked = bordiAccesi();
+    bordiCk.addEventListener('change', () => { try { localStorage.setItem(K_BORDI, bordiCk.checked ? '1' : '0'); } catch {} });
+  }
 
   // ======================= Le cose che col mouse si trascinano =======================
   // Assets e schede sulla mappa si portano trascinando: con le dita basta un tocco.
