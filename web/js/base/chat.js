@@ -251,7 +251,7 @@ function segnaAutore(d, m) {
     d.classList.add('bloccato');
     d.dataset.autore = 'bloccato:' + m.id;
     const x = document.createElement('div'); x.className = 'mBlocco';
-    IC.rich(x, tr(m.bloccato.motivo === 'nome' ? '⟦warning⟧ Non inviato agli altri: la scheda si chiama «{nome}», come il master o un altro giocatore. Cambia nome alla scheda.' : m.bloccato.motivo === 'scheda' ? '⟦warning⟧ Non inviato agli altri: voleva parlare come «{nome}», che non risulta tra le sue schede.' : '⟦warning⟧ Non inviato agli altri: si presentava come «{nome}».', { nome: m.bloccato.come }));
+    IC.rich(x, tr(m.bloccato.motivo === 'nome' ? '⟦warning⟧ Non inviato agli altri: la scheda si chiama «{nome}», come il master o un altro giocatore. Cambia nome alla scheda.' : m.bloccato.motivo === 'scheda' ? '⟦warning⟧ Non inviato agli altri: voleva parlare come «{nome}», che non risulta tra le sue schede.' : '⟦warning⟧ Non inviato agli altri: il mittente indicato non è quello di questo collegamento (il testo non c’entra).', { nome: m.bloccato.come }));
     d.querySelector('.mCol').append(x);
   }
 }

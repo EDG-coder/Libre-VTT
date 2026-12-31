@@ -29,19 +29,22 @@ ws.onmessage = e => M.m.push(JSON.parse(e.data));
 ws.send(JSON.stringify({ t: 'hello', token: 'aa'.repeat(12), name: 'Master' }));
 await pausa(300);
 
-async function giocatore(nome) {
+async function giocatore(nome, chi = {}, nuovo = true) {
   const g = { m: [] }; let resto = '';
   const s = net.connect({ port: LINK, host: '127.0.0.1' }); s.setEncoding('utf8'); s.on('error', () => {});
   s.on('data', d => { resto += d; for (let i; (i = resto.indexOf('\n')) >= 0; resto = resto.slice(i + 1)) { const x = JSON.parse(resto.slice(0, i)); if (x.t === 'beat') g.manda({ t: 'pong' }); else g.m.push(x); } });
   g.manda = o => s.write(JSON.stringify(o) + '\n');
   g.fa = (op, o = {}) => g.manda({ t: 'intent', op, ...o });
   g.manda({ t: 'peer', id: nome });
-  g.manda({ t: 'hello', name: nome, invito: INVITO, client: 'prova' });
+  g.manda({ t: 'hello', name: nome, invito: INVITO, client: 'prova', ...chi });
+  g.chiudi = () => s.destroy();
+  if (!nuovo) { await pausa(500); g.token = chi.token; return g; }
   await pausa(300);
   const token = M.m.filter(x => x.t === 'players').at(-1).list.find(x => x.name === nome).token;
   await api('/api/mod', { token, action: 'approve' });
   await pausa(300);
   g.token = token;
+  g.you = g.m.find(x => x.t === 'welcome')?.you;
   return g;
 }
 const ari = await giocatore('Alessia'), bruno = await giocatore('Bruno');
@@ -68,7 +71,7 @@ m = ultimo(ari, 'da Ari');
 esito(m && m.byId === ari.token && m.vero === undefined, 'chi scrive riconosce il suo messaggio', JSON.stringify(m));
 esito(bruno.m.filter(x => x.t === 'facce').at(-1)?.facce['sh:sh1'] === PNG, 'la faccia della scheda arriva a tutti');
 
-for (const [testo, extra] of [['scheda altrui', { come: 'sh2' }], ['nome falso', { by: 'Bruno' }], ['gettone falso', { byId: bruno.token }]]) {
+for (const [testo, extra] of [['scheda altrui', { come: 'sh2' }], ['ID falsificato', { byId: bruno.token }]]) {
   ari.fa('chat', { text: testo, ...extra }); await pausa(250);
   const mm = ultimo(M, testo);
   esito(!ultimo(bruno, testo), testo + ': non arriva agli altri');
@@ -115,6 +118,27 @@ ari.fa('chat', { text: 'finto master', come: 'sh3' }); ari.fa('chat', { text: 'f
 esito(!ultimo(bruno, 'finto master') && !ultimo(bruno, 'finto bruno') && !ultimo(bruno, 'master lungo'), 'i nomi del master e di un altro non passano');
 esito(ultimo(ari, 'finto master')?.bloccato?.motivo === 'nome', 'e chi scrive sa perché');
 esito(ultimo(bruno, 'sono io')?.by === 'Alessia', 'il personaggio può chiamarsi come il suo giocatore');
+
+// contano gli ID: un nome scritto nel messaggio non conta, il nome lo mette il master dal collegamento
+ari.fa('chat', { text: 'nome scritto', by: 'Bruno', byId: ari.token }); await pausa(250);
+esito(ultimo(bruno, 'nome scritto')?.by === 'Alessia', 'il nome scritto nel messaggio non conta');
+
+// riconnessione: stesso gettone e firma, collegamento nuovo; la scheda resta sua
+const you = ari.you;
+ari.chiudi(); await pausa(300);
+const ari2 = await giocatore('Alessia', { token: you.token, firma: you.firma }, false);
+esito(ari2.m.find(x => x.t === 'welcome')?.you.token === ari.token, 'chi rientra ha lo stesso ID');
+ari2.fa('chat', { text: 'sono tornata', byId: ari.token, come: 'sh1' }); await pausa(250);
+esito(ultimo(bruno, 'sono tornata')?.by === 'Ari', 'dopo la riconnessione il messaggio passa, anche con la scheda', JSON.stringify(ultimo(ari2, 'sono tornata')));
+ari2.fa('chat', { text: 'programma vecchio' }); await pausa(250);
+esito(ultimo(bruno, 'programma vecchio')?.by === 'Alessia', 'chi non manda l\'ID (programma vecchio) non è accusato');
+
+// un altro dispositivo, senza gettone: è una persona nuova, e passa con il suo ID
+const carla = await giocatore('Carla');
+carla.fa('chat', { text: 'da un altro dispositivo', byId: carla.token }); await pausa(250);
+esito(ultimo(bruno, 'da un altro dispositivo')?.by === 'Carla', 'da un altro dispositivo passa con il suo ID');
+carla.fa('chat', { text: 'con l ID di prima', byId: ari.token }); await pausa(250);
+esito(!ultimo(bruno, 'con l ID di prima') && ultimo(carla, 'con l ID di prima')?.bloccato?.motivo === 'persona', 'con l\'ID di un altro è bloccato');
 
 srv.kill();
 console.log(male ? `\n${male} cose non tornano.` : '\nTutto a posto.');

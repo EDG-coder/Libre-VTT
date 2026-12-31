@@ -127,6 +127,9 @@ function netCodaRecupera(token) {
   } catch {}
 }
 addEventListener('pagehide', () => netCodaSalva());
+// Ogni messaggio porta l'identità di chi lo manda: il master la confronta con quella del collegamento. Si mette
+// alla partenza (non quando si accoda), così dopo un rientro vale il collegamento di adesso.
+const netMittente = op => ['chat', 'roll', 'roll.prov', 'rule'].includes(op) && NET.me && NET.me.token ? { byId: NET.me.token } : null;
 const netAperto = () => !!(NET.on && NET.ws && NET.ws.readyState === 1);
 function intent(op, extra) {
   if (NET_SUBITO.has(op)) { if (NET.on) netSend({ t: 'intent', op, ...extra }); return; }
@@ -136,7 +139,7 @@ function intent(op, extra) {
   const e = { n: ++NET.n, q: NET.sessione + '.' + NET.n, op, x, k };
   NET.coda.push(e);
   if (NET.coda.length > 500) NET.coda.splice(0, NET.coda.length - 500);
-  if (netAperto()) { netSend({ t: 'intent', op, q: e.q, ...x }); e.via = true; }   // (col tubo giù il ponte la tiene da parte)
+  if (netAperto()) { netSend({ t: 'intent', op, q: e.q, ...x, ...netMittente(op) }); e.via = true; }   // (col tubo giù il ponte la tiene da parte)
   // un host di prima della 3.7 non conferma: quello che è partito non resta in coda (al ritorno lo rifarebbe)
   if (e.via && NET.conferme === false) NET.coda = NET.coda.filter(y => y !== e);
   netCodaSalva();
@@ -152,7 +155,7 @@ function netAvvisaCoda() {
 /** Rientrati: si rimanda tutto quello che non ha ancora avuto risposta, in ordine. */
 function netRimanda() {
   const n = NET.coda.length;
-  for (const e of NET.coda) { netSend({ t: 'intent', op: e.op, q: e.q, ...e.x }); e.via = true; }
+  for (const e of NET.coda) { netSend({ t: 'intent', op: e.op, q: e.q, ...e.x, ...netMittente(e.op) }); e.via = true; }
   return n;
 }
 /** Uno spostamento di questo segnalino aspetta ancora la risposta del server: la posizione giusta è quella di qui. */

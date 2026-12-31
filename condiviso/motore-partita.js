@@ -1142,16 +1142,18 @@ function nomeRiservato(c, nome) {
   return NOMI_MASTER.has(n) || Object.entries(roster).some(([t, r]) => t !== c.token && r && !r.banned && (r.firstSeenDone || r.role === 'master') && nomePiano(r.name) === n);
 }
 
-/** Con che nome esce un messaggio. Chi scrive davvero è il collegamento (c), non quello che dice il messaggio:
- *  se l'identità dichiarata (persona o scheda) non corrisponde, il messaggio esce «bloccato» e lo vedono solo
- *  il master e chi l'ha mandato. Il nome vero di chi parla come una scheda resta in «vero», solo per il master. */
+/** Con che nome esce un messaggio. Chi scrive è il collegamento (c): il nome si prende sempre da lì. Il messaggio
+ *  porta in «byId» l'identità del mittente, e deve essere la stessa di quel collegamento; la scheda (per ID) deve
+ *  essere sua. Se non è così il messaggio esce «bloccato» e lo vedono solo il master e chi l'ha mandato. I programmi
+ *  più vecchi «byId» non lo mandano: valgono come il loro collegamento. Contano gli ID, mai il testo o il nome.
+ *  Il nome vero di chi parla come una scheda resta in «vero», solo per il master. */
 function identita(c, m) {
   const chi = { by: c.name, byId: c.token };
-  const altro = (m.byId !== undefined && m.byId !== c.token) || (m.by !== undefined && m.by !== c.name);
+  const altro = !!m.byId && m.byId !== c.token;
   const s = m.come ? schedaPerParlare(c, str(m.come, 60)) : null;
   if (altro || (m.come && !s)) {
     const scheda = m.come && (world.sheets || []).find(x => x.id === m.come);
-    chi.bloccato = altro ? { motivo: 'persona', come: str(m.by !== undefined ? m.by : '?', 40) } : { motivo: 'scheda', come: str(scheda ? scheda.name : '?', 40) };
+    chi.bloccato = altro ? { motivo: 'persona' } : { motivo: 'scheda', come: str(scheda ? scheda.name : '?', 40) };
     return chi;
   }
   if (!s) return chi;
@@ -1178,10 +1180,10 @@ function avvisaBloccato(m) {
       ? 'Messaggio non inviato agli altri: un personaggio non può chiamarsi come il master o come un altro giocatore. Cambia nome alla scheda. Il master lo vede.'
       : m.bloccato.motivo === 'scheda'
       ? 'Messaggio non inviato agli altri: non risulta che tu possa parlare come quella scheda (i permessi possono essere appena cambiati). Il master lo vede.'
-      : 'Messaggio non inviato agli altri: il nome dichiarato non corrisponde al tuo collegamento. Il master lo vede.' });
+      : 'Messaggio non inviato agli altri: il mittente indicato non corrisponde al tuo collegamento (il testo non c’entra). Il master lo vede.' });
     else if (recOf(k.token).role === 'master') k.send({ t: 'notice', kind: 'warn', text: m.bloccato.motivo === 'nome'
       ? `Bloccato un messaggio di ${m.by}: la sua scheda ha il nome del master o di un altro giocatore. Lo vedi solo tu.`
-      : `Bloccato un messaggio di ${m.by}: chi scrive non corrisponde a chi dice di essere. Lo vedi solo tu.` });
+      : `Bloccato un messaggio di ${m.by}: il mittente indicato non corrisponde al suo collegamento. Lo vedi solo tu.` });
   }
 }
 
