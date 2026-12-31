@@ -3,6 +3,8 @@
 (function () {
   const en = (window.LIBRE_LINGUE = window.LIBRE_LINGUE || {}).en = (window.LIBRE_LINGUE || {}).en || {};
   const testi = {
+    "Piani di un edificio": "Floors of a building",
+    "Il riquadro dei piani (su telefono il pulsante col nome del piano) aggiunge un piano con **+ Piano sopra** o **+ Piano sotto**: primo piano, cantina e così via. Tocca un nome per disegnare lì; il piano sotto si vede in trasparenza, per allineare i muri. Con **⋯** elimini il piano più alto o più basso. Nel tavolo arrivano affiancati nella stessa scena, col nome sopra.": "The floors box (on a phone, the button with the floor name) adds a floor with **+ Floor above** or **+ Floor below**: first floor, cellar and so on. Tap a name to draw there; the floor below shows through, to line up the walls. With **⋯** you delete the highest or lowest floor. At the table they arrive side by side in the same scene, each with its name.",
     "Le tue musichette": "Your tunes",
     "Apre la griglia per comporre musica a 8 bit, anche senza sapere la musica.": "Opens the grid to compose 8-bit music, even if you know nothing about music.",
     "Scegli lo strumento in alto (melodia, accompagnamento, basso, batteria): suonano tutti insieme. La musichetta si salva da sola.": "Pick the instrument at the top (melody, chords, bass, drums): they all play together. The tune saves itself.",
