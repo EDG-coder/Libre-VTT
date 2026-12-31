@@ -102,7 +102,7 @@
   background: rgba(18, 21, 28, .55); color: #fff; border: 1px solid rgba(255, 255, 255, .22);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 22px rgba(0, 0, 0, .4);
 }
-#selArea.on { background: rgba(47, 140, 255, .6); box-shadow: 0 0 14px rgba(47, 140, 255, .8); }
+#selArea.on { background: rgba(124, 92, 255, .55); box-shadow: 0 0 12px rgba(124, 92, 255, .7); }
 
 /* ======================= Schermo piccolo (telefono) ======================= */
 /* menu laterale: a tutto schermo in verticale; il pallino diventa una X in alto a destra */
@@ -367,6 +367,9 @@ html.ui-cassetto.ui-tel #sceneMenu { top: calc(var(--dock-h, 48px) + 12px + env(
 @media (max-width: 699px) {
   .ui-cassetto #sceneWrap { flex: 1 1 58px; min-width: 0; max-width: max-content; }
   .ui-cassetto.ui-cassetto #sceneBtn { max-width: 100%; }
+  /* a capo sempre nello stesso punto: se no l'occhio saliva sulla prima riga e del nome della scena restava «L…» */
+  .ui-cassetto #dock::after { content: ""; order: 1; flex-basis: 100%; margin-top: -6px; }
+  .ui-cassetto :is(#targetSwitch, #publicBadge, #pubMostra) { order: 2; }
 }
 /* telefono stretto o coricato: della scena dei giocatori restano l'occhio (e il nome, se è un'altra) e «Mostra» */
 @media (max-width: 699px) {

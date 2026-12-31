@@ -43,7 +43,6 @@ html[data-theme="light"] #layerSwitch, html[data-theme="light"] #targetSwitch { 
 html[data-theme="light"] #layerSwitch button, html[data-theme="light"] #targetSwitch button { background: none; color: var(--text); }
 html[data-theme="light"] #layerSwitch button:hover, html[data-theme="light"] #targetSwitch button:hover { background: rgba(20, 30, 55, .18); }
 html[data-theme="light"] #layerSwitch button.active, html[data-theme="light"] #targetSwitch button.active { color: #fff; background: rgb(124, 92, 255); box-shadow: 0 0 12px rgba(124, 92, 255, .7); }
-html[data-theme="light"] #targetSwitch button.active, html[data-theme="light"] #layerSwitch button[data-layer="map"].active { background: rgb(47, 140, 255); box-shadow: 0 0 12px rgba(47, 140, 255, .8); color: #fff; }
 html[data-theme="light"] #sceneBtn:focus-visible, html[data-theme="light"] #layerSwitch button:focus-visible, html[data-theme="light"] #targetSwitch button:focus-visible, html[data-theme="light"] #zoomBox button:focus-visible { outline: 2px solid rgba(20, 30, 55, 0.6); }
 html[data-theme="light"] #zoomBox { color: var(--text); background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(20, 30, 55, 0.24); box-shadow: 0 6px 22px rgba(20, 30, 55, 0.16), 0 0 18px rgba(47, 140, 255, .3); }
 html[data-theme="light"] #zoomBox button { background: none; color: inherit; }
@@ -81,9 +80,7 @@ html[data-theme="light"] #calcRes { color: var(--muted); }
 html[data-theme="light"] #calcKeys .op { background: rgba(124, 92, 255, .35) !important; }
 html[data-theme="light"] #calcKeys .eq { background: rgba(46, 230, 166, .35) !important; }
 html[data-theme="light"] .sceneRow.public .pick span:last-child::after { color: hsl(159 79% 30%); }
-html[data-theme="light"] #publicBadge { color: var(--text); background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(46, 230, 166, .6); box-shadow: 0 0 14px rgba(46, 230, 166, .35); }
-html[data-theme="light"] #publicBadge.other { border-color: #ffd93d; box-shadow: 0 0 14px rgba(255, 217, 61, .4); }
-html[data-theme="light"] #layerSwitch button[data-layer="hidden"].active { background: rgb(255, 159, 67); box-shadow: 0 0 12px rgba(255, 159, 67, .8); color: #10131c; }
+html[data-theme="light"] #publicBadge { color: var(--text); background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(20, 30, 55, 0.24); box-shadow: 0 6px 22px rgba(20, 30, 55, 0.16); }
 html[data-theme="light"] #penTools button.on { background: rgb(46, 230, 166) !important; border-color: #2ee6a6 !important; color: #10131c; }
 html[data-theme="light"] #dockHandle { border: 1px solid rgba(20, 30, 55, 0.24); background: rgba(255, 255, 255, 0.92); color: var(--text); }
 html[data-theme="light"] #tokBox button.on { background: rgb(46, 230, 166) !important; border-color: #2ee6a6 !important; color: #10131c; }
@@ -102,7 +99,7 @@ html[data-theme="light"] #noteBox.open { background: rgba(255, 255, 255, 0.92); 
 html[data-theme="light"] #noteTesto { border: 1px solid rgba(20, 30, 55, 0.24); background: rgba(20, 30, 55, .07); color: inherit; }
 html[data-theme="light"] #sceneGridOpen { background: none; color: var(--text); }
 html[data-theme="light"] #sceneGridOpen:hover { background: var(--panel-3); }
-html[data-theme="light"] #pubMostra { color: #1b1500; background: rgb(255, 217, 61); box-shadow: 0 0 14px rgba(255, 217, 61, .45); }
+html[data-theme="light"] #pubMostra { color: #fff; background: var(--btn); box-shadow: 0 6px 22px rgba(20, 30, 55, 0.16); }
 html[data-theme="light"] #luceBox .tbody button.on, html[data-theme="light"] #fogZone button.on { background: var(--btn); color: #fff; }
 html[data-theme="light"] #turniBox.toolOn > .tgrip::after { background: rgb(46, 230, 166); box-shadow: 0 0 6px #2ee6a6; }
 html[data-theme="light"] #luceBox .visTesta { border-bottom: 1px solid rgba(20, 30, 55, 0.24); }
@@ -128,7 +125,7 @@ html[data-theme="light"] .tacca-sx.ui-touch #toolDrawer.closed .dhandle { border
 html[data-theme="light"] .ui-touch #sideToggle { color: var(--text); background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(20, 30, 55, 0.24); }
 html[data-theme="light"] .tacca-dx.ui-touch body:not(.menu-open) #sideToggle { border-right: 1px solid rgba(20, 30, 55, 0.24); }
 html[data-theme="light"] #selArea { background: rgba(255, 255, 255, 0.92); color: var(--text); border: 1px solid rgba(20, 30, 55, 0.24); box-shadow: 0 6px 22px rgba(20, 30, 55, 0.16); }
-html[data-theme="light"] #selArea.on { background: rgb(47, 140, 255); box-shadow: 0 0 14px rgba(47, 140, 255, .8); color: #fff; }
+html[data-theme="light"] #selArea.on { background: rgb(124, 92, 255); box-shadow: 0 0 12px rgba(124, 92, 255, .7); color: #fff; }
 @media (max-width: 599px) {
   html[data-theme="light"] .ui-tel body.menu-open #sideToggle { background: var(--panel); color: var(--text); }
 }
