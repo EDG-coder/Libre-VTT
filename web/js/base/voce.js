@@ -367,11 +367,11 @@
     // si legge quello che compare davvero (un messaggio di un'altra scheda della chat, o nascosto, no)
     const el = [...log.children].reverse().find(c => c.dataset && c.dataset.id === String(m.id));
     if (!el) return;
-    let chi = '';
+    // il nome dall'intestazione (anche nei messaggi di fila, dove non si vede), il testo dal corpo: niente ora né iniziale
+    const chi = pulisci((el.querySelector('.mNome') || {}).textContent || '');
     const parti = [];
-    for (const n of el.childNodes) {
+    for (const n of (el.querySelector('.mCorpo') || el).childNodes) {
       if (n.nodeType === 1 && (n.tagName === 'BUTTON' || n.matches('[aria-hidden="true"]'))) continue;
-      if (n.nodeType === 1 && n.classList.contains('who')) { chi = pulisci(n.textContent); continue; }
       const s = pulisci(n.nodeType === 1 ? testoDi(n) : n.textContent);
       if (s) parti.push(s);
     }

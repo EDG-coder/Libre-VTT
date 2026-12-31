@@ -63,15 +63,17 @@ function disegnaFaccia(el) {
 function facciaMsg(m) {
   const el = document.createElement('span');
   el.className = 'mAv'; el.dataset.noi18n = ''; el.dataset.nome = m.by || '';
-  el.dataset.f = m.f || (m.come ? 'sh:' + m.come : m.by ? 'io' : '');
+  el.dataset.f = m.f || (m.come ? 'sh:' + m.come : '');   // senza chiave non è detto che sia io
   if (el.dataset.f === chatMiaChiave) { el.classList.add('mia'); el.title = tr('La tua foto'); }
+  else el.setAttribute('aria-hidden', 'true');          // l'iniziale non va letta ad alta voce
   el.style.setProperty('--wh', whoHue(m.by));
   disegnaFaccia(el);
   return el;
 }
 const chatRidisegnaFacce = () => { document.querySelectorAll('.msg .mAv').forEach(disegnaFaccia); chatComeAggiorna(true); };
 function chatFacceDalServer(m) {
-  chatFacce = m.facce || {};
+  chatFacce = m.delta ? { ...chatFacce, ...m.facce } : m.facce || {};
+  for (const k of m.via || []) delete chatFacce[k];
   const prima = chatMiaChiave;
   chatMiaChiave = m.mia || 'io';
   if (prima !== chatMiaChiave) document.querySelectorAll('.msg .mAv').forEach(el => el.classList.toggle('mia', el.dataset.f === chatMiaChiave));
@@ -164,7 +166,9 @@ function chatPreparaFaccia(s) {
 /** Quello che un messaggio porta con sé quando si parla come una scheda (rifScheda: il tiro viene da quella). */
 function chatComeInvio(rifScheda) {
   if (!chatServerSa()) return {};
-  const s = (rifScheda && chatScelta !== 'io' && chatSchede().find(x => x.id === rifScheda)) || chatScheda();
+  // il tiro da una scheda ne porta il nome solo per un giocatore: chi conduce parla come ha scelto, sempre
+  const gioca = typeof isMaster === 'function' && !isMaster();
+  const s = (rifScheda && gioca && chatScelta !== 'io' && chatSchede().find(x => x.id === rifScheda)) || chatScheda();
   if (!s) return {};
   chatPreparaFaccia(s);
   const v = chatFacceSchede.get(s.id);
@@ -247,7 +251,7 @@ function segnaAutore(d, m) {
     d.classList.add('bloccato');
     d.dataset.autore = 'bloccato:' + m.id;
     const x = document.createElement('div'); x.className = 'mBlocco';
-    IC.rich(x, tr(m.bloccato.motivo === 'scheda' ? '⟦warning⟧ Non inviato agli altri: voleva parlare come «{nome}», che non risulta tra le sue schede.' : '⟦warning⟧ Non inviato agli altri: si presentava come «{nome}».', { nome: m.bloccato.come }));
+    IC.rich(x, tr(m.bloccato.motivo === 'nome' ? '⟦warning⟧ Non inviato agli altri: la scheda si chiama «{nome}», come il master o un altro giocatore. Cambia nome alla scheda.' : m.bloccato.motivo === 'scheda' ? '⟦warning⟧ Non inviato agli altri: voleva parlare come «{nome}», che non risulta tra le sue schede.' : '⟦warning⟧ Non inviato agli altri: si presentava come «{nome}».', { nome: m.bloccato.come }));
     d.querySelector('.mCol').append(x);
   }
 }

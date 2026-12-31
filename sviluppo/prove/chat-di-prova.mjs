@@ -94,7 +94,27 @@ ari.fa('foto.set', { foto: 'data:image/svg+xml;base64,PHN2Zz4=' }); await pausa(
 esito(ari.m.some(x => x.t === 'denied' && x.op === 'foto.set'), 'solo immagini vere e piccole');
 M.fa('foto.del', { chiave }); await pausa(250);
 f = bruno.m.filter(x => x.t === 'facce').at(-1);
-esito(!f.facce[chiave], 'il master la toglie');
+esito((f.via || []).includes(chiave), 'il master la toglie');
+
+// un tiro segreto del master «come» una scheda che i giocatori non hanno: né nome né faccia
+ari.m = []; bruno.m = [];
+M.fa('roll', { expr: '1d20', secret: true, cieco: true, come: 'sh2', faccia: PNG }); await pausa(250);
+const nasc = chatDi(bruno).at(-1);
+esito(nasc?.hidden && nasc.by === 'Master' && !nasc.come && !String(nasc.f).startsWith('sh:'), 'il tiro segreto non dice «come chi»', JSON.stringify(nasc));
+esito(!bruno.m.some(x => x.t === 'facce' && x.facce['sh:sh2']), 'né manda la faccia di quella scheda');
+M.fa('chat', { text: 'sono qui', come: 'sh2' }); await pausa(250);
+esito(bruno.m.some(x => x.t === 'facce' && x.facce['sh:sh2']), 'la faccia arriva quando parla a tutti');
+
+// un giocatore con una scheda che si chiama come il master
+M.fa('board', { board: { scenes: [{ id: 's1', name: 'Prova', photos: [] }], active: 's1', publicScene: 's1', sheets: [{ id: 'sh1', name: 'Ari', f: {} }, { id: 'sh2', name: 'Oste', f: {} }, { id: 'sh3', name: 'Il  MÀSTER', f: {} }, { id: 'sh4', name: 'bruno', f: {} }, { id: 'sh5', name: 'Alessia', f: {} }] } });
+await pausa(300);
+for (const sheet of ['sh3', 'sh4', 'sh5']) M.fa('perm.set', { token: ari.token, sheet, access: 'rw' });
+await pausa(300);
+bruno.m = [];
+ari.fa('chat', { text: 'finto master', come: 'sh3' }); ari.fa('chat', { text: 'finto bruno', come: 'sh4' }); ari.fa('chat', { text: 'sono io', come: 'sh5' }); await pausa(300);
+esito(!ultimo(bruno, 'finto master') && !ultimo(bruno, 'finto bruno'), 'i nomi del master e di un altro non passano');
+esito(ultimo(ari, 'finto master')?.bloccato?.motivo === 'nome', 'e chi scrive sa perché');
+esito(ultimo(bruno, 'sono io')?.by === 'Alessia', 'il personaggio può chiamarsi come il suo giocatore');
 
 srv.kill();
 console.log(male ? `\n${male} cose non tornano.` : '\nTutto a posto.');

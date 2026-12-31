@@ -788,7 +788,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "v.chat.cerca.t": "Cercare",
     "v.chat.cerca": "La lente cerca per **testo, data o ora** (per esempio «porta», «31/12» o «21:04») ed evidenzia i messaggi trovati. Le frecce passano a quello prima o dopo.",
     "v.chat.come.t": "Parla come",
-    "v.chat.come": "Se hai un personaggio, i tuoi messaggi e tiri escono con il suo nome e la sua immagine. Da qui scegli un'altra delle tue schede o **Te stesso**; il master può parlare come qualsiasi scheda. Il master vede sempre chi ha scritto davvero.",
+    "v.chat.come": "Se hai un personaggio, i tuoi messaggi e tiri escono con il suo nome e la sua immagine. Da qui scegli un'altra delle tue schede o **Te stesso**; il master può parlare come qualsiasi scheda. Il master vede sempre chi ha scritto davvero. Il personaggio di un giocatore non può chiamarsi come il master o un altro giocatore.",
     "v.chat.foto.t": "La tua foto",
     "v.chat.foto": "Quando scrivi come te stesso si vede la tua foto profilo: la carichi, cambi o togli in **Impostazioni › Sessione**, o toccando la tua foto in chat. Il master può togliere la foto di un giocatore.",
     "v.chat.schede.t": "Schede della chat",

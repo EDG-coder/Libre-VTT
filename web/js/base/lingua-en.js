@@ -4860,4 +4860,8 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Messaggio non inviato agli altri: non risulta che tu possa parlare come quella scheda (i permessi possono essere appena cambiati). Il master lo vede.": "Message not sent to the others: you don't seem to be allowed to speak as that sheet (permissions may have just changed). The GM can see it.",
 "Messaggio non inviato agli altri: il nome dichiarato non corrisponde al tuo collegamento. Il master lo vede.": "Message not sent to the others: the declared name doesn't match your connection. The GM can see it.",
 "Bloccato un messaggio di {nome}: chi scrive non corrisponde a chi dice di essere. Lo vedi solo tu.": "Blocked a message from {nome}: the sender doesn't match who they claim to be. Only you can see it.",
+
+"⟦warning⟧ Non inviato agli altri: la scheda si chiama «{nome}», come il master o un altro giocatore. Cambia nome alla scheda.": "⟦warning⟧ Not sent to the others: the sheet is called “{nome}”, like the GM or another player. Rename the sheet.",
+"Messaggio non inviato agli altri: un personaggio non può chiamarsi come il master o come un altro giocatore. Cambia nome alla scheda. Il master lo vede.": "Message not sent to the others: a character can't be named like the GM or another player. Rename the sheet. The GM can see it.",
+"Bloccato un messaggio di {nome}: la sua scheda ha il nome del master o di un altro giocatore. Lo vedi solo tu.": "Blocked a message from {nome}: their sheet has the name of the GM or another player. Only you can see it.",
 });
