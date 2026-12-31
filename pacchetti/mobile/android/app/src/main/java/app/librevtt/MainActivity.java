@@ -468,6 +468,22 @@ public final class MainActivity extends Activity {
         avvisaPagina();
     }
 
+    /** L'app è davanti (anche metà schermo): serve alle notifiche della chat. */
+    boolean davanti;
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        davanti = true;
+        Notifiche.togli(this);
+    }
+
+    @Override
+    protected void onStop() {
+        davanti = false;
+        super.onStop();
+    }
+
     @Override
     protected void onPause() {
         if (input != null) input.unregisterInputDeviceListener(dispositivi);

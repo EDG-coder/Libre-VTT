@@ -264,6 +264,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         return [
             "piattaforma": "ios",
             "aptico": CHHapticEngine.capabilitiesForHardware().supportsHaptics,
+            "notifiche": true,
             "dex": false,
             "desktop": mac,
             "tablet": pad || mac,
@@ -444,7 +445,18 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         case "avviso":
             avviso((m["passi"] as? [[NSNumber]]) ?? [])
         case "schermoAcceso":
-            UIApplication.shared.isIdleTimerDisabled = (m["si"] as? NSNumber)?.boolValue ?? false
+            let si = (m["si"] as? NSNumber)?.boolValue ?? false
+            UIApplication.shared.isIdleTimerDisabled = si
+            if si { Notifiche.chiedi() }
+        case "chiediNotifiche":
+            Notifiche.chiedi()
+        case "notifica":
+            Notifiche.mostra(titolo: m["titolo"] as? String ?? "", testo: m["testo"] as? String ?? "",
+                             chiave: m["chiave"] as? String ?? "avviso",
+                             soloDietro: (m["soloDietro"] as? NSNumber)?.boolValue ?? false) { [weak self] mostrata in
+                self?.rispondi(id, mostrata)
+            }
+            return
         case "apriEsterno":
             if let u = URL(string: m["url"] as? String ?? "") { apriFuori(u) }
         default:

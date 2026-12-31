@@ -133,7 +133,7 @@
     new MutationObserver(sottoAvviso).observe(nbEl, { attributes: true, attributeFilter: ['hidden', 'class'], childList: true, subtree: true, characterData: true });
     addEventListener('resize', sottoAvviso);
   }
-  // «tocca a te»: il telefono del giocatore vibra quando il turno passa a un suo segnalino
+  // «tocca a te»: quando il turno passa a un suo segnalino il giocatore riceve la notifica (app) o la vibrazione
   let turnoSentito = '';
   function mio(r) {
     if (conduco() || typeof NET === 'undefined' || !NET.me) return false;
@@ -153,7 +153,11 @@
     const chiave = ora ? st.round + ':' + ora.id : '';
     if (chiave !== turnoSentito) {
       turnoSentito = chiave;
-      if (ora && window.LibreAptico && mio(ora)) LibreAptico.avviso('turno');
+      if (ora && mio(ora)) {
+        const vibra = () => { if (window.LibreAptico) LibreAptico.avviso('turno'); };
+        if (window.LibreNotifiche) LibreNotifiche.manda(tr('Tocca a: {n}', { n: ora.nome }), { titolo: tr('Tocca a te'), chiave: 'turno' }).then(m => { if (!m) vibra(); });
+        else vibra();
+      }
     }
     const iPoi = !nascosto ? (st.cur + 1) % n : Number.isInteger(st.dopo) && st.dopo >= 0 && st.dopo < n ? st.dopo : 0;
     const poi = nascosto || n > 1 ? st.righe[iPoi] : null;

@@ -93,6 +93,12 @@ final class Ponte {
                 case "avviso":
                     avviso(m.optJSONArray("passi"));
                     break;
+                case "notifica":
+                    rispondi(id, Notifiche.mostra(att, m.optString("titolo"), m.optString("testo"), m.optString("chiave"), m.optBoolean("soloDietro")));
+                    return;
+                case "chiediNotifiche":
+                    att.chiediNotifiche();
+                    break;
                 case "schermoAcceso":
                     schermoAcceso(m.optBoolean("si"));
                     break;

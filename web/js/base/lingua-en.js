@@ -4824,5 +4824,10 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "⟦clapperBoard⟧ Sposta in questa scena": "⟦clapperBoard⟧ Move to this scene",
 "Copia in questa scena": "Copy to this scene",
 "Nessuna scheda in questa scena. Creane una con «Nuova scheda», o portane una da «Tutte le scene» dal suo menu.": "No sheets in this scene. Create one with «New sheet», or bring one over from «All scenes» using its menu.",
-"Le sue schede ({n}) non si cancellano: passano in «Tutte le scene».": "Its sheets ({n}) are not deleted: they move to «All scenes»."
+"Le sue schede ({n}) non si cancellano: passano in «Tutte le scene».": "Its sheets ({n}) are not deleted: they move to «All scenes».",
+"Notifiche": "Notifications",
+"Notifiche del telefono": "Phone notifications",
+"Il tuo turno e gli avvisi della partita arrivano come notifiche; i messaggi in chat solo quando l'app non è davanti. Se non arrivano, permettile nelle impostazioni del telefono. Vale per questo dispositivo.": "Your turn and game alerts arrive as notifications; chat messages only when the app isn't in front. If they don't arrive, allow them in your phone's settings. Applies to this device.",
+"Tocca a te": "Your turn",
+"{n} (in privato)": "{n} (private)"
 });
