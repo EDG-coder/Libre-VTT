@@ -279,6 +279,9 @@
       return nelBrowser(c.nome, voci.map(([k, b, t]) => [k, { b, t }]));
     },
     nelBrowserDisponibile: () => !!window.indexedDB,
+    /** Per «passa il testimone»: un file solo di una campagna tenuta nel browser, e una campagna nuova con tutti i suoi. */
+    async leggiSalvato(id, f) { const v = await tx('file', 'readonly', t => t.objectStore('file').get(id + '/' + f)); return v && v.b || null; },
+    salvaNelBrowser: (nome, file) => nelBrowser(nome, file),
     vuota(nome) { return inMemoria(nome || 'Nuova campagna', []); },
     creaZip, leggiZip, crc32
   };
