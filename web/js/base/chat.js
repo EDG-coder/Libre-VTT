@@ -47,8 +47,13 @@ const chatFacceSalva = () => { if (!chatInRete()) { try { localStorage.setItem('
 try { chatFacce = JSON.parse(localStorage.getItem('libre-chat-facce') || '{}') || {}; } catch {}
 
 const chiaveAutore = m => m.f || m.byId || (m.come ? 'sh:' + m.come : m.by || '');
+// solo miniature data: nel formato atteso: l'indirizzo si ricompone da capo, niente che arrivi così com'è da fuori
+const chatSrc = v => {
+  const m = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/]+=*)$/.exec(v || '');
+  return m ? 'data:image/' + m[1] + ';base64,' + m[2] : '';
+};
 function disegnaFaccia(el) {
-  const src = chatFacce[el.dataset.f];
+  const src = chatSrc(chatFacce[el.dataset.f]);
   if (src) {
     const im = document.createElement('img'); im.src = src; im.alt = '';
     el.replaceChildren(im);
@@ -188,7 +193,7 @@ function chatComeAggiorna(forza) {
   const s = chatScheda();
   const nome = s ? s.name : (typeof NET !== 'undefined' && NET.me && NET.me.name) || (typeof netName === 'function' && netName()) || tr('Tu');
   const chiave = s ? 'sh:' + s.id : chatMiaChiave;
-  const src = s ? (chatFacceSchede.get(s.id) || {}).data || chatFacce[chiave] : chatFacce[chiave];
+  const src = chatSrc(s ? (chatFacceSchede.get(s.id) || {}).data || chatFacce[chiave] : chatFacce[chiave]);
   const ante = $('pfAnte'), mia = chatFacce[chatMiaChiave];
   const firma = [nome, chiave, (src || '').length, (mia || '').length, chatScelta, chatLingua()].join('|');
   if (!forza && firma === chatComeVisto) return;
