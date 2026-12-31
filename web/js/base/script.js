@@ -2085,8 +2085,9 @@ function whoHue(name) {
 function whoTag(m) {
   if (!m.by) return null;
   const b = document.createElement('b');
-  b.className = 'who';
+  b.className = 'who mNome';
   b.textContent = m.by;
+  b.dataset.noi18n = '';
   b.style.setProperty('--wh', whoHue(m.by));
   return b;
 }
@@ -2109,35 +2110,46 @@ function pulsantiDanni(d, m, critico) {
 // una riga, il totale grande con i dadi piccoli accanto; con più tipi una riga per tipo.
 const RE_DANNO = /(^|·\s*)(danni|damage|critical damage)\b/i;      // «Critical damage …»: il critico in inglese
 const eDanno = m => m && m.kind === 'roll' && Array.isArray(m.rolls) && !m.hidden && (Array.isArray(m.parti) && m.parti.length > 0 || RE_DANNO.test(String(m.label || '')));
-function msgDanno(d, m) {
-  d.classList.add('danno');
+function msgDanno(carta, m) {
+  carta.classList.add('danno');
   const pezzi = String(m.label || '').split(/\s+·\s+/).filter(Boolean);
   const iDanni = pezzi.findIndex(x => RE_DANNO.test(x));
   const chi = iDanni > 0 ? pezzi.slice(0, iDanni).join(' · ') : '';
   const cosa = iDanni >= 0 ? pezzi[iDanni] : pezzi[0] || tr('Danni');
   const tipo = iDanni >= 0 ? pezzi.slice(iDanni + 1).join(' · ') : pezzi.slice(1).join(' · ');
-  const el = (tag, cl, txt) => { const e = document.createElement(tag); if (cl) e.className = cl; if (txt != null) IC.rich(e, txt); return e; };
-  const testa = el('div', 'dTesta');
-  if (chi) testa.append(el('span', 'dChi', chi));
-  if (m.secret) testa.append(etichettaNascosto(m));
-  if (m.provvisorio) testa.append(el('span', 'provv', '⟦warning⟧ non verificato'));
-  const titolo = el('div', 'dCosa');
-  titolo.append(el('span', 'dIc', /critic/i.test(cosa) ? '⟦collision⟧' : '⟦dagger⟧'), el('span', '', cosa));
-  if (tipo && !(Array.isArray(m.parti) && m.parti.length > 1)) titolo.append(el('span', 'dTipo', tipo));
-  const riga = el('div', 'dRis');
-  riga.append(el('b', 'dTot', String(m.total)));
-  const drop = new Set(m.drop || []), mod = m.mod || 0;
-  const dadi = m.rolls.map((v, i) => (i ? (v < 0 ? ' − ' : ' + ') : v < 0 ? '− ' : '') + Math.abs(v) + (drop.has(i) ? '✗' : '')).join('') + (mod ? (mod > 0 ? ' + ' : ' − ') + Math.abs(mod) : '');
-  if (m.rolls.length > 1 || mod) riga.append(el('span', 'dDadi', dadi));
-  const who = d.querySelector(':scope > .who');
-  if (who) { if (chi) who.remove(); else testa.prepend(who); }
-  d.append(testa, titolo, riga);
+  const sotto = mEl('div', 'mSotto');
+  if (chi && chi !== m.by) sotto.append(mEl('span', 'dChi', chi));
+  if (tipo && !(Array.isArray(m.parti) && m.parti.length > 1)) sotto.append(mEl('span', 'mChip rosso dTipo', tipo));
+  if (m.secret) sotto.append(etichettaNascosto(m));
+  if (m.provvisorio) sotto.append(etichettaProvvisorio());
+  if (m.rolls.length > 1 || m.mod) sotto.append(formulaTiro(m));
+  const sx = mEl('div', 'mSx'); sx.append(mEl('div', 'mTit', cosa), sotto);
+  carta.append(sx, mEl('b', 'mTot', String(m.total)));
   if (Array.isArray(m.parti) && m.parti.length > 1) {
-    const ul = el('div', 'dParti');
-    for (const p of m.parti) { const r = el('div', 'dParte'); r.append(el('b', '', String(p.total)), el('span', '', p.tipo || '')); ul.append(r); }
-    d.append(ul);
+    const ul = mEl('div', 'dParti');
+    for (const p of m.parti) { const r = mEl('div', 'dParte'); r.append(mEl('b', '', String(p.total)), mEl('span', '', p.tipo || '')); ul.append(r); }
+    carta.append(ul);
   }
-  return d;
+}
+function mEl(tag, cl, txt) { const e = document.createElement(tag); if (cl) e.className = cl; if (txt != null) IC.rich(e, txt); return e; }
+// «2d8: 7 + 5 + 4» (i dadi scartati barrati)
+function formulaTiro(m) {
+  const out = mEl('span', 'mDadi'), drop = new Set(m.drop || []), mod = m.mod || 0;
+  if (m.sides) out.append((m.rolls.length > 1 ? m.rolls.length : '') + 'd' + m.sides + ': ');
+  m.rolls.forEach((v, i) => {
+    if (i) out.append(v < 0 && !drop.has(i) ? ' − ' : ' + ');
+    else if (v < 0) out.append('− ');
+    const n = mEl(drop.has(i) ? 's' : 'span', '', String(Math.abs(v)));
+    if (drop.has(i)) n.title = tr('scartato');
+    out.append(n);
+  });
+  if (mod) out.append((mod > 0 ? ' + ' : ' − ') + Math.abs(mod));
+  return out;
+}
+function etichettaProvvisorio() {
+  const s = mEl('span', 'mChip rosso provv', '⟦warning⟧ non verificato');
+  s.title = tr('Tirato da scollegato: i dadi li ha tirati il suo dispositivo, non il server');
+  return s;
 }
 // Il tiro segreto, per chi conduce: «👁 Mostra a tutti» toglie la censura e il risultato lo vedono tutti.
 // Un tiro segreto già mostrato porta il segno «👁 mostrato».
@@ -2166,6 +2178,7 @@ function updateChat(m) {
   if (i < 0) return;
   chat[i] = m;
   document.querySelectorAll('.msg').forEach(el => { if (el.dataset.id === m.id) el.replaceWith(msgEl(m)); });
+  sistemaTutte();
   if (chatReady) persist.save('chat', chat);
 }
 // il messaggio in chat; i tiri nascosti hanno in fondo il pulsante del master per mostrarli a tutti
@@ -2177,145 +2190,140 @@ function chatNascondi(id, si) {
   try { localStorage.setItem('uffa-chatNascosti', JSON.stringify([...chatNascosti].slice(-500))); } catch {}
   const m = chat.find(x => x.id === id);
   if (m) document.querySelectorAll('.msg').forEach(el => { if (el.dataset.id === id && !el.closest('.chatWin')) el.replaceWith(msgEl(m)); });
+  sistemaTutte();
 }
 function msgCancellatoEl(m) {
   const d = document.createElement('div');
   d.className = 'msg cancellato'; d.dataset.id = m.id;
+  if (m.ts) d.dataset.ts = m.ts;
   d.textContent = tr('Questo messaggio è stato cancellato');
   return d;
 }
 function msgEl(m) {
   if (chatNascosti.has(m.id)) return msgCancellatoEl(m);
   const d = msgElBase(m);
-  if (m.kind === 'roll' && !m.hidden && Array.isArray(m.rolls)) pulsanteSvela(d, m);
+  segnaAutore(d, m);
+  if (m.kind === 'roll' && !m.hidden && Array.isArray(m.rolls)) pulsanteSvela(d.querySelector('.mAzioni') || d.querySelector('.mCarta'), m);
   return d;
 }
 // l'etichetta di un tiro nascosto: 🔒 segreto (solo il master) o 🤫 sussurro (chi tira e il master)
 function etichettaNascosto(m) {
-  const s = document.createElement('span'); s.className = 'sec' + (m.cieco ? ' cieco' : '');
+  const s = document.createElement('span'); s.className = 'mChip sec' + (m.cieco ? ' cieco rosso' : '');
   IC.rich(s, tr(m.cieco ? '⟦locked⟧ segreto' : '⟦shushingFace⟧ sussurro'));
   s.title = tr(m.cieco ? 'Lo vede solo il master: anche chi ha tirato vede il risultato censurato' : 'Lo vedete solo tu e il master');
   return s;
 }
+// Un messaggio: faccia a sinistra, sopra il nome e l'ora, sotto il contenuto. Giorni e messaggi di fila
+// della stessa persona li sistema chat.js (sistemaChat).
 function msgElBase(m) {
   const d = document.createElement('div');
+  d.className = 'msg k-' + (m.kind || 'text');
   d.dataset.id = m.id;
+  if (m.ts) d.dataset.ts = m.ts;
+  d.dataset.autore = chiaveAutore(m);
+  const testa = mEl('div', 'mTesta'), corpo = mEl('div', 'mCorpo'), col = mEl('div', 'mCol');
   const who = whoTag(m);
+  if (who) testa.append(who);
+  if (m.ts) testa.append(oraMsg(m.ts));
+  col.append(testa, corpo);
+  d.append(facciaMsg(m), col);
+  d.style.setProperty('--wh', whoHue(m.by));
   if (m.kind === 'roll') {
-    d.className = 'msg roll';
+    d.classList.add('roll');
     if (m.secret) d.classList.add('secret');
-    const head = document.createElement('span'); head.className = 'rl';
-    if (who) d.append(who);
+    const carta = mEl('div', 'mCarta mTiro');
+    corpo.append(carta);
     if (m.hidden || !Array.isArray(m.rolls)) {          // il tiro segreto di un altro: si sa solo che c'è stato
-      d.classList.add('single', 'hiddenRoll');
-      IC.rich(head, m.cieco ? '⟦locked⟧ tiro segreto' : '⟦shushingFace⟧ tiro sussurrato al master');
-      // il risultato censurato: un rettangolo pieno al posto del numero (il numero qui non c'è proprio)
-      const q = document.createElement('span'); q.className = 'rr censura';
-      q.title = tr(m.cieco ? 'Lo vede solo il master, finché non decide di mostrarlo a tutti' : 'Lo vedono solo chi ha tirato e il master');
-      q.setAttribute('aria-label', tr('risultato nascosto'));
-      d.append(head, q);
+      d.classList.add('hiddenRoll');
+      carta.classList.add('nascosto');
+      const sx = mEl('div', 'mSx'), sotto = mEl('div', 'mSotto', tr(m.cieco ? '⟦locked⟧ Lo vede solo il master' : '⟦shushingFace⟧ Lo vedono chi ha tirato e il master'));
+      sotto.title = tr(m.cieco ? 'Lo vede solo il master, finché non decide di mostrarlo a tutti' : 'Lo vedono solo chi ha tirato e il master');
+      sx.append(mEl('div', 'mTit', tr(m.cieco ? 'Tiro segreto' : 'Tiro sussurrato al master')), sotto);
+      const q = mEl('b', 'mTot censura', '?'); q.setAttribute('aria-label', tr('risultato nascosto'));
+      carta.append(sx, q);
       return d;
     }
-    if (eDanno(m) && !m.doppio) return msgDanno(d, m);
-    IC.rich(head, '⟦gameDie⟧ ' + m.label);
-    d.append(head);
-    // due tiri alla pari (dalla scheda in vantaggio o svantaggio): si vedono tutti e due, senza dire quale vale
-    if (m.doppio && Array.isArray(m.rolls) && m.rolls.length === 2) {
-      d.classList.add('doppio');
-      if (m.secret) d.append(etichettaNascosto(m));
-      const mod = m.mod || 0, box = document.createElement('span'); box.className = 'rr rDue'; box.title = tr('Due tiri: scegli tu quale tenere');
-      m.rolls.forEach((v, i) => {
-        if (i) box.append(document.createTextNode(' · '));
-        const b = document.createElement('b'); b.textContent = v + mod;
-        if (m.sides === 20 && v >= (m.crit || 20)) b.className = 'max'; else if (m.sides === 20 && v === 1) b.className = 'min';
-        if (mod) b.title = `${v} ${mod > 0 ? '+' : '−'} ${Math.abs(mod)}`;
-        box.append(b);
-      });
-      d.append(box);
-      pulsantiDanni(d, m, m.sides === 20 && m.rolls.some(v => v >= (m.crit || 20)));   // critico se lo è almeno uno dei due: sceglie chi tira
-      return d;
-    }
-    if (m.adv) { const a = document.createElement('span'); a.className = 'adv ' + m.adv; a.textContent = m.adv === 'adv' ? 'vantaggio' : 'svantaggio'; d.append(a); }
-    if (m.secret) d.append(etichettaNascosto(m));
-    // tirato da scollegati (dadi provvisori): il server non l'ha tirato lui, ha solo controllato che i dadi tornino
-    if (m.provvisorio) { const s = document.createElement('span'); s.className = 'provv'; IC.rich(s, '⟦warning⟧ non verificato'); s.title = 'Tirato da scollegato: i dadi li ha tirati il suo dispositivo, non il server'; d.append(s); }
-    const drop = new Set(m.drop || []), mod = m.mod || 0;
+    if (eDanno(m) && !m.doppio) { msgDanno(carta, m); azioniTiro(carta, m, false); return d; }
+    const sx = mEl('div', 'mSx'), sotto = mEl('div', 'mSotto');
+    // «Ari · Percezione» sotto il nome di Ari diventa «Percezione»
+    let titolo = String(m.label || '');
+    if (m.by && titolo.startsWith(m.by + ' · ')) titolo = titolo.slice(m.by.length + 3);
+    sx.append(mEl('div', 'mTit', titolo), sotto);
+    const mod = m.mod || 0, drop = new Set(m.drop || []);
     const kept = m.rolls.filter((_, i) => !drop.has(i));
-    const single = kept.length === 1 && !mod;
-    if (single) d.classList.add('single');
-    // critico: 20 naturale, o dal valore «Critico da» della scheda (19, 18…); l'1 naturale resta sempre un fallimento
-    if (m.sides === 20 && kept.length === 1 && kept[0] >= (m.crit || 20)) d.classList.add('max');
-    if (m.sides === 20 && kept.length === 1 && kept[0] === 1) d.classList.add('min');
-    const body = document.createElement('span'); body.className = 'rr';
-    if (single) {
-      body.textContent = m.total;
-      d.append(body);
-      if (drop.size) {                                   // vantaggio senza modificatori: il dado scartato, piccolo e barrato
-        const x = document.createElement('span'); x.className = 'rd';
-        x.append(...m.rolls.flatMap((v, i) => drop.has(i) ? [Object.assign(document.createElement('s'), { textContent: Math.abs(v) })] : []));
-        d.append(x);
-      }
-    } else {
+    let tot, critico = false;
+    if (m.doppio && m.rolls.length === 2) {             // due tiri alla pari: si vedono tutti e due, senza dire quale vale
+      d.classList.add('doppio');
+      tot = mEl('b', 'mTot mDue'); tot.title = tr('Due tiri: scegli tu quale tenere');
       m.rolls.forEach((v, i) => {
-        const gone = drop.has(i);
-        if (i > 0) body.append(gone ? ' ' : (v < 0 ? ' − ' : ' + '));
-        else if (v < 0) body.append('− ');
-        const n = document.createElement(gone ? 's' : 'span'); n.textContent = Math.abs(v);
-        if (gone) n.title = 'scartato';
-        body.append(n);
+        if (i) tot.append(' · ');
+        const x = mEl('span', '', String(v + mod));
+        if (m.sides === 20 && v >= (m.crit || 20)) x.className = 'max'; else if (m.sides === 20 && v === 1) x.className = 'min';
+        tot.append(x);
       });
-      if (mod) body.append((mod > 0 ? ' + ' : ' − ') + Math.abs(mod));
-      const t = document.createElement('b'); t.className = 'tot'; t.textContent = '= ' + m.total;
-      d.append(body, t);
-      // danni di più tipi: il totale di ciascuno («8 tagliente + 3 fuoco»)
-      if (Array.isArray(m.parti) && m.parti.length > 1) {
-        const pt = document.createElement('span'); pt.className = 'rParti';
-        m.parti.forEach((p, i) => { if (i) pt.append(' + '); const b = document.createElement('b'); b.textContent = p.total; pt.append(b, ' ' + (p.tipo || '')); });
-        d.append(pt);
-      }
+      critico = m.sides === 20 && m.rolls.some(v => v >= (m.crit || 20));   // critico se lo è almeno uno dei due: sceglie chi tira
+    } else {
+      // critico: 20 naturale, o dal valore «Critico da» della scheda (19, 18…); l'1 naturale resta sempre un fallimento
+      if (m.sides === 20 && kept.length === 1 && kept[0] >= (m.crit || 20)) { critico = true; d.classList.add('max'); carta.classList.add('crit'); sotto.append(mEl('span', 'mChip verde', tr('critico'))); }
+      if (m.sides === 20 && kept.length === 1 && kept[0] === 1) { d.classList.add('min'); carta.classList.add('fallito'); sotto.append(mEl('span', 'mChip rosso', tr('fallimento'))); }
+      tot = mEl('b', 'mTot', String(m.total));
     }
-    pulsantiDanni(d, m, m.sides === 20 && kept.length === 1 && kept[0] >= (m.crit || 20));
+    if (m.adv && !m.doppio) sotto.append(mEl('span', 'mChip adv ' + m.adv, tr(m.adv === 'adv' ? 'vantaggio' : 'svantaggio')));
+    if (m.secret) sotto.append(etichettaNascosto(m));
+    // tirato da scollegati (dadi provvisori): il server non l'ha tirato lui, ha solo controllato che i dadi tornino
+    if (m.provvisorio) sotto.append(etichettaProvvisorio());
+    if (m.rolls.length > 1 || mod) sotto.append(formulaTiro(m));
+    carta.append(sx, tot);
+    // danni di più tipi: il totale di ciascuno («8 tagliente + 3 fuoco»)
+    if (Array.isArray(m.parti) && m.parti.length > 1) {
+      const pt = mEl('div', 'rParti');
+      m.parti.forEach((p, i) => { if (i) pt.append(' + '); pt.append(mEl('b', '', String(p.total)), ' ' + (p.tipo || '')); });
+      carta.append(pt);
+    }
+    azioniTiro(carta, m, critico);
   } else if (m.kind === 'rule') {
-    d.className = 'msg rule';
-    const h = document.createElement('b'), t = document.createElement('div');
-    IC.rich(h, m.title); IC.rich(t, m.text);
-    if (who) d.append(who);
+    d.classList.add('rule');
+    const carta = mEl('div', 'mCarta mRegola');
     if (m.soloMaster && typeof netAs === 'function' && netAs()) {   // danni e cure: in rete li legge solo il master
-      d.classList.add('whisper');
-      const w = document.createElement('span'); w.className = 'wh';
-      IC.rich(w, tr('⟦locked⟧ solo master'));
+      carta.classList.add('riservato');
+      const w = mEl('span', 'mChip', tr('⟦locked⟧ solo master'));
       w.title = tr('Lo vedono solo il master e chi l\'ha scritto');
-      d.append(w, ' ');
+      carta.append(w);
     }
-    d.append(h, t);
+    carta.append(mEl('div', 'mTit', m.title), mEl('div', 'mTesto', m.text));
+    corpo.append(carta);
   } else if (m.kind === 'calc') {                     // «2+2=» scritto in chat: il risultato, subito sotto
-    d.className = 'msg calc';
+    d.classList.add('calc');
     if (m.errore) d.classList.add('calcErr');
     if (m.whisper) d.classList.add('whisper');
-    const e = document.createElement('span'); e.className = 'cEspr'; IC.rich(e, '⟦abacus⟧ ' + (m.expr || '') + ' =');
-    const r = document.createElement('b'); r.className = 'cRis';
-    r.textContent = m.errore ? '? ' : String(m.risultato);
-    d.append(e, ' ', r);
-    if (m.errore) { const x = document.createElement('span'); x.className = 'cNota'; x.textContent = tr(m.errore); d.append(' ', x); }
+    const riga = mEl('div', 'mCalc', (m.expr || '') + ' = ');
+    riga.append(mEl('b', 'cRis', m.errore ? '?' : String(m.risultato)));
+    if (m.errore) riga.append(' ', mEl('span', 'cNota', tr(m.errore)));
+    corpo.append(riga);
   } else if (m.kind === 'link') {
-    d.className = 'msg link';
-    const b = document.createElement('button');
-    b.type = 'button'; IC.rich(b, '⟦link⟧ Apri la chat «' + m.text + '»');
+    d.classList.add('link');
+    const b = mEl('button', 'mLink', '⟦link⟧ Apri la chat «' + m.text + '»');
+    b.type = 'button';
     b.addEventListener('click', () => { if (typeof openChatWin === 'function') openChatWin(m.target); });
-    d.append(b);
+    corpo.append(b);
   } else {
-    d.className = 'msg';
-    if (who) d.append(who);
     if (m.whisper) {                                   // sussurro: lo vedono solo i due e chi conduce
       d.classList.add('whisper');
-      const w = document.createElement('span'); w.className = 'wh';
-      IC.rich(w, tr('⟦shushingFace⟧ sussurro a {nome}', { nome: m.whisper.toName }));
+      const w = mEl('span', 'wh', tr('⟦shushingFace⟧ sussurro a {nome}', { nome: m.whisper.toName }));
       w.title = tr('Lo vedete solo voi due e il master');
-      d.append(w, ' ');
+      testa.insertBefore(w, testa.querySelector('time'));
     }
-    d.append(...testoConTiri(m.text));
+    const t = mEl('div', 'mTesto');
+    t.append(...testoConTiri(m.text));
+    corpo.append(t);
   }
   return d;
+}
+// «Danni» sotto il tiro per colpire (e, per il master, «Mostra a tutti»)
+function azioniTiro(carta, m, critico) {
+  const riga = mEl('div', 'mAzioni');
+  carta.append(riga);
+  pulsantiDanni(riga, m, critico);
 }
 // [[1d20+5]] o [[2d6+3 | Danni]] dentro un messaggio: diventa un pulsante che tira (come nelle schede)
 function testoConTiri(t) {
@@ -2353,10 +2361,12 @@ chatLog.addEventListener('scroll', chatPulsanteGiu, { passive: true });
 if (typeof ResizeObserver === 'function') new ResizeObserver(() => chatPulsanteGiu()).observe(chatLog);
 function addChat(m) {
   m.id = m.id || Date.now() + '-' + Math.random().toString(36).slice(2, 7);   // quelli del server hanno già il loro (serve per cancellarli)
+  chiScrive(m);                                        // da soli: ora e nome li mette questa pagina (in rete il server)
   chat.push(m);
   if (typeof chatVisible !== 'function' || chatVisible(m)) {
     const giu = chatInFondo();
     chatLog.appendChild(msgEl(m));
+    sistemaChat(chatLog);
     if (giu) chatGiu(); else { chatNonLetti++; chatPulsanteGiu(); }      // chi sta leggendo più su non viene spostato
   }
   else if (typeof chatUnread === 'function') chatUnread(m);
@@ -2404,7 +2414,7 @@ async function loadChat() {
     const merged = saved.concat(chat);           // eventuali messaggi scritti mentre caricava
     const changed = merged.length !== saved.length;
     chat = merged;
-    if (typeof renderChat === 'function') renderChat(); else { chatLog.replaceChildren(...chat.map(msgEl)); chatLog.scrollTop = chatLog.scrollHeight; }
+    if (typeof renderChat === 'function') renderChat(); else { chatLog.replaceChildren(...chat.map(msgEl)); sistemaChat(chatLog); chatLog.scrollTop = chatLog.scrollHeight; }
     chatReady = true;
     if (changed) persist.save('chat', chat);
   } else {
@@ -2458,6 +2468,7 @@ function showMenu(x, y, items) {
 function deleteChat(id) {
   chat = chat.filter(m => m.id !== id);
   chatLog.querySelectorAll('.msg').forEach(el => { if (el.dataset.id === id) el.remove(); });
+  sistemaChat(chatLog);
   persist.save('chat', chat);
 }
 addEventListener('pointerdown', e => { if (!ctx.hidden && !ctx.contains(e.target)) closeCtx(); }, true);

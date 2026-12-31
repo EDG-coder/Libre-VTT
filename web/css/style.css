@@ -246,8 +246,7 @@ body.menu-open #sideToggle svg { transform: rotate(180deg); }
 .gridForm input[type=color] { width: 34px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
 
 /* Chat */
-#chatLog { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-.msg { align-self: flex-end; max-width: 85%; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: var(--msg); overflow-wrap: anywhere; }
+#chatLog { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
 .chatForm { display: flex; gap: 8px; }
 #chatInput { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; font: inherit; }
 
@@ -349,42 +348,7 @@ body.menu-open #sideToggle svg { transform: rotate(180deg); }
 #diceBadge.dis { background: #ff6b6b; color: #2b0606; }
 #diceBadge[hidden] { display: none; }
 
-/* ---------- Messaggi dei tiri e menu clic destro ---------- */
-.msg.roll {
-  align-self: flex-start; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
-  background: var(--roll-bg); border: 1px solid rgba(124, 92, 255, .5); border-radius: 14px 14px 14px 4px;
-}
-.msg.roll .rl { color: var(--roll-text); font-size: 13px; }
-.msg.roll .rr { font-size: 15px; }
-.msg.roll .tot { font-size: 18px; color: var(--text); }
-.msg.roll.single .rr { font-size: 22px; font-weight: 700; }
-.msg.roll.max { border-color: #3ddc97; box-shadow: 0 0 12px rgba(61, 220, 151, .6); }
-.msg.roll.min { border-color: #ff5d5d; box-shadow: 0 0 12px rgba(255, 93, 93, .6); }
-.msg.roll s { opacity: .55; text-decoration-thickness: 2px; }
-.msg.roll .rd { font-size: 14px; display: inline-flex; gap: 6px; }
-.msg.roll .adv, .msg.roll .sec {
-  font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; letter-spacing: .02em;
-}
-.msg.roll .adv.adv { background: rgba(61, 220, 151, .18); color: #3ddc97; border: 1px solid rgba(61, 220, 151, .5); }
-.msg.roll .adv.dis { background: rgba(255, 107, 107, .16); color: #ff8a8a; border: 1px solid rgba(255, 107, 107, .5); }
-.msg.roll .sec { background: rgba(255, 176, 32, .16); color: #ffc04d; border: 1px solid rgba(255, 176, 32, .5); }
-.msg.roll.secret { border-style: dashed; }
-.msg.roll.hiddenRoll { opacity: .85; border-style: dashed; border-color: rgba(255, 176, 32, .5); align-items: center; }
-/* tiro segreto (lo vede solo il master): rosso al posto dell'arancio del sussurro */
-.msg.roll .sec.cieco { background: rgba(255, 107, 107, .16); color: #ff8a8a; border-color: rgba(255, 107, 107, .5); }
-.msg.roll.hiddenRoll:has(.censura) .rl { font-weight: 600; }
-/* il risultato censurato: un rettangolo pieno, come una riga coperta col pennarello */
-.msg.roll .rr.censura {
-  display: inline-block; width: 3.2em; height: 1.05em; border-radius: 3px; vertical-align: middle;
-  background: repeating-linear-gradient(-45deg, #0b0d12 0 6px, #1c2030 6px 12px); border: 1px solid rgba(255, 255, 255, .18);
-}
-/* il pulsante del master per mostrare a tutti un tiro nascosto, e il segno «mostrato» */
-.msg.roll .svela {
-  margin-left: auto; font: inherit; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; cursor: pointer;
-  background: rgba(124, 92, 255, .22); color: var(--text); border: 1px solid rgba(165, 139, 255, .7);
-}
-.msg.roll .svela:hover { background: rgba(124, 92, 255, .45); }
-.msg.roll .svelato { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: #b9a6ff; border: 1px solid rgba(165, 139, 255, .45); }
+/* ---------- Menu clic destro ---------- */
 #ctx {
   position: fixed; z-index: 200000; padding: 4px; border-radius: 8px;
   background: var(--panel-3); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
@@ -640,9 +604,6 @@ html:not(.ui-tel, .ui-cassetto) body.menu-open :is(#dock, #dockZone) { left: cla
 #dicePop b { font-size: 34px; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { #dicePop { transition: none; } }
 
-/* sussurri */
-.msg.whisper { border-left: 3px solid #b48cff; background: color-mix(in srgb, #b48cff 12%, transparent); font-style: italic; }
-.msg.whisper .wh { font-style: normal; font-size: 12px; color: #c9b2ff; }
 /* griglia: regolazione fine e «adatta alla griglia della mappa» */
 .gridForm .fine input[type=number] { width: 80px; }
 .gridForm .gridFit { flex-wrap: wrap; gap: 6px; }

@@ -487,6 +487,7 @@ function netHandle(m) {
       if (m.msg && m.msg.kind === 'roll' && m.msg.d3 && window.Dadi3D) Dadi3D.mostra(m.msg, !!(NET.me && m.msg.byId === NET.me.token));
       return;
     case 'chat.upd': if (m.msg && m.msg.id) updateChat(m.msg); return;
+    case 'facce': chatFacceDalServer(m); return;
     case 'chat.del': netFromServer = true; try { deleteChat(m.id); } finally { netFromServer = false; } return;
     case 'ping': {
       const x = m.x * view.s + view.x, y = m.y * view.s + view.y;
@@ -1085,12 +1086,13 @@ var addChat = (prev => function (m) {
   if (netAs() && !netFromServer && (m.kind === 'text' || m.kind === 'rule')) {
     const op = m.kind === 'text' ? 'chat' : 'rule';
     const x = m.kind === 'text' ? (m.to ? { text: m.text, to: m.to } : { text: m.text }) : (m.soloMaster ? { title: m.title, text: m.text, soloMaster: true } : { title: m.title, text: m.text });
+    Object.assign(x, chatComeInvio());                 // «Parla come»: la scheda (e la sua faccia)
     const via = NET.on && !NET.hostDown;
     intent(op, x);
     if (via) return;
     // scollegati: il messaggio aspetta in coda; intanto lo si vede, in grigio, finché non torna dal server
     const id = 'attesa-' + NET.n;
-    prev({ ...m, id, by: NET.me && NET.me.name, byId: NET.me && NET.me.token, inAttesa: true });
+    prev({ ...m, id, ...chatIoAttesa(), inAttesa: true });
     chatLog.querySelectorAll('.msg').forEach(el => { if (el.dataset.id === id) el.classList.add('inAttesa'); });
     return;
   }
@@ -1132,7 +1134,7 @@ var rollExpr = (prev => function (expr, label) {
   if (!can('roll')) { netSay('Non puoi tirare i dadi.', 'warn'); return true; }
   const d = diceApply(expr);
   if (!parseExpr(d.expr)) return false;                     // si vede subito se è scritto male
-  intent('roll', { expr: d.expr, label: label || String(expr).replace(/\s+/g, ''), secret: d.secret, cieco: d.cieco, d3: d.d3, doppio: !!window.tiroDoppio, crit: window.tiroCritico || undefined, rif: window.tiroRif || undefined });
+  intent('roll', { expr: d.expr, label: label || String(expr).replace(/\s+/g, ''), secret: d.secret, cieco: d.cieco, d3: d.d3, doppio: !!window.tiroDoppio, crit: window.tiroCritico || undefined, rif: window.tiroRif || undefined, ...chatComeInvio(window.tiroRif && window.tiroRif.sh) });
   diceLast.textContent = 'Tiro mandato al server…';
   return true;
 })(rollExpr);
@@ -1146,10 +1148,10 @@ function netTiroProvvisorio(expr, label) {
   const r = parseExpr(d.expr);
   if (!r) return false;
   const lab = label || String(expr).replace(/\s+/g, '');
-  intent('roll.prov', { expr: d.expr, label: lab, dadi: r.rolls.map(Math.abs), secret: d.secret, quando: Date.now() });
+  intent('roll.prov', { expr: d.expr, label: lab, dadi: r.rolls.map(Math.abs), secret: d.secret, quando: Date.now(), ...chatComeInvio() });
   const id = 'attesa-' + NET.n;
   netFromServer = true;
-  try { addChat({ kind: 'roll', label: lab, ...r, secret: d.secret || undefined, provvisorio: true, inAttesa: true, id, by: NET.me && NET.me.name, byId: NET.me && NET.me.token }); } finally { netFromServer = false; }
+  try { addChat({ kind: 'roll', label: lab, ...r, secret: d.secret || undefined, provvisorio: true, inAttesa: true, id, ...chatIoAttesa() }); } finally { netFromServer = false; }
   chatLog.querySelectorAll('.msg').forEach(el => { if (el.dataset.id === id) el.classList.add('inAttesa'); });
   if (typeof diceLast !== 'undefined') diceLast.textContent = tr('Tiro provvisorio: {n} (parte quando torna il collegamento)', { n: r.total });
   return true;

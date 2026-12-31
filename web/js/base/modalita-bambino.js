@@ -394,7 +394,7 @@
     window.msgEl.__bambino = true;
   }
   window.BAMBINO = { daChiedere: () => !S.chiesto && !GESTITO,
-    scegli: on => { S.chiesto = true; S.attiva = !!on; salva(); if (!HOME) applica(); aggiornaPulsante(); if (on) domandaBambino(); }, pronto: () => PRONTO, plugin: gatePlugin, testoPlugin, saltaChat, gestito: () => GESTITO, parlato: t => S.attiva && !HOME ? (reParole || costruisciRegex(), censuraTesto(t, ' ' + tr('(censurato)') + ' ').replace(/•{2,}/g, ' ' + tr('(censurato)') + ' ')) : t, attiva: () => S.attiva, censuraTesto, punteggio, impostazioni: apriImpostazioni };
+    scegli: on => { S.chiesto = true; S.attiva = !!on; salva(); if (!HOME) applica(); aggiornaPulsante(); if (on) domandaBambino(); }, pronto: () => PRONTO, plugin: gatePlugin, testoPlugin, saltaChat, gestito: () => GESTITO, parlato: t => S.attiva && !HOME ? (reParole || costruisciRegex(), censuraTesto(t, ' ' + tr('(censurato)') + ' ').replace(/•{2,}/g, ' ' + tr('(censurato)') + ' ')) : t, attiva: () => S.attiva, censuraTesto, punteggio, vieta: async img => S.attiva && S.immagini && await punteggio(img) >= S.soglia / 100, impostazioni: apriImpostazioni };
   const PRONTO = new Promise(ok => { const via = () => avvia().then(ok, ok); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', via); else via(); });
   addEventListener('lingua', aggiornaPulsante);
 })();

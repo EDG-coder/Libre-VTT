@@ -129,15 +129,16 @@ module.exports = function creaOffline({ dir, id }) {
         const text = String(m.text == null ? '' : m.text).slice(0, 2000).trim();
         if (!text) return ok();
         if (!aggiungi(c)) return no('troppe cose in attesa: aspetta che torni il master');
-        const msg = { id: 'off-' + crypto.randomBytes(4).toString('hex'), ts: quando, kind: 'text', text, by: you.name, byId: you.token, offline: true };
+        const come = m.come ? String(m.come).slice(0, 60) : undefined, sch = come && cercaScheda(come);
+        const msg = { id: 'off-' + crypto.randomBytes(4).toString('hex'), ts: quando, kind: 'text', text, by: sch ? sch.name : you.name, byId: you.token, offline: true, ...(sch ? { come, f: 'sh:' + come } : {}) };
         chatAgg(msg); sporca();
-        log.cambi.push({ op: 'chat', text, ts: quando }); salvaLog();
+        log.cambi.push({ op: 'chat', text, ts: quando, ...(sch ? { come } : {}) }); salvaLog();
         c.send({ t: 'chat', msg }); return ok();
       }
       case 'roll.prov': {
         if (!permessi().roll) return no('il master non ammette i dadi quando non c\'è');
         if (m.cieco || !Array.isArray(m.dadi) || m.dadi.length > 200 || !aggiungi(c)) return no('tiro non valido');
-        log.cambi.push({ op: 'roll.prov', expr: String(m.expr || '').slice(0, 200), label: String(m.label || '').slice(0, 80), dadi: m.dadi.map(Number), secret: !!m.secret, ts: +m.quando > 0 ? +m.quando : quando });
+        log.cambi.push({ op: 'roll.prov', expr: String(m.expr || '').slice(0, 200), label: String(m.label || '').slice(0, 80), dadi: m.dadi.map(Number), secret: !!m.secret, ts: +m.quando > 0 ? +m.quando : quando, ...(m.come ? { come: String(m.come).slice(0, 60) } : {}) });
         salvaLog(); return ok();
       }
       case 'sheet.save': {

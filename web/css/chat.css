@@ -1,0 +1,109 @@
+/* ======================= I messaggi della chat (script.js, chat.js) ======================= */
+:root, :root[data-theme="dark"] { --chat-carta: #1b1f2b; --chat-rosso: #ff8a8a; --chat-verde: #3ddc97; --chat-viola: #b9a8ff; --chat-nome: 72%; }
+:root[data-theme="light"] { --chat-carta: #f1f2f7; --chat-rosso: #b71c1c; --chat-verde: #14734f; --chat-viola: #5a3fd6; --chat-nome: 36%; }
+
+.msg { display: flex; flex: none; gap: 10px; margin-top: 14px; font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; border-radius: 12px; }
+.msg:first-child { margin-top: 0; }
+.msg.segue { margin-top: 4px; }
+.mCol { flex: 1; min-width: 0; }
+.mTesta { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; margin-bottom: 2px; }
+.msg.segue .mTesta { display: none; }
+.msg.segue.whisper .mTesta { display: flex; }
+.mNome { color: hsl(var(--wh, 260) 70% var(--chat-nome)); font-size: 13.5px; font-weight: 700; }
+.mVero { font-size: 11.5px; color: var(--muted); }
+.mVero::before { content: "· "; }
+.mTesta time { margin-left: auto; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mTesta .wh { font-size: 12px; color: var(--chat-viola); }
+.mTesto { white-space: pre-wrap; }
+.msg.whisper .mTesto, .msg.whisper .mCalc { background: color-mix(in srgb, var(--accent) 17%, transparent); border-radius: 12px; padding: 7px 11px; }
+
+/* la faccia: foto, o l'iniziale nel colore di chi scrive */
+.mAv { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;
+  background: hsl(var(--wh, 260) 45% 50% / .24); color: hsl(var(--wh, 260) 70% var(--chat-nome)); -webkit-user-select: none; user-select: none; }
+.mAv img { width: 100%; height: 100%; object-fit: cover; }
+.mAv.vuota { visibility: hidden; }
+.msg.segue .mAv { visibility: hidden; height: 0; }
+.msg .mAv.mia { cursor: pointer; }
+
+/* il giorno, sopra i messaggi di quel giorno */
+.chatGiorno { flex: none; display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.chatGiorno::before, .chatGiorno::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--line) 70%, transparent); }
+.chatGiorno:first-child { margin-top: 0; }
+
+/* riquadri: tiri e regole, tutti uguali, senza bordi */
+.mCarta { background: var(--chat-carta); border-radius: 14px; padding: 9px 12px; margin-top: 3px; }
+.mTiro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+.mTit { font-weight: 600; }
+.mSotto { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mSotto:empty { display: none; }
+.mDadi s { opacity: .55; text-decoration-thickness: 2px; }
+.mTot { font-size: 28px; line-height: 1; text-align: right; min-width: 1.4em; font-variant-numeric: tabular-nums; }
+.mTot.censura { color: var(--muted); }
+.mDue { font-size: 22px; }
+.mDue .max { color: var(--chat-verde); } .mDue .min { color: var(--chat-rosso); }
+.mChip { font-size: 11px; font-weight: 700; padding: 0 8px; border-radius: 999px; color: var(--chat-viola); background: color-mix(in srgb, currentColor 14%, transparent); }
+.mChip.rosso { color: var(--chat-rosso); } .mChip.verde { color: var(--chat-verde); }
+.mTiro.crit { background: color-mix(in srgb, var(--chat-verde) 13%, var(--chat-carta)); }
+.mTiro.crit .mTot { color: var(--chat-verde); }
+.mTiro.fallito { background: color-mix(in srgb, var(--chat-rosso) 12%, var(--chat-carta)); }
+.mTiro.fallito .mTot, .mTiro.danno .mTot { color: var(--chat-rosso); }
+.rParti, .dParti { grid-column: 1 / -1; margin-top: 4px; font-size: 13px; }
+.dParte { display: flex; gap: 8px; align-items: baseline; }
+.dParte b { min-width: 2.2em; text-align: right; font-size: 16px; }
+
+.mAzioni { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mAzioni:empty { display: none; }
+.mAzioni .rDanni { display: contents; }
+.mAzioni button { font: inherit; font-size: 12.5px; font-weight: 600; border: 0; border-radius: 999px; padding: 5px 13px; cursor: pointer; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); }
+.mAzioni button.crit { background: var(--btn); color: #fff; }
+.mAzioni button:hover { filter: brightness(1.15); }
+.mAzioni .svelato { font-size: 11px; font-weight: 700; color: var(--chat-viola); }
+.ui-touch .mAzioni button { min-height: 40px; }
+
+.mRegola .mTit { color: var(--chat-viola); margin-bottom: 2px; }
+.mRegola .mTesto { font-size: 14px; }
+.mCalc { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.mCalc .cRis { color: var(--text); font-size: 16px; }
+.msg.calcErr .cRis { color: var(--chat-rosso); }
+.mLink { font: inherit; font-size: 13px; border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); }
+.msg.link { margin-left: 42px; }
+.msg.link .mAv, .msg.link .mTesta { display: none; }
+.msg .chipRoll { margin: 0 2px; border: 0; border-radius: 999px; padding: 1px 9px; font: inherit; font-size: .92em; font-weight: 600; cursor: pointer; background: color-mix(in srgb, var(--accent) 24%, transparent); color: inherit; }
+.msg .chipRoll:hover { background: var(--btn); color: #fff; }
+.msg.cancellato { display: block; margin-left: 42px; font-style: italic; font-size: 13px; color: var(--muted); }
+.msg.inAttesa { opacity: .55; }
+.mBlocco { margin-top: 4px; font-size: 12px; color: var(--chat-rosso); }
+.msg.bloccato .mTesto, .msg.bloccato .mCarta { opacity: .65; }
+
+/* ---------- Parla come ---------- */
+#chatCome { border: 0; padding: 0; width: 36px; height: 36px; cursor: pointer; font-family: inherit; align-self: flex-end; }
+.ui-touch #chatCome { width: 44px; height: 44px; }
+#chatComeNota { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--chat-viola); }
+#chatComeNota[hidden] { display: none; }
+#chatComeNota span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#chatComeNota button { margin-left: auto; flex: none; font: inherit; font-size: 12px; border: 0; border-radius: 999px; padding: 2px 10px; cursor: pointer; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); }
+#ctx { max-height: min(70vh, 480px); overflow-y: auto; }
+
+/* ---------- Ricerca ---------- */
+.chatTesta { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: none; }
+.chatTesta #chatTabs { flex: 1; }
+#chatLente { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: none; color: var(--muted); }
+#chatLente[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); }
+.ui-touch #chatLente { width: 40px; height: 40px; }
+#chatCerca { display: flex; align-items: center; gap: 4px; }
+#chatCerca[hidden] { display: none; }
+#chatCercaIn { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }
+#chatCercaN { font-size: 12px; color: var(--muted); min-width: 3ch; text-align: center; font-variant-numeric: tabular-nums; }
+#chatCerca button { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; cursor: pointer; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); font: inherit; }
+#chatCerca button:disabled { opacity: .4; cursor: default; }
+.ui-touch #chatCerca button { width: 40px; height: 40px; }
+.msg.trovato { background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.msg.qui { background: color-mix(in srgb, var(--accent) 30%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent); }
+
+/* ---------- La foto profilo nelle impostazioni ---------- */
+.pf { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
+.pf .mAv { width: 60px; height: 60px; font-size: 22px; }
+.pfT { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; }
+.pfB { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pfB [hidden] { display: none; }
+.pfNo { margin: 6px 0 0; font-size: 12.5px; font-weight: 400; color: var(--chat-rosso); }
