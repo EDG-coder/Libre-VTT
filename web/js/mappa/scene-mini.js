@@ -274,7 +274,9 @@
     let b = $('pubMostra');
     if (!b) {
       b = document.createElement('button'); b.type = 'button'; b.id = 'pubMostra';
-      IC.rich(b, tr('⟦pushpin⟧ Mostra ai giocatori'));
+      const testo = document.createElement('span'), resto = document.createElement('span');
+      testo.textContent = tr('Mostra'); resto.className = 'pbFrase'; resto.textContent = ' ' + tr('ai giocatori'); testo.append(resto);
+      b.append(IC.el('pushpin'), testo);
       b.title = tr('I giocatori passano a questa scena');
       b.addEventListener('click', () => setPublicScene(cur.id));
       badge.after(b);
