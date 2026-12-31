@@ -475,3 +475,7 @@ body:has(> #mmRoot:not([hidden])) .finAuto:popover-open { visibility: hidden !im
 #mmRoot.mmCor .mmPiani { bottom: calc(10px + var(--mm-giu)); left: calc(190px + var(--mm-sx, 0px)); }
 #mmRoot.mmCor .mmPianiLista { max-height: 65vh; }
 .mmTel[class*="mmAperto-"] .mmPiani { visibility: hidden; }
+
+/* casa su misura, ambiente, composizioni, colori e strati */
+#mmRoot .mmCasa .mmFiltri, #mmRoot .mmAmb .mmFiltri, #mmRoot .mmComp .mmFiltri, #mmRoot .mmVeste .mmFiltri { flex-wrap: wrap; }
+#mmRoot .mmVeste small { display: block; opacity: .7; margin-bottom: 2px; }
