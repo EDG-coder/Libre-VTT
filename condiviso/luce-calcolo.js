@@ -817,5 +817,5 @@
     return false;
   }
 
-  return { ricampiona, latoDi, copre, coperto, apertoDi, latoLibero, leggiDistanza, percorso, salto, trasforma, attraverso, rettangoloGriglia, attraversa, pulisci, segmenti, luciMobili, oggettiInLuce, visuale, dentro, scurovisione, vista, visibile, griglia, riempi, segnaVisto, comprimi, espandi };
+  return { ricampiona, latoDi, copre, coperto, apertoDi, latoLibero, spazioDa, leggiDistanza, percorso, salto, trasforma, attraverso, rettangoloGriglia, attraversa, pulisci, segmenti, luciMobili, oggettiInLuce, visuale, dentro, scurovisione, vista, visibile, griglia, riempi, segnaVisto, comprimi, espandi };
 });

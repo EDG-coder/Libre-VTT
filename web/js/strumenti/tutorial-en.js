@@ -3,6 +3,8 @@
 (function () {
   const en = (window.LIBRE_LINGUE = window.LIBRE_LINGUE || {}).en = (window.LIBRE_LINGUE || {}).en || {};
   const testi = {
+    "Passaggi fra i piani": "Passages between floors",
+    "Con **Passaggio** segni un capo e poi l’altro, anche su un altro piano: trascina, o tocca il lato di una casella. Al tavolo, dopo «Applica», è il Passaggio di **Visibilità**: chi attraversa un capo esce dall’altro, e lì lo puoi aggiungere o modificare; «Applica» di nuovo non cancella quello che hai fatto.": "With **Passage** you mark one end and then the other, even on another floor: drag, or tap the side of a cell. At the table, after «Apply», it is the Passage of **Visibility**: whoever crosses one end comes out of the other, and there you can add or change it; applying again does not delete what you did.",
     "Cercare": "Searching",
     "La lente cerca per **testo, data o ora** (per esempio «porta», «31/12» o «21:04») ed evidenzia i messaggi trovati. Le frecce passano a quello prima o dopo.": "The magnifying glass searches by **text, date or time** (for example “door”, “31/12” or “21:04”) and highlights the messages it finds. The arrows jump to the previous or next one.",
     "Parla come": "Speak as",

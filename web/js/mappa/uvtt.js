@@ -105,6 +105,15 @@
     const env = d.environment || {};
     // con le luci già dipinte nella mappa (baked_lighting) la stanza non è buia
     sc.luce = { on: false, ambiente: env.baked_lighting && !luci.length ? 'luce' : 'buio', ricordo: 'scuro', muri, luci };
+    // i passaggi del map maker (scale fra due piani). Come quelli fatti a mano: se i due lati liberi si corrispondono il
+    // secondo si gira, così chi entra da una parte esce dall'altra
+    const tratto = t => Array.isArray(t) && t.length === 4 && t.every(Number.isFinite) && [(t[0] - ox) * cella, (t[1] - oy) * cella, (t[2] - ox) * cella, (t[3] - oy) * cella].map(v => +v.toFixed(1));
+    const passaggi = (Array.isArray(d.libre_passaggi) ? d.libre_passaggi.slice(0, 100) : []).map(p => p && /^\w{1,20}$/.test(p.id) && { id: 'mm' + p.id, a: tratto(p.a), b: tratto(p.b) }).filter(p => p && p.a && p.b);
+    if (passaggi.length) {
+      const C = window.LUCE_CALCOLO, pulita = C.pulisci(sc.luce), segs = pulita.muri.filter(w => !(w.porta && w.aperta)).map(w => [w.x1, w.y1, w.x2, w.y2]);
+      const libero = t => { const s1 = C.spazioDa(t, 1, segs), s2 = C.spazioDa(t, -1, segs); return Math.abs(s1 - s2) < cella * 0.5 ? 0 : s1 > s2 ? 1 : -1; };
+      sc.luce.passaggi = passaggi.map(p => { const la = libero(p.a), lb = libero(p.b); return { ...p, b: la && lb && la === lb ? [p.b[2], p.b[3], p.b[0], p.b[1]] : p.b, lato: C.latoLibero(pulita, p.a) }; });
+    }
 
     const pezzi = [tr('griglia da {n} px', { n: sc.grid.size })];
     pezzi.push(tr('{n} muri', { n: muri.length - porte }));

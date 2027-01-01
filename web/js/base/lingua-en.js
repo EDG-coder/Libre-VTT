@@ -4981,4 +4981,12 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Dipingi un bosco, un prato o delle rovine: alberi, sassi e piante si mescolano da soli": "Paint a forest, a meadow or ruins: trees, stones and plants mix by themselves",
 "Tocca gli angoli della pianta e richiudi sul primo, o trascina per un rettangolo": "Tap the corners of the plan and close on the first one, or drag for a rectangle",
 "Dipingi col dito: alberi, sassi e piante si mescolano da soli": "Paint with your finger: trees, stones and plants mix by themselves",
+"Passaggi": "Passages",
+"Primo capo": "First end",
+"Passaggio creato: al tavolo si può attraversare nei due sensi.": "Passage created: at the table it works both ways.",
+"Trascina il primo capo, poi il secondo, anche su un altro piano: chi ne attraversa uno esce dall'altro. Esc annulla": "Drag the first end, then the second, even on another floor: whoever crosses one comes out of the other. Esc cancels",
+"Tocca o trascina il primo capo, poi il secondo, anche su un altro piano": "Tap or drag the first end, then the second, even on another floor",
+"Ora il secondo capo: qui o su un altro piano": "Now the second end: here or on another floor",
+"Ora il secondo capo: qui o su un altro piano. Esc annulla": "Now the second end: here or on another floor. Esc cancels",
+"Segna il primo capo, cambia piano se serve e segna il secondo. Al tavolo li puoi modificare da «Visibilità».": "Mark the first end, change floor if needed and mark the second. At the table you can edit them from «Visibility».",
 });

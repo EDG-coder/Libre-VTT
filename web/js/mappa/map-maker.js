@@ -32,6 +32,7 @@
     ['ombra', 'Ombra', 'Disegna a mano una zona in ombra (sotto un bosco, in una gola)'],
     ['dislivello', 'Scogliera', 'Trascina per tracciare una scogliera; se torni al punto di partenza chiudi una zona rialzata'],
     ['stanza', 'Stanza', 'Trascina: crea una stanza con i muri attorno'], ['muro', 'Muro', 'Trascina per disegnare un muro, e poi il successivo. Esc per smettere'], ['porta', 'Porta', 'Clicca su un muro o trascina per una porta. Esc per smettere'],
+    ['passaggio', 'Passaggio', 'Trascina il primo capo, poi il secondo, anche su un altro piano: chi ne attraversa uno esce dall\'altro. Esc annulla'],
     ['casa', 'Casa su misura', 'Clicca gli angoli della pianta e richiudi sul primo (o trascina per un rettangolo): il tetto viene da solo. Invio chiude, Canc toglie l\'ultimo angolo'],
     ['luce', 'Luce', 'Clicca per mettere una luce, e poi le altre. Esc per smettere'], ['oggetto', 'Oggetto', 'Clicca per mettere l\'oggetto scelto, anche più volte. Esc per smettere'],
     ['ambiente', 'Ambiente', 'Dipingi un bosco, un prato o delle rovine: alberi, sassi e piante si mescolano da soli'],
@@ -39,7 +40,7 @@
   ];
   const AIUTO_TOCCO = {                                    // senza tastiera e tasto destro i suggerimenti sono altri
     seleziona: 'Tocca per scegliere e trascina per spostare; trascinando dal vuoto sposti la mappa', sagoma: 'Disegna un contorno col dito: dentro si riempie col terreno scelto',
-    muro: 'Trascina per disegnare un muro', porta: 'Tocca un muro, o trascina, per mettere una porta', luce: 'Tocca per mettere una luce', oggetto: 'Tocca per mettere l\'oggetto scelto',
+    muro: 'Trascina per disegnare un muro', porta: 'Tocca un muro, o trascina, per mettere una porta', passaggio: 'Tocca o trascina il primo capo, poi il secondo, anche su un altro piano', luce: 'Tocca per mettere una luce', oggetto: 'Tocca per mettere l\'oggetto scelto',
     casa: 'Tocca gli angoli della pianta e richiudi sul primo, o trascina per un rettangolo', ambiente: 'Dipingi col dito: alberi, sassi e piante si mescolano da soli'
   };
   const GRUPPI_STRUM = { seleziona: 'Scegli', pennello: 'Terreno', stanza: 'Muri', luce: 'Metti', mappa: 'Mappa' };   // il titolo sopra il primo strumento di ogni gruppo
@@ -114,7 +115,7 @@
   let clona = p => JSON.parse(JSON.stringify(p));
   let annulla = [], rifai = [];
   function punto() { annulla.push(JSON.stringify(P)); if (annulla.length > 60) annulla.shift(); rifai = []; salvaAuto(); }
-  function indietro() { if (!annulla.length) return; rifai.push(JSON.stringify(P)); const w = P.w, h = P.h, sc = P.scena; P = JSON.parse(annulla.pop()); if (sc) P.scena = sc; sel = null; salvaAuto(); aggiornaUI(); if (P.w !== w || P.h !== h) adatta(); else ridisegna(); }
+  function indietro() { if (capo) { capo = null; aggiornaUI(); ridisegna(); return; } if (!annulla.length) return; rifai.push(JSON.stringify(P)); const w = P.w, h = P.h, sc = P.scena; P = JSON.parse(annulla.pop()); if (sc) P.scena = sc; sel = null; salvaAuto(); aggiornaUI(); if (P.w !== w || P.h !== h) adatta(); else ridisegna(); }
   function avanti() { if (!rifai.length) return; annulla.push(JSON.stringify(P)); const w = P.w, h = P.h, sc = P.scena; P = JSON.parse(rifai.pop()); if (sc) P.scena = sc; sel = null; salvaAuto(); aggiornaUI(); if (P.w !== w || P.h !== h) adatta(); else ridisegna(); }
   let tAuto = 0;
   let salvato = null;                                     // l'ultimo progetto scritto da questa finestra
@@ -156,7 +157,7 @@
     const p = documentoDi(sc);
     if (api.gen && radice) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); }
     if (p !== P) { P = p; annulla = []; rifai = []; }
-    sel = null; PV = null; scrivi();
+    sel = null; PV = null; capo = null; scrivi();
     if (radice) { chiudiMenuArea(); aggiornaUI(); adatta(); }
     if (sc.sua) avviso(T('Questa scena ha già un\'immagine sua: «Applica» ne crea una nuova.'));
   }
@@ -183,6 +184,7 @@
       if (validoPiano(v)) altri[n] = prendiPiano(v);
     }
     if (Object.keys(altri).length) p.piani = altri; else delete p.piani;
+    validoPassaggi(p);
     return true;
   }
   function validoPiano(p) {
@@ -248,6 +250,8 @@
   let eliminaPiano = () => {
     if (!pianoTogliibile()) return;
     const n = P.piano; lasciaScelte(); punto(); scambiaPiano(n > 0 ? n - 1 : n + 1); delete P.piani[n];
+    if (P.passaggi) P.passaggi = P.passaggi.filter(q => q.a.p !== n && q.b.p !== n);
+    if (capo && capo.p === n) capo = null;
     if (!Object.keys(P.piani).length) delete P.piani;
     salvaAuto(); aggiornaUI(); ridisegna(); avviso(T('Piano eliminato: con Annulla torna.'));
   };
@@ -268,6 +272,49 @@
         nuovoBt('Piano sotto', -1),
         tutti.indexOf(ora) > 0 ? el('p', { class: 'mmNota', text: T('Il piano sotto si vede in trasparenza.') }) : null));
   };
+  // ---- passaggi: collegano due tratti, anche su piani diversi (le scale). Al tavolo sono i «Passaggi» di Visibilità ----
+  // P.passaggi = [{ id, a: { p: piano, t: [x1, y1, x2, y2] }, b: { … } }], uno solo per tutti i piani
+  let capo = null;                                          // il primo capo, in attesa del secondo
+  let trattoPassaggio = (a, b, da) => {                     // trascinato: quello; un tocco: il lato di casella più vicino
+    if (a.x !== b.x || a.y !== b.y) return [a.x, a.y, b.x, b.y];
+    const x = Math.max(0, Math.min(P.w - 1, Math.floor(da.x))), y = Math.max(0, Math.min(P.h - 1, Math.floor(da.y)));
+    return Math.abs(da.y - Math.round(da.y)) <= Math.abs(da.x - Math.round(da.x)) ? [x, Math.round(da.y), x + 1, Math.round(da.y)] : [Math.round(da.x), y, Math.round(da.x), y + 1];
+  };
+  let segnaCapo = t => {
+    const qui = { p: P.piano || 0, t };
+    if (!capo || capo.p !== 0 && !(P.piani || {})[capo.p] && capo.p !== (P.piano || 0)) { capo = qui; aggiornaUI(); ridisegna(); return; }
+    punto(); (P.passaggi || (P.passaggi = [])).push({ id: Math.random().toString(36).slice(2, 10), a: capo, b: qui });
+    capo = null; salvaAuto(); aggiornaUI(); ridisegna(); avviso(T('Passaggio creato: al tavolo si può attraversare nei due sensi.'));
+  };
+  let togliPassaggio = id => { punto(); P.passaggi = (P.passaggi || []).filter(q => q.id !== id); salvaAuto(); aggiornaUI(); ridisegna(); };
+  let validoPassaggi = p => {
+    const piani = new Set([p.piano || 0, ...Object.keys(p.piani || {}).map(Number)]);
+    const capoValido = c => c && piani.has(c.p) && Array.isArray(c.t) && c.t.length === 4 && c.t.every(Number.isFinite);
+    const buoni = (Array.isArray(p.passaggi) ? p.passaggi : []).filter(q => q && typeof q.id === 'string' && /^\w{1,20}$/.test(q.id) && capoValido(q.a) && capoValido(q.b)).slice(0, 100);
+    if (buoni.length) p.passaggi = buoni; else delete p.passaggi;
+  };
+  let disegnaPassaggi = (c, z, ox, oy) => {
+    if (PV) return;
+    const ora = P.piano || 0, segno = (t, testo) => {
+      c.beginPath(); c.moveTo(ox + t[0] * z, oy + t[1] * z); c.lineTo(ox + t[2] * z, oy + t[3] * z); c.stroke();
+      const x = ox + (t[0] + t[2]) / 2 * z, y = oy + (t[1] + t[3]) / 2 * z - 14, w = c.measureText(testo).width + 14;
+      c.fillStyle = '#6b4cf0'; c.beginPath(); c.roundRect(x - w / 2, y - 10, w, 20, 10); c.fill(); c.fillStyle = '#fff'; c.fillText(testo, x, y);
+    };
+    c.save(); c.strokeStyle = '#8f74ff'; c.lineWidth = Math.max(4, z / 7); c.lineCap = 'round'; c.font = '600 12px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    (P.passaggi || []).forEach((q, i) => {
+      for (const [qui, la] of [[q.a, q.b], [q.b, q.a]]) if (qui.p === ora) segno(qui.t, la.p === ora ? String(i + 1) : `${i + 1} ${la.p > ora ? '▲' : '▼'} ${nomePiano(la.p)}`);
+    });
+    if (capo && capo.p === ora) segno(capo.t, T('Primo capo'));
+    c.restore();
+  };
+  let riempiPassaggi = () => {
+    const box = radice.querySelector('.mmPass'); if (!box) return;
+    box.hidden = strum !== 'passaggio';
+    box.querySelector('.mmPassLista').replaceChildren(...(P.passaggi || []).map((q, i) => el('div', { class: 'mmPassRiga' },
+      el('span', { text: `${i + 1}. ${nomePiano(q.a.p)} ↔ ${nomePiano(q.b.p)}` }),
+      el('button', { type: 'button', class: 'mmIcona', title: T('Elimina'), 'aria-label': T('Elimina'), onclick: () => togliPassaggio(q.id) }, ico('cestino')))));
+  };
+
   // il piano sotto, in trasparenza, per allineare i muri: si dipinge una volta e si riusa
   let fantasma = null;
   let disegnaSotto = (c, z, ox, oy) => {
@@ -1859,6 +1906,7 @@
       ctx.beginPath(); ctx.arc(x, y, Math.max(5, z * 0.22), 0, 7); ctx.fillStyle = l.col; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke();
     }
     segniSegreti(ctx, z, ox, oy);
+    disegnaPassaggi(ctx, z, ox, oy);
     if (sopra) sopra(ctx, vista);
     anelliLuce();
     if (sel) { evidenzia(sel); disegnaManiglie(); }
@@ -2092,6 +2140,7 @@
     const w = R - L, h = B - T; if (!L && !T && w === P.w && h === P.h) return;
     punto();
     for (const n of numeriPiani(P)) if (n !== (P.piano || 0)) { const v = vistaPiano(P, n); misuraPiano(v, L, T, w, h); P.piani[n] = prendiPiano(v); }
+    for (const q of P.passaggi || []) for (const c of [q.a, q.b]) c.t = c.t.map((v, i) => +(v - (i % 2 ? T : L)).toFixed(2));
     misuraPiano(P, L, T, w, h); vista.x += L * vista.z; vista.y += T * vista.z; sel = null; fantasma = null;
     salvaAuto(); aggiornaUI();
     const r = cv.getBoundingClientRect(), z = vista.z;
@@ -2610,7 +2659,7 @@
       const q = { x: +p.x.toFixed(2), y: +p.y.toFixed(2) }, f = dun.forma, g = f === 'stanza' || f === 'gradini' ? { x: Math.round(p.x * 2) / 2, y: Math.round(p.y * 2) / 2 } : q;
       sel = null; trascina = f === 'grotta' || f === 'cunicolo' || f === 'mano' ? { tipo: 'dungeon', anteprima: true, pts: [[q.x, q.y]] } : { tipo: 'dungeon', anteprima: true, a: g, b: g };
     }
-    else if (strum === 'muro' || strum === 'porta') trascina = { tipo: strum, anteprima: true, a: v, b: v, da: p };
+    else if (strum === 'muro' || strum === 'porta' || strum === 'passaggio') trascina = { tipo: strum, anteprima: true, a: v, b: v, da: p };
     else if (strum === 'luce') { punto(); giuPunto = annulla.length; P.luci.push({ x: passo(p.x, 2), y: passo(p.y, 2), r: raggio, col: luceCol }); sel = { k: 'luce', i: P.luci.length - 1 }; posato(e, p); }
     else if (strum === 'oggetto' && fila.on) { punto(); giuPunto = annulla.length; P.ogg.push(nuovoOggetto(p.x, p.y)); sel = null; trascina = { tipo: 'fila', da: p, messi: 1 }; }
     else if (strum === 'oggetto') { punto(); giuPunto = annulla.length; P.ogg.push(incastra(nuovoOggetto(p.x, p.y), p.x, p.y, true)); sel = { k: 'ogg', i: P.ogg.length - 1 }; posato(e, p); }
@@ -2829,6 +2878,7 @@
         punto(); const k = t.tipo === 'dislivello' ? 'scogliere' : t.tipo === 'ombra' ? 'zone' : 'tracciati'; lista(k).push(k === 'scogliere' ? { pts, chiusa, ...disl, inv: false } : k === 'zone' ? { pts, chiusa: true, ...zona } : { pts, chiusa, ...via }); sel = { k, i: P[k].length - 1 }; aggiornaUI();
       }
     } else if (t.tipo === 'dungeon') nuovoPavimento(t);
+    else if (t.tipo === 'passaggio') segnaCapo(trattoPassaggio(t.a, t.b, t.da));
     else if (t.tipo === 'muro' || t.tipo === 'porta') {
       if (t.tipo === 'porta' && !t.segreta && t.a.x === t.b.x && t.a.y === t.b.y) {       // un clic, senza trascinare
         const q = portaSulMuro(t.da);
@@ -2870,6 +2920,7 @@
     if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? avanti() : indietro(); return; }
     if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'y') { e.preventDefault(); avanti(); return; }
     if (k === 'Escape' && (areaSel || radice.querySelector('.mmCtx'))) { chiudiMenuArea(); aggiornaUI(); return; }
+    if (k === 'Escape' && capo) { e.preventDefault(); capo = null; aggiornaUI(); ridisegna(); return; }
     if (k === 'Escape') {                                  // Esc annulla un passo alla volta e non chiude mai l'editor (si chiude con la ×)
       e.preventDefault();
       const copie = radice.querySelector('.mmCopie'), mf = radice.querySelector('.mmMenu'), g = radice.querySelector('.mmGen'), sc = radice.querySelector('.mmScorc');
@@ -2945,7 +2996,17 @@
   // in mezzo, così con la luce dinamica da un piano non si vede l'altro
   function uvtt(perScena) {
     const numeri = numeriPiani(P);
-    if (numeri.length < 2) { const { c, d } = uvttPiano(perScena); d.image = c.toDataURL('image/png').split(',')[1]; return d; }
+    // per la scena: i passaggi e dove sta ogni piano (serve a spostare con lui quelli aggiunti al tavolo)
+    const conPassaggi = (d, dove) => {
+      if (!perScena) return d;
+      d.libre_piani_dove = dove;
+      d.libre_passaggi = (P.passaggi || []).map(q => {
+        const capoIn = c => { const q2 = dove.find(x => x.p === c.p); return q2 && c.t.map((v, i) => +(v + (i % 2 ? q2.y : q2.x)).toFixed(2)); };
+        return { id: q.id, a: capoIn(q.a), b: capoIn(q.b), firma: JSON.stringify([q.a, q.b]) };
+      }).filter(q => q.a && q.b);
+      return d;
+    };
+    if (numeri.length < 2) { const { c, d } = uvttPiano(perScena); conPassaggi(d, [{ p: P.piano || 0, x: 0, y: 0, w: P.w, h: P.h }]); d.image = c.toDataURL('image/png').split(',')[1]; return d; }
     // gli spazi si scelgono perché la griglia a esagoni caschi giusta anche nei piani spostati
     const periodo = P.esa ? PASSO_ESA[P.esa.rot] : [1, 1], scarto = (v, k) => Math.abs(v / periodo[k] - Math.round(v / periodo[k]));
     const migliore = (da, a, base, k) => { let m = da; for (let g = da; g <= a; g++) if (scarto(base + g, k) < scarto(base + m, k) - 1e-9) m = g; return m; };
@@ -2970,6 +3031,7 @@
     });
     if (tutto.libre_griglia) tutto.libre_griglia = { ...tutto.libre_griglia, y: tutto.libre_griglia.y + sopraTesta };
     tutto.resolution.map_size = apri(W, H); tutto.libre_piani = numeri.length;
+    conPassaggi(tutto, numeri.map((n, i) => ({ p: n, x: i * passo, y: sopraTesta, w: P.w, h: P.h })));
     tutto.image = c.toDataURL('image/png').split(',')[1];
     return tutto;
   }
@@ -3061,7 +3123,7 @@
       if (typeof scenaDaUvtt !== 'function' || document.documentElement.classList.contains('vista-giocatore')) throw new Error(T('Qui non si possono creare scene.'));
       const nome = String(opz.nome || 'mappa').slice(0, 40);
       const nuova = newScene(nome, 'map');
-      let alti = [], notte = false, mobili = [], celle = 0; try { const d = JSON.parse(testo); alti = d.libre_ombre || []; notte = !!d.libre_notte; mobili = d.libre_mosse || []; celle = d.resolution.map_size.x; } catch { }
+      let alti = [], notte = false, mobili = [], celle = 0, dove = [], firme = {}; try { const d = JSON.parse(testo); dove = d.libre_piani_dove || []; firme = Object.fromEntries((d.libre_passaggi || []).map(q => ['mm' + q.id, q.firma])); alti = d.libre_ombre || []; notte = !!d.libre_notte; mobili = d.libre_mosse || []; celle = d.resolution.map_size.x; } catch { }
       await scenaDaUvtt(new File([testo], nome + '.dd2vtt'), nuova);
       if (typeof reload === 'function') await reload();    // l'immagine compare subito nella scheda Immagini
       let sc = scenes.find(s => s.id === opz.scena);
@@ -3083,18 +3145,23 @@
       });
       // le luci di quello che si muove: nella luce dinamica sono segnate (mo), e mappa-moto.js le sposta con l'oggetto
       for (const m of moto) if (m.din) (m.luci || []).forEach((l, i) => { const meta = Math.min(200, Math.round(l.r * 5) / 10); nuova.luce.luci.push({ id: `lm${m.id}_${i}`, x: tondo(b.x + (m.x + l.dx) * k), y: tondo(b.y + (m.y + l.dy) * k), r: meta, rf: meta, col: l.col, fissa: true, mo: m.id, moi: i }); nuova.luce.ambiente = 'buio'; });
-      const esa = nuova.mmForma, fatti = () => ({ ...(moto.length ? { moto, figure, celle } : {}), ...(esa ? { esa: true } : {}), notte, img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre, sagome });
+      const posti = dove.map(q => ({ p: q.p, x: b.x + q.x * k, y: b.y + q.y * k, k, w: q.w, h: q.h }));
+      const passaggiNuovi = (nuova.luce.passaggi || []).map(q => ({ ...q }));
+      const messi = Object.fromEntries(passaggiNuovi.map(q => [q.id, { a: q.a, b: q.b, firma: firme[q.id] }]));
+      const esa = nuova.mmForma, fatti = () => ({ piani: posti, passaggi: messi, ...(moto.length ? { moto, figure, celle } : {}), ...(esa ? { esa: true } : {}), notte, img: nuova.mmImg, muri: nuova.luce.muri.map(x => x.id), luci: nuova.luce.luci.map(x => x.id), foto: nuova.photos.map(x => x.id), ombre, sagome });
       if (!sc) { sc = nuova; for (let i = 1; scenes.some(s => s.name === sc.name); i++) sc.name = `${nome.slice(0, 28)} (${T('mappa')}${i > 1 ? ' ' + i : ''})`; sc.mm = fatti(); delete sc.mmImg; delete sc.mmForma; scenes.push(sc); await showScene(sc); scheduleBoardSave(); return sc.id; }
       if (sc === cur) captureScene();                      // quello che è sul tavolo adesso, prima di cambiare mappa
       await salvaCampagna(sc.id);
       // una scena senza luce parte da zero: con quella nuova come «prima» muri, porte e luci finivano dentro due volte
-      const prima = sc.luce || { ...nuova.luce, muri: [], luci: [] }, mio = sc.mm || { muri: [], luci: [] }, vecchia = mio.img;
+      const prima = sc.luce || { ...nuova.luce, muri: [], luci: [], passaggi: [] }, mio = sc.mm || { muri: [], luci: [] }, vecchia = mio.img;
       const uguali = (a, b) => ['x1', 'y1', 'x2', 'y2'].every(k => Math.abs(a[k] - b[k]) < 1);
       for (const w of nuova.luce.muri) {                   // le porte aperte o chiuse a chiave nel tavolo restano così
         const p = w.porta && (prima.muri || []).find(q => q.porta && uguali(q, w)); if (p) { w.aperta = p.aperta; if (p.chiave) w.chiave = true; }
       }
       // muri e luci aggiunti a mano nel tavolo restano
       sc.luce = { ...prima, muri: [...nuova.luce.muri, ...(prima.muri || []).filter(w => !mio.muri.includes(w.id))], luci: [...nuova.luce.luci, ...(prima.luci || []).filter(l => !mio.luci.includes(l.id))] };
+      const passaggi = unisciPassaggi(prima.passaggi || [], passaggiNuovi, mio, posti, firme);
+      if (passaggi.length || prima.passaggi) sc.luce.passaggi = passaggi;
       // le trappole messe dal map maker si rinnovano; quelle già scoperte (spostate dal livello nascosto) restano dove sono
       const scoperte = (sc.photos || []).filter(p => (mio.foto || []).includes(p.id) && p.layer !== 'hidden'), vicine = (a, b) => Math.abs(a.l - b.l) < 2 && Math.abs(a.t - b.t) < 2;
       sc.photos = [...(sc.photos || []).filter(p => !(mio.foto || []).includes(p.id) || p.layer !== 'hidden'), ...nuova.photos.filter(p => !scoperte.some(q => vicine(p, q)))];
@@ -3109,6 +3176,24 @@
     };
     const r = coda.then(fai); coda = r.catch(() => { }); return r;
   }
+  // «Applica» di nuovo: quelli aggiunti o ritoccati al tavolo restano (e seguono il loro piano, se i piani si spostano);
+  // quelli del map maker si rinnovano solo se cambiati lì; tolti al tavolo, non tornano
+  let unisciPassaggi = (tavolo, nuovi, mio, posti, firme) => {
+    const vecchi = mio.piani || [], messi = mio.passaggi || {};
+    const segue = t => {
+      const x = (t[0] + t[2]) / 2, y = (t[1] + t[3]) / 2;
+      const era = vecchi.find(q => x >= q.x - 1 && x <= q.x + q.w * q.k + 1 && y >= q.y - 1 && y <= q.y + q.h * q.k + 1), ora = era && posti.find(q => q.p === era.p);
+      return ora ? t.map((v, i) => +((i % 2 ? ora.y : ora.x) + (v - (i % 2 ? era.y : era.x)) / era.k * ora.k).toFixed(1)) : t;
+    };
+    const spostato = q => ({ ...q, a: segue(q.a), b: segue(q.b) });
+    const uguale = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1);
+    const dalMapMaker = nuovi.flatMap(n => {
+      const m = messi[n.id]; if (!m || m.firma !== firme[n.id]) return [n];
+      const t = tavolo.find(q => q.id === n.id); if (!t) return [];
+      return uguale(t.a, m.a) && uguale(t.b, m.b) ? [n] : [spostato(t)];
+    });
+    return [...dalMapMaker, ...tavolo.filter(q => !messi[q.id] && !nuovi.some(n => n.id === q.id)).map(spostato)];
+  };
   // ---- giorno e notte dal tavolo (ora.js): si ridipinge la mappa della scena con l'altra atmosfera ----
   let pronto = null;                                      // il catalogo degli oggetti, caricato una volta sola
   let catalogoPronto = () => pronto || (pronto = caricaCatalogo().then(() => caricaMiei()));
@@ -3375,6 +3460,7 @@
   function el(tag, att, ...fig) { const e = document.createElement(tag); for (const [k, v] of Object.entries(att || {})) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } e.append(...fig.flat().filter(Boolean)); return e; }
   // icone a linea dell'editor (griglia 24, tratto 1,8, colore del testo)
   const ICO = {
+    passaggio: '<path d="M3 20h5v-5h5v-5h5V5h3"/>',
     piani: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
     tutta: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M9 9l-5-5M15 9l5-5M9 15l-5 5M15 15l5 5"/>',
     occhio: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -3514,6 +3600,8 @@
     radice.querySelectorAll('[data-ogg]').forEach(b => b.classList.toggle('attivo', b.dataset.ogg === oggId));
     const q = id => radice.querySelector(id);
     riempiScene(); riempiPiani();
+    if (strum !== 'passaggio') capo = null;
+    riempiPassaggi();
     q('#mmNome').value = P.nome; q('#mmW').value = P.w; q('#mmH').value = P.h; q('#mmGriglia').checked = P.griglia; q('.mmForma').value = P.esa ? String(P.esa.rot) : ''; q('.mmForma').hidden = !!P.libera; q('#mmMorbido').checked = P.morbido !== false;
     q('.mmTerr').hidden = !['pennello', 'rettangolo', 'sagoma', 'stanza'].includes(strum); q('.mmPenn').hidden = strum !== 'pennello' && strum !== 'gomma';
     q('.mmOgg').hidden = strum !== 'oggetto'; q('.mmComp').hidden = strum !== 'oggetto';
@@ -3531,7 +3619,7 @@
     const mio = catalogo.find(k => k.mio && k.id === oggId); q('.mmMioSel').hidden = !mio; if (mio) q('#mmMioW').value = mio.w; q('.mmLuce').hidden = !(strum === 'luce' || (sel && sel.k === 'luce'));
     const l = sel && sel.k === 'luce' ? P.luci[sel.i] : null; if (l) { q('#mmRaggio').value = l.r; q('#mmLuceCol').value = l.col; } else { q('#mmRaggio').value = raggio; q('#mmLuceCol').value = luceCol; }
     q('#mmFx').checked = !!P.fx.on; q('#mmBuio').value = Math.round(P.fx.buio * 100); q('#mmBuio').disabled = !P.fx.on; q('#mmDin').checked = !!P.fx.dinamiche; q('#mmDin').disabled = !P.fx.on;
-    q('.mmAiuto').textContent = gruppo().length ? T('{n} elementi scelti: trascinali o usa le frecce; Canc li toglie.', { n: piu.length }) : areaSel && SU_AREA.includes(strum) ? T('Area selezionata: scegli un terreno o clicca dentro l\'area per applicarlo a tutte le caselle. Esc la toglie.') : T((matchMedia('(pointer: coarse)').matches && AIUTO_TOCCO[strum]) || (STRUMENTI.find(s => s[0] === strum) || [])[2] || '');
+    q('.mmAiuto').textContent = capo ? T(matchMedia('(pointer: coarse)').matches ? 'Ora il secondo capo: qui o su un altro piano' : 'Ora il secondo capo: qui o su un altro piano. Esc annulla') : gruppo().length ? T('{n} elementi scelti: trascinali o usa le frecce; Canc li toglie.', { n: piu.length }) : areaSel && SU_AREA.includes(strum) ? T('Area selezionata: scegli un terreno o clicca dentro l\'area per applicarlo a tutte le caselle. Esc la toglie.') : T((matchMedia('(pointer: coarse)').matches && AIUTO_TOCCO[strum]) || (STRUMENTI.find(s => s[0] === strum) || [])[2] || '');
     q('#mmUndo').disabled = !annulla.length; q('#mmRedo').disabled = !rifai.length;
     const atm = { tinta: '#ffb066', forza: 0, sat: 1, vign: 0, notte: 0, ...P.atm };
     radice.querySelectorAll('[data-atm]').forEach(b => { const a = { notte: 0, ...ATMOSFERE.find(x => x[0] === b.dataset.atm)[1] }; const si = Object.keys(a).every(k => a[k] === atm[k]); b.classList.toggle('attivo', si); b.setAttribute('aria-pressed', String(si)); });
@@ -3614,6 +3702,9 @@
         el('div', { class: 'mmRiga2 mmDislScelto' },
           el('button', { type: 'button', title: T('Duplica') + ' (Ctrl+D; Alt + trascina)', onclick: () => duplica(), text: T('Duplica') }),
           conIcona('cestino', 'Elimina', ' (Canc)', () => eliminaLinea(), 'mmDan'))),
+      el('div', { class: 'mmPass' }, el('h4', { text: T('Passaggi') }),
+        el('p', { class: 'mmNota', text: T('Segna il primo capo, cambia piano se serve e segna il secondo. Al tavolo li puoi modificare da «Visibilità».') }),
+        el('div', { class: 'mmPassLista' })),
       el('div', { class: 'mmMuri' }, el('h4', { text: T('Muri') }),
         el('div', { class: 'mmFiltri', role: 'group', 'aria-label': T('Materiale') }, Object.entries(MATERIALI).map(([id, n]) => el('button', { type: 'button', 'data-mat': id, onclick: () => cambiaMuro('mat', id), text: T(n) }))),
         el('label', {}, T('Spessore'), el('input', { id: 'mmSp', type: 'range', min: '0.2', max: '1', step: '0.05', oninput: e => { cambiaMuro('sp', +e.target.value, !e.target.dataset.inCorso); e.target.dataset.inCorso = '1'; }, onchange: e => { delete e.target.dataset.inCorso; } })),
@@ -3952,6 +4043,8 @@
   // funzioni: coppie [leggi, sostituisci]; il registro dei plugin le aggancia come «mapmaker.<nome>» (plugins/registry.js).
   // Aggiungendo una funzione qui sopra va aggiunta anche qui: lo controlla sviluppo/prove/map-maker-plugin-di-prova.mjs
   let funzioni = {
+    trattoPassaggio: [() => trattoPassaggio, v => { trattoPassaggio = v; }], segnaCapo: [() => segnaCapo, v => { segnaCapo = v; }], togliPassaggio: [() => togliPassaggio, v => { togliPassaggio = v; }], validoPassaggi: [() => validoPassaggi, v => { validoPassaggi = v; }],
+    disegnaPassaggi: [() => disegnaPassaggi, v => { disegnaPassaggi = v; }], riempiPassaggi: [() => riempiPassaggi, v => { riempiPassaggi = v; }], unisciPassaggi: [() => unisciPassaggi, v => { unisciPassaggi = v; }],
     prendiPiano: [() => prendiPiano, v => { prendiPiano = v; }], mettiPiano: [() => mettiPiano, v => { mettiPiano = v; }], numeriPiani: [() => numeriPiani, v => { numeriPiani = v; }], vistaPiano: [() => vistaPiano, v => { vistaPiano = v; }],
     nomePiano: [() => nomePiano, v => { nomePiano = v; }], scambiaPiano: [() => scambiaPiano, v => { scambiaPiano = v; }], lasciaScelte: [() => lasciaScelte, v => { lasciaScelte = v; }], vaiPiano: [() => vaiPiano, v => { vaiPiano = v; }],
     aggiungiPiano: [() => aggiungiPiano, v => { aggiungiPiano = v; }], pianoTogliibile: [() => pianoTogliibile, v => { pianoTogliibile = v; }], eliminaPiano: [() => eliminaPiano, v => { eliminaPiano = v; }], riempiPiani: [() => riempiPiani, v => { riempiPiani = v; }],
