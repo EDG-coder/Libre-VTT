@@ -451,3 +451,27 @@ body:has(> #mmRoot:not([hidden])) .finAuto:popover-open { visibility: hidden !im
 .mmVert .mmTelBarretta { display: block; }
 .mmTel[class*="mmAperto-"] .mmHint { opacity: 0; }
 .mmTel .mmArea:has(.mmScelta:not([hidden])) .mmHint { top: calc(118px + var(--mm-su)); }
+
+/* ---- piani ---- */
+#mmRoot .mmPiani { position: absolute; left: 12px; top: 12px; z-index: 3; width: 168px; }
+#mmRoot .mmPianoOra { display: none; }
+#mmRoot .mmPianiLista { display: flex; flex-direction: column; gap: 3px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.35); max-height: min(60vh, 460px); overflow-y: auto; }
+#mmRoot .mmPianiLista button { font: inherit; color: var(--text); background: none; border: 0; border-radius: 9px; padding: 7px 10px; cursor: pointer; text-align: left; }
+#mmRoot .mmPianiLista button:hover { background: var(--panel-2); }
+#mmRoot .mmPianoRiga { display: flex; align-items: center; border-radius: 9px; flex: none; }
+#mmRoot .mmPianoRiga .mmPianoNome { flex: 1; }
+#mmRoot .mmPianoRiga.attivo { background: var(--btn); font-weight: 600; }
+#mmRoot .mmPianoRiga.attivo button { color: #fff; }
+#mmRoot .mmPianoRiga.attivo button:hover { background: none; }
+#mmRoot .mmPianiLista .mmPianoNuovo { border: 1px dashed var(--line); color: var(--text-soft); text-align: center; flex: none; }
+#mmRoot .mmPianiLista .mmPianoVia { color: #ff8a80; }
+#mmRoot .mmPianiLista .mmNota { margin: 2px 4px; }
+/* telefono e tablet: un pulsante col nome del piano, l'elenco si apre sopra */
+#mmRoot.mmTel .mmPiani { top: auto; left: calc(8px + var(--mm-sx, 0px)); bottom: calc(68px + var(--mm-giu)); width: auto; z-index: 4; }
+#mmRoot.mmTel .mmPianoOra { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--mm-vetro); border: 1px solid var(--line); color: var(--text); font: inherit; font-weight: 600; }
+#mmRoot.mmTel .mmPianiLista { display: none; position: absolute; left: 0; bottom: 52px; width: 220px; max-height: 55vh; }
+#mmRoot.mmTel .mmPiani.aperto .mmPianiLista { display: flex; }
+#mmRoot.mmTel .mmPianiLista button { padding: 11px 12px; }
+#mmRoot.mmCor .mmPiani { bottom: calc(10px + var(--mm-giu)); left: calc(190px + var(--mm-sx, 0px)); }
+#mmRoot.mmCor .mmPianiLista { max-height: 65vh; }
+.mmTel[class*="mmAperto-"] .mmPiani { visibility: hidden; }
