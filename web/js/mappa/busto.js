@@ -66,15 +66,26 @@ async function bustoLeggi(url) {
   } catch { return null; }
 }
 
+// In rete (e a volte dopo un ricaricamento) sulla mappa l'immagine ha un indirizzo senza nome: per sapere se
+// è un busto va letta. Lo si fa quando compare il segnalino, così il menu ha già la risposta.
+const bustoNoti = new Map();      // indirizzo -> vero/falso
+function bustoGuarda(url) {
+  if (!url || url.startsWith('data:') || bustoNoti.has(url)) return;
+  bustoNoti.set(url, false);
+  bustoLeggi(url).then(r => bustoNoti.set(url, !!r));
+}
+$('world').addEventListener('load', e => { if (e.target.matches('.photo > img')) bustoGuarda(e.target.getAttribute('src')); }, true);
+
 /** Vero se quel segnalino (o quell'immagine) è nato qui: serve per offrire «Modifica il busto». */
 function bustoE({ url, name, id }) {
   if (name && BUSTO_NOME.test(name)) return true;
   if (url && !url.startsWith('data:') && BUSTO_NOME.test(url.split('?')[0])) return true;   // sulla mappa resta l'indirizzo dell'immagine
-  if (id != null && id !== '') { const it = data.items.find(x => String(x.id) === String(id)); if (it) return BUSTO_NOME.test(it.name); }
+  if (id != null && id !== '') { const it = data.items.find(x => String(x.id) === String(id)); if (it && BUSTO_NOME.test(it.name)) return true; }
   if (url && url.startsWith('data:image/')) {
     try { return atob(url.slice(url.indexOf(',') + 1)).includes(BUSTO_MARCA); } catch { return false; }
   }
-  return false;
+  bustoGuarda(url);
+  return !!bustoNoti.get(url);
 }
 
 // ---------- Finestra ----------
@@ -259,6 +270,8 @@ function bustoCaso(scheda) {
       const k = c.chiave;
       // nel personaggio intero quello che la specie porta con sé resta (corna, zanne, orecchie…)
       if (!scheda && (k === 'specie' || k in suoi || k === 'corna' || k === 'zanne' || k === 'orecchie')) continue;
+      // tutto a caso: la barba solo ogni tanto, e mai su musi, teschi o ragazzi
+      if (!scheda && k === 'barba' && (BUSTO.specie[r.specie].muso || r.eta === 'giovane' || Math.random() < .75)) { r.barba = 'nessuna'; continue; }
       const vuoto = BUSTO_VUOTI[k];
       if (k === 'specie') r = bustoSpecie(uno(Object.keys(BUSTO.specie)), r);
       else r[k] = vuoto && Math.random() < vuoto[1] ? vuoto[0] : uno(bustoVoci(c))[0];
@@ -334,6 +347,25 @@ $('tkBusto').addEventListener('click', () => {
   });
 });
 
+// Un giocatore in rete cambia il busto di un suo personaggio: diventa l'immagine della scheda, e il
+// server la passa a tutti i segnalini collegati a quella scheda.
+async function bustoMio(s, url, nome) {
+  try {
+    const blob = await (await fetch(url)).blob(), buf = new Uint8Array(await blob.arrayBuffer());
+    const hash = toHex(await crypto.subtle.digest('SHA-256', buf));
+    if (!NET.assetKnown.has(hash) && !await netPutAsset(hash, buf, blob.type, nome)) throw new Error();
+    NET.assetKnown.add(hash);
+    setSheetIcon(s, { url: netAssetUrl(hash), gid: hash });
+  } catch { netSay('Non sono riuscito a mandare l\'immagine: gli altri vedranno l\'icona di prima.', 'warn'); }
+}
+
+/** Chi può cambiare il busto di un segnalino: il master sempre; un giocatore in rete solo il suo personaggio. */
+function bustoPuoModificare(el) {
+  if (typeof NET === 'undefined' || !NET.on || isMaster()) return true;
+  const s = sheets.find(x => x.id === el.dataset.sheet);
+  return !!s && schedaMia(s) && can('uploadTokenImage');
+}
+
 // Dal menu di un segnalino sulla mappa.
 function bustoModifica(el) {
   const img = el.querySelector(':scope > img');
@@ -341,6 +373,11 @@ function bustoModifica(el) {
   openBusto({
     url: img.getAttribute('src'), name: el.dataset.name || '',
     onDone: rec => {
+      if (typeof NET !== 'undefined' && NET.on && !isMaster()) {
+        const s = sheets.find(x => x.id === el.dataset.sheet);
+        if (s) bustoMio(s, rec.url, rec.name);
+        return;
+      }
       img.src = rec.url;
       el.dataset.aid = rec.id ?? '';
       delete el.dataset.gid;

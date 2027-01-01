@@ -2686,7 +2686,7 @@ async function preparaImmagine(file, res) {
 // salva l'immagine nella cartella degli sfondi (creandola se serve) e restituisce l'asset
 // Uno sfondo animato (video, GIF, WebP o PNG animati) si tiene così com'è: rifatto in WebP perderebbe il movimento.
 // Il risultato ha «anim» ('video' / 'img') se è animato.
-async function uploadBackground(file) {
+async function uploadBackground(file, volte = 1) {   // volte: quante mappe affiancate (i piani del map maker), ognuna con la risoluzione scelta
   try { await store.addFolder(BG_FOLDER); } catch { /* esiste già */ }
   const anim = await SFONDO_ANIM.tipo(file, file.name), nome = file.name.replace(/\.[^.]+$/, '') || 'sfondo';
   if (anim === 'video') {
@@ -2706,7 +2706,7 @@ async function uploadBackground(file) {
     const r = await MAPPA_PEZZI.carica(file, nome, t => setStatus('⟦hourglassNotDone⟧ ' + t));
     if (r) { setStatus(); return r; }
   }
-  const im = await preparaImmagine(file, settings.resBg);
+  const im = await preparaImmagine(file, settings.resBg && Math.min(Math.max(8192, settings.resBg), settings.resBg * volte));
   return store.add(im.nome, BG_FOLDER, im.blob);
 }
 
