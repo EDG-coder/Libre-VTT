@@ -23,7 +23,8 @@
     k.pezzo(`M${x - 17} ${y - 4} h34 l4 22 h-42Z`, k.oro, { tratto: 6 });
     k.pezzo(`M${x - 15} ${y + 18} C${x - 18} ${y + 40} ${x - 22} ${y + 52} ${x - 26} ${y + 66} C${x - 6} ${y + 58} ${x + 14} ${y + 56} ${x + 24} ${y + 62} C${x + 20} ${y + 48} ${x + 16} ${y + 32} ${x + 14} ${y + 18}Z`, k.pelo, { tratto: 6 });
   };
-  const ciuffi = (k, punti, r) => punti.forEach(([x, y, q]) => { k.cerchio(x, y, q || r, k.pelo, 7); k.riga(`M${x - 14} ${y + 4} q4 -20 24 -16`, 5, bustoChiaro(k.pelo, .3)); });
+  // sotto un cappello restano solo i ricci ai lati: quelli più in alto spunterebbero tagliati a metà
+  const ciuffi = (k, punti, r) => punti.filter(([, y]) => !k.coperto || y >= 340).forEach(([x, y, q]) => { k.cerchio(x, y, q || r, k.pelo, 7); k.riga(`M${x - 14} ${y + 4} q4 -20 24 -16`, 5, bustoChiaro(k.pelo, .3)); });
 
   metti('capelli', {
     nessuno: { n: 'Calvo', davanti: k => k.riga(`M438 232 C470 208 510 204 534 210`, 12, bustoChiaro(k.pelle, .5)) },
@@ -44,7 +45,7 @@
     trecce: { n: 'Due trecce', davanti: k => { calotta(k, 'M330 440 C300 260 385 148 500 146 C620 148 700 260 670 440 C658 360 620 300 500 232 C380 300 342 360 330 440Z'); k.largo(() => { k.riga('M500 150 L500 232', 7); k.specchio(() => treccia(k, 330, -1)); }); } },
     coda: { n: 'Coda alta', dietro: k => chioma(k, 'M560 150 C660 60 790 120 790 250 C792 380 740 420 770 520 C690 500 650 420 668 330 C680 250 640 190 560 185Z', []),
       davanti: k => { calotta(k, 'M338 410 C305 240 390 145 500 143 C615 145 700 240 662 410 C645 320 620 275 500 262 C380 275 355 320 338 410Z'); k.largo(() => k.pezzo('M578 148 l40 22 l-18 30 l-40 -22Z', k.oro, { tratto: 6 })); } },
-    chignon: { n: 'Chignon', dietro: k => k.largo(() => { k.cerchio(500, 138, 62, bustoScuro(k.pelo, .15), 8); k.riga('M462 130 q38 -40 76 0', 6); }),
+    chignon: { n: 'Chignon', sottoIlCappello: true, dietro: k => k.largo(() => { k.cerchio(500, 138, 62, bustoScuro(k.pelo, .15), 8); k.riga('M462 130 q38 -40 76 0', 6); }),
       davanti: k => calotta(k, 'M338 410 C305 240 390 160 500 158 C615 160 700 240 662 410 C645 320 620 275 500 255 C380 275 355 320 338 410Z') },
     cresta: { n: 'Cresta', davanti: k => k.largo(() => { k.g.save(); k.g.globalAlpha = .4; k.pezzo('M345 385 C325 250 390 188 500 186 C610 188 675 250 655 385 C640 300 600 270 500 268 C400 270 360 300 345 385Z', k.pelo, { tratto: 0 }); k.g.restore();
       k.pezzo('M462 280 L440 210 L458 205 L432 130 L478 160 L480 80 L512 135 L545 85 L540 162 L588 132 L555 205 L572 210 L538 280 C515 262 485 262 462 280Z', k.pelo, { ombre: ['M500 80 h120 v220 h-120Z'] }); }) },
