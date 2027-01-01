@@ -1050,27 +1050,148 @@ function seesSoloMaster(c, m) {
   if (!c.token) return false;
   return c.token === m.byId || recOf(c.token).role === 'master';
 }
+// Chi scrive «come una scheda»: l'autore vero (nome e gettone) lo sanno solo il master e chi ha scritto.
+// Agli altri non arriva proprio.
 function chatFor(c, m) {
+  const v = chatVisto(c, m);
+  if (!v || !v.come || (c.token && recOf(c.token).role === 'master')) return v;
+  const x = { ...v };
+  delete x.vero;
+  if (!c.token || c.token !== x.byId) delete x.byId;
+  return x;
+}
+function chatVisto(c, m) {
+  // il bloccato lo vedono solo chi l'ha mandato e il master; restano valide le altre censure (tiro segreto)
+  if (m.bloccato && !(c.token && (c.token === m.byId || recOf(c.token).role === 'master'))) return null;
   if (m.soloMaster) return seesSoloMaster(c, m) ? m : null;
   if (m.whisper) return seesWhisper(c, m) ? m : null;
   if (!m.secret || seesSecret(c, m)) return m;
-  return { id: m.id, ts: m.ts, kind: 'roll', secret: true, cieco: m.cieco || undefined, hidden: true, label: 'tiro segreto', by: m.by, byId: m.byId };
+  const x = { id: m.id, ts: m.ts, kind: 'roll', secret: true, cieco: m.cieco || undefined, hidden: true, label: 'tiro segreto', by: m.by, byId: m.byId, f: m.f, come: m.come, bloccato: m.bloccato };
+  // agli altri il tiro nascosto non dice «come chi»: né il nome della scheda né la sua faccia, solo la persona
+  if (m.come && c.token !== m.byId) { delete x.come; x.by = m.vero; x.f = m.byId && roster[m.byId] ? faccinaDi(m.byId) : undefined; }
+  return x;
 }
 
 function addChat(m) {
   m.id = Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex');
-  m.ts = Date.now();
+  m.ts = Date.now();                                     // l'ora e l'autore li decide questo computer, non chi scrive
+  if (!m.f && m.byId && roster[m.byId]) m.f = faccinaDi(m.byId);
   world.chat = (world.chat || []).concat(m).slice(-500);
   scheduleSave();
+  facceATutti();                                         // prima la faccia che serve, poi il messaggio
   for (const c of clients) { if (!alTavolo(c)) continue; const v = chatFor(c, m); if (v) sendA(c, { t: 'chat', msg: v }); }
   panelPush({ t: 'chat', msg: m });                      // il pannello è di chi conduce
+  if (m.bloccato) avvisaBloccato(m);
+}
+
+// ======================= Le foto profilo e le «facce» delle schede =======================
+// Una faccia è una miniatura (data:, piccola) con una chiave corta: «u:…» per una persona (roster[token].foto)
+// e «sh:…» per una scheda usata per parlare (world.facce). I messaggi portano solo la chiave.
+const FACCIA_MAX = 60000, FACCE_SCHEDE = 100;
+function facciaValida(v) {
+  if (typeof v !== 'string' || v.length > FACCIA_MAX) return false;
+  const m = /^data:image\/(?:webp|jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(v);
+  if (!m) return false;
+  const d = dimensioniImmagine(Buffer.from(m[1], 'base64'));      // pochi byte possono dichiarare un'immagine enorme
+  return !!d && d.w <= 256 && d.h <= 256;
+}
+const faccinaDi = token => 'u:' + (roster[token].pid ||= crypto.randomBytes(6).toString('hex'));
+/** Le facce che questa persona può vedere: le foto di chi è al tavolo, le schede come cui può parlare
+ *  e quelle dei messaggi che le arrivano (non quelle di sussurri altrui o tiri nascosti). */
+function facce(c) {
+  const out = {}, tutte = world.facce || {};
+  if (Object.keys(tutte).length) {
+    for (const s of world.sheets || []) if (tutte['sh:' + s.id] && schedaPerParlare(c, s.id)) out['sh:' + s.id] = tutte['sh:' + s.id];
+    for (const m of world.chat || []) {
+      if (!m.f || !m.f.startsWith('sh:') || out[m.f] || !tutte[m.f]) continue;
+      const v = chatFor(c, m);
+      if (v && v.f === m.f) out[m.f] = tutte[m.f];
+    }
+  }
+  for (const r of Object.values(roster)) if (r && r.foto && r.pid && !r.banned) out['u:' + r.pid] = r.foto;
+  return out;
+}
+/** Manda le facce: tutte all'ingresso, poi solo quelle nuove o cambiate (e le chiavi da togliere). */
+function mandaFacce(c, daCapo) {
+  if (!c.token) return;
+  const ora = facce(c), prima = daCapo ? null : c.facceInviate;
+  const nuove = {}, via = [];
+  for (const [k, v] of Object.entries(ora)) if (!prima || prima.get(k) !== v) nuove[k] = v;
+  if (prima) for (const k of prima.keys()) if (!(k in ora)) via.push(k);
+  c.facceInviate = new Map(Object.entries(ora));
+  if (prima && !via.length && !Object.keys(nuove).length) return;
+  c.send({ t: 'facce', facce: nuove, mia: roster[c.token] ? faccinaDi(c.token) : null, ...(prima ? { delta: true, via } : {}) });
+}
+const facceATutti = () => { for (const k of clients) if (alTavolo(k)) mandaFacce(k); };
+/** La scheda «come cui» parlare: il master tutte, il giocatore solo le sue. */
+function schedaPerParlare(c, id) {
+  const s = (world.sheets || []).find(x => x.id === id);
+  if (!s) return null;
+  const rec = recOf(c.token);
+  return rec.role === 'master' || s.owner === c.token || (rec.sheets && rec.sheets[s.id] === 'rw') ? s : null;
+}
+
+// Un giocatore non può parlare con una scheda che si chiama come il master o come un altro giocatore
+// le lettere cirilliche identiche a quelle latine contano come latine
+const SOSIA = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'і': 'i', 'м': 'm', 'т': 't' };
+const nomePiano = v => String(v || '').normalize('NFKD').toLowerCase().replace(/[аеорсхуімт]/g, x => SOSIA[x]).replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(il|the) /, '').replace(/ /g, '');
+const NOMI_MASTER = new Set(['master', 'gm', 'dm', 'gamemaster', 'dungeonmaster', 'narratore', 'narrator']);
+function nomeRiservato(c, nome) {
+  const n = nomePiano(nome);
+  if (!n || n === nomePiano(c.name)) return false;       // il personaggio può chiamarsi come il suo giocatore
+  return NOMI_MASTER.has(n) || Object.entries(roster).some(([t, r]) => t !== c.token && r && !r.banned && (r.firstSeenDone || r.role === 'master') && nomePiano(r.name) === n);
+}
+
+/** Con che nome esce un messaggio. Chi scrive è il collegamento (c): il nome si prende sempre da lì. Il messaggio
+ *  porta in «byId» l'identità del mittente, e deve essere la stessa di quel collegamento; la scheda (per ID) deve
+ *  essere sua. Se non è così il messaggio esce «bloccato» e lo vedono solo il master e chi l'ha mandato. I programmi
+ *  più vecchi «byId» non lo mandano: valgono come il loro collegamento. Contano gli ID, mai il testo o il nome.
+ *  Il nome vero di chi parla come una scheda resta in «vero», solo per il master. */
+function identita(c, m) {
+  const chi = { by: c.name, byId: c.token };
+  const altro = !!m.byId && m.byId !== c.token;
+  const s = m.come ? schedaPerParlare(c, str(m.come, 60)) : null;
+  if (altro || (m.come && !s)) {
+    const scheda = m.come && (world.sheets || []).find(x => x.id === m.come);
+    chi.bloccato = altro ? { motivo: 'persona' } : { motivo: 'scheda', come: str(scheda ? scheda.name : '?', 40) };
+    return chi;
+  }
+  if (!s) return chi;
+  const nome = str(s.name, 40).trim();                  // si controlla il nome come uscirà, già accorciato
+  if (recOf(c.token).role !== 'master' && nomeRiservato(c, nome)) {
+    chi.bloccato = { motivo: 'nome', come: nome };
+    return chi;
+  }
+  const chiave = 'sh:' + str(s.id, 60);
+  if (facciaValida(m.faccia) && (world.facce || {})[chiave] !== m.faccia) {
+    const f = { ...(world.facce || {}) };
+    delete f[chiave]; f[chiave] = m.faccia;
+    for (const k of Object.keys(f).slice(0, -FACCE_SCHEDE)) delete f[k];
+    world.facce = f;                                                      // a chi serve la manda addChat
+  }
+  return Object.assign(chi, { by: nome || 'Senza nome', come: str(s.id, 60), vero: c.name, f: chiave });
+}
+/** Il messaggio bloccato: si avvisano chi l'ha mandato e il master, senza accusare (può bastare un permesso appena cambiato). */
+function avvisaBloccato(m) {
+  logAction({ name: (roster[m.byId] || {}).name || m.by, token: m.byId }, 'chat', false, 'messaggio bloccato: ' + m.bloccato.motivo);
+  for (const k of clients) {
+    if (!alTavolo(k)) continue;
+    if (k.token === m.byId) k.send({ t: 'notice', kind: 'warn', text: m.bloccato.motivo === 'nome'
+      ? 'Messaggio non inviato agli altri: un personaggio non può chiamarsi come il master o come un altro giocatore. Cambia nome alla scheda. Il master lo vede.'
+      : m.bloccato.motivo === 'scheda'
+      ? 'Messaggio non inviato agli altri: non risulta che tu possa parlare come quella scheda (i permessi possono essere appena cambiati). Il master lo vede.'
+      : 'Messaggio non inviato agli altri: il mittente indicato non corrisponde al tuo collegamento (il testo non c’entra). Il master lo vede.' });
+    else if (recOf(k.token).role === 'master') k.send({ t: 'notice', kind: 'warn', text: m.bloccato.motivo === 'nome'
+      ? `Bloccato un messaggio di ${m.by}: la sua scheda ha il nome del master o di un altro giocatore. Lo vedi solo tu.`
+      : `Bloccato un messaggio di ${m.by}: il mittente indicato non corrisponde al suo collegamento. Lo vedi solo tu.` });
+  }
 }
 
 // «2+2=» in chat: subito sotto, il risultato. Lo vede chi vedeva il calcolo (un sussurro resta tra i due e chi conduce).
-function rispostaCalcolo(c, text, whisper) {
+function rispostaCalcolo(c, text, whisper, chi) {
   const r = CALCOLO.calcola(text);
-  if (!r) return;
-  const msg = { kind: 'calc', expr: r.expr, byId: c.token };
+  if (!r || (chi && chi.bloccato)) return;
+  const msg = { kind: 'calc', expr: r.expr, ...(chi || { by: c.name, byId: c.token }) };
   if (r.errore) { msg.errore = r.errore; msg.text = `${r.expr} = ? (${r.errore})`; }
   else { msg.risultato = r.risultato; msg.text = `${r.expr} = ${r.risultato}`; }
   if (whisper) msg.whisper = whisper;
@@ -1440,7 +1561,7 @@ function handleIntent(c, m) {
         if (drop.length) r.drop = drop;
       } else r = parseExpr(m.expr);
       if (!r) return deny(c, m.op, 'tiro non valido');
-      const msg = { kind: 'roll', label: str(m.label || m.expr, 80), by: c.name, byId: c.token, ...r };
+      const msg = { kind: 'roll', label: str(m.label || m.expr, 80), ...identita(c, m), ...r };
       if (m.secret || m.cieco) msg.secret = true;
       if (m.cieco) msg.cieco = true;                                           // tiro segreto: lo vede solo il master
       if (m.doppio && r.rolls && r.rolls.length === 2) msg.doppio = true;   // due tiri mostrati alla pari (scheda in vantaggio/svantaggio)
@@ -1460,7 +1581,7 @@ function handleIntent(c, m) {
       const r = Array.isArray(m.dadi) && m.dadi.length <= 200 ? parseExpr(m.expr, m.dadi) : null;
       if (!r) return deny(c, m.op, 'tiro non valido');
       if (m.cieco) return deny(c, m.op, 'un tiro segreto non si può fare da scollegati');   // i dadi li vedrebbe chi tira
-      const msg = { kind: 'roll', label: str(m.label || m.expr, 80), by: c.name, byId: c.token, ...r, provvisorio: true };
+      const msg = { kind: 'roll', label: str(m.label || m.expr, 80), ...identita(c, m), ...r, provvisorio: true };
       const quando = +m.quando;
       if (quando > Date.now() - 24 * 3600e3 && quando <= Date.now()) msg.quando = quando;
       if (m.secret) msg.secret = true;
@@ -1473,6 +1594,7 @@ function handleIntent(c, m) {
       if (!p.chat) return deny(c, m.op, 'non puoi scrivere');
       const text = str(m.text, 2000).trim();
       if (!text) return;
+      const chi = identita(c, m);
       if (m.to) {                                          // sussurro
         const a = str(m.to, 60).trim().toLowerCase();
         const alMaster = ['master', 'gm', 'dm'].includes(a);
@@ -1481,12 +1603,31 @@ function handleIntent(c, m) {
         if (voci.length > 1 && !alMaster) return deny(c, m.op, `ci sono più persone che si chiamano «${str(m.to, 60)}»`);
         const [tok, rec] = voci[0];
         const whisper = { to: tok, toName: rec.name || 'master' };
-        addChat({ kind: 'text', text, by: c.name, byId: c.token, whisper });
-        rispostaCalcolo(c, text, whisper);
+        addChat({ kind: 'text', text, ...chi, whisper });
+        rispostaCalcolo(c, text, whisper, chi);
         return;
       }
-      addChat({ kind: 'text', text, by: c.name, byId: c.token });
-      rispostaCalcolo(c, text);
+      addChat({ kind: 'text', text, ...chi });
+      rispostaCalcolo(c, text, undefined, chi);
+      return;
+    }
+    // la foto profilo: la mette e la toglie ciascuno per sé; il master la può togliere a un giocatore
+    case 'foto.set': {
+      const rec = recOf(c.token);
+      if (m.foto && rec.muted) return deny(c, m.op, 'sei stato silenziato');
+      if (m.foto && !facciaValida(m.foto)) return deny(c, m.op, 'foto non valida');
+      if (m.foto) { rec.foto = m.foto; faccinaDi(c.token); } else delete rec.foto;
+      scheduleSave();
+      facceATutti();
+      return;
+    }
+    case 'foto.del': {
+      if (c.role !== 'master') return deny(c, m.op, 'solo il master');
+      const rec = Object.values(roster).find(r => r.pid && 'u:' + r.pid === m.chiave);
+      if (!rec || !rec.foto) return;
+      delete rec.foto;
+      scheduleSave();
+      facceATutti();
       return;
     }
     // il master toglie la censura a un tiro segreto: da qui in poi il risultato lo vedono tutti
@@ -1498,7 +1639,8 @@ function handleIntent(c, m) {
       msg.svelato = true;
       chatSvelati.push(msg.id); if (chatSvelati.length > 50) chatSvelati.shift();
       scheduleSave();
-      for (const k of clients) if (alTavolo(k)) sendA(k, { t: 'chat.upd', msg });
+      facceATutti();                                       // ora la scheda del tiro si vede
+      for (const k of clients) { const v = alTavolo(k) && chatFor(k, msg); if (v) sendA(k, { t: 'chat.upd', msg: v }); }
       panelPush({ t: 'chat.upd', msg });
       return;
     }
@@ -1515,7 +1657,7 @@ function handleIntent(c, m) {
     }
     case 'rule': {
       if (!p.chat) return deny(c, m.op, 'non puoi scrivere');
-      const msg = { kind: 'rule', title: str(m.title, 120), text: str(m.text, 4000), by: c.name, byId: c.token };
+      const msg = { kind: 'rule', title: str(m.title, 120), text: str(m.text, 4000), ...identita(c, m) };
       if (m.soloMaster) msg.soloMaster = true;             // danni e cure: solo il master (e chi scrive)
       addChat(msg);
       return;
@@ -2338,7 +2480,7 @@ function onMessage(c, raw) {
     // immagini hanno già i loro limiti), più stretto per chat e dadi. Quello scartato non riceve «ok»:
     // il browser lo rimanda più tardi da solo.
     if (c.role !== 'master' && m.op !== 'asset.put' && !consuma(c, 'tutto', 600, 60)) return troppeRichieste(c, m.op);
-    if (c.role !== 'master' && ['chat', 'rule', 'roll', 'roll.prov', 'ping'].includes(m.op) && !consuma(c, 'parole', 20, 4)) return troppeRichieste(c, m.op);
+    if (c.role !== 'master' && ['chat', 'rule', 'roll', 'roll.prov', 'ping', 'foto.set'].includes(m.op) && !consuma(c, 'parole', 20, 4)) return troppeRichieste(c, m.op);
     const q = typeof m.q === 'string' && m.q.length <= 40 ? m.q : null;
     if (q && giaFatto(c.token, q)) { sendA(c, { t: 'ok', q }); return; }
     const rec = recOf(c.token);
@@ -2431,7 +2573,7 @@ function shutOut(c, reason) {
 // («ok», per la coda del browser) e canale stabile. Un giocatore con la versione nuova usa queste cose solo
 // se l'host le annuncia: con un host vecchio il canale stabile sembrerebbe un secondo ingresso (e
 // butterebbe fuori il primo), e le conferme non arriverebbero mai.
-const SA = ['ok', 'stabile', 'righello', 'area'];
+const SA = ['ok', 'stabile', 'righello', 'area', 'facce'];
 const areeAperte = new Map();   // le aree degli incantesimi sulla mappa: id di chi l'ha messa -> messaggio
 // I messaggi di chat cancellati di recente: chi rientra senza ricaricare il mondo li toglie anche da sé.
 const chatTolti = [];
@@ -2449,7 +2591,7 @@ function sendWelcome(c) {
   if (c.delta && prec && c.verCliente === prec.ver && (i >= 0 || !c.chatDa)) {
     c.send({ t: 'welcome', needName: !!c.needName, you, riprendi: true, sa: SA, ora: Date.now(), off: c.role === 'master' ? undefined : offlineCfg(),
       chatDopo: chatV.slice(i + 1).slice(-250).map(m => chatFor(c, m)).filter(Boolean), chatVia: chatTolti.slice(),
-      chatSvelati: chatSvelati.map(id => chatV.find(x => x.id === id)).filter(Boolean) });
+      chatSvelati: chatSvelati.map(id => chatV.find(x => x.id === id)).filter(Boolean).map(m => chatFor(c, m)).filter(Boolean) });
     pushWorld(c);
   } else {
     const w = viewFor(c);
@@ -2462,6 +2604,7 @@ function sendWelcome(c) {
     }
     c.send({ t: 'welcome', needName: !!c.needName, you, world: w, ver, sa: SA, ora: Date.now(), off: c.role === 'master' ? undefined : offlineCfg() });
   }
+  mandaFacce(c, true);
   logAction(c, 'ingresso', true, c.role);
   if (c.role === 'master') { const l = listaOff(); if (l.length) c.send({ t: 'offline.richieste', lista: l }); }
   if (c.role === 'master' && ROVINATI.length) {
@@ -2498,10 +2641,10 @@ function pulisciCambio(x) {
   if (!x || typeof x !== 'object' || !OFF_OP[x.op]) return null;
   const ts = Math.min(Date.now(), Math.max(1, +x.ts || Date.now()));
   switch (x.op) {
-    case 'chat': { const text = str(x.text, 2000).trim(); return text ? { op: 'chat', text, ts } : null; }
+    case 'chat': { const text = str(x.text, 2000).trim(); return text ? { op: 'chat', text, ts, ...(x.come ? { come: str(x.come, 60) } : {}) } : null; }
     case 'roll.prov': {
       if (!Array.isArray(x.dadi) || x.dadi.length > 200 || !x.dadi.every(Number.isFinite)) return null;
-      return { op: 'roll.prov', expr: str(x.expr, 200), label: str(x.label, 80), dadi: x.dadi.map(Number), secret: !!x.secret, ts };
+      return { op: 'roll.prov', expr: str(x.expr, 200), label: str(x.label, 80), dadi: x.dadi.map(Number), secret: !!x.secret, ts, ...(x.come ? { come: str(x.come, 60) } : {}) };
     }
     case 'sheet.save': {
       const f = campiScheda(x.f); if (!f) return null;
@@ -2601,10 +2744,10 @@ function decidiOff(id, scelti, chi) {
       if (rec.frozen && MUTATING.has(x.op)) { motivi.push('congelato'); continue; }
       if (x.op === 'chat') {
         if (rec.muted || !permsOf(rec).chat) { motivi.push('non può scrivere'); continue; }
-        addChat({ kind: 'text', text: x.text, by: pc.name, byId: pc.token, offline: true, quando: x.ts });
+        addChat({ kind: 'text', text: x.text, ...identita(pc, x), offline: true, quando: x.ts });
       } else if (x.op === 'roll.prov') {
         world.dadiProvvisori = true;
-        handleIntent(pc, { op: 'roll.prov', expr: x.expr, label: x.label, dadi: x.dadi, secret: x.secret, quando: x.ts });
+        handleIntent(pc, { op: 'roll.prov', expr: x.expr, label: x.label, dadi: x.dadi, secret: x.secret, quando: x.ts, come: x.come });
       } else if (x.op === 'sheet.save') {
         const s = (world.sheets || []).find(y => y.id === x.id);
         if (!s) { motivi.push('scheda sconosciuta'); continue; }

@@ -30,7 +30,7 @@
 
   /** Un messaggio di chat appena arrivato da un altro. */
   function chat(m) {
-    if (!m || m.kind !== 'text' || (typeof NET !== 'undefined' && NET.me && m.byId === NET.me.token)) return;
+    if (!m || m.kind !== 'text' || m.bloccato || (typeof NET !== 'undefined' && NET.me && m.byId === NET.me.token)) return;
     const chi = m.by || 'LIBRE VTT';
     manda(m.text, { titolo: m.whisper ? tr('{n} (in privato)', { n: chi }) : chi, chiave: 'chat', soloDietro: true });
   }
