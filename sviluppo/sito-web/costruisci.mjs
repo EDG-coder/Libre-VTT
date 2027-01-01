@@ -104,7 +104,7 @@ html = html.replace('</body>', '<script src="gioca-web.js"></script>\n' +
   // e per il master che conduce dal sito (?master): il motore della partita dell'app, la cartella della campagna,
   // quello che nell'app fa il server del tavolo, e la schermata per aprire la campagna (per chi gioca non fanno niente)
   ['condiviso/node-nel-browser.js', 'condiviso/dimensioni-immagine.js', 'condiviso/manuali-voci.js', 'condiviso/motore-partita.js', 'condiviso/backup-campagna.js',
-    'cartella.js', 'tavolo-locale.js', 'mappa-consegna.js', 'master-web.js'].map(f => `<script src="${f}"></script>\n`).join('') + '</body>');
+    'condiviso/passaggio.js', 'js/base/passaggio-ui.js', 'cartella.js', 'tavolo-locale.js', 'mappa-consegna.js', 'passaggio-web.js', 'master-web.js'].map(f => `<script src="${f}"></script>\n`).join('') + '</body>');
 // l'icona della scheda: anche .ico (Google e i vecchi browser) e quella per la schermata Home dell'iPhone
 html = html.replace('<link rel="icon" type="image/svg+xml" href="favicon.svg">',
   '<link rel="icon" href="../favicon.ico" sizes="32x32">\n<link rel="icon" type="image/svg+xml" href="favicon.svg">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">');

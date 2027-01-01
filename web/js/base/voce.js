@@ -502,7 +502,7 @@
     box.append(modo,
       spunta('chat', 'Leggi i nuovi messaggi della chat'), spunta('nomi', 'Dì chi ha scritto'),
       spunta('miei', 'Leggi anche i miei messaggi'), spunta('tiri', 'Leggi anche tiri di dado e calcoli'), mouse,
-      synth ? el('label', { className: 'row' }, tr('Voce') + ' ', sel) : null,
+      synth ? el('label', { className: 'row' }, tr('Voce') + ' ', sel) : '',
       cursore('vel', 'Velocità', .5, 2), cursore('tono', 'Tono', .5, 2), cursore('vol', 'Volume', 0, 1),
       tasti,
       el('p', { className: 'note', textContent: tr('Alt+Maiusc+L legge lo schermo · Alt+Maiusc+S la selezione · Alt+Maiusc+P pausa · Esc ferma. In chat: /leggi e /silenzio.') }),

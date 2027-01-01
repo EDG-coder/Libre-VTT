@@ -57,6 +57,7 @@ try {
 <script src="js/strumenti/tappe.js"></script>
 <script src="js/base/nativo.js"></script>
 <script src="js/base/aptico.js"></script>
+<script src="js/base/notifiche.js"></script>
 <script src="condiviso/attesa.js"></script>
 </head>
 <body>
@@ -284,7 +285,7 @@ try {
       </div>
 
       <h3 class="impGruppo" data-gruppo="tuo"><span>Per me</span><small>Valgono per questo dispositivo: gli altri non li vedono cambiare.</small></h3>
-      <div class="sect" data-parole="accessibilità contrasto movimento colori daltonismo voce lettore schermo mappa puntatore tasti grandi tocco aptico vibrazione" data-sect="accesso">
+      <div class="sect" data-parole="accessibilità contrasto movimento colori daltonismo voce lettore schermo mappa puntatore tasti grandi tocco aptico vibrazione notifiche avvisi" data-sect="accesso">
         <h4><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="7" r="1.2" fill="currentColor"/><path d="M6.8 10l5.2 1 5.2-1M12 11v3.5l-2.4 4M12 14.5l2.4 4"/></svg> Accessibilità</h4>
         <h5 class="axTit">Vedere</h5>
         <label class="check"><input id="axContrasto" type="checkbox"> Alto contrasto</label>
@@ -325,6 +326,11 @@ try {
         <div class="soloIos">
           <label class="check"><input id="swipeBordiCk" type="checkbox"> Scorri dai bordi</label>
           <p class="note">Dal bordo sinistro apri gli strumenti, dal destro chat e schede; dal sinistro richiudi il pannello a tutto schermo. I pulsanti restano. Vale per questo dispositivo.</p>
+        </div>
+        <div id="notificheBox" hidden>
+          <h5 class="axTit">Notifiche</h5>
+          <label class="check"><input id="notificheCk" type="checkbox"> Notifiche del telefono</label>
+          <p class="note">Il tuo turno e gli avvisi della partita arrivano come notifiche; i messaggi in chat solo quando l'app non è davanti. Se non arrivano, permettile nelle impostazioni del telefono. Vale per questo dispositivo.</p>
         </div>
         <h5 class="axTit">Ascoltare</h5>
         <div id="axVoce"></div>

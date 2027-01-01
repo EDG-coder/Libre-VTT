@@ -390,7 +390,7 @@
   :root[data-theme="light"] .mwCard :is(input[type=text], .codice) { background: #f0f1f7; color: #171c29; border-color: transparent; }
   :root[data-theme="light"] .mwCard a { color: #5a3fd6; }
   :root[data-theme="light"] .mwCard .err { color: #b3261e; }
-  .mwSv { margin: 6px 0; } .mwSv button { width: auto; } .mwSv button:first-child { flex: 1 1 auto; min-width: 0; text-align: left; } .mwSv .mwElimina { flex: 0 0 auto; font-size: 13px; }
+  .mwSv { margin: 6px 0; } .mwSv button { width: auto; } .mwSv button:first-child { flex: 1 1 auto; min-width: 0; text-align: left; } .mwSv .mwElimina, .mwSv .mwPassa { flex: 0 0 auto; font-size: 13px; }
 `;
   document.head.append(st);
   const box = document.createElement('div');
@@ -404,6 +404,8 @@
     <button type="button" id="mwNuova"><span>⟦sparkles⟧ <span data-t="Nuova campagna">Nuova campagna</span></span><small id="mwNuovaNota" data-t="Scegli dove metterla: ci faccio una cartella con il suo nome.">Scegli dove metterla: ci faccio una cartella con il suo nome.</small></button>
     <button type="button" id="mwZip"><span>⟦clamp⟧ <span data-t="Apri una campagna da un .zip">Apri una campagna da un .zip</span></span><small data-t="Alla fine la scarichi di nuovo, con tutte le modifiche.">Alla fine la scarichi di nuovo, con tutte le modifiche.</small></button>
     <input type="file" id="mwZipFile" accept=".zip,application/zip" hidden>
+    <button type="button" id="mwRicevi" hidden><span>⟦inboxTray⟧ <span data-t="Ricevi da un altro dispositivo">Ricevi da un altro dispositivo</span></span><small data-t="La campagna arriva qui con un codice, senza file da esportare.">La campagna arriva qui con un codice, senza file da esportare.</small></button>
+    <button type="button" id="mwPassa" hidden><span>⟦mobilePhone⟧ <span data-t="Passa la cartella a un altro dispositivo">Passa la cartella a un altro dispositivo</span></span><small data-t="Scegli la cartella della campagna: compare un codice da scrivere sull'altro.">Scegli la cartella della campagna: compare un codice da scrivere sull'altro.</small></button>
     <div id="mwSalvate" hidden><p class="piccolo" data-t="Campagne salvate in questo browser">Campagne salvate in questo browser</p></div>
     <div id="mwNome" hidden>
       <label for="mwNomeIn" data-t="Nome della campagna">Nome della campagna</label>
@@ -445,7 +447,7 @@
   const errore = t => { $('mwErr').textContent = t || ''; };
   const occupato = si => { for (const b of $('mwApri').querySelectorAll('button')) b.disabled = si; };
   // le finestre del tavolo (per esempio il benvenuto) restano chiuse finché si è qui
-  const chiudiDialoghi = () => { if (!box.hidden) document.querySelectorAll('dialog[open]:not(#benvenuto):not(#cosaFare)').forEach(d => { try { d.close(); } catch {} }); };
+  const chiudiDialoghi = () => { if (!box.hidden) document.querySelectorAll('dialog[open]:not(#benvenuto):not(#cosaFare):not(.passa)').forEach(d => { try { d.close(); } catch {} }); };
   new MutationObserver(chiudiDialoghi).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   const nelBrowser = !LibreCartella.disponibile() && LibreCartella.nelBrowserDisponibile();   // Xbox, telefoni, Safari…: la campagna resta nel browser
   if (!LibreCartella.disponibile()) {
@@ -469,10 +471,60 @@
         if (el2.dataset.sicuro !== '1') { el2.dataset.sicuro = '1'; el2.textContent = tr('Sicuro? Tocca ancora'); setTimeout(() => { el2.dataset.sicuro = ''; el2.textContent = tr('Elimina'); }, 4000); return; }
         await LibreCartella.eliminaSalvata(x.id); elencaSalvate();
       };
-      riga.append(ap, el2); box2.append(riga);
+      const pa = document.createElement('button'); pa.type = 'button'; pa.textContent = tr('Passa'); pa.className = 'mwPassa'; pa.title = tr('Passa a un altro dispositivo');
+      pa.onclick = async () => { errore(''); try { await passa(await LibreCartella.apriSalvata(x.id)); } catch (e) { errore(e.message); } };
+      riga.append(ap, pa, el2); box2.append(riga);
     }
   }
   elencaSalvate();
+
+  // ---------- passare il testimone: la campagna da un dispositivo all'altro, attraverso il relay ----------
+  let lavoro = null;
+  const nomeDispositivo = () => { const u = navigator.userAgent || ''; return /iPhone/.test(u) ? 'iPhone (sito)' : /iPad/.test(u) ? 'iPad (sito)' : /Android/.test(u) ? 'Android (sito)' : /Xbox/.test(u) ? 'Xbox (sito)' : 'browser'; };
+  const passaUi = LibrePassaUI({
+    ricevi,
+    annulla() { const l = lavoro; lavoro = null; if (l) l.annulla(); },
+    finito: () => elencaSalvate()
+  });
+  const relayPerPassare = async () => { const u = await indirizzoRelay(); if (!u) throw new Error(tr('Questo sito non ha un relay.')); return u; };
+  function segui(l, base) {
+    lavoro = l;
+    l.avanza = a => { if (lavoro === l) passaUi.mostra({ ...base, ...a }); };
+    l.fine.then(r => {
+      if (lavoro !== l) return;
+      lavoro = null; passaUi.mostra({ ...base, fase: 'fatto', ...r }); elencaSalvate();
+    }, e => { if (lavoro !== l) return; lavoro = null; passaUi.mostra({ ...base, fase: 'errore', errore: e.message }); });
+  }
+  async function passa(c) {
+    if (lavoro) return;
+    const t = await LibrePassaWeb.testimone(c);
+    if (t && t.passata) { errore(tr('Questa campagna è già passata a un altro dispositivo: prima riprendila.')); return; }
+    let nome = c.nome;
+    try { nome = String(JSON.parse(decod.decode(await c.leggi('campagna.json'))).nome || nome).slice(0, 60); } catch {}
+    const relay = await relayPerPassare();
+    const codice = LibrePassaggio.nuovoCodice(), base = { verso: 'invio', codice, nome, fase: 'preparo' };
+    const l = LibrePassaggio.invia({ sorgente: LibrePassaWeb.sorgente(c, nome), relay, codice, avanza: a => l.avanza(a) });
+    passaUi.mostra(base); segui(l, base);
+  }
+  async function ricevi(codice) {
+    if (lavoro) return;
+    if (!LibrePassaggio.pulisciCodice(codice)) return { errore: 'Il codice di passaggio non è giusto: sono 12 lettere e numeri.' };
+    let relay; try { relay = await relayPerPassare(); } catch (e) { return { errore: e.message }; }
+    const base = { verso: 'arrivo', fase: 'cerco' };
+    const l = LibrePassaggio.ricevi({
+      relay, codice, dispositivo: nomeDispositivo(), avanza: a => l.avanza(a),
+      apri: info => { base.nome = info.nome; return LibrePassaWeb.destinazione(info); }
+    });
+    passaUi.mostra(base); segui(l, base);
+  }
+  $('mwRicevi').hidden = !LibreCartella.nelBrowserDisponibile();
+  $('mwPassa').hidden = !LibreCartella.disponibile();
+  $('mwRicevi').onclick = () => passaUi.chiedi();
+  $('mwPassa').onclick = async () => {
+    errore('');
+    try { const c = await LibreCartella.scegli(); const x = await comE(c); if (!x.campagna) { errore(tr('In quella cartella non c\'è una campagna.')); return; } await passa(c); }
+    catch (e) { if (!annullato(e)) errore(e.message); }
+  };
 
   // ---------- l'ultima cartella aperta (solo il «segnalibro»: la campagna resta dov'è) ----------
   const IDB = (() => {
@@ -527,6 +579,13 @@
       }
       inAttesaStrana = null; $('mwStrana').hidden = true;
       if (nuova) await preparaNuova(c, nome);
+      const t = await LibrePassaWeb.testimone(c);
+      if (t && t.passata) {
+        if (!confirm(t.passata.a
+          ? tr('Questa campagna è passata a {a}. Riprenderla qui?\n\nDa adesso è una campagna per conto suo: le modifiche fatte sull\'altro dispositivo non arrivano qui.', { a: t.passata.a })
+          : tr('Il passaggio di questa campagna non è stato confermato. Controlla che sull\'altro dispositivo risulti passata. Riprenderla qui?'))) return;
+        await LibrePassaWeb.riprendi(c);
+      }
       await avvia(c);
     } catch (e) {
       console.error(e);

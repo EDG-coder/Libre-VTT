@@ -202,10 +202,19 @@ function netChiAspetta() {
   const p = inAttesa.find(x => !netAvvisati.has(x.token));
   if (!p) return;
   netAvvisati.add(p.token); netAspettaChi = p.token;
-  netSay(tr('{n} chiede di entrare nella partita.', { n: p.name || tr('Qualcuno') }), 'live',
-    { label: tr('Fai entrare'), fn: () => { netSend({ t: 'ammetti', token: p.token }); netAspettaChi = null; netSayHide(); } });
+  netEvento(tr('{n} chiede di entrare nella partita.', { n: p.name || tr('Qualcuno') }), 'live',
+    { label: tr('Fai entrare'), fn: () => { netSend({ t: 'ammetti', token: p.token }); netAspettaChi = null; netSayHide(); } }, null, { chiave: 'entra' });
 }
 function netSayHide() { clearTimeout(netBarTimer); netBar.hidden = true; }
+/** Un avviso che arriva dalla partita (non la risposta a un proprio tocco): nelle app esce come notifica del telefono
+ *  (vedi notifiche.js). La barra in alto resta se ha un pulsante, se opz.soloDietro (la notifica serve solo con
+ *  l'app dietro) o se il telefono non ha mostrato niente. */
+function netEvento(text, kind = '', act = null, alt = null, opz = {}) {
+  const N = window.LibreNotifiche;
+  const barraSubito = !N || !N.disponibile() || act || alt || opz.soloDietro;
+  if (barraSubito) netSay(text, kind, act, alt);
+  if (N) N.manda(tr(text), opz).then(mostrata => { if (!mostrata && !barraSubito) netSay(text, kind, act, alt); });
+}
 
 // ---------- Collegamento ----------
 // Se la sessione cade mentre l'app è aperta, ci si ricollega da soli e si continua a provare
@@ -440,17 +449,18 @@ function netHandle(m) {
       const codice = String(m.codice || '');
       if (!/^[a-f0-9]{64}$/.test(codice)) return;
       if (NET.relay && typeof window.libreWebNuovoCodice === 'function') { window.libreWebNuovoCodice(codice); return; }
-      netSay(tr('Il master ha cambiato il codice della campagna. Passo al codice nuovo e mi ricollego?'), 'live',
-        { label: tr('Sì, passa al nuovo'), fn: () => { netSend({ t: 'invito.accetta', codice }); netSay(tr('Codice nuovo salvato: mi ricollego…'), 'retry'); } });
+      netEvento(tr('Il master ha cambiato il codice della campagna. Passo al codice nuovo e mi ricollego?'), 'live',
+        { label: tr('Sì, passa al nuovo'), fn: () => { netSend({ t: 'invito.accetta', codice }); netSay(tr('Codice nuovo salvato: mi ricollego…'), 'retry'); } }, null, { chiave: 'codice' });
       return;
     }
     case 'link':                                 // (giocatore) com'è il tubo verso l'host
       if (m.up) return;                          // quando torna su arriva il «welcome»: lì si avvisa
       if ((!NET.everOn && !NET.giocatore) || NET.manual || NET.stopped) return;
       NET.hostDown = true;
-      netSay('Il collegamento con chi conduce si è interrotto: mi ricollego da solo…', 'retry',
+      netEvento('Il collegamento con chi conduce si è interrotto: mi ricollego da solo…', 'retry',
         { label: 'Smetti', fn: netDisconnect },
-        NET.giocatore && !NET.offline ? { label: tr('Lavora offline'), fn: () => netSend({ t: 'offline.passa' }) } : null);
+        NET.giocatore && !NET.offline ? { label: tr('Lavora offline'), fn: () => netSend({ t: 'offline.passa' }) } : null,
+        { chiave: 'collegamento', soloDietro: true });
       return;
     case 'you': {
       const before = NET.me;
@@ -464,15 +474,15 @@ function netHandle(m) {
       }
       netRicordaNome(m.you.name);
       applyRole();
-      if (before && before.name !== m.you.name) netSay('Adesso ti chiami «' + m.you.name + '».');
-      else if (!window.LIBRE_PROVA) netSay('I tuoi permessi sono cambiati.', 'warn');
+      if (before && before.name !== m.you.name) netEvento('Adesso ti chiami «' + m.you.name + '».');
+      else if (!window.LIBRE_PROVA) netEvento('I tuoi permessi sono cambiati.', 'warn', null, null, { chiave: 'permessi' });
       if (typeof netSyncForm === 'function') netSyncForm();
       return;
     }
     case 'offline.richieste': if (window.libreOffline) window.libreOffline.richieste(m.lista || []); return;   // (master) i giocatori mandano quello che hanno fatto senza di te
     case 'offline.cfg': return;
     case 'rename': askName(m.reason || 'Il master ti chiede di cambiare nome.'); return;
-    case 'notice': netSay(m.text || '', m.kind || 'warn'); return;
+    case 'notice': netEvento(m.text || '', m.kind || 'warn'); return;
     case 'world':
       if (NET.daAdottare && masterRemoto()) { NET.daAdottare = false; netAdotta(m.world, m.ver); return; }
       netMondoPieno(m.world, m.ver); return;
@@ -486,6 +496,7 @@ function netHandle(m) {
       return;
     case 'chat':
       netChat(m.msg);
+      if (window.LibreNotifiche) LibreNotifiche.chat(m.msg);
       // dadi 3D: solo un tiro appena arrivato (non la chat ripresa) e solo se chi tira li ha chiesti
       if (m.msg && m.msg.kind === 'roll' && m.msg.d3 && window.Dadi3D) Dadi3D.mostra(m.msg, !!(NET.me && m.msg.byId === NET.me.token));
       return;
@@ -546,7 +557,7 @@ function netHandle(m) {
       return;
     case 'session':
       NET.session = m.session || {};
-      if (NET.session.paused && !isMaster()) netSay('Il master ha messo la sessione in pausa.', 'warn');
+      if (NET.session.paused && !isMaster()) netEvento('Il master ha messo la sessione in pausa.', 'warn', null, null, { chiave: 'pausa' });
       return;
     case 'bye': {
       // Non insistere: è stata una decisione (o ti sei ricollegato da un'altra finestra), non un guasto.
@@ -557,8 +568,8 @@ function netHandle(m) {
       NET.ws = null; NET.on = false;
       applyRole();
       try { ws && ws.close(); } catch {}
-      netSay(m.reason || 'Il master ti ha scollegato.', 'warn',
-        m.replaced ? { label: 'Usa questa finestra', fn: netReconnectNow } : null);
+      netEvento(m.reason || 'Il master ti ha scollegato.', 'warn',
+        m.replaced ? { label: 'Usa questa finestra', fn: netReconnectNow } : null, null, { chiave: 'collegamento' });
       return;
     }
   }

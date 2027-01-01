@@ -8,6 +8,7 @@
 <script src="/tutorial-en.js"></script>
 <script src="/icone.js"></script>
 <script src="/i18n.js"></script>
+<script src="/passaggio-ui.js"></script>
 <script src="/condiviso/attesa.js"></script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOWI4MmZmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzVhM2ZkNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTMyIDNsMjUgMTQuNXYyOUwzMiA2MSA3IDQ2LjUwMHYtMjl6IiBmaWxsPSJ1cmwoI2cpIiBzdHJva2U9IiMyYjFhODUiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0zMiAxN2wxNSAyNkgxN3oiIGZpbGw9IiNmZmZmZmYyMiIgc3Ryb2tlPSIjZTllM2ZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cGF0aCBkPSJNMzIgMTdWM00zMiAxN0w3IDE3LjUwME0zMiAxN2wyNSAuNU00NyA0M2wxMCAzLjUwME00NyA0M0wzMiA2MU0xNyA0M0w3IDQ2LjUwME0xNyA0M2wxNSAxOE0xNyA0M0w3IDE3LjUwME00NyA0M2wxMC0yNS41MDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U5ZTNmZiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii44NSIvPgogIDx0ZXh0IHg9IjMyIiB5PSIzOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9InN5c3RlbS11aSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iODAwIiBmaWxsPSIjZmZmIj4yMDwvdGV4dD4KPC9zdmc+Cg==">
 <style>
@@ -726,6 +727,7 @@
     </div>
     <div class="row" style="margin-top:12px">
       <button class="b" id="campNuova">＋ Nuova campagna</button>
+      <button class="b" id="campRicevi"><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg> Ricevi da un altro dispositivo</button>
       <button class="b soloPc" id="campApri"><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 19l2.5-8h15.5l-2.5 8z"/></svg> Apri una cartella…</button>
       <button class="b soloApp" id="campImporta"><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg> Importa (.zip)…</button>
       <button class="b soloPc" id="campImportaPc"><svg class="ico-e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg> Importa (.zip)…</button>
@@ -1151,11 +1153,13 @@ function disegnaCampagne(r) {
     const dett = c.esiste
       ? [conta(c.scene, 'scena', 'scene'), conta(c.schede, 'scheda', 'schede'), conta(c.immagini, 'immagine', 'immagini'), quando(c.modificata)].filter(Boolean).map(x => tr(x)).join(' · ') + (c.scrivibile ? '' : ' · ' + tr('sola lettura')) + (c.sistema ? ' · ' + c.sistema.nome : '')
       : 'Cartella non trovata: è stata spostata o cancellata?';
+    const passata = c.esiste && c.passata
+      ? (c.passata.a ? tr('⟦locked⟧ Passata a {a}', { a: c.passata.a }) : tr('⟦locked⟧ Arrivo non confermato')) : '';
     const pth = el('small', 'cpath'); pth.title = c.path;
     const bdi = el('bdi', '', c.vecchia ? 'nella cartella del gioco, da prima delle campagne' : percorsoLeggibile(c.path, r.home)); bdi.dir = 'ltr'; pth.append(bdi);
-    tx.append(nome, el('small', '', dett), pth);
-    main.append(el('span', 'cic', c.vecchia ? '⟦cardFileBox⟧' : '⟦scroll⟧'), tx, el('span', 'cgo', c.esiste ? 'Apri ›' : ''));
-    main.onclick = () => scegliCampagna(c.path);
+    tx.append(nome, el('small', '', passata ? passata + ' · ' + dett : dett), pth);
+    main.append(el('span', 'cic', c.vecchia ? '⟦cardFileBox⟧' : '⟦scroll⟧'), tx, el('span', 'cgo', c.esiste ? (c.passata ? tr('Riprendi ›') : 'Apri ›') : ''));
+    main.onclick = () => c.passata ? riprendiCampagna(c) : scegliCampagna(c.path);
     const act = el('div', 'cact');
     if (!NAT.disponibile) {
       const mo = el('button', '', '⟦openFileFolder⟧'); mo.type = 'button'; mo.title = 'Mostra la cartella'; mo.disabled = !c.esiste;
@@ -1170,6 +1174,11 @@ function disegnaCampagne(r) {
     cc.disabled = !c.esiste || !c.campagna;
     cc.onclick = () => esporta(c.path, cc, true);
     act.append(ex, cc);
+    const pa = el('button', '', '⟦mobilePhone⟧'); pa.type = 'button'; pa.title = 'Passa a un altro dispositivo: la campagna va là, e qui resta bloccata finché non la riprendi';
+    pa.setAttribute('aria-label', tr('Passa a un altro dispositivo'));
+    pa.disabled = !c.esiste || !c.campagna || !!c.passata || c.vecchia;
+    pa.onclick = () => passaCampagna(c);
+    act.append(pa);
     const nrm = x => String(x || '').replace(/\\/g, '/').replace(/\/+$/, '');
     const inCampagne = (r.cartelle || [r.home]).some(h => h && nrm(c.path).startsWith(nrm(h) + '/'));
     if (!c.vecchia && (!inCampagne || !c.esiste)) {                 // fuori dalla cartella Campagne: si può solo togliere dall'elenco
@@ -1329,6 +1338,24 @@ $('campApri').onclick = async () => {
     else if (r.nonSupportato) apriSfoglia('');
   } finally { $('campApri').disabled = false; }
 };
+// --- passare il testimone: la campagna da un dispositivo all'altro, attraverso il relay ---
+const passaUi = LibrePassaUI({
+  ricevi: codice => post('/api/passaggio/ricevi', { codice }),
+  annulla: () => post('/api/passaggio/annulla').catch(() => {}),
+  finito: async () => { if (!$('boxCamp').classList.contains('hide')) disegnaCampagne(await fetch('/api/campagne').then(r => r.json())); }
+});
+async function passaCampagna(c) {
+  erroreCamp('');
+  const r = await post('/api/passaggio/invia', { path: c.path });
+  if (r && r.errore) erroreCamp((window.tr || (x => x))(r.errore));
+}
+async function riprendiCampagna(c) {
+  const tr = window.tr || (x => x);
+  if (!confirm(tr('Riprendere «{nome}» qui?\n\nDa adesso è una campagna per conto suo: quella sull\'altro dispositivo resta, e le modifiche fatte di là non arrivano qui.', { nome: c.nome }))) return;
+  disegnaCampagne(await post('/api/passaggio/riprendi', { path: c.path }));
+}
+$('campRicevi').onclick = () => passaUi.chiedi();
+
 // --- esportare e importare (file .zip) ---
 async function esporta(path, btn, completa) {
   erroreCamp('');
@@ -1483,6 +1510,7 @@ es.onmessage = ev => {
   if (m.t === 'stato') {
     const prima = S.link;
     S = { ...S, ...m.s };
+    passaUi.mostra(S.passaggio);
     disegna();
     // appena il collegamento è pronto, si riprende da dove eravamo
     if (!prima && S.link && dopoPrep) {
