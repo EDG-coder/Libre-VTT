@@ -43,7 +43,7 @@
 
     // l'immagine passa come tutti gli sfondi (WebP alla risoluzione scelta): se si rimpicciolisce,
     // muri, luci e griglia si rimpiccioliscono con lei
-    const rec = await uploadBackground(new File([blob], nome + '.' + blob.type.split('/')[1], { type: blob.type }));
+    const rec = await uploadBackground(new File([blob], nome + '.' + blob.type.split('/')[1], { type: blob.type }), Math.max(1, Math.min(10, Math.floor(+d.libre_piani || 1))));
     const bg = await loadBg(rec.url, rec.id);
     if (!bg) throw new Error(tr('Non riesco a leggere questa immagine come sfondo.'));
     const ms = punto(res.map_size), largo = Number.isFinite(ms.x) && ms.x > 0 ? ms.x * ppg : bg.w;

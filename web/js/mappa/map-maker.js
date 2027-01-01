@@ -103,7 +103,7 @@
   Object.assign(OGG, RILIEVI);
   const catalogo = [];                                    // oggetti da immagine (risorse/mappe/catalogo.json)
   const immagini = new Map();
-  let immagine = (f, soloMiniatura) => { let i = immagini.get(f); if (!i) { i = new Image(); i.onload = () => { if (i.serve) { foto = null; programma(); } }; i.src = f; immagini.set(f, i); } if (!soloMiniatura) i.serve = true; return i; };
+  let immagine = (f, soloMiniatura) => { let i = immagini.get(f); if (!i) { i = new Image(); i.onload = () => { if (i.serve) { foto = null; fantasma = null; programma(); } }; i.src = f; immagini.set(f, i); } if (!soloMiniatura) i.serve = true; return i; };
 
   // ---- progetto ----
   let P = nuovo(30, 22);
@@ -135,7 +135,7 @@
   let chiaveScena = id => CHIAVE + ':' + id;
   let leggiScena = id => { try { const p = JSON.parse(testoDi(id) || 'null'); return valido(p) ? p : null; } catch { return null; } };
   let scene = () => { const t = tavolo(); return t && t.scene ? t.scene() : null; };
-  let vuota = p => !['ogg', 'muri', 'porte', 'luci', 'pavimenti', 'tracciati', 'scogliere', 'zone'].some(k => (p[k] || []).length) && !p.ter.some(Boolean) && !Object.keys((p.esa || {}).c || {}).length;
+  let vuota = p => Object.values(p.piani || {}).every(f => vuota({ ...f, piani: undefined, esa: { c: f.esaC } })) && !['ogg', 'muri', 'porte', 'luci', 'pavimenti', 'tracciati', 'scogliere', 'zone'].some(k => (p[k] || []).length) && !p.ter.some(Boolean) && !Object.keys((p.esa || {}).c || {}).length;
   function documentoDi(sc) {
     const salvata = leggiScena(sc.id);
     if (salvata) { salvata.di = sc.id; return salvata; }
@@ -170,6 +170,19 @@
   function salvaAuto() { vecchia = true; versione++; clearTimeout(tAuto); tAuto = setTimeout(scrivi, 400); programmaVivo(); }
   function valido(p) {
     if (!p || typeof p !== 'object') return false;
+    if (!validoPiano(p)) return false;
+    const ora = Number.isInteger(p.piano) && p.piano >= PIANO_MIN && p.piano <= PIANO_MAX ? p.piano : 0;
+    if (ora) p.piano = ora; else delete p.piano;
+    const altri = {};
+    for (const [k, f] of Object.entries(p.piani && typeof p.piani === 'object' ? p.piani : {})) {
+      const n = +k; if (!Number.isInteger(n) || n < PIANO_MIN || n > PIANO_MAX || n === ora || !f || typeof f !== 'object') continue;
+      const v = { ...p, piani: undefined, ...Object.fromEntries(DEL_PIANO.map(x => [x, f[x]])), ...(p.esa ? { esa: { ...p.esa, c: f.esaC } } : {}) };
+      if (validoPiano(v)) altri[n] = prendiPiano(v);
+    }
+    if (Object.keys(altri).length) p.piani = altri; else delete p.piani;
+    return true;
+  }
+  function validoPiano(p) {
     if (!p.fx || typeof p.fx !== 'object') p.fx = { on: false, buio: 0.55, tinta: '#0a0c1e', dinamiche: true };
     for (const k of ['muri', 'porte', 'scogliere', 'tracciati', 'zone', 'pavimenti', 'luci', 'ogg']) p[k] = (Array.isArray(p[k]) ? p[k] : []).filter(o => o && typeof o === 'object');
     for (const q of p.ogg) if (q.mov && q.mov.pts !== undefined && !(Array.isArray(q.mov.pts) && q.mov.pts.length > 1 && q.mov.pts.length <= 500 && q.mov.pts.every(t => Array.isArray(t) && t.length === 2 && t.every(Number.isFinite)))) delete q.mov;
@@ -197,6 +210,69 @@
     p.nascosti = Array.isArray(p.nascosti) ? [...new Set(p.nascosti.filter(n => [0, 1, 2, 3].includes(n)))] : [];
     p.nome = String(p.nome || '').slice(0, 40); p.cella = +p.cella > 0 ? +p.cella : 70;
     return p.v === 1 && p.w >= 4 && p.w <= 200 && p.h >= 4 && p.h <= 200 && Array.isArray(p.ter) && p.ter.length === p.w * p.h; }
+
+  // ---- piani di un edificio ----
+  // P è sempre il piano che si sta disegnando (P.piano: 0 = terra, 1 = primo, -1 = cantina; assente = 0); gli altri
+  // aspettano in P.piani. Così tutti gli strumenti lavorano sul piano aperto senza sapere che ce ne sono altri.
+  const DEL_PIANO = ['ter', 'muri', 'porte', 'scogliere', 'tracciati', 'zone', 'pavimenti', 'dungeon', 'luci', 'ogg'];
+  let prendiPiano = p => ({ ...Object.fromEntries(DEL_PIANO.map(k => [k, p[k]])), ...(p.esa ? { esaC: p.esa.c } : {}) });
+  let mettiPiano = (p, f) => { for (const k of DEL_PIANO) p[k] = f[k]; if (p.esa) p.esa.c = f.esaC || {}; };
+  let numeriPiani = p => [...new Set([p.piano || 0, ...Object.keys(p.piani || {}).map(Number)])].sort((a, b) => a - b);
+  // il progetto com'è visto da un piano: le impostazioni di tutti e il contenuto di quello
+  let vistaPiano = (p, n) => { const v = { ...p, ...(p.esa ? { esa: { ...p.esa } } : {}) }; delete v.piani; delete v.piano; if (n) v.piano = n; if (n !== (p.piano || 0)) mettiPiano(v, p.piani[n]); return v; };
+  let nomePiano = n => n === 0 ? T('Piano terra') : n === -1 ? T('Cantina') : n === -2 ? T('Sotterraneo') : n < 0 ? T('Sotterraneo {n}', { n: -n - 1 }) : n < 4 ? T(['Primo piano', 'Secondo piano', 'Terzo piano'][n - 1]) : T('Piano {n}', { n });
+  // si cambia piano dentro P, senza toccare quello che c'è disegnato
+  let scambiaPiano = n => {
+    const ora = P.piano || 0; if (n === ora || !(P.piani || {})[n]) return false;
+    P.piani[ora] = prendiPiano(P); mettiPiano(P, P.piani[n]); delete P.piani[n];
+    if (n) P.piano = n; else delete P.piano;
+    return true;
+  };
+  let lasciaScelte = () => { sel = null; piu = []; PV = null; trascina = null; chiudiMenuArea(); if (api.gen && radice) { const g = radice.querySelector('.mmGen'); if (g && !g.hidden) api.gen.chiudi(); } };
+  let vaiPiano = n => { lasciaScelte(); if (!scambiaPiano(n)) return; salvaAuto(); aggiornaUI(); ridisegna(); };
+  const PIANO_MIN = -3, PIANO_MAX = 6;
+  let aggiungiPiano = verso => {
+    const tutti = numeriPiani(P), n = verso > 0 ? tutti[tutti.length - 1] + 1 : tutti[0] - 1;
+    if (n < PIANO_MIN || n > PIANO_MAX) { avviso(T('Non si possono aggiungere altri piani da questa parte.')); return; }
+    punto();
+    (P.piani || (P.piani = {}))[n] = { ...prendiPiano(nuovo(P.w, P.h)), ...(P.esa ? { esaC: {} } : {}) };
+    vaiPiano(n);
+  };
+  // si tolgono solo il piano più alto e il più basso: in mezzo non restano buchi. Il piano terra resta sempre
+  let pianoTogliibile = () => { const n = P.piano || 0, t = numeriPiani(P); return n !== 0 && (n === t[0] || n === t[t.length - 1]); };
+  let eliminaPiano = () => {
+    if (!pianoTogliibile()) return;
+    const n = P.piano; lasciaScelte(); punto(); scambiaPiano(n > 0 ? n - 1 : n + 1); delete P.piani[n];
+    if (!Object.keys(P.piani).length) delete P.piani;
+    salvaAuto(); aggiornaUI(); ridisegna(); avviso(T('Piano eliminato: con Annulla torna.'));
+  };
+  let pianiAperti = false, menuPiano = false;
+  let riempiPiani = () => {
+    const box = radice.querySelector('.mmPiani'); if (!box) return;
+    const ora = P.piano || 0, tutti = numeriPiani(P);
+    box.classList.toggle('aperto', pianiAperti);
+    const nuovoBt = (testo, verso) => el('button', { type: 'button', class: 'mmPianoNuovo', onclick: () => aggiungiPiano(verso), text: '+ ' + T(testo) });
+    box.replaceChildren(
+      el('button', { type: 'button', class: 'mmPianoOra', 'aria-expanded': String(pianiAperti), title: T('Piani'), onclick: () => { pianiAperti = !pianiAperti; menuPiano = false; riempiPiani(); } }, ico('piani'), el('span', { text: nomePiano(ora) })),
+      el('div', { class: 'mmPianiLista', role: 'group', 'aria-label': T('Piani') },
+        nuovoBt('Piano sopra', 1),
+        tutti.slice().reverse().map(n => el('div', { class: 'mmPianoRiga' + (n === ora ? ' attivo' : '') },
+          el('button', { type: 'button', class: 'mmPianoNome', 'data-piano': String(n), 'aria-pressed': String(n === ora), onclick: () => { pianiAperti = false; menuPiano = false; if (n === ora) riempiPiani(); else vaiPiano(n); }, text: nomePiano(n) }),
+          n === ora && pianoTogliibile() ? el('button', { type: 'button', class: 'mmPianoAltro', title: T('Altro'), 'aria-label': T('Altro'), 'aria-expanded': String(menuPiano), onclick: () => { menuPiano = !menuPiano; riempiPiani(); }, text: '⋯' }) : null)),
+        menuPiano && pianoTogliibile() ? el('button', { type: 'button', class: 'mmPianoVia', onclick: () => { menuPiano = false; eliminaPiano(); }, text: T('Elimina questo piano') }) : null,
+        nuovoBt('Piano sotto', -1),
+        tutti.indexOf(ora) > 0 ? el('p', { class: 'mmNota', text: T('Il piano sotto si vede in trasparenza.') }) : null));
+  };
+  // il piano sotto, in trasparenza, per allineare i muri: si dipinge una volta e si riusa
+  let fantasma = null;
+  let disegnaSotto = (c, z, ox, oy) => {
+    const n = (P.piano || 0) - 1, sotto = (P.piani || {})[n]; if (!sotto || PV) return;
+    if (!fantasma || fantasma.di !== sotto || fantasma.w !== P.w || fantasma.h !== P.h) {
+      const v = vistaPiano(P, n);
+      fantasma = { di: sotto, w: P.w, h: P.h, c: conDocumento(v, () => immagineProgetto(false, 48).c) };
+    }
+    c.save(); c.globalAlpha = 0.28; c.drawImage(fantasma.c, ox, oy, P.w * z, P.h * z); c.restore();
+  };
 
   // ---- stato dell'editor ----
   let radice, cv, ctx, vista = { x: 40, y: 40, z: 40 }, strum = 'pennello', terr = 3, oggId = 'albero', raggio = 6, pennelloDim = 1, luceCol = '#ffd27a';
@@ -253,6 +329,10 @@
   };
   // Quadrati ⇄ esagoni (e fra i due versi) senza perdere il terreno dipinto
   function cambiaForma(rot) {
+    for (const n of numeriPiani(P)) if (n !== (P.piano || 0)) { const v = vistaPiano(P, n); conDocumento(v, () => cambiaFormaPiano(rot)); P.piani[n] = prendiPiano(v); }
+    cambiaFormaPiano(rot); fantasma = null;
+  }
+  function cambiaFormaPiano(rot) {
     const era = P.esa, prima = era ? JSON.parse(JSON.stringify(P)) : null;
     if (rot === null) {
       if (!era) return;
@@ -1685,6 +1765,7 @@
       for (let j = 0; j <= D.h; j++) { ctx.moveTo(ox, oy + j * z + 0.5); ctx.lineTo(ox + D.w * z, oy + j * z + 0.5); }
       ctx.stroke();
     }
+    disegnaSotto(ctx, z, ox, oy);
     for (const l of D.luci) {                                                  // le luci si vedono solo qui, non nell'immagine
       const x = ox + l.x * z, y = oy + l.y * z, g = ctx.createRadialGradient(x, y, 0, x, y, l.r * z);
       g.addColorStop(0, l.col + '66'); g.addColorStop(1, l.col + '00'); conZona(ctx, l, z, ox, oy, () => { ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, l.r * z, 0, 7); ctx.fill(); });
@@ -1922,6 +2003,13 @@
   function cambiaMisura(L, R, T, B) {
     const w = R - L, h = B - T; if (!L && !T && w === P.w && h === P.h) return;
     punto();
+    for (const n of numeriPiani(P)) if (n !== (P.piano || 0)) { const v = vistaPiano(P, n); misuraPiano(v, L, T, w, h); P.piani[n] = prendiPiano(v); }
+    misuraPiano(P, L, T, w, h); vista.x += L * vista.z; vista.y += T * vista.z; sel = null; fantasma = null;
+    salvaAuto(); aggiornaUI();
+    const r = cv.getBoundingClientRect(), z = vista.z;
+    if (vista.x < 30 || vista.y < 30 || vista.x + w * z > r.width - 30 || vista.y + h * z > r.height - 30) adatta(); else ridisegna();   // se la mappa non entra più, torna tutta in vista
+  }
+  let misuraPiano = (P, L, T, w, h) => {
     const ter = new Array(w * h).fill(0);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const ox = x + L, oy = y + T; if (ox >= 0 && oy >= 0 && ox < P.w && oy < P.h) ter[y * w + x] = P.ter[oy * P.w + ox]; }
     for (const o of P.ogg) { o.x = +(o.x - L).toFixed(2); o.y = +(o.y - T).toFixed(2); }
@@ -1929,11 +2017,8 @@
     for (const m of [...P.muri, ...P.porte]) { m.x1 -= L; m.x2 -= L; m.y1 -= T; m.y2 -= T; }
     for (const k of LINEE) for (const q of P[k] || []) q.pts = q.pts.map(([x, y]) => [+(x - L).toFixed(2), +(y - T).toFixed(2)]);
     esaSposta(P, -L, -T);
-    P.ter = ter; P.w = w; P.h = h; esaRitaglia(P); vista.x += L * vista.z; vista.y += T * vista.z; sel = null;
-    salvaAuto(); aggiornaUI();
-    const r = cv.getBoundingClientRect(), z = vista.z;
-    if (vista.x < 30 || vista.y < 30 || vista.x + w * z > r.width - 30 || vista.y + h * z > r.height - 30) adatta(); else ridisegna();   // se la mappa non entra più, torna tutta in vista
-  }
+    P.ter = ter; P.w = w; P.h = h; esaRitaglia(P);
+  };
   function latoVicino(e) {                                // quale bordo (o angolo) della mappa è sotto il puntatore
     const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, z = vista.z, tol = e.pointerType === 'touch' ? 22 : 10;
     const X0 = vista.x, Y0 = vista.y, X1 = X0 + P.w * z, Y1 = Y0 + P.h * z, inX = px >= X0 - tol && px <= X1 + tol, inY = py >= Y0 - tol && py <= Y1 + tol;
@@ -2741,8 +2826,8 @@
     for (let j = 0; j <= h; j++) { c.moveTo(ox, oy + j * z); c.lineTo(ox + w * z, oy + j * z); }
     c.stroke(); c.restore();
   }
-  function immagineProgetto(senzaPorte) {
-    const cella = Math.max(16, Math.min(P.cella, Math.floor(8192 / Math.max(P.w, P.h))));
+  function immagineProgetto(senzaPorte, massima) {
+    const cella = Math.max(16, Math.min(massima || P.cella, P.cella, Math.floor(8192 / Math.max(P.w, P.h))));
     const c = document.createElement('canvas'); c.width = P.w * cella; c.height = P.h * cella;
     D = datiImmagine(senzaPorte); disegnaMappa(c.getContext('2d'), cella, 0, 0, c.width, c.height); D = P;
     return { c, cella };
@@ -2756,10 +2841,42 @@
   // lo spessore disegnato di muri e porte (in caselle): al tavolo serve per far vedere interi quelli sottili
   const SP_LINEA = 0.13;
   let spPorta = q => Math.max(0, ...muriDellaPorta(q, P.muri).map(m => m.sp || SP_LINEA)) || SP_LINEA;
+  // Con più piani: uno accanto all'altro nella stessa immagine (dal più basso a sinistra), col nome sopra e un muro
+  // in mezzo, così con la luce dinamica da un piano non si vede l'altro
   function uvtt(perScena) {
-    const { c, cella } = immagineProgetto(perScena);
+    const numeri = numeriPiani(P);
+    if (numeri.length < 2) { const { c, d } = uvttPiano(perScena); d.image = c.toDataURL('image/png').split(',')[1]; return d; }
+    // gli spazi si scelgono perché la griglia a esagoni caschi giusta anche nei piani spostati
+    const periodo = P.esa ? PASSO_ESA[P.esa.rot] : [1, 1], scarto = (v, k) => Math.abs(v / periodo[k] - Math.round(v / periodo[k]));
+    const migliore = (da, a, base, k) => { let m = da; for (let g = da; g <= a; g++) if (scarto(base + g, k) < scarto(base + m, k) - 1e-9) m = g; return m; };
+    const spazio = migliore(3, 20, P.w, 0), sopraTesta = migliore(2, 9, 0, 1), passo = P.w + spazio;
+    const W = passo * numeri.length - spazio, H = P.h + sopraTesta, cella = Math.max(16, Math.min(P.cella, Math.floor(8192 / Math.max(W, H))));
+    const c = document.createElement('canvas'); c.width = W * cella; c.height = H * cella;
+    const g = c.getContext('2d'), notte = !!(P.atm && P.atm.notte > 0);
+    g.fillStyle = notte ? '#23252d' : '#d9cfae'; g.fillRect(0, 0, c.width, c.height);
+    let tutto = null;
+    numeri.forEach((n, i) => {
+      const v = vistaPiano(P, n), dx = i * passo, dy = sopraTesta, { c: tela, d } = conDocumento(v, () => uvttPiano(perScena, cella));
+      g.drawImage(tela, dx * cella, dy * cella);
+      g.fillStyle = notte ? '#e6e1d0' : '#3f321c'; g.font = `700 ${Math.round(cella * 0.9)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(nomePiano(n), (dx + P.w / 2) * cella, (dy / 2) * cella, P.w * cella);
+      const qui = q => ({ ...q, x: q.x + dx, y: q.y + dy });
+      d.line_of_sight = d.line_of_sight.map(l => l.map(qui));
+      d.portals = d.portals.map(q => ({ ...q, position: qui(q.position), bounds: q.bounds.map(qui) }));
+      d.lights = d.lights.map(q => ({ ...q, position: qui(q.position) }));
+      for (const k of ['libre_segreti', 'libre_ombre', 'libre_mosse']) if (d[k]) d[k] = d[k].map(qui);
+      if (!tutto) tutto = d; else for (const k of ['line_of_sight', 'libre_spessori', 'portals', 'lights', 'libre_segreti', 'libre_ombre', 'libre_mosse']) if (d[k]) tutto[k] = [...(tutto[k] || []), ...d[k]];
+      if (i) { const x = dx - spazio / 2; tutto.line_of_sight.push([apri(x, 0), apri(x, H)]); tutto.libre_spessori.push(SP_LINEA); }
+    });
+    if (tutto.libre_griglia) tutto.libre_griglia = { ...tutto.libre_griglia, y: tutto.libre_griglia.y + sopraTesta };
+    tutto.resolution.map_size = apri(W, H); tutto.libre_piani = numeri.length;
+    tutto.image = c.toDataURL('image/png').split(',')[1];
+    return tutto;
+  }
+  function uvttPiano(perScena, massima) {
+    const { c, cella } = immagineProgetto(perScena, massima);
     const linee = [...muriTagliati(), ...(perScena ? [] : P.porte.filter(m => m.segreta))];
-    return {
+    const d = {
       format: 0.3, resolution: { map_origin: apri(0, 0), map_size: apri(P.w, P.h), pixels_per_grid: cella },
       line_of_sight: linee.map(m => [apri(m.x1, m.y1), apri(m.x2, m.y2)]),
       libre_spessori: linee.map(m => P.porte.includes(m) ? spPorta(m) : m.sp || SP_LINEA),
@@ -2771,8 +2888,9 @@
       ...(perScena ? { libre_disegno_scena: true, libre_notte: !!(P.atm && P.atm.notte > 0) } : {}),
       lights: (P.fx.on && !P.fx.dinamiche ? [] : fuochi(P).filter(l => !(perScena && l.di && motoDi(l.di)))).map(l => ({ position: apri(l.x, l.y), range: l.r, intensity: 1, color: 'ff' + l.col.slice(1), shadows: true })),
       ...(perScena ? { libre_ombre: oggettiAlti(), libre_mosse: mosse(cella) } : {}),
-      environment: { baked_lighting: true, ambient_light: 'ffffffff' }, image: c.toDataURL('image/png').split(',')[1]
+      environment: { baked_lighting: true, ambient_light: 'ffffffff' }
     };
+    return { c, d };
   }
   // gli oggetti che al tavolo possono fare ombra con le luci dei personaggi: solo quelli già dipinti nell'immagine
   // (niente trappole né livelli nascosti), in caselle
@@ -2798,7 +2916,7 @@
       else if (cosa === 'uvtt') scarica(fileUvtt(), nomeFile() + '.dd2vtt');
       else if (cosa === 'progetto') {                     // le immagini importate usate viaggiano dentro il file: si riapre ovunque
         const asset = {};
-        for (const o of P.ogg) if (String(o.t).startsWith('mio:') && !asset[o.t]) { const k = catalogo.find(c => c.id === o.t); if (k) asset[o.t] = { nome: k.nome, w: k.w, src: k.file, ...scelteMie(k) }; }
+        for (const o of numeriPiani(P).flatMap(n => vistaPiano(P, n).ogg)) if (String(o.t).startsWith('mio:') && !asset[o.t]) { const k = catalogo.find(c => c.id === o.t); if (k) asset[o.t] = { nome: k.nome, w: k.w, src: k.file, ...scelteMie(k) }; }
         scarica(new Blob([JSON.stringify(Object.keys(asset).length ? { ...P, asset } : P)], { type: 'application/json' }), nomeFile() + '.libre-mappa');
       }
     } catch (err) { avviso(err.message); }
@@ -2917,7 +3035,7 @@
     d.atm = { notte: 0, ...(notte ? ATMOSFERE.find(a => a[0] === 'Notte')[1] : giorno || ATMOSFERE[0][1]) };
     // le immagini si caricano man mano che il disegno le chiede: si ridisegna finché non ne manca nessuna
     for (let giro = 0; giro < 4; giro++) {
-      conDocumento(d, () => { immagineProgetto(true); mosse(64); });
+      conDocumento(d, () => { uvtt(true); });
       const mancano = [...immagini.values()].filter(i => i.serve && !i.complete);
       if (!mancano.length) break;
       await Promise.race([Promise.all(mancano.map(i => i.decode().catch(() => { }))), new Promise(ok => setTimeout(ok, 8000))]);
@@ -3157,6 +3275,7 @@
   function el(tag, att, ...fig) { const e = document.createElement(tag); for (const [k, v] of Object.entries(att || {})) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } e.append(...fig.flat().filter(Boolean)); return e; }
   // icone a linea dell'editor (griglia 24, tratto 1,8, colore del testo)
   const ICO = {
+    piani: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
     tutta: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M9 9l-5-5M15 9l5-5M9 15l-5 5M15 15l5 5"/>',
     occhio: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     occhioNo: '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 6.6C3.7 8.4 2 12 2 12s3.5 6 10 6a9.6 9.6 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
@@ -3291,7 +3410,7 @@
     radice.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('attivo', b.dataset.filtro === filtroTerr));
     radice.querySelectorAll('[data-ogg]').forEach(b => b.classList.toggle('attivo', b.dataset.ogg === oggId));
     const q = id => radice.querySelector(id);
-    riempiScene();
+    riempiScene(); riempiPiani();
     q('#mmNome').value = P.nome; q('#mmW').value = P.w; q('#mmH').value = P.h; q('#mmGriglia').checked = P.griglia; q('.mmForma').value = P.esa ? String(P.esa.rot) : ''; q('.mmForma').hidden = !!P.libera; q('#mmMorbido').checked = P.morbido !== false;
     q('.mmTerr').hidden = !['pennello', 'rettangolo', 'sagoma', 'stanza'].includes(strum); q('.mmPenn').hidden = strum !== 'pennello' && strum !== 'gomma';
     q('.mmOgg').hidden = strum !== 'oggetto';
@@ -3456,6 +3575,7 @@
     const scorc = el('div', { class: 'mmScorc', hidden: '' }, el('p', { text: T('Rotella: zoom. Tasto destro, centrale o Spazio + trascina: sposta la vista. Con Seleziona, trascina da un punto vuoto (anche col tasto destro) per scegliere più oggetti. Con un oggetto selezionato: R ruota, + e − lo ingrandiscono, Canc lo toglie.') }), el('p', { text: T('Fiumi, scogliere, zone d\'ombra e stanze: con Seleziona, clicca sul bordo o sulla linea e trascina i punti per cambiarne la forma.') }), el('p', { text: T('Messo un elemento lo strumento resta per metterne altri: Esc per smettere, poi con Seleziona lo sposti, lo giri e lo ridimensioni. Con un\'area selezionata, pennello e gomma agiscono su tutte le sue caselle.') }), el('p', { text: T('Il tasto destro apre il pannello: livello, ordine e ombra degli oggetti, azioni sull\'area. PagSu/PagGiù: livello; ] e [: primo piano o in fondo; O: ombra portata.') }), el('p', { class: 'mmTocco', text: T('Sullo schermo touch: due dita per ingrandire e spostare la vista.') }));
     const area = el('div', { class: 'mmArea' }, cv, el('div', { class: 'mmHint' }, el('span', { class: 'mmAiuto' }), el('button', { type: 'button', class: 'mmIcona mmPiccola mmTutta', title: T('Mostra tutta la mappa (0)'), 'aria-label': T('Mostra tutta la mappa (0)'), onclick: () => adatta() }, ico('tutta')), el('button', { type: 'button', class: 'mmIcona mmPiccola', title: T('Scorciatoie'), 'aria-label': T('Scorciatoie'), onclick: () => { scorc.hidden = !scorc.hidden; } }, ico('aiuto'))), scorc);
     area.append(el('label', { class: 'mmScelta' }, el('span', { text: T('Scena') }), el('select', { class: 'mmScena', title: T('Scena: ognuna ha la sua mappa'), 'aria-label': T('Scena: ognuna ha la sua mappa'), onpointerdown: () => riempiScene(), onchange: e => passa(e.target.value) })));
+    area.append(el('div', { class: 'mmPiani' }));
     area.append(el('button', { type: 'button', class: 'mmLing', onclick: () => mostraPannello(radice.classList.contains('mmSenzaPannello')) }));
     radice.append(barra, el('div', { class: 'mmCorpo' }, sinistra, area, maniglionePannello(), destra), el('div', { class: 'mmAvviso', hidden: '' }));
     radice.addEventListener('click', e => { if (!e.target.closest('.mmMenuBox')) chiudiMenuFile(); });
@@ -3618,6 +3738,9 @@
     w = Math.max(4, Math.min(200, Math.round(w) || P.w)); h = Math.max(4, Math.min(200, Math.round(h) || P.h));
     if (w === P.w && h === P.h) return;
     punto(); const ter = new Array(w * h).fill(0);
+    // anche gli altri piani cambiano misura: uno rimasto con quella di prima non si rileggerebbe più
+    for (const n of numeriPiani(P)) if (n !== (P.piano || 0)) { const v = vistaPiano(P, n); misuraPiano(v, 0, 0, w, h); P.piani[n] = prendiPiano(v); }
+    fantasma = null;
     for (let y = 0; y < Math.min(h, P.h); y++) for (let x = 0; x < Math.min(w, P.w); x++) ter[y * w + x] = P.ter[y * P.w + x];
     P.ter = ter; P.w = w; P.h = h; esaRitaglia(P); aggiornaUI(); adatta();
   }
@@ -3706,6 +3829,10 @@
   // funzioni: coppie [leggi, sostituisci]; il registro dei plugin le aggancia come «mapmaker.<nome>» (plugins/registry.js).
   // Aggiungendo una funzione qui sopra va aggiunta anche qui: lo controlla sviluppo/prove/map-maker-plugin-di-prova.mjs
   let funzioni = {
+    prendiPiano: [() => prendiPiano, v => { prendiPiano = v; }], mettiPiano: [() => mettiPiano, v => { mettiPiano = v; }], numeriPiani: [() => numeriPiani, v => { numeriPiani = v; }], vistaPiano: [() => vistaPiano, v => { vistaPiano = v; }],
+    nomePiano: [() => nomePiano, v => { nomePiano = v; }], scambiaPiano: [() => scambiaPiano, v => { scambiaPiano = v; }], lasciaScelte: [() => lasciaScelte, v => { lasciaScelte = v; }], vaiPiano: [() => vaiPiano, v => { vaiPiano = v; }],
+    aggiungiPiano: [() => aggiungiPiano, v => { aggiungiPiano = v; }], pianoTogliibile: [() => pianoTogliibile, v => { pianoTogliibile = v; }], eliminaPiano: [() => eliminaPiano, v => { eliminaPiano = v; }], riempiPiani: [() => riempiPiani, v => { riempiPiani = v; }],
+    disegnaSotto: [() => disegnaSotto, v => { disegnaSotto = v; }], misuraPiano: [() => misuraPiano, v => { misuraPiano = v; }], cambiaFormaPiano: [() => cambiaFormaPiano, v => { cambiaFormaPiano = v; }], validoPiano: [() => validoPiano, v => { validoPiano = v; }], uvttPiano: [() => uvttPiano, v => { uvttPiano = v; }],
     esaMotivo: [() => esaMotivo, v => { esaMotivo = v; }], esaCentro: [() => esaCentro, v => { esaCentro = v; }], esaDi: [() => esaDi, v => { esaDi = v; }], esaIn: [() => esaIn, v => { esaIn = v; }],
     sottoEsa: [() => sottoEsa, v => { sottoEsa = v; }], terA: [() => terA, v => { terA = v; }], esaMetti: [() => esaMetti, v => { esaMetti = v; }], esaPulisci: [() => esaPulisci, v => { esaPulisci = v; }],
     esaScopri: [() => esaScopri, v => { esaScopri = v; }], esaRitaglia: [() => esaRitaglia, v => { esaRitaglia = v; }], esaSposta: [() => esaSposta, v => { esaSposta = v; }],
