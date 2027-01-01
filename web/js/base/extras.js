@@ -989,7 +989,14 @@ function afterSceneUI() {
   const pub = getPublicScene();
   if (settings.publicScene && !pub) settings.publicScene = null;  // la scena è stata eliminata
   badge.classList.toggle('show', !!pub); badge.classList.toggle('other', !!pub && pub !== cur);
-  if (pub) IC.rich(badge, pub === cur ? '⟦eye⟧ I giocatori vedono questa scena' : '⟦eye⟧ I giocatori vedono: ' + pub.name);
+  if (!pub) return;
+  // frase e nome stanno in pezzi separati: sul telefono la frase si nasconde (mobile.css) e la barra non cresce
+  const altra = pub !== cur, frase = mk('span', 'pbFrase');
+  frase.textContent = tr(altra ? 'I giocatori vedono:' : 'I giocatori vedono questa scena');
+  badge.replaceChildren(IC.el('eye'), frase);
+  badge.title = altra ? tr('I giocatori vedono: {x}', { x: pub.name }) : frase.textContent;
+  badge.setAttribute('aria-label', badge.title);
+  if (altra) { const nome = mk('span', 'pbNome'); nome.textContent = pub.name; nome.setAttribute('data-noi18n', ''); badge.append(nome); }
 }
 
 // ======================= Clic destro ovunque =======================
@@ -1199,6 +1206,7 @@ function renderChatTabs() {
 function renderChat() {
   const giu = chatInFondo(), su = chatLog.scrollTop;
   chatLog.replaceChildren(...chat.filter(chatVisible).map(msgEl));
+  sistemaChat(chatLog);
   if (giu || renderChat.cambio) chatGiu(); else { chatLog.scrollTop = su; chatPulsanteGiu(); }      // ridisegnata: resta dove stavi leggendo
   renderChat.cambio = false;
 }
@@ -1226,20 +1234,23 @@ function openChatWin(id) {
   Object.assign(w.style, { width: '340px', height: '380px' });
   w._body.innerHTML = '<div class="clog"></div><textarea rows="1" placeholder="Scrivi…" title="Invio manda il messaggio, Maiusc+Invio va a capo"></textarea>';
   const log = w._body.querySelector('.clog'), ta = w._body.querySelector('textarea');
-  w._redraw = () => { log.replaceChildren(...c.msgs.map(msgEl)); log.scrollTop = log.scrollHeight; };
+  w._redraw = () => { log.replaceChildren(...c.msgs.map(msgEl)); sistemaChat(log); log.scrollTop = log.scrollHeight; };
   w._redraw();
   ta.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
     e.preventDefault();
     const text = ta.value.trim();
     if (!text) return;
-    c.msgs.push({ id: uid(), kind: 'text', text }); ta.value = ''; w._redraw(); saveChans();
+    c.msgs.push(chiScrive({ id: uid(), kind: 'text', text, come: chatCome() || undefined }, true)); ta.value = ''; w._redraw(); saveChans();
   });
 }
 function msgMenu(el) {
   if (el.classList.contains('cancellato')) return [{ label: 'Mostra di nuovo il messaggio', fn: () => chatNascondi(el.dataset.id, false) }];
-  const items = [{ label: 'Copia il testo', fn: () => copyText(el.textContent) }];
   const win = el.closest('.chatWin');
+  const msg = (win ? win._chat.msgs : chat).find(x => x.id === el.dataset.id);
+  const testo = el.querySelector('.mCorpo');
+  const items = [{ label: 'Copia il testo', fn: () => copyText((testo || el).innerText) }];
+  if (msg && !win) items.unshift(...chatMenuAutore(msg));
   if (win) items.push('-', { label: 'Elimina il messaggio', danger: true, fn: () => { win._chat.msgs = win._chat.msgs.filter(m => m.id !== el.dataset.id); win._redraw(); saveChans(); } });
   else {
     items.push('-', { label: 'Nuova finestra di chat…', fn: newChannel });
