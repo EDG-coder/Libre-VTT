@@ -512,7 +512,6 @@ body.net-player #dockEsci:not([hidden]):hover, #dockEsci:focus-visible { backgro
 #layerSwitch button, #targetSwitch button { border: 0; border-radius: 18px; padding: 0 14px; background: none; color: #d6dbe7; font: inherit; font-size: 13px; cursor: pointer; transition: background .2s, box-shadow .2s; }
 #layerSwitch button:hover, #targetSwitch button:hover { background: rgba(255, 255, 255, .1); }
 #layerSwitch button.active, #targetSwitch button.active { color: #fff; background: rgba(124, 92, 255, .55); box-shadow: 0 0 12px rgba(124, 92, 255, .7); }
-#targetSwitch button.active, #layerSwitch button[data-layer="map"].active { background: rgba(47, 140, 255, .55); box-shadow: 0 0 12px rgba(47, 140, 255, .8); }
 #sceneBtn:focus-visible, #layerSwitch button:focus-visible, #targetSwitch button:focus-visible, #zoomBox button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* ---------- Zoom: la lente si allunga ---------- */

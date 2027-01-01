@@ -811,7 +811,7 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Apri": "Open",
 "Elimina (non è vuota)": "Delete (not empty)",
 "Vai a questa scena": "Go to this scene",
-"⟦pushpin⟧ Mostra ai giocatori": "⟦pushpin⟧ Show to the players",
+"ai giocatori": "to players",
 "Chat": "Chat",
 "Assets": "Assets",
 "Schede": "Sheets",
