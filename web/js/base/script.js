@@ -2375,7 +2375,7 @@ function addChat(m) {
 function sendChat() {
   const text = chatInput.value.trim();
   if (!text) return;
-  if (typeof chatCommand === 'function' && chatCommand(text)) { chatInput.value = ''; return; }
+  if (typeof chatCommand === 'function' && chatCommand(text)) { chatInput.value = ''; chatInput.style.height = ''; return; }
   addChat({ kind: 'text', text });
   // da soli (senza server) il conto lo fa questa pagina; in rete lo fa il server, per tutti
   if (!(typeof netAs === 'function' && netAs()) && typeof CALCOLO === 'object') {
