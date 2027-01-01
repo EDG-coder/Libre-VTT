@@ -1134,7 +1134,11 @@ function schedaPerParlare(c, id) {
 // Un giocatore non può parlare con una scheda che si chiama come il master o come un altro giocatore
 // le lettere cirilliche identiche a quelle latine contano come latine
 const SOSIA = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'і': 'i', 'м': 'm', 'т': 't' };
-const nomePiano = v => String(v || '').normalize('NFKD').toLowerCase().replace(/[аеорсхуімт]/g, x => SOSIA[x]).replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(il|the) /, '').replace(/ /g, '');
+// il Node delle app per telefono non ha le tabelle Unicode: lì restano lettere latine, greche e cirilliche
+const conUnicode = (regola, riserva) => { try { return new RegExp(regola, 'gu'); } catch { return riserva; } };
+const SEGNI = conUnicode('\\p{M}', /[\u0300-\u036F]/g);
+const NON_LETTERE = conUnicode('[^\\p{L}\\p{N}]+', /[^A-Za-z0-9\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF]+/g);
+const nomePiano = v => String(v || '').normalize('NFKD').toLowerCase().replace(/[аеорсхуімт]/g, x => SOSIA[x]).replace(SEGNI, '').replace(NON_LETTERE, ' ').trim().replace(/^(il|the) /, '').replace(/ /g, '');
 const NOMI_MASTER = new Set(['master', 'gm', 'dm', 'gamemaster', 'dungeonmaster', 'narratore', 'narrator']);
 function nomeRiservato(c, nome) {
   const n = nomePiano(nome);
