@@ -528,7 +528,7 @@ es.onmessage = e => {
   if (m.t === 'chat') {
     const x = m.msg;
     logRows.push({
-      ts: Date.now(), who: x.by || '-', ok: true,
+      ts: x.ts || Date.now(), who: (x.by || '-') + (x.vero ? ' (' + x.vero + ')' : '') + (x.bloccato ? ' · ⟦warning⟧ bloccato' : ''), ok: !x.bloccato,
       op: x.kind === 'roll' ? 'tiro' : x.kind === 'rule' ? 'regola' : 'chat',
       note: x.kind === 'roll' ? `${x.label}${x.adv === 'adv' ? ' (vantaggio)' : x.adv === 'dis' ? ' (svantaggio)' : ''}: ${x.total}${x.secret ? ' · ⟦locked⟧ segreto' : ''}` : (x.text || x.title || '').slice(0, 90)
     });
