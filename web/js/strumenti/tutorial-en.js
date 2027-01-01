@@ -3,6 +3,8 @@
 (function () {
   const en = (window.LIBRE_LINGUE = window.LIBRE_LINGUE || {}).en = (window.LIBRE_LINGUE || {}).en || {};
   const testi = {
+    "Passaggi fra i piani": "Passages between floors",
+    "Con **Passaggio** segni un capo e poi l’altro, anche su un altro piano: trascina, o tocca il lato di una casella. Al tavolo, dopo «Applica», è il Passaggio di **Visibilità**: chi attraversa un capo esce dall’altro, e lì lo puoi aggiungere o modificare; «Applica» di nuovo non cancella quello che hai fatto.": "With **Passage** you mark one end and then the other, even on another floor: drag, or tap the side of a cell. At the table, after «Apply», it is the Passage of **Visibility**: whoever crosses one end comes out of the other, and there you can add or change it; applying again does not delete what you did.",
     "Piani di un edificio": "Floors of a building",
     "Case della forma che vuoi": "Houses of any shape",
     "Con **Casa su misura** clicchi gli angoli della pianta (a L, a T, a ferro di cavallo…) e richiudi sul primo: il tetto viene da solo. Trascinando fai un rettangolo. Nel menu a destra scegli tetto e camini; **Fa da muro** ferma vista e luce al tavolo.": "With **Custom house** you click the corners of the plan (L, T, horseshoe…) and close on the first one: the roof builds itself. Drag to make a rectangle. In the right-hand menu pick roof and chimneys; **Acts as a wall** blocks sight and light at the table.",
