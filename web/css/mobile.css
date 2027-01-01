@@ -5,6 +5,8 @@
 
 .soloTocco { display: none !important; }
 .ui-touch .soloTocco { display: revert !important; }
+.soloIos { display: none; }        /* solo nell'app per iPhone */
+.app-ios .soloIos { display: block; }
 
 /* tacche, margini e bordi arrotondati dei telefoni */
 :root { --bordo-sx: env(safe-area-inset-left, 0px); --bordo-dx: env(safe-area-inset-right, 0px); }   /* coricato: uno dei due va a zero */

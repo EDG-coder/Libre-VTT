@@ -585,7 +585,7 @@ window.LIBRE_TUTORIAL_PASSI = (function () {
     "o.livelli": "Segnalini, Nascosto, Mappa e Luci: decidono cosa si sposta quando trascini sulla mappa.",
     "o.mappa.t": "La mappa",
     "o.mappa": "Tasto destro trascinando: sposti la vista. Rotellina: zoom. Tasto sinistro: selezioni e sposti i segnalini. Clic destro su qualsiasi cosa: altre opzioni. Tieni premuto su un punto libero: ping per indicarlo agli altri.",
-    "o.mappa.touch": "Un dito su un punto libero o due dita: sposti la vista. Pizzica: zoom. Un dito su un segnalino: lo sposti. Tieni premuto su qualcosa: altre opzioni. Tieni premuto su un punto libero: menu della mappa, con il ping in cima.",
+    "o.mappa.touch": "Un dito su un punto libero o due dita: sposti la vista. Pizzica: zoom. Un dito su un segnalino: lo sposti. Tieni premuto su qualcosa: altre opzioni. Tieni premuto su un punto libero: menu della mappa, con il ping in cima. Due tocchi su un segnalino: la sua scheda. Due tocchi su un punto libero: il tuo segnalino torna al centro (al master, quello di turno o tutta la mappa). Nell'app per iPhone puoi anche scorrere dal bordo sinistro per gli strumenti e dal destro per chat e schede; i pulsanti restano.",
     "v.dadi.t": "Il pannello dei dadi",
     "v.dadi": "Da qui tiri qualsiasi dado. Il risultato va in chat per tutti, salvo che tu scelga un tiro nascosto.",
     "v.dadi.qta.t": "Quanti dadi",
