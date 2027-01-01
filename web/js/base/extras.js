@@ -989,7 +989,14 @@ function afterSceneUI() {
   const pub = getPublicScene();
   if (settings.publicScene && !pub) settings.publicScene = null;  // la scena è stata eliminata
   badge.classList.toggle('show', !!pub); badge.classList.toggle('other', !!pub && pub !== cur);
-  if (pub) IC.rich(badge, pub === cur ? '⟦eye⟧ I giocatori vedono questa scena' : '⟦eye⟧ I giocatori vedono: ' + pub.name);
+  if (!pub) return;
+  // frase e nome stanno in pezzi separati: sul telefono la frase si nasconde (mobile.css) e la barra non cresce
+  const altra = pub !== cur, frase = mk('span', 'pbFrase');
+  frase.textContent = tr(altra ? 'I giocatori vedono:' : 'I giocatori vedono questa scena');
+  badge.replaceChildren(IC.el('eye'), frase);
+  badge.title = altra ? tr('I giocatori vedono: {x}', { x: pub.name }) : frase.textContent;
+  badge.setAttribute('aria-label', badge.title);
+  if (altra) { const nome = mk('span', 'pbNome'); nome.textContent = pub.name; nome.setAttribute('data-noi18n', ''); badge.append(nome); }
 }
 
 // ======================= Clic destro ovunque =======================
