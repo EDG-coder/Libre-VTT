@@ -11,6 +11,7 @@ const path = require('path'), crypto = require('crypto'), { spawn, execFile } = 
 const { EventEmitter } = require('events'), { PassThrough } = require('stream');
 const { creaZip, estraiZip } = require('./zip');
 const MODULO = require('./modulo.js');
+const PASSAGGIO = require('../condiviso/passaggio.js'), PASSA_QUI = require('./passaggio-nodo.js');
 const { intestazioniPagina } = require('./csp');
 
 const ROOT = path.join(__dirname, '..');                      // la cartella del programma
@@ -150,6 +151,7 @@ function stato() {
     porte: { ui: UI_PORT, ...(state.porte || {}) },
     piattaforma: MOBILE === 'android' ? 'Android' : MOBILE === 'ios' ? 'iPhone e iPad' : WIN ? 'Windows' : MAC ? 'macOS' : 'Linux',
     mobile: MOBILE, campHome: CAMP_HOME, versione: VERSIONE, arch: process.arch, repo: repoGitHub(),
+    passaggio: passo.stato,
     relay: state.relay || null, pubblica: relayConf(), sito: SITO_WEB, viaRelay: state.viaRelay || null,
     node: process.versions.node, pref: prefCorrenti(), finestraScala, idUtente: idUtente(),
     // la prima volta l'ID si propone da solo: l'ultimo nome usato in una campagna a cui ti sei unito
@@ -819,6 +821,8 @@ function infoCampagna(dir) {
     if (INFO_CACHE.size > 500) INFO_CACHE.delete(INFO_CACHE.keys().next().value);
     salvaInfoCache();
   }
+  const testimone = PASSA_QUI.testimone(dir);                 // passata a un altro dispositivo? (fuori dalla cache: cambia da solo)
+  out.passata = testimone && testimone.passata || null;
   out.vecchia = (!IN_APP && dir === path.resolve(ROOT)) || (!!VECCHIA && dir === VECCHIA);
   if (out.vecchia) out.nome = 'La campagna di prima';
   return out;
@@ -985,6 +989,74 @@ function elencoCampagne() {
     if (v.campagna) lista.push(v);
   }
   return { home: cartellaNuove(), cartelle: cartelleCampagne(), base: CAMP_HOME, ultima: conf.recenti[0] || null, lista, icloud: campagneSuICloud() };
+}
+
+// ---------- «Passa il testimone»: la campagna da un dispositivo all'altro (vedi condiviso/passaggio.js) ----------
+const passo = { stato: null, lavoro: null };
+const nomeDispositivo = () => MOBILE === 'ios' ? 'iPhone o iPad' : MOBILE ? 'telefono o tablet Android' : os.hostname().replace(/\.local$/i, '').slice(0, 60) || 'computer';
+function passoStato(nuovo) { passo.stato = nuovo; push(); }
+function passoSegui(lavoro, base, fatto) {
+  passo.lavoro = lavoro;
+  let ultimo = 0;
+  lavoro.avanza = a => {
+    if (passo.lavoro !== lavoro) return;
+    if (a.byte && a.byte !== a.totale && Date.now() - ultimo < 300) return;
+    ultimo = Date.now(); passoStato({ ...base, ...a });
+  };
+  lavoro.fine.then(r => {
+    if (passo.lavoro !== lavoro) return;
+    passo.lavoro = null; fatto(r);
+  }, e => {
+    if (passo.lavoro !== lavoro) return;
+    passo.lavoro = null;
+    say('Passaggio della campagna non riuscito: ' + e.message, 'warn');
+    passoStato({ ...base, fase: 'errore', errore: e.message });
+  });
+}
+function passoAnnulla() { const l = passo.lavoro; passo.lavoro = null; if (l) l.annulla(); passoStato(null); }
+async function passoInvia(dir) {
+  if (passo.lavoro) return { errore: 'C\'è già un passaggio in corso.' };
+  const info = infoCampagna(dir);
+  if (!info.esiste || !info.campagna) return { errore: 'Non trovo questa campagna.' };
+  if (info.passata) return { errore: 'Questa campagna è già passata a un altro dispositivo: prima riprendila.' };
+  if (state.mode && state.campagna && path.resolve(state.campagna.path) === info.path) return { errore: 'La partita è aperta: chiudila prima.' };
+  const relay = await indirizzoRelay();
+  if (!relay) return { errore: 'Non trovo l\'indirizzo del relay: controlla internet e riprova.' };
+  await scaricaDaICloud(info.path);
+  const codice = PASSAGGIO.nuovoCodice(), base = { verso: 'invio', codice, nome: info.nome, path: info.path, fase: 'preparo' };
+  const lavoro = PASSAGGIO.invia({ sorgente: PASSA_QUI.sorgente(info.path, info.nome), relay, codice, avanza: a => lavoro.avanza(a) });
+  passoStato(base);
+  passoSegui(lavoro, base, r => {
+    say(`Campagna «${info.nome}» passata a ${r.a}: qui resta bloccata finché non la riprendi.`, 'ok');
+    passoStato({ ...base, fase: 'fatto', a: r.a });
+  });
+  return { ok: true };
+}
+async function passoRicevi(codice) {
+  if (passo.lavoro) return { errore: 'C\'è già un passaggio in corso.' };
+  if (!PASSAGGIO.pulisciCodice(codice)) return { errore: 'Il codice di passaggio non è giusto: sono 12 lettere e numeri.' };
+  const relay = await indirizzoRelay();
+  if (!relay) return { errore: 'Non trovo l\'indirizzo del relay: controlla internet e riprova.' };
+  const base = { verso: 'arrivo', fase: 'cerco' };
+  const lavoro = PASSAGGIO.ricevi({
+    relay, codice, dispositivo: nomeDispositivo(), avanza: a => lavoro.avanza(a),
+    apri: async info => {
+      base.nome = info.nome;
+      const aperta = state.mode && state.campagna ? path.resolve(state.campagna.path) : '';
+      return PASSA_QUI.destinazione(info, {
+        campagne: elencoCampagne().lista.filter(c => c.esiste && c.campagna && !c.vecchia && c.path !== aperta).map(c => c.path),
+        nuove: cartellaNuove(), nomeLibero, pulisciNome, cestino: nelCestino
+      });
+    }
+  });
+  passoStato(base);
+  passoSegui(lavoro, base, r => {
+    ricorda(r.path);
+    say(`Campagna «${r.nome}» arrivata su questo dispositivo.`, 'ok');
+    if (r.rimasta) say(`La versione di prima è rimasta in ${r.rimasta}.`, 'warn');
+    passoStato({ ...base, fase: 'fatto', nome: r.nome, path: r.path, confermato: r.confermato, aggiornata: r.aggiornata });
+  });
+  return { ok: true };
 }
 
 // ---------- campagne in un file .zip: da dare a un altro master (vedi modulo.js) ----------
@@ -1202,6 +1274,7 @@ async function avvia(mode, id, campagna, opz = {}) {
   } else {
     const info = infoCampagna(campagna);
     if (!campagna || !info.esiste) return fallisci('Non trovo la cartella della campagna: scegline un\'altra.');
+    if (info.passata) return fallisci('Questa campagna è passata a un altro dispositivo: per aprirla qui premi «Riprendi il testimone».');
     if (!info.scrivibile) return fallisci('In quella cartella non si può scrivere (è in sola lettura): copiala da un\'altra parte e riaprila da lì.');
     try { preparaCartella(info.path, info.nome); } catch (e) { return fallisci('Non riesco a preparare la cartella: ' + e.message); }
     CAMP = info.path;
@@ -2099,7 +2172,7 @@ const server = http.createServer(async (req, res) => {
     return fs.readFile(path.join(WEB, 'launcher.html'), (e, d) =>
       e ? invia(res, 500, 'launcher.html non trovato') : invia(res, 200, d, 'text/html; charset=utf-8'));
   }
-  if (u.pathname === '/i18n.js' || u.pathname === '/icone.js' || /^\/lingua-[a-z]{2}\.js$/.test(u.pathname)) {   // le traduzioni
+  if (u.pathname === '/i18n.js' || u.pathname === '/icone.js' || u.pathname === '/passaggio-ui.js' || /^\/lingua-[a-z]{2}\.js$/.test(u.pathname)) {   // le traduzioni
     return fs.readFile(path.join(WEB, 'js', 'base', u.pathname.slice(1)), (e, d) =>
       e ? invia(res, 404, 'no') : invia(res, 200, d, 'text/javascript; charset=utf-8'));
   }
@@ -2398,6 +2471,16 @@ const server = http.createServer(async (req, res) => {
   }
   if (u.pathname === '/api/campagna/mostra' && req.method === 'POST') {
     return corpo(m => { const i = infoCampagna(m.path); if (i.esiste) mostraCartella(i.path); ok({ ok: i.esiste }); });
+  }
+  if (u.pathname === '/api/passaggio/invia' && req.method === 'POST') return corpo(async m => ok(await passoInvia(String(m.path || ''))));
+  if (u.pathname === '/api/passaggio/ricevi' && req.method === 'POST') return corpo(async m => ok(await passoRicevi(String(m.codice || ''))));
+  if (u.pathname === '/api/passaggio/annulla' && req.method === 'POST') return corpo(() => { passoAnnulla(); ok({ ok: true }); });
+  if (u.pathname === '/api/passaggio/riprendi' && req.method === 'POST') {
+    return corpo(m => {
+      const i = infoCampagna(m.path);
+      if (i.esiste && i.campagna) PASSA_QUI.riprendi(i.path);
+      ok(elencoCampagne());
+    });
   }
   if (u.pathname === '/api/campagna/esporta' && req.method === 'POST') {
     return corpo(m => ok(esportaCampagna(String(m.path || ''), m.completa === true)));
