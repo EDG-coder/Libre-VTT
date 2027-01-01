@@ -419,7 +419,7 @@
       if (i >= 0) settings.musichette[i] = c; else settings.musichette.push(c);
       await mettiInScaletta(c);
       if (!box.hidden) elenco();
-      if (typeof netSay === 'function') netSay(tr('{n} ha aggiunto alla scaletta la musichetta «{t}».', { n: c.da, t: c.name }), 'live');
+      if (typeof netEvento === 'function') netEvento(tr('{n} ha aggiunto alla scaletta la musichetta «{t}».', { n: c.da, t: c.name }), 'live');
     }).catch(e => { if (typeof musicWarn === 'function') musicWarn(T('Non riesco a salvare la musichetta.') + ' ' + (e.message || e)); });
   };
 

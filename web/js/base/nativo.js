@@ -50,6 +50,9 @@
     colpo: function (f, s) { return chiama('colpo', { f: f, s: s }); },
     /** Una vibrazione di avviso: passi [inizio ms, forza, durata ms]. */
     avviso: function (passi) { return chiama('avviso', { passi: passi }); },
+    /** Una notifica del telefono: { titolo, testo, chiave, soloDietro }. Risponde true se è stata mostrata (vedi notifiche.js). */
+    notifica: function (o) { return chiama('notifica', o); },
+    chiediNotifiche: function () { return chiama('chiediNotifiche', {}); },
     schermoAcceso: function (si) { return chiama('schermoAcceso', { si: !!si }); },
     apriEsterno: function (url) { return chiama('apriEsterno', { url: String(url) }); },
     /** Salva un testo in un file scelto dall'utente. Android risponde { uri } (lo si può riscrivere dopo). */
