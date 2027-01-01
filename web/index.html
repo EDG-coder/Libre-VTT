@@ -33,6 +33,7 @@ try {
 <meta name="apple-mobile-web-app-title" content="LIBRE VTT">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/extras.css">
+<link rel="stylesheet" href="css/chat.css">
 <link rel="stylesheet" href="css/documenti.css">
 <link rel="stylesheet" href="css/sheet-std.css">
 <link rel="stylesheet" href="css/sheet-mostro.css">
@@ -200,10 +201,22 @@ try {
     </nav>
 
     <section id="tab-chat" class="pane active">
-      <div id="chatTabs" class="seg" hidden></div>
+      <div class="chatTesta">
+        <div id="chatTabs" class="seg" hidden></div>
+        <button id="chatLente" type="button" title="Cerca nella chat" aria-label="Cerca nella chat" aria-expanded="false"></button>
+      </div>
+      <div id="chatCerca" hidden>
+        <input id="chatCercaIn" type="search" placeholder="Testo, data o ora…" aria-label="Cerca per testo, data o ora" autocomplete="off">
+        <output id="chatCercaN" aria-live="polite"></output>
+        <button id="chatCercaSu" type="button" title="Precedente" aria-label="Precedente">↑</button>
+        <button id="chatCercaGiu" type="button" title="Successivo" aria-label="Successivo">↓</button>
+        <button id="chatCercaVia" type="button" title="Chiudi la ricerca" aria-label="Chiudi la ricerca">×</button>
+      </div>
       <div id="chatLog"></div>
       <button id="chatNuovi" type="button" hidden title="Vai all'ultimo messaggio" aria-label="Vai all'ultimo messaggio"><span class="cnTesto">Nuovi messaggi</span><span class="cnConta"></span><span class="cnFreccia" aria-hidden="true">↓</span></button>
+      <div id="chatComeNota" hidden><span></span><button id="chatComeVia" type="button">Te stesso</button></div>
       <div class="chatForm">
+        <button id="chatCome" type="button" title="Parla come" aria-label="Parla come" aria-haspopup="menu"></button>
         <textarea id="chatInput" rows="1" placeholder="Scrivi un messaggio…" title="Invio manda il messaggio, Maiusc+Invio va a capo" autocomplete="off"></textarea>
         <button id="chatSend" type="button" class="btn">Invia</button>
       </div>
@@ -249,6 +262,17 @@ try {
         <p class="note" id="netState"></p>
         <ul id="netGiocatori" class="netGiocatori" hidden></ul>
         <label class="check" hidden title="Chi è scollegato può tirare lo stesso: il tiro lo fa il suo dispositivo e arriva in chat al ritorno, segnato «non verificato»"><input id="netDadiProv" type="checkbox"> Dadi provvisori da scollegati</label>
+        <div class="pf">
+          <span id="pfAnte" class="mAv"></span>
+          <div class="pfT">La tua foto
+            <div class="pfB">
+              <button id="pfCarica" type="button" class="btn">Carica foto</button>
+              <button id="pfTogli" type="button" class="btn ghost" hidden>Togli</button>
+            </div>
+            <p id="pfNo" class="pfNo" role="alert" hidden></p>
+          </div>
+          <input id="pfFile" type="file" accept="image/*" hidden>
+        </div>
         <label class="row" title="Ogni campagna ha il suo nome; il tuo ID (dalla rotellina della home) è uguale per tutte">Il tuo nome in questa campagna <input id="netNameIn" type="text" maxlength="40" placeholder="Come ti chiamano" autocomplete="off"></label>
         <label class="row">Porta del server <input id="netPortIn" type="number" min="1" max="65535"></label>
         <div class="row">
@@ -644,6 +668,7 @@ try {
 <script src="js/mappa/mappa-pezzi.js"></script>
 <script src="js/mappa/griglia-forme.js"></script>
 <script src="js/base/script.js"></script>
+<script src="js/base/chat.js"></script>
 <script src="js/base/guida-home.js"></script>
 <script src="js/schede/formule.js"></script>
 <script src="js/schede/sheets.js"></script>

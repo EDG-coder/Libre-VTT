@@ -127,6 +127,9 @@ function netCodaRecupera(token) {
   } catch {}
 }
 addEventListener('pagehide', () => netCodaSalva());
+// Ogni messaggio porta l'identità di chi lo manda: il master la confronta con quella del collegamento. Si mette
+// alla partenza (non quando si accoda), così dopo un rientro vale il collegamento di adesso.
+const netMittente = op => ['chat', 'roll', 'roll.prov', 'rule'].includes(op) && NET.me && NET.me.token ? { byId: NET.me.token } : null;
 const netAperto = () => !!(NET.on && NET.ws && NET.ws.readyState === 1);
 function intent(op, extra) {
   if (NET_SUBITO.has(op)) { if (NET.on) netSend({ t: 'intent', op, ...extra }); return; }
@@ -136,7 +139,7 @@ function intent(op, extra) {
   const e = { n: ++NET.n, q: NET.sessione + '.' + NET.n, op, x, k };
   NET.coda.push(e);
   if (NET.coda.length > 500) NET.coda.splice(0, NET.coda.length - 500);
-  if (netAperto()) { netSend({ t: 'intent', op, q: e.q, ...x }); e.via = true; }   // (col tubo giù il ponte la tiene da parte)
+  if (netAperto()) { netSend({ t: 'intent', op, q: e.q, ...x, ...netMittente(op) }); e.via = true; }   // (col tubo giù il ponte la tiene da parte)
   // un host di prima della 3.7 non conferma: quello che è partito non resta in coda (al ritorno lo rifarebbe)
   if (e.via && NET.conferme === false) NET.coda = NET.coda.filter(y => y !== e);
   netCodaSalva();
@@ -152,7 +155,7 @@ function netAvvisaCoda() {
 /** Rientrati: si rimanda tutto quello che non ha ancora avuto risposta, in ordine. */
 function netRimanda() {
   const n = NET.coda.length;
-  for (const e of NET.coda) { netSend({ t: 'intent', op: e.op, q: e.q, ...e.x }); e.via = true; }
+  for (const e of NET.coda) { netSend({ t: 'intent', op: e.op, q: e.q, ...e.x, ...netMittente(e.op) }); e.via = true; }
   return n;
 }
 /** Uno spostamento di questo segnalino aspetta ancora la risposta del server: la posizione giusta è quella di qui. */
@@ -498,6 +501,7 @@ function netHandle(m) {
       if (m.msg && m.msg.kind === 'roll' && m.msg.d3 && window.Dadi3D) Dadi3D.mostra(m.msg, !!(NET.me && m.msg.byId === NET.me.token));
       return;
     case 'chat.upd': if (m.msg && m.msg.id) updateChat(m.msg); return;
+    case 'facce': chatFacceDalServer(m); return;
     case 'chat.del': netFromServer = true; try { deleteChat(m.id); } finally { netFromServer = false; } return;
     case 'ping': {
       const x = m.x * view.s + view.x, y = m.y * view.s + view.y;
@@ -1096,12 +1100,13 @@ var addChat = (prev => function (m) {
   if (netAs() && !netFromServer && (m.kind === 'text' || m.kind === 'rule')) {
     const op = m.kind === 'text' ? 'chat' : 'rule';
     const x = m.kind === 'text' ? (m.to ? { text: m.text, to: m.to } : { text: m.text }) : (m.soloMaster ? { title: m.title, text: m.text, soloMaster: true } : { title: m.title, text: m.text });
+    Object.assign(x, chatComeInvio());                 // «Parla come»: la scheda (e la sua faccia)
     const via = NET.on && !NET.hostDown;
     intent(op, x);
     if (via) return;
     // scollegati: il messaggio aspetta in coda; intanto lo si vede, in grigio, finché non torna dal server
     const id = 'attesa-' + NET.n;
-    prev({ ...m, id, by: NET.me && NET.me.name, byId: NET.me && NET.me.token, inAttesa: true });
+    prev({ ...m, id, ...chatIoAttesa(), inAttesa: true });
     chatLog.querySelectorAll('.msg').forEach(el => { if (el.dataset.id === id) el.classList.add('inAttesa'); });
     return;
   }
@@ -1143,7 +1148,7 @@ var rollExpr = (prev => function (expr, label) {
   if (!can('roll')) { netSay('Non puoi tirare i dadi.', 'warn'); return true; }
   const d = diceApply(expr);
   if (!parseExpr(d.expr)) return false;                     // si vede subito se è scritto male
-  intent('roll', { expr: d.expr, label: label || String(expr).replace(/\s+/g, ''), secret: d.secret, cieco: d.cieco, d3: d.d3, doppio: !!window.tiroDoppio, crit: window.tiroCritico || undefined, rif: window.tiroRif || undefined });
+  intent('roll', { expr: d.expr, label: label || String(expr).replace(/\s+/g, ''), secret: d.secret, cieco: d.cieco, d3: d.d3, doppio: !!window.tiroDoppio, crit: window.tiroCritico || undefined, rif: window.tiroRif || undefined, ...chatComeInvio(window.tiroRif && window.tiroRif.sh) });
   diceLast.textContent = 'Tiro mandato al server…';
   return true;
 })(rollExpr);
@@ -1157,10 +1162,10 @@ function netTiroProvvisorio(expr, label) {
   const r = parseExpr(d.expr);
   if (!r) return false;
   const lab = label || String(expr).replace(/\s+/g, '');
-  intent('roll.prov', { expr: d.expr, label: lab, dadi: r.rolls.map(Math.abs), secret: d.secret, quando: Date.now() });
+  intent('roll.prov', { expr: d.expr, label: lab, dadi: r.rolls.map(Math.abs), secret: d.secret, quando: Date.now(), ...chatComeInvio() });
   const id = 'attesa-' + NET.n;
   netFromServer = true;
-  try { addChat({ kind: 'roll', label: lab, ...r, secret: d.secret || undefined, provvisorio: true, inAttesa: true, id, by: NET.me && NET.me.name, byId: NET.me && NET.me.token }); } finally { netFromServer = false; }
+  try { addChat({ kind: 'roll', label: lab, ...r, secret: d.secret || undefined, provvisorio: true, inAttesa: true, id, ...chatIoAttesa() }); } finally { netFromServer = false; }
   chatLog.querySelectorAll('.msg').forEach(el => { if (el.dataset.id === id) el.classList.add('inAttesa'); });
   if (typeof diceLast !== 'undefined') diceLast.textContent = tr('Tiro provvisorio: {n} (parte quando torna il collegamento)', { n: r.total });
   return true;
