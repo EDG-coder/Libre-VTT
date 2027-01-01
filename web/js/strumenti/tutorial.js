@@ -275,6 +275,8 @@
   function vistaDavanti() {
     let ultima = null;                                  // VIEWS va dal generale al particolare: vince l'ultima a schermo
     const mp = mountPoint();                            // con una finestra modale aperta conta solo quello che c'è dentro
+    // il map maker copre tutto il tavolo: il «?» di una finestra rimasta sotto finirebbe sui suoi pulsanti
+    if (mp === document.body && document.querySelector('#mmRoot')?.getClientRects().length) return null;
     for (const v of VIEWS) {
       const el = !NON_FINESTRE.has(v.id) && !v.id.startsWith('mappe') && find(v.when);   // il map maker ha già il suo «?»      // la mappa e l'avviso di rete non sono finestre
       if (el && !el.closest('#mmRoot') && (mp === document.body || mp.contains(el) || el.contains(mp))) ultima = { v, el };
