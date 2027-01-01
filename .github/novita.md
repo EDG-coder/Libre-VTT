@@ -1,69 +1,63 @@
-## What's new in 26.12.25
+## What's new in 27.1.1
 
-**Map maker, now for everyone**
-- Out of beta: draw your own maps inside the app and apply them to the scene with walls, doors and lights.
-- Hex grid, cliffs, rivers, roads and dungeons on parchment.
-- Many objects, furniture and terrains repainted by hand, with shadows that follow the lights.
-- Import your own images and set their height, shadow and light.
-- One map per scene, and printing to PDF.
-- Much smoother, even with large maps.
+**Chat, all new**
+- Messages in one column, grouped by day, with profile photos.
+- «Speak as»: write and roll with your character's name and picture.
+- Search by text, date or time.
+- The real sender is checked, so nobody can pass for someone else.
 
-**Phone and tablet**
-- New layout: tools in a drawer you can stop at any height in portrait, in a half circle on phones in landscape.
-- Press and hold on the map to open the menu, with the ping on top.
-- Map maker redesigned for fingers.
-- Haptic feedback: you feel buttons and dice under your fingers.
-- From the browser, full screen on Android and iPad, and a guide to add the game to the Home screen on iPhone.
+**Map maker**
+- Floors of a building, from cellar to upper floors, joined by the new Passage tool (stairs, trapdoors, ladders).
+- Houses of any shape, more colours, ready-made groups and brushes for woods, meadows and ruins.
+- Objects that spin, sway or follow a path, also at the table.
+- Day and night from the table.
 
-**Accessibility**
-- New section in the settings: high contrast, reduced motion, signs that don't rely on colour alone.
-- The screen reader also describes the map.
+**Tokens and music**
+- Token creator: build a portrait from many species, faces, clothes and items, or pick a ready-made character.
+- Compose your own 8-bit tunes (beta), and a free pack of nine.
 
 **At the table**
-- Conditions on tokens: prone, blinded, stunned and more.
-- Players light their own torch and create tokens with their initials.
-- 3D dice with your own model.
-- Extra packs: ready-made maps to download when you need them.
+- Character sheets per scene.
+- Pass a campaign from one device to another with a code, without files.
+- Larger home on computers, with your last campaign one click away.
 
-**Easier to start**
-- New welcome, "Try it now" and a tutorial in stages.
-- Lighter entry screens, all side panels in purple and tidier settings.
-- You can keep your campaigns in more than one folder.
+**Phone and tablet**
+- Double tap on the map, and swipe from the edges in the iPhone app.
+- Phone notifications for your turn, alerts and chat.
+- A top bar of two rows at most, and a better light theme.
+- Fixes for the grey screen on iPhone and for a smoother map maker.
 
 **Fixes**
-- Safer saves, more reliable fog and doors, a more accurate image filter, more complete English and many small problems solved.
+- What used to stay only in the browser (map maker maps and settings) is now saved with your data, campaign export is lighter, and many small problems are solved.
 
-## Novità della 26.12.25
+## Novità della 27.1.1
 
-**Map maker, ora per tutti**
-- Esce dalla beta: disegni le tue mappe dentro l'app e le applichi alla scena con muri, porte e luci.
-- Griglia esagonale, scogliere, fiumi, strade e dungeon su pergamena.
-- Tanti oggetti, mobili e terreni ridipinti a mano, con ombre che seguono le luci.
-- Puoi importare le tue immagini e decidere altezza, ombra e luce.
-- Una mappa per ogni scena e stampa in PDF.
-- Molto più fluido, anche con mappe grandi.
+**Chat tutta nuova**
+- Messaggi in una colonna, divisi per giorno, con le foto profilo.
+- «Parla come»: scrivi e tira con il nome e l'immagine del tuo personaggio.
+- Ricerca per testo, data o ora.
+- Il mittente vero è controllato: nessuno può spacciarsi per un altro.
 
-**Telefono e tablet**
-- Nuova grafica: strumenti in un cassetto da fermare all'altezza che vuoi in verticale, a semicerchio sul telefono in orizzontale.
-- Tieni premuto sulla mappa per aprire il menu, con il ping in cima.
-- Map maker ripensato per le dita.
-- Tocco aptico: pulsanti e dadi si sentono sotto le dita.
-- Dal browser, schermo intero su Android e iPad e guida per aggiungere il gioco alla Home su iPhone.
+**Map maker**
+- Piani di un edificio, dalla cantina ai piani alti, collegati dal nuovo strumento Passaggio (scale, botole, pioli).
+- Case della forma che vuoi, più colori, composizioni pronte e pennelli per boschi, prati e rovine.
+- Oggetti che girano, ondeggiano o seguono un percorso, anche al tavolo.
+- Giorno e notte dal tavolo.
 
-**Accessibilità**
-- Nuova sezione nelle impostazioni: alto contrasto, movimenti ridotti, segnali che non dipendono solo dal colore.
-- Il lettore dello schermo descrive anche la mappa.
+**Segnalini e musica**
+- Creatore di segnalini: componi un busto con tante specie, visi, vestiti e oggetti, o scegli un personaggio pronto.
+- Componi le tue musichette a 8 bit (beta), e c'è un pacchetto gratuito di nove.
 
 **Al tavolo**
-- Stati sui segnalini: a terra, accecato, stordito e altri.
-- I giocatori accendono da soli la propria torcia e creano segnalini con le iniziali.
-- Dadi 3D con il tuo modello personalizzato.
-- Pacchetti extra: mappe già pronte da scaricare quando ti servono.
+- Schede per ogni scena.
+- Passa una campagna da un dispositivo all'altro con un codice, senza file.
+- Home più ricca sul computer, con l'ultima campagna a un clic.
 
-**Più semplice iniziare**
-- Nuovo benvenuto, «Provo subito» e tutorial a tappe.
-- Schermate di ingresso più leggere, pannelli tutti viola e impostazioni riordinate.
-- Puoi tenere le campagne in più cartelle.
+**Telefono e tablet**
+- Doppio tocco sulla mappa e, nell'app iPhone, scorrimento dai bordi.
+- Notifiche del telefono per il tuo turno, gli avvisi e la chat.
+- Barra in alto di due righe al massimo e tema chiaro migliorato.
+- Correzioni allo schermo grigio su iPhone e map maker più fluido.
 
 **Correzioni**
-- Salvataggi più sicuri, nebbia e porte più affidabili, filtro delle immagini più preciso, inglese più completo e tanti piccoli difetti risolti.
+- Quello che restava solo nel browser (mappe del map maker e impostazioni) ora si salva con i tuoi dati, l'esportazione della campagna è più leggera e sono risolti tanti piccoli problemi.
