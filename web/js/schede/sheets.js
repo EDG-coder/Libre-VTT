@@ -416,7 +416,7 @@ function tokenMenu(el) {
       : { label: '⟦scroll⟧ Apri una scheda…', items: pickSheet(x => { linkToken(el, x.id); openSheet(x.id); }) });
     items.push({ label: '⟦link⟧ Collega a una scheda', items: pickSheet(x => linkToken(el, x.id)) });
     const faccia = el.querySelector(':scope > img');
-    if (faccia && typeof bustoE === 'function' && (typeof NET === 'undefined' || !NET.on || isMaster()) && bustoE({ url: faccia.getAttribute('src'), id: el.dataset.aid }))
+    if (faccia && typeof bustoE === 'function' && bustoPuoModificare(el) && bustoE({ url: faccia.getAttribute('src'), id: el.dataset.aid }))
       items.push({ label: '⟦artistPalette⟧ Modifica il busto…', fn: () => bustoModifica(el) });
     items.push({ label: '⟦scissors⟧ Ritaglia la sagoma…', fn: () => cropExistingToken(el) });
     if (typeof tokenHudApri === 'function' && (typeof isMaster !== 'function' || isMaster()) && (el.dataset.layer || 'tokens') !== 'map') items.push({ label: '⟦sparkles⟧ Effetti e caselle', fn: () => tokenHudApri(el) });

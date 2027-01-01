@@ -13,7 +13,7 @@
     toro: { n: 'Da toro', disegna: corna((k, c) => k.pezzo('M370 285 C270 300 185 250 190 120 C225 195 290 215 392 222Z', c, { ombre: ['M180 230 C260 290 330 290 390 250 L390 320 L180 320Z'] })) },
     cervo: { n: 'Palchi di cervo', alto: true, disegna: corna((k) => { for (const [w, c] of [[36, ink], [20, '#9a7350']]) k.riga('M412 215 C395 170 350 150 330 70 M376 152 C340 150 300 140 280 100 M345 112 C355 88 380 70 388 40', w, c); }) },
     unicorno: { n: 'Unicorno', alto: true, disegna: k => { k.pezzo('M472 235 L502 45 L530 235 C512 248 490 248 472 235Z', '#f4ede2', { ombre: ['M504 40 h40 v220 h-40Z'] }); k.riga('M478 205 l48 -14 M483 165 l38 -12 M488 125 l28 -10 M494 90 l18 -8', 5); } },
-    creste: { n: 'Spuntoni', disegna: k => k.largo(() => { for (const [x, y, a] of [[372, 262, -50], [418, 215, -28], [500, 192, 0], [582, 215, 28], [628, 262, 50]]) { k.g.save(); k.g.translate(x, y); k.g.rotate(a * Math.PI / 180); k.pezzo('M-24 6 L0 -66 L24 6Z', bustoScuro(k.pelle, .25), { tratto: 7 }); k.g.restore(); } }) }
+    creste: { n: 'Spuntoni', sottoIlCappello: true, disegna: k => k.largo(() => { for (const [x, y, a] of [[372, 262, -50], [418, 215, -28], [500, 192, 0], [582, 215, 28], [628, 262, 50]]) { k.g.save(); k.g.translate(x, y); k.g.rotate(a * Math.PI / 180); k.pezzo('M-24 6 L0 -66 L24 6Z', bustoScuro(k.pelle, .25), { tratto: 7 }); k.g.restore(); } }) }
   });
 
   // ===== zanne =====

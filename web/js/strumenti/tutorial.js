@@ -327,6 +327,10 @@
     const finestra = tel && f.el.closest('dialog');
     const croce = tel && r.width >= innerWidth - 40 && f.el.closest('.sheetWin')?.querySelector('.sx');
     if (finestra) { x = r.right - 42; y = r.top + 10; }
+    // …ma non sopra un pulsante della finestra (la ✕): allora gli sta accanto
+    const sotto = finestra && [...finestra.querySelectorAll('button')].map(q => q.getBoundingClientRect())
+      .find(q => q.width && q.width < 80 && q.left < x + 30 && q.right > x && q.top < y + 30 && q.bottom > y);
+    if (sotto) { x = sotto.left - 36; y = sotto.top + (sotto.height - 30) / 2; }
     if (croce) {
       const c = croce.getBoundingClientRect(), st = getComputedStyle(croce);
       x = c.left - c.width - 6; y = c.top;

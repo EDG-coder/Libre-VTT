@@ -100,11 +100,12 @@ function bustoStrati(g, o) {
   const vest = voce('vestito'), cap = voce('copricapo'), capelli = voce('capelli'), ogg = voce('oggetto');
   const largoCorpo = fn => k.largo(fn, B);
 
+  k.coperto = !!cap.taglia;                 // il copricapo copre la cima della testa
   // ---- dietro a tutto ----
   ogg.dietro?.(k);
   largoCorpo(() => vest.dietro?.(k));
   cap.dietro?.(k);
-  capelli.dietro?.(k);
+  if (!(k.coperto && capelli.sottoIlCappello)) capelli.dietro?.(k);
   k.sp.dietro?.(k);
 
   // ---- collo e vestiti ----
@@ -120,7 +121,7 @@ function bustoStrati(g, o) {
 
   // ---- orecchie, testa, viso ----
   const orecchie = voce('orecchie');
-  if (!orecchie.sopra) orecchie.disegna?.(k);
+  if (!orecchie.sopra && !cap.copreOrecchie) orecchie.disegna?.(k);
   const viso = k.sp.viso ? k.sp.viso(k) : `M500 185 C${cx - W * .7} 185 ${cx - W} 270 ${cx - W} 390 C${cx - W} 462 ${cx - J - 14} 512 ${cx - J} 560 C${cx - J * k.forma.k} ${basso - 36} ${cx - k.forma.punta} ${basso} 500 ${basso} C${cx + k.forma.punta} ${basso} ${cx + J * k.forma.k} ${basso - 36} ${cx + J} 560 C${cx + J + 14} 512 ${cx + W} 462 ${cx + W} 390 C${cx + W} 270 ${cx + W * .7} 185 500 185Z`;
   k.sagoma = viso;
   pezzo(viso, pelle, {
@@ -176,7 +177,7 @@ function bustoStrati(g, o) {
     pezzo('M500 282 L522 308 L500 336 L478 308Z', '#4aa7c9', { luci: ['M500 290 L478 308 L500 308Z'], tratto: 6 });
   }
   cap.disegna?.(k);
-  voce('corna').disegna?.(k);
+  if (!(k.coperto && voce('corna').sottoIlCappello)) voce('corna').disegna?.(k);
   if (orecchie.sopra && cap.copreOrecchie) orecchie.disegna?.(k);        // le orecchie in cima bucano il cappello
   if (o.orecchino && !cap.copreLati) {
     const x = cx - W - (orecchie.largo || 16);
