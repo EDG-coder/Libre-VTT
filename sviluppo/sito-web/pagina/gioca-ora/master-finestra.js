@@ -5,18 +5,33 @@
   const $ = id => document.getElementById(id);
   const fin = $('masterFin'), frame = $('masterFrame');
   if (!fin || !frame) return;
-  let acceso = false;
+  let acceso = false, solo = false, aperta = false, tavolo = false;
   const lingua = () => document.documentElement.lang === 'en' ? 'en' : 'it';
-  const mostra = si => { fin.hidden = !si; document.body.classList.toggle('master-aperto', si); };
-  function apri(extra) {
-    if (!acceso) { frame.src = '../gioca/?master&incorniciato=1' + (typeof extra === 'string' ? extra : ''); acceso = true; }
+  // prima del tavolo (scelta della campagna, codice) la testata del sito resta in alto; al tavolo è a tutta pagina
+  const misura = () => { const t = document.querySelector('.testa'); fin.style.top = tavolo || !t ? '0px' : Math.max(0, t.getBoundingClientRect().bottom) + 'px'; };
+  const mostra = si => { if (si) window.scrollTo(0, 0); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); fin.hidden = !si; document.body.classList.toggle('master-aperto', si); if (si) misura(); };
+  addEventListener('resize', () => { if (!fin.hidden) misura(); });
+  function spegni() { frame.src = 'about:blank'; acceso = aperta = tavolo = false; }
+  function apri(extra, daSolo) {
+    daSolo = !!daSolo;
+    if (acceso && solo !== daSolo) {
+      if (!solo && aperta && !window.confirm(lingua() === 'en' ? 'Close the open game? Players will be disconnected.' : 'Chiudere la partita aperta? I giocatori verranno scollegati.')) return;
+      spegni(); $('boxPronto').hidden = true;
+    }
+    if (!acceso) {
+      const pref = window.LIBRE_HOME.pref();
+      solo = daSolo;
+      frame.src = '../gioca/?master&incorniciato=1' + (solo ? '&solo=1' : '') + (pref ? '&' + pref : '') + (typeof extra === 'string' ? extra : '');
+      acceso = true;
+    }
     mostra(true); frame.focus();
   }
   function chiudi() {
-    mostra(false); frame.src = 'about:blank'; acceso = false;
+    mostra(false); spegni();
     $('boxPronto').hidden = true; window.LIBRE_HOME.disegna();
   }
   window.LIBRE_MASTER = { apri };
+  $('apriSolo').addEventListener('click', () => apri('', true));
   $('apriMaster').addEventListener('click', () => apri());
   $('apriStrada').addEventListener('click', () => apri('&strada=scegli'));
   $('prontoVai').addEventListener('click', () => apri());
@@ -33,12 +48,14 @@
   addEventListener('message', e => {
     if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data) return;
     const d = e.data;
-    if (d.libre === 'master-aperta') { $('prontoNome').textContent = String(d.nome || ''); $('prontoCodice').value = String(d.codice || ''); }
+    if (d.libre === 'master-aperta') { aperta = true; $('prontoNome').textContent = String(d.nome || ''); $('prontoCodice').value = String(d.codice || ''); }
+    else if (d.libre === 'master-fase') { tavolo = !!d.tavolo; if (tavolo) aperta = true; if (!fin.hidden) misura(); }
     else if (d.libre === 'master-home') {
       if (!d.aperta) { chiudi(); return; }
-      mostra(false); $('boxPronto').hidden = false; window.LIBRE_HOME.disegna(); $('prontoVai').focus();
+      // da solo non c'è un codice da mostrare: il tavolo resta com'è, nascosto, e si riprende con «Continua»
+      mostra(false); $('boxPronto').hidden = solo; window.LIBRE_HOME.disegna(); if (!solo) $('prontoVai').focus();
     } else if (d.libre === 'master-unisciti') { chiudi(); window.LIBRE_HOME.unisco(true); }
   });
-  addEventListener('beforeunload', e => { if (acceso) { e.preventDefault(); e.returnValue = ''; } });
-  if (/[?&]master\b/.test(location.search) || location.hash === '#master') apri();
+  addEventListener('beforeunload', e => { if (aperta) { e.preventDefault(); e.returnValue = ''; } });
+  if (/[?&]master\b/.test(location.search) || location.hash === '#master') setTimeout(() => apri(), 0);
 })();
