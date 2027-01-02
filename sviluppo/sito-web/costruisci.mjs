@@ -39,7 +39,14 @@ const conRegole = (html, nome) => {
   const inizio = '<meta charset="UTF-8">\n';
   if (!html.includes(inizio)) throw new Error(nome + ': non trovo ' + inizio.trim() + ' (va aggiornato costruisci.mjs)');
   const regole = cspPagina(html, { youtube: true }).split('; ').filter(x => !x.startsWith('frame-ancestors')).join('; ');
-  return html.replace(inizio, () => inizio + `<meta http-equiv="Content-Security-Policy" content="${regole}">\n`);
+  // Con la CSP in un <meta> il browser smette di guardare avanti nella pagina e scarica script e fogli di stile uno
+  // alla volta (più di cento: 20 secondi di attesa con una rete lenta). I «preload» glieli fanno chiedere tutti subito.
+  // Con un <base> nella pagina vanno dopo di lui, o cercherebbero i file nella cartella sbagliata.
+  const subito = [...html.matchAll(/<script src="([^"]+)"|<link rel="stylesheet" href="([^"]+)"/g)]
+    .map(m => `<link rel="preload" as="${m[1] ? 'script' : 'style'}" href="${m[1] || m[2]}">\n`).join('');
+  const base = /<base [^>]*>\n/.exec(html);
+  const conCsp = html.replace(inizio, () => inizio + `<meta http-equiv="Content-Security-Policy" content="${regole}">\n` + (base ? '' : subito));
+  return base ? conCsp.replace(base[0], () => base[0] + subito) : conCsp;
 };
 const MAX = 25 * 1024 * 1024;                       // Cloudflare Pages non accetta file più grandi
 
