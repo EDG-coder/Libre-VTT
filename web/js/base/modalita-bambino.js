@@ -268,23 +268,26 @@
   function giudica(im) {
     const s = im.currentSrc || im.src;
     const decidi = v => {
+      if ((im.currentSrc || im.src) !== s) return;      // nel frattempo è cambiata: decide il controllo dell'immagine nuova
       im.classList.remove('bamb-attesa');
       const blocca = v === 'x' ? !!im.dataset.bambEsterna : v >= S.soglia / 100;
       im.classList.toggle('bamb-bloccata', blocca);
       im.dataset.bambSrc = s;
     };
     if (esiti.has(s)) return decidi(esiti.get(s));
-    coda = coda.then(async () => {
+    // si aspetta il caricamento fuori dalla fila: un'immagine «pigra» in un pannello chiuso non si carica
+    // finché non si vede, e in fila lasciava nascoste tutte le immagini dopo di lei (scene grigie)
+    const caricata = im.complete ? Promise.resolve() : new Promise(r => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); });
+    caricata.then(() => coda = coda.then(async () => {
       if (!S.attiva || !S.immagini) { im.classList.remove('bamb-attesa'); return; }
       let v;
       try {
-        if (!im.complete) await new Promise(r => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); });
         if (!im.naturalWidth) { im.classList.remove('bamb-attesa'); return; }
         if (im.naturalWidth < 48 && im.naturalHeight < 48) v = 0;          // icone e puntini: niente da controllare
         else { try { new URL(s).origin !== location.origin && (im.dataset.bambEsterna = '1'); } catch { /* relativo */ } v = await punteggio(im); }
       } catch { v = 'x'; if (/^https?:/.test(s) && new URL(s).origin !== location.origin) im.dataset.bambEsterna = '1'; }
       esiti.set(s, v); decidi(v);
-    });
+    }));
   }
   function controllaImg(im) {
     if (!S.attiva || !S.immagini || im.tagName !== 'IMG') { im.classList.remove('bamb-attesa', 'bamb-bloccata'); return; }
