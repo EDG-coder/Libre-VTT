@@ -29,6 +29,7 @@
   let chiave = null;             // { seme, codice, privata } la chiave del codice (data/invito.chiave)
   let relayHost = null;
   const incorniciato = window.parent !== window;            // dentro «Gioca ora»
+  const solo = new URLSearchParams(location.search).has('solo');   // «Gioco da solo»: stessa pagina, senza relay
   const alPadre = m => { if (incorniciato) try { window.parent.postMessage(m, location.origin); } catch {} };
   let rispondiMotore;
   const motorePronto = new Promise(r => { rispondiMotore = r; });
@@ -355,82 +356,110 @@
   // ======================= la schermata d'ingresso =======================
   const st = document.createElement('style');
   st.textContent = `
-  .mwBox { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; overflow: auto;
-    background: radial-gradient(circle at 30% 20%, #2a2350, #12151c 60%); color: #e8ecf3; font: 16px/1.5 system-ui, sans-serif;
-    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .mwBox { --bg: #12151c; --panel: #1a1e28; --panel-2: #222836; --line: #2d3443; --text: #e9edf5; --muted: #98a2b5; --accent: #7c5cff;
+    position: fixed; inset: 0; z-index: 2147483000; overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+    background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 24px max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  :root[data-theme="light"] .mwBox { --bg: #f3f5f9; --panel: #fff; --panel-2: #eef1f6; --line: #d6dce7; --text: #1b2230; --muted: #5d6879; --accent: #6a4cf0; }
   .mwBox[hidden], .mwBox [hidden] { display: none !important; }
-  .mwCard { width: min(480px, 100%); box-sizing: border-box; background: #1a1f2b; border: 1px solid #2a3040; border-radius: 14px; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
-  .mwCard h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: .04em; }
-  .mwCard h1 span { color: #9b82ff; }
-  .mwCard h2 { margin: 0 0 6px; font-size: 19px; }
-  .mwCard p { margin: 0 0 12px; color: #c3cad8; font-size: 15px; }
-  .mwCard label { display: block; font-size: 14px; color: #c3cad8; margin: 12px 0 5px; }
-  .mwCard input[type=text] { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 8px; border: 1px solid #2a3040; background: #0c0e13; color: #e8ecf3; font: inherit; font-size: 16px; }
-  .mwCard input:focus-visible, .mwCard button:focus-visible { outline: 2px solid #9b82ff; outline-offset: 2px; }
-  .mwCard button { width: 100%; margin-top: 10px; padding: 12px; border: 0; border-radius: 9px; background: #2a3040; color: #fff; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
-  .mwCard button.forte { background: #7c5cff; text-align: center; font-weight: 700; }
-  .mwCard button:disabled { opacity: .6; cursor: default; }
-  .mwCard button small { display: block; font-weight: 400; color: #c3cad8; font-size: 13px; }
-  .mwCard .err { color: #ff8a80; font-size: 14px; margin: 12px 0 0; min-height: 1em; }
-  .mwCard .piccolo { font-size: 13px; color: #9aa3b5; margin: 14px 0 0; }
-  .mwCard a { color: #b9a8ff; }
-  .mwCard .codice { font: 600 14px/1.4 ui-monospace, Menlo, monospace; word-break: break-all; background: #0c0e13; border: 1px solid #2a3040; border-radius: 8px; padding: 10px; margin: 6px 0 0; user-select: all; }
-  .mwCard .due { display: flex; gap: 10px; }
-  .mwCard .due button { text-align: center; }
-  .mwCard .stato { display: flex; gap: 10px; align-items: center; margin: 14px 0 0; font-size: 15px; color: #c3cad8; }
-  .mwCard .stato::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #e0b341; }
+  .mwTesta { text-align: center; margin-bottom: 26px; flex: none; }
+  .mwTesta b { display: block; font-size: 2rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: 4px; }
+  .mwTesta b span { color: var(--accent); }
+  .mwTesta small { color: var(--muted); font-size: .95rem; }
+  .mwCard { width: min(760px, 100%); flex: none; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .mwCard h2 { margin: 0 0 10px; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  .mwCard p { margin: 0 0 12px; color: var(--muted); font-size: .88rem; }
+  .mwCard input[type=text] { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; }
+  .mwCard input:focus-visible, .mwCard button:focus-visible, .mwCard select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mwCard button { font: inherit; font-size: .88rem; padding: 9px 15px; border-radius: 10px; cursor: pointer; border: 1px solid var(--line); background: var(--panel-2); color: inherit; }
+  .mwCard button:hover:not(:disabled) { border-color: var(--accent); }
+  .mwCard button.forte { background: var(--accent); border-color: transparent; color: #fff; }
+  .mwCard button:disabled { opacity: .5; cursor: default; }
+  .mwRiga { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 10px; }
+  .mwRiga .mwSpazio { flex: 1; }
+  .mwElenco { display: flex; flex-direction: column; gap: 8px; }
+  .mwVuoto { color: var(--muted); font-size: .9rem; padding: 14px 4px; }
+  .mwSv { display: flex; align-items: stretch; gap: 6px; }
+  .mwCard .mwSv .mwApriUna { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; padding: 11px 13px; border-radius: 12px; }
+  .mwIc { font-size: 1.35rem; line-height: 1; flex: none; }
+  .mwTx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .mwTx b { font-size: .96rem; overflow-wrap: anywhere; }
+  .mwTx small { color: var(--muted); font-size: .78rem; }
+  .mwVai { color: var(--accent); font-size: .84rem; font-weight: 600; flex: none; }
+  .mwAzioni { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 28px); grid-auto-columns: 30px; align-content: center; gap: 4px; }
+  .mwCard .mwAzioni button { padding: 0; border-radius: 8px; color: var(--muted); font-size: .8rem; }
+  .mwCard .mwAzioni button.mwSicuro { grid-row: span 2; width: 74px; color: #ff8a80; }
+  .mwSis { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .mwSis > span { font-size: .8rem; color: var(--muted); }
+  .mwSis label { display: flex; gap: 9px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; margin: 0; }
+  .mwSis label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .mwSis small { display: block; color: var(--muted); font-size: .8rem; }
+  .mwSis select { font: inherit; font-size: .88rem; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; margin-top: 6px; }
+  .mwCard .err { color: #ff8a80; font-size: .88rem; margin: 8px 0 0; min-height: 1em; }
+  .mwCard .err:empty { display: none; }
+  :root[data-theme="light"] .mwCard .err { color: #b3261e; }
+  .mwCard .piccolo { font-size: .8rem; margin: 12px 0 0; line-height: 1.45; }
+  .mwCard .codice { font: 600 14px/1.4 ui-monospace, Menlo, monospace; word-break: break-all; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; user-select: all; }
+  .mwCard .stato { display: flex; gap: 9px; align-items: center; margin: 12px 0; }
+  .mwCard .stato::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #e0b341; }
   .mwCard .stato.ok::before { background: #4caf7a; }
   .mwCard .stato.no::before { background: #ff8a80; }
-  :root[data-theme="light"] .mwBox { background: radial-gradient(120% 70% at 50% 0%, #eeebfd, #f6f7fa 70%); color: #2a3142; }
-  :root[data-theme="light"] .mwCard { background: #fff; border-color: transparent; border-radius: 28px; box-shadow: 0 8px 28px rgba(40,35,90,.1); }
-  :root[data-theme="light"] .mwCard :is(p, label, .stato, .piccolo, button small) { color: #4b5468; }
-  :root[data-theme="light"] .mwCard button:not(.forte) { background: #f0f1f7; color: #171c29; border-radius: 16px; }
-  :root[data-theme="light"] .mwCard button.forte { border-radius: 999px; }
-  :root[data-theme="light"] .mwCard button.forte small { color: #fff; }
-  :root[data-theme="light"] .mwCard :is(input[type=text], .codice) { background: #f0f1f7; color: #171c29; border-color: transparent; }
-  :root[data-theme="light"] .mwCard a { color: #5a3fd6; }
-  :root[data-theme="light"] .mwCard .err { color: #b3261e; }
-  .mwSv { margin: 6px 0; } .mwSv button { width: auto; } .mwSv button:first-child { flex: 1 1 auto; min-width: 0; text-align: left; } .mwSv .mwElimina, .mwSv .mwPassa { flex: 0 0 auto; font-size: 13px; }
+  @media (max-width: 520px) {
+    .mwBox { justify-content: flex-start; padding-top: 8px; }
+    .mwTesta { margin-bottom: 14px; }
+    .mwSv { flex-wrap: wrap; }
+    .mwCard .mwSv .mwApriUna { flex-basis: 100%; }
+    .mwAzioni { grid-template-rows: 36px; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+    .mwCard .mwAzioni button.mwSicuro { grid-row: auto; width: auto; }
+    .mwElencoRiga > button { flex: 1 1 40%; min-height: 48px; }
+    .mwElencoRiga .mwSpazio { display: none; }
+  }
 `;
   document.head.append(st);
   const box = document.createElement('div');
   box.id = 'masterWeb'; box.className = 'mwBox';
   box.innerHTML = IC.h(`
+  <div class="mwTesta"><b>LIBRE <span>VTT</span></b><small data-t="Che cosa facciamo?">Che cosa facciamo?</small></div>
   <div class="mwCard" id="mwApri">
-    <h1>LIBRE <span>VTT</span></h1>
-    <p data-t="Conduci la partita da qui, senza installare niente. La campagna resta in una cartella del tuo computer: il sito non tiene niente.">Conduci la partita da qui, senza installare niente. La campagna resta in una cartella del tuo computer: il sito non tiene niente.</p>
-    <button type="button" id="mwRiapri" hidden></button>
-    <button type="button" id="mwCartella"><span>⟦openFileFolder⟧ <span data-t="Apri la cartella di una campagna">Apri la cartella di una campagna</span></span><small data-t="Quella dell'app va benissimo: il codice per i giocatori resta lo stesso.">Quella dell'app va benissimo: il codice per i giocatori resta lo stesso.</small></button>
-    <button type="button" id="mwNuova"><span>⟦sparkles⟧ <span data-t="Nuova campagna">Nuova campagna</span></span><small id="mwNuovaNota" data-t="Scegli dove metterla: ci faccio una cartella con il suo nome.">Scegli dove metterla: ci faccio una cartella con il suo nome.</small></button>
-    <button type="button" id="mwZip"><span>⟦clamp⟧ <span data-t="Apri una campagna da un .zip">Apri una campagna da un .zip</span></span><small data-t="Alla fine la scarichi di nuovo, con tutte le modifiche.">Alla fine la scarichi di nuovo, con tutte le modifiche.</small></button>
-    <input type="file" id="mwZipFile" accept=".zip,application/zip" hidden>
-    <button type="button" id="mwRicevi" hidden><span>⟦inboxTray⟧ <span data-t="Ricevi da un altro dispositivo">Ricevi da un altro dispositivo</span></span><small data-t="La campagna arriva qui con un codice, senza file da esportare.">La campagna arriva qui con un codice, senza file da esportare.</small></button>
-    <button type="button" id="mwPassa" hidden><span>⟦mobilePhone⟧ <span data-t="Passa la cartella a un altro dispositivo">Passa la cartella a un altro dispositivo</span></span><small data-t="Scegli la cartella della campagna: compare un codice da scrivere sull'altro.">Scegli la cartella della campagna: compare un codice da scrivere sull'altro.</small></button>
-    <div id="mwSalvate" hidden><p class="piccolo" data-t="Campagne salvate in questo browser">Campagne salvate in questo browser</p></div>
+    <h2 id="mwDomanda"></h2>
+    <div class="mwElenco" id="mwElenco">
+      <div class="mwSv" id="mwRiapriRiga" hidden><button type="button" class="mwApriUna" id="mwRiapri"></button></div>
+      <div id="mwSalvate" class="mwElenco" hidden></div>
+    </div>
+    <div class="mwVuoto" id="mwVuoto" data-t="Non hai ancora nessuna campagna: creane una nuova, oppure importa quella che ti hanno dato.">Non hai ancora nessuna campagna: creane una nuova, oppure importa quella che ti hanno dato.</div>
     <div id="mwNome" hidden>
-      <label for="mwNomeIn" data-t="Nome della campagna">Nome della campagna</label>
-      <input type="text" id="mwNomeIn" maxlength="60" autocomplete="off">
-      <div class="due"><button type="button" id="mwNomeNo" data-t="Annulla">Annulla</button><button type="button" class="forte" id="mwNomeOk" data-t="Crea">Crea</button></div>
-      <button type="button" id="mwNomeBrowser" hidden data-t="Se la cartella non va: salva in questo browser">Se la cartella non va: salva in questo browser</button>
+      <div class="mwRiga"><input type="text" id="mwNomeIn" maxlength="60" autocomplete="off"><button type="button" class="forte" id="mwNomeOk" data-t="Crea">Crea</button><button type="button" id="mwNomeNo" data-t="Annulla">Annulla</button></div>
+      <div class="mwSis" id="mwSis"></div>
+      <div class="mwRiga"><button type="button" id="mwNomeBrowser" hidden data-t="Se la cartella non va: salva in questo browser">Se la cartella non va: salva in questo browser</button></div>
     </div>
     <div id="mwStrana" hidden>
       <p class="err" id="mwStranaTesto"></p>
-      <div class="due"><button type="button" id="mwStranaNo" data-t="Scegline un'altra">Scegline un'altra</button><button type="button" class="forte" id="mwStranaOk" data-t="Usala comunque">Usala comunque</button></div>
+      <div class="mwRiga"><button type="button" id="mwStranaNo" data-t="Scegline un'altra">Scegline un'altra</button><button type="button" class="forte" id="mwStranaOk" data-t="Usala comunque">Usala comunque</button></div>
     </div>
-    <p class="piccolo" id="mwSenzaCartelle" hidden data-t="Questo browser non può scrivere nelle cartelle del computer (succede con Safari, Firefox, i telefoni e Brave): la campagna si apre da un .zip e alla fine la scarichi con «Salva la campagna». Con Chrome o Edge sul computer invece si salva da sola nella cartella.">Questo browser non può scrivere nelle cartelle del computer (succede con Safari, Firefox, i telefoni e Brave): la campagna si apre da un .zip e alla fine la scarichi con «Salva la campagna». Con Chrome o Edge sul computer invece si salva da sola nella cartella.</p>
+    <div class="mwRiga mwElencoRiga">
+      <button type="button" id="mwNuova">＋ <span data-t="Nuova campagna">Nuova campagna</span></button>
+      <button type="button" id="mwRicevi" hidden>⟦inboxTray⟧ <span data-t="Ricevi da un altro dispositivo">Ricevi da un altro dispositivo</span></button>
+      <button type="button" id="mwCartella">⟦openFileFolder⟧ <span data-t="Apri una cartella…">Apri una cartella…</span></button>
+      <button type="button" id="mwZip">⟦inboxTray⟧ <span data-t="Importa (.zip)…">Importa (.zip)…</span></button>
+      <button type="button" id="mwPassa" hidden>⟦mobilePhone⟧ <span data-t="Passa una cartella">Passa una cartella</span></button>
+      <span class="mwSpazio"></span>
+      <button type="button" id="mwIndietro" data-t="Indietro">Indietro</button>
+    </div>
+    <input type="file" id="mwZipFile" accept=".zip,application/zip" hidden>
     <p class="err" id="mwErr" role="alert"></p>
-    <p class="piccolo"><a href="../gioca-ora/" data-t="Sei un giocatore? Entra con il codice del master">Sei un giocatore? Entra con il codice del master</a> · <a href="../gioca-ora/" data-t="Torna a Gioca ora">Torna a Gioca ora</a></p>
+    <p class="piccolo" id="mwNotaCartelle" data-t="La campagna resta in una cartella del tuo computer: il sito non tiene niente.">La campagna resta in una cartella del tuo computer: il sito non tiene niente.</p>
+    <p class="piccolo" id="mwSenzaCartelle" hidden></p>
   </div>
   <div class="mwCard" id="mwAperta" hidden>
     <h2 id="mwTitolo"></h2>
     <p data-t="La partita è aperta. Manda questo codice ai giocatori: entrano dal sito (Gioca ora) o dall'app (Mi unisco).">La partita è aperta. Manda questo codice ai giocatori: entrano dal sito (Gioca ora) o dall'app (Mi unisco).</p>
     <div class="codice" id="mwCodice" data-noi18n></div>
-    <div class="due"><button type="button" id="mwCopia" data-t="Copia il codice">Copia il codice</button><button type="button" id="mwCopiaLink" data-t="Copia il link">Copia il link</button></div>
+    <div class="mwRiga"><button type="button" id="mwCopia" data-t="Copia il codice">Copia il codice</button><button type="button" id="mwCopiaLink" data-t="Copia il link">Copia il link</button></div>
     <p class="stato" id="mwRelay" role="status"></p>
     <p class="piccolo" id="mwNelBrowser" hidden data-t="La campagna si salva da sola in questo browser, su questo dispositivo. Per averne una copia (o spostarla) usa «Salva la campagna (.zip)».">La campagna si salva da sola in questo browser, su questo dispositivo. Per averne una copia (o spostarla) usa «Salva la campagna (.zip)».</p>
     <p class="piccolo" id="mwMemoria" hidden data-t="La campagna è solo in questa pagina: prima di chiuderla scaricala con «Salva la campagna (.zip)», fra gli strumenti (il dischetto).">La campagna è solo in questa pagina: prima di chiuderla scaricala con «Salva la campagna (.zip)», fra gli strumenti (il dischetto).</p>
     <p class="piccolo" data-t="Tieni aperta questa scheda finché giocate: la partita gira qui. Il codice e i giocatori li ritrovi nel pannello della sessione (Impostazioni › Sessione).">Tieni aperta questa scheda finché giocate: la partita gira qui. Il codice e i giocatori li ritrovi nel pannello della sessione (Impostazioni › Sessione).</p>
-    <button type="button" class="forte" id="mwTavolo" data-t="Al tavolo">Al tavolo</button>
+    <div class="mwRiga" id="mwFondo"><button type="button" class="forte" id="mwTavolo" data-t="Al tavolo">Al tavolo</button></div>
   </div>`);
   document.body.append(box);
   // «Salva la campagna (.zip)»: uno strumento del tavolo, con il dischetto (c'è solo se la campagna non sta in una cartella)
@@ -451,29 +480,60 @@
   new MutationObserver(chiudiDialoghi).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   const nelBrowser = !LibreCartella.disponibile() && LibreCartella.nelBrowserDisponibile();   // Xbox, telefoni, Safari…: la campagna resta nel browser
   if (!LibreCartella.disponibile()) {
-    $('mwCartella').hidden = true; $('mwSenzaCartelle').hidden = false;
-    $('mwNuovaNota').textContent = nelBrowser ? tr('Si salva da sola in questo browser.') : tr('Si apre qui, e alla fine la scarichi come .zip.');
-    if (nelBrowser) $('mwSenzaCartelle').textContent = tr('Questo browser non può scrivere nelle cartelle del computer (succede con Safari, Firefox, i telefoni, la Xbox e Brave): la campagna si salva da sola in questo browser, su questo dispositivo. Con «Salva la campagna (.zip)» ne tieni una copia.');
+    $('mwCartella').hidden = true; $('mwNotaCartelle').hidden = true; $('mwSenzaCartelle').hidden = false;
+    $('mwSenzaCartelle').textContent = nelBrowser
+      ? tr('Le campagne si salvano da sole in questo browser, su questo dispositivo. Con «Salva la campagna (.zip)» ne tieni una copia.')
+      : tr('Questo browser non può tenere le campagne: si aprono da un .zip e alla fine le scarichi con «Salva la campagna».');
   }
+  $('mwDomanda').textContent = solo ? tr('Con quale campagna giochi?') : tr('Quale campagna conduci?');
+  $('mwNomeIn').placeholder = tr('Nome della campagna (es. La miniera perduta)');
+  const vuotoSe = () => { $('mwVuoto').hidden = !$('mwRiapriRiga').hidden || !$('mwSalvate').hidden || !$('mwNome').hidden; };
   // ---------- le campagne tenute in questo browser ----------
+  const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) IC.rich(e, testo); return e; };
+  function voce(bottone, nome, sotto) {
+    const tx = el('span', 'mwTx'), b = el('b'), s2 = el('small');
+    b.textContent = nome; s2.textContent = sotto; tx.append(b, s2);
+    const ic = el('span', 'mwIc'); IC.rich(ic, '⟦scroll⟧');
+    bottone.replaceChildren(ic, tx, el('span', 'mwVai', tr('Apri') + ' ›'));
+    return s2;
+  }
+  // «2 scene · 1 scheda · 3 immagini · oggi · 5e»: si leggono solo i file che servono, non tutta la campagna
+  async function dettagli(x, dove) {
+    const leggiJ = async f => { try { const b = await LibreCartella.leggiSalvato(x.id, f); return b ? JSON.parse(decod.decode(new Uint8Array(await new Response(b).arrayBuffer()))) : null; } catch { return null; } };
+    const [m, b, sh, w, nomi] = await Promise.all([leggiJ('campagna.json'), leggiJ('data/board.json'), leggiJ('data/sheets.json'), leggiJ('data/world.json'), LibreCartella.nomiSalvati(x.id)]);
+    const quante = (n, una, tante) => n ? n + ' ' + tr(n === 1 ? una : tante) : '';
+    const scene = (b && b.scenes && b.scenes.length) || (w && w.scenes && w.scenes.length) || 0;
+    const schede = (Array.isArray(sh) && sh.length) || (w && w.sheets && w.sheets.length) || 0;
+    const immagini = nomi.filter(f => /^assets\/.*\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(f)).length;
+    const g = Math.floor((Date.now() - x.mtime) / 86400000);
+    const quando = g <= 0 ? tr('oggi') : g === 1 ? tr('ieri') : new Date(x.mtime).toLocaleDateString();
+    const testo = [quante(scene, 'scena', 'scene'), quante(schede, 'scheda', 'schede'), quante(immagini, 'immagine', 'immagini'), quando, m && m.sistema && m.sistema.nome].filter(Boolean).join(' · ');
+    if (testo) dove.textContent = testo;
+  }
+  async function scarica(c, nome) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await c.zip());
+    a.download = (nomeCartella(nome) || 'campagna') + '.zip';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
   async function elencaSalvate() {
-    const box2 = $('mwSalvate'), el = [...box2.querySelectorAll('.mwSv')]; el.forEach(x => x.remove());
+    const box2 = $('mwSalvate');
     // sempre, se il browser sa tenere dati: una campagna salvata col pulsante «salva in questo browser» sta qui anche dove le cartelle ci sono
-    if (!LibreCartella.nelBrowserDisponibile()) return;
-    let l = []; try { l = await LibreCartella.salvate(); } catch { /* ok */ }
-    box2.hidden = !l.length;
+    let l = []; if (LibreCartella.nelBrowserDisponibile()) try { l = await LibreCartella.salvate(); } catch { /* ok */ }
+    box2.replaceChildren(); box2.hidden = !l.length; vuotoSe();
     for (const x of l) {
-      const riga = document.createElement('div'); riga.className = 'mwSv due';
-      const ap = document.createElement('button'); ap.type = 'button'; ap.textContent = x.nome; ap.title = new Date(x.mtime).toLocaleString();
-      ap.onclick = async () => { occupato(true); errore(''); try { apri(await LibreCartella.apriSalvata(x.id)); } catch (e) { errore(e.message); } occupato(false); };
-      const el2 = document.createElement('button'); el2.type = 'button'; el2.textContent = tr('Elimina'); el2.className = 'mwElimina';
-      el2.onclick = async () => {
-        if (el2.dataset.sicuro !== '1') { el2.dataset.sicuro = '1'; el2.textContent = tr('Sicuro? Tocca ancora'); setTimeout(() => { el2.dataset.sicuro = ''; el2.textContent = tr('Elimina'); }, 4000); return; }
+      const riga = el('div', 'mwSv'), ap = el('button', 'mwApriUna'), az = el('div', 'mwAzioni'); ap.type = 'button';
+      dettagli(x, voce(ap, x.nome, new Date(x.mtime).toLocaleDateString())).catch(() => {});
+      ap.onclick = async () => { occupato(true); errore(''); try { await apri(await LibreCartella.apriSalvata(x.id)); } catch (e) { errore(e.message); } occupato(false); };
+      const tasto = (icona, titolo, fn) => { const b = el('button', '', icona); b.type = 'button'; b.title = titolo; b.setAttribute('aria-label', titolo + ' «' + x.nome + '»'); b.onclick = fn; az.append(b); return b; };
+      tasto('⟦cardIndexDividers⟧', tr('Salva la campagna (.zip)'), async () => { errore(''); try { await scarica(await LibreCartella.apriSalvata(x.id), x.nome); } catch (e) { errore(e.message); } });
+      tasto('⟦mobilePhone⟧', tr('Passa a un altro dispositivo'), async () => { errore(''); try { await passa(await LibreCartella.apriSalvata(x.id)); } catch (e) { errore(e.message); } });
+      const via = tasto('⟦wastebasket⟧', tr('Elimina'), async () => {
+        if (via.dataset.sicuro !== '1') { via.dataset.sicuro = '1'; via.classList.add('mwSicuro'); via.textContent = tr('Sicuro?'); setTimeout(() => { via.dataset.sicuro = ''; via.classList.remove('mwSicuro'); IC.rich(via, '⟦wastebasket⟧'); }, 4000); return; }
         await LibreCartella.eliminaSalvata(x.id); elencaSalvate();
-      };
-      const pa = document.createElement('button'); pa.type = 'button'; pa.textContent = tr('Passa'); pa.className = 'mwPassa'; pa.title = tr('Passa a un altro dispositivo');
-      pa.onclick = async () => { errore(''); try { await passa(await LibreCartella.apriSalvata(x.id)); } catch (e) { errore(e.message); } };
-      riga.append(ap, pa, el2); box2.append(riga);
+      });
+      riga.append(ap, az); box2.append(riga);
     }
   }
   elencaSalvate();
@@ -536,11 +596,52 @@
   if (LibreCartella.disponibile()) IDB.prendi().then(h => {
     if (!h || !h.name) return;
     ultima = h;
-    $('mwRiapri').innerHTML = '<span></span><small></small>';
-    IC.rich($('mwRiapri').firstChild, tr('⟦rightArrowCurvingLeft⟧ Riapri «{n}»', { n: h.name }));
-    $('mwRiapri').lastChild.textContent = tr('L\'ultima campagna aperta da questo browser.');
-    $('mwRiapri').hidden = false;
+    voce($('mwRiapri'), h.name, tr('L\'ultima campagna aperta da questo browser.'));
+    $('mwRiapriRiga').hidden = false; vuotoSe();
   });
+
+  // ---------- il sistema di gioco: si sceglie quando nasce la campagna, come nell'app ----------
+  let sistemi = null;
+  const dalSito = async f => { const r = await LOCALE.fetchSito('sistemi/' + f); if (!r.ok) throw new Error(tr('Non trovo i file del sistema sul sito')); return new Uint8Array(await r.arrayBuffer()); };
+  async function leggiSistemi() {
+    if (sistemi) return sistemi;
+    const indice = JSON.parse(decod.decode(await dalSito('indice.json'))), l = [];
+    for (const id of Object.keys(indice)) { const j = JSON.parse(decod.decode(await dalSito(id + '/sistema.json'))); l.push({ id, nome: j.nome || id, file: indice[id].file || [] }); }
+    return (sistemi = l);
+  }
+  async function disegnaSistemi() {
+    const box3 = $('mwSis');
+    if (box3.childElementCount) return;
+    let l; try { l = await leggiSistemi(); } catch { return; }
+    if (box3.childElementCount) return;
+    box3.append(el('span', '', tr('Sistema di gioco')));
+    const op = (val, tit, sotto, scelto) => {
+      const lab = el('label'), i = el('input'), t = el('span'), b = el('b'), sm = el('small');
+      i.type = 'radio'; i.name = 'mwSistema'; i.value = val; i.checked = scelto; b.textContent = tit; sm.textContent = sotto;
+      t.append(b, sm); lab.append(i, t); box3.append(lab); return { i, t };
+    };
+    const SRD = { 'dnd5e-2014': 'Regole e contenuti dell\'SRD 5.1', 'dnd5e-2024': 'Regole e contenuti dell\'SRD 5.2' };
+    const pronti = l.filter(x => x.id !== 'vuoto');
+    pronti.forEach((x, k) => op(x.id, x.nome, SRD[x.id] ? tr(SRD[x.id]) : '', !k));
+    const p = op('personalizzato', tr('Sistema personalizzato'), tr('Parte da uno vuoto o da una copia. Lo modifichi dal tavolo.'), false);
+    const sel = el('select'); sel.id = 'mwSisDa'; sel.setAttribute('aria-label', tr('Da dove parte il sistema personalizzato'));
+    sel.append(new Option(tr('Vuoto'), 'vuoto'), ...pronti.map(x => new Option(tr('Copia di {nome}', { nome: x.nome }), x.id)));
+    sel.onchange = () => { p.i.checked = true; };
+    p.t.append(sel);
+  }
+  async function mettiSistema(c, m) {
+    const scelto = document.querySelector('input[name="mwSistema"]:checked');
+    if (!scelto) return;                       // la prova e le campagne senza scelta: come prima
+    const l = await leggiSistemi(), mio = scelto.value === 'personalizzato';
+    const x = l.find(y => y.id === (mio ? $('mwSisDa').value : scelto.value));
+    if (!x) return;
+    if (!mio) { m.sistema = { id: x.id, nome: x.nome }; return; }
+    for (const f of x.file) await c.scrivi('sistema/' + f, await dalSito(x.id + '/' + f));
+    const j = JSON.parse(decod.decode(await c.leggi('sistema/sistema.json')));
+    j.id = 'personalizzato'; j.nome = j.nome + ' (personalizzato)';
+    await c.scrivi('sistema/sistema.json', JSON.stringify(j, null, 2));
+    m.sistema = { id: 'personalizzato', nome: j.nome };
+  }
 
   // ---------- com'è fatta la cartella scelta ----------
   async function comE(c) {
@@ -550,6 +651,7 @@
   }
   async function preparaNuova(c, nome) {
     const m = { nome: nome || c.nome, programma: 'LIBRE VTT', creata: new Date().toISOString() };
+    if (!await c.esiste('campagna.json')) await mettiSistema(c, m);
     if (!await c.esiste('campagna.json')) await c.scrivi('campagna.json', JSON.stringify(m, null, 2));
     await c.creaDir('data'); await c.creaDir('data/assets'); await c.creaDir('assets');
     // lo sfondo di benvenuto, come nelle campagne nuove dell'app
@@ -610,8 +712,9 @@
       apri(LibreCartella.daHandle(ultima));
     } catch (e) { errore(tr('Non trovo più la cartella: sceglila di nuovo.') + ' (' + e.message + ')'); }
   };
-  $('mwNuova').onclick = () => { $('mwNome').hidden = false; $('mwNomeIn').value = ''; $('mwNomeIn').focus(); };
-  $('mwNomeNo').onclick = () => { $('mwNome').hidden = true; };
+  $('mwNuova').onclick = () => { $('mwNome').hidden = false; vuotoSe(); disegnaSistemi(); $('mwNomeIn').value = ''; $('mwNomeIn').focus(); };
+  $('mwNomeNo').onclick = () => { $('mwNome').hidden = true; vuotoSe(); };
+  $('mwIndietro').onclick = () => { if (incorniciato) alPadre({ libre: 'master-home', aperta: false }); else location.href = '../gioca-ora/'; };
   // dove il browser ha le cartelle ma non le lascia usare (e non lo dice): la strada del browser c'è sempre
   $('mwNomeBrowser').hidden = !(LibreCartella.disponibile() && LibreCartella.nelBrowserDisponibile());
   $('mwNomeBrowser').onclick = async () => {
@@ -661,7 +764,7 @@
       await c.scrivi('assets/Sfondi/La_cripta_nel_bosco.webp', await prendi('cripta-nel-bosco.webp'));
       window.LIBRE_PROVA = true;        // per provare non si chiede il nome
       await apri(c);
-      $('mwTavolo').click();            // è una prova: niente codice da mandare, si va dritti al tavolo
+      if (!solo) $('mwTavolo').click();            // è una prova: niente codice da mandare, si va dritti al tavolo
     } catch (e) { errore(e.message); }
     occupato(false);
   };
@@ -710,7 +813,8 @@
     setInterval(() => { try { motore.battito(); } catch (e) { console.error(e); } }, 5000);
     LOCALE.pronto(LibreTavoloLocale(C, { deposito, sync: tuttoScritto, ricarica: ricaricaDaCartella }));
     rispondiMotore(motore);
-    if (relayUrl) relayHost.avvia(relayUrl);
+    if (solo) { /* da solo: la partita non si apre a nessuno */ }
+    else if (relayUrl) relayHost.avvia(relayUrl);
     else statoRelay({ attivo: false, errore: 'Questo sito non ha un relay: i giocatori non possono entrare.' });
     // la schermata «partita aperta»
     $('mwApri').hidden = true; $('mwAperta').hidden = false;
@@ -718,12 +822,13 @@
     $('mwMemoria').hidden = C.tipo !== 'memoria';
     $('mwNelBrowser').hidden = C.tipo !== 'browser';
     if (C.tipo !== 'disco' && !TOOLS.some(x => x.id === 'salva')) registerTool('salva', salvaBox, salvaBtn, 'Salva la campagna (.zip)');
-    mostraCodice();
+    if (!solo) mostraCodice();
     // per «Continua» nella home di «Gioca ora»
-    if (C.tipo !== 'memoria') ls.set('libre-web-ultima-master', JSON.stringify({ nome: nomeCampagna || C.nome, cartella: C.nome, tipo: C.tipo, t: Date.now() }));
+    if (C.tipo !== 'memoria') ls.set('libre-web-ultima-master', JSON.stringify({ nome: nomeCampagna || C.nome, cartella: C.nome, tipo: C.tipo, solo, t: Date.now() }));
     promemoriaZip();
     document.title = (nomeCampagna ? nomeCampagna + ' · ' : '') + 'LIBRE VTT';
-    $('mwTavolo').focus();
+    if (solo) $('mwTavolo').click();
+    else $('mwTavolo').focus();
   }
   // Una campagna tenuta nel browser (o in memoria) sparisce se i dati del browser si cancellano, backup compresi:
   // dopo più di 7 giorni dall'ultimo .zip scaricato lo si ricorda (il conto parte dalla prima volta che la si apre).
@@ -763,7 +868,7 @@
   };
   $('mwCopia').onclick = () => copia(codiceIntero(), $('mwCopia'));
   $('mwCopiaLink').onclick = () => copia(new URL('./#' + codiceIntero(), location.href).href.replace(/\?[^#]*/, ''), $('mwCopiaLink'));
-  $('mwTavolo').onclick = () => { box.hidden = true; rispondiTavolo(); if (window.LibreMapConsegna) LibreMapConsegna.controlla(); };
+  $('mwTavolo').onclick = () => { box.hidden = true; alPadre({ libre: 'master-fase', tavolo: true }); rispondiTavolo(); if (window.LibreMapConsegna) LibreMapConsegna.controlla(); };
 
   // ---------- salvare (.zip) e uscire ----------
   let salvataInMemoria = 0;
@@ -797,19 +902,18 @@
   const porta = $('netPortIn'); if (porta && porta.closest('label')) porta.closest('label').hidden = true;
   // dentro «Gioca ora» (iframe) «home» non cambia pagina: dice alla pagina di mostrare la sua home (la partita,
   // se ce n'è una, resta accesa)
-  const esci = e => { if (e) e.preventDefault(); alPadre({ libre: 'master-home', aperta: !!C }); };
+  const esci = e => { if (e) e.preventDefault(); alPadre({ libre: 'master-home', aperta: !!C, solo }); };
   for (const a of [$('netHome'), $('sceneHome')]) {
     if (!a) continue;
     a.href = '../gioca-ora/'; a.hidden = false; a.removeAttribute('target');
     if (incorniciato) a.addEventListener('click', esci, true);
   }
-  if (incorniciato) for (const a of box.querySelectorAll('a[href="../gioca-ora/"], a[href="./"]')) a.addEventListener('click', esci);
   const pn = $('netPanel');
   if (pn) { pn.removeAttribute('target'); pn.href = 'pannello.html'; pn.addEventListener('click', apriPannello, true); }
   // dalla schermata «partita aperta» si torna alla home senza entrare al tavolo
   if (incorniciato) {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Torna alla home'); b.style.textAlign = 'center'; b.onclick = esci;
-    $('mwAperta').append(b);
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Torna alla home'); b.onclick = esci;
+    $('mwFondo').append(b);
   }
   // «Continua» dalla home: si riapre l'ultima campagna (se la cartella non ha più il permesso, resta «Riapri»)
   const continua = new URLSearchParams(location.search).get('continua');
@@ -827,5 +931,5 @@
     } catch (e) { errore(e.message); }
   })();
   // il master non si scollega da sé stesso: «Ricollegati» riapre il collegamento finto
-  window.libreWebMasterSchermata = () => { box.hidden = false; };
+  window.libreWebMasterSchermata = () => { box.hidden = false; alPadre({ libre: 'master-fase', tavolo: false }); };
 })();

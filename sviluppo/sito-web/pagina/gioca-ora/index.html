@@ -30,6 +30,7 @@
     <a href="../scarica/" data-t="Scarica">Scarica</a>
     <a href="https://github.com/EDG-coder/Libre-VTT" rel="noopener">GitHub</a>
     <button id="lingua" type="button" aria-label="English">EN</button>
+    <button id="ingranaggio" type="button" class="tema" aria-label="Impostazioni" data-a="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </nav>
 </header>
 
@@ -46,6 +47,7 @@
   </div>
 
   <div class="cards" id="scelte">
+    <button type="button" class="card" id="apriSolo"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.1" fill="currentColor" stroke="none"/></svg></span><b data-t="Gioco da solo">Gioco da solo</b><small data-t="Solo questo dispositivo. Non serve altro.">Solo questo dispositivo. Non serve altro.</small></button>
     <button type="button" class="card" id="apriMaster"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><b data-t="Conduco io">Conduco io</b><small data-t="Apro una partita e invito gli altri con un codice.">Apro una partita e invito gli altri con un codice.</small></button>
     <button type="button" class="card" id="apriUnisco"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5"/></svg></span><b data-t="Mi unisco">Mi unisco</b><small data-t="Ho il codice di chi conduce.">Ho il codice di chi conduce.</small></button>
     <button type="button" class="card larga" id="apriStrada"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.500 6-3v-5M22 9v6"/></svg></span><b data-t="Cosa vuoi fare?">Cosa vuoi fare?</b><small data-t="Prova subito, prepara una sessione o entra in una partita.">Prova subito, prepara una sessione o entra in una partita.</small></button>
@@ -54,14 +56,10 @@
   <div class="box" id="boxJoin" hidden>
     <div id="unite" class="unite" aria-live="polite"></div>
     <form id="entra" novalidate>
-      <label for="codice" data-t="Codice della partita">Codice della partita</label>
-      <input id="codice" spellcheck="false" autocapitalize="off" autocomplete="off" data-p="Incolla qui il codice del master" placeholder="Incolla qui il codice del master">
-      <label for="nome" data-t="Il tuo nome">Il tuo nome</label>
-      <input id="nome" maxlength="40" autocomplete="nickname" data-p="Come ti vedranno gli altri" placeholder="Come ti vedranno gli altri">
+      <h2 data-t="Il codice della partita">Il codice della partita</h2>
+      <div class="riga"><input id="codice" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Il codice della partita" data-a="Il codice della partita" data-p="Incolla qui il codice che ti hanno mandato" placeholder="Incolla qui il codice che ti hanno mandato"><button type="submit" class="b go" data-t="Entra">Entra</button><button type="button" class="b" id="indietro" data-t="Indietro">Indietro</button></div>
       <p class="err" id="codiceErr" role="alert"></p>
-      <div class="riga"><button type="button" class="b" id="indietro" data-t="Indietro">Indietro</button><button type="submit" class="b go" data-t="Entra">Entra</button></div>
     </form>
-    <p class="nota" data-t="Il codice te lo manda il master. Niente account e niente download: l'elenco delle partite resta solo in questo browser.">Il codice te lo manda il master. Niente account e niente download: l'elenco delle partite resta solo in questo browser.</p>
   </div>
 
   <div class="box" id="boxPronto" hidden>
@@ -71,6 +69,20 @@
     <div class="riga"><input id="prontoCodice" readonly><button type="button" class="b" id="prontoCopia" data-t="Copia">Copia</button></div>
     <div class="riga"><button type="button" class="b go" id="prontoVai" data-t="Apri il tavolo">Apri il tavolo</button><button type="button" class="b" id="prontoChiudi" data-t="Chiudi la partita">Chiudi la partita</button></div>
   </div>
+
+  <dialog class="pref" id="impostazioni" aria-labelledby="impTit">
+    <h2 id="impTit" data-t="Impostazioni">Impostazioni</h2>
+    <h3 data-t="Lingua">Lingua</h3>
+    <div class="seg" id="impLingua"><button type="button" data-v="it">Italiano</button><button type="button" data-v="en">English</button></div>
+    <h3 data-t="Tema">Tema</h3>
+    <div class="seg" id="impTema"><button type="button" data-v="dark" data-t="Scuro">Scuro</button><button type="button" data-v="light" data-t="Chiaro">Chiaro</button><button type="button" data-v="system" data-t="Sistema">Sistema</button></div>
+    <h3 data-t="Regole facoltative">Regole facoltative</h3>
+    <label class="spunta"><input type="checkbox" id="impCarat"> <span data-t="Caratteristiche senza limite (normalmente vanno da 1 a 30)">Caratteristiche senza limite (normalmente vanno da 1 a 30)</span></label>
+    <label class="spunta"><input type="checkbox" id="impSpareggio"> <span data-t="Spareggio dell'iniziativa con la Destrezza">Spareggio dell'iniziativa con la Destrezza</span></label>
+    <label class="spunta"><input type="checkbox" id="impFollia"> <span data-t="Livello di follia nelle schede">Livello di follia nelle schede</span></label>
+    <p class="nota" data-t="Valgono per le campagne che apri da qui; ogni campagna le ricorda e puoi cambiarle anche dal tavolo.">Valgono per le campagne che apri da qui; ogni campagna le ricorda e puoi cambiarle anche dal tavolo.</p>
+    <div class="riga fine"><button type="button" class="b go" id="impChiudi" data-t="Fatto">Fatto</button></div>
+  </dialog>
 
   <p class="linkCasa"><a href="https://discord.gg/D9fA3fjqEW" target="_blank" rel="noopener">Discord</a><a href="../privacy/" data-t="Privacy">Privacy</a></p>
 </main>

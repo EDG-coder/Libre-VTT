@@ -4989,4 +4989,21 @@ Object.assign(window.LIBRE_LINGUE.en, {
 "Ora il secondo capo: qui o su un altro piano": "Now the second end: here or on another floor",
 "Ora il secondo capo: qui o su un altro piano. Esc annulla": "Now the second end: here or on another floor. Esc cancels",
 "Segna il primo capo, cambia piano se serve e segna il secondo. Al tavolo li puoi modificare da «Visibilità».": "Mark the first end, change floor if needed and mark the second. At the table you can edit them from «Visibility».",
+
+// ---------- il master dal sito, come la home dell'app ----------
+"Non hai ancora nessuna campagna: creane una nuova, oppure importa quella che ti hanno dato.": "You have no campaign yet: create a new one, or import the one you were given.",
+"Passa una cartella": "Move a folder",
+"La campagna resta in una cartella del tuo computer: il sito non tiene niente.": "The campaign stays in a folder on your computer: the website keeps nothing.",
+"Le campagne si salvano da sole in questo browser, su questo dispositivo. Con «Salva la campagna (.zip)» ne tieni una copia.": "Campaigns save themselves in this browser, on this device. Use «Save the campaign (.zip)» to keep a copy.",
+"Questo browser non può tenere le campagne: si aprono da un .zip e alla fine le scarichi con «Salva la campagna».": "This browser can't keep campaigns: you open them from a .zip and download them at the end with «Save the campaign».",
+"scena": "scene",
+"scene": "scenes",
+"scheda": "sheet",
+"schede": "sheets",
+"immagini": "images",
+"oggi": "today",
+"ieri": "yesterday",
+"Sicuro?": "Sure?",
+"Parte da uno vuoto o da una copia. Lo modifichi dal tavolo.": "Starts empty or from a copy. You edit it at the table.",
+"Non trovo i file del sistema sul sito": "I can't find the system files on the website",
 });

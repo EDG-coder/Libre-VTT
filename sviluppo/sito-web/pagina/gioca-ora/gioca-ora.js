@@ -17,6 +17,7 @@
     document.title = titoli[lingua];
     for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
     for (const el of document.querySelectorAll('[data-p]')) el.placeholder = t(el.dataset.p);
+    for (const el of document.querySelectorAll('[data-a]')) { el.setAttribute('aria-label', t(el.dataset.a)); if (el.title) el.title = t(el.dataset.a); }
     const b = $('lingua');
     window.LIBRE_LINGUA_BOTTONE(b, lingua);
     disegna();
@@ -37,7 +38,11 @@
   }
   // il codice rifatto carattere per carattere da un alfabeto fisso: nell'indirizzo finiscono solo cifre esadecimali
   const pulito = s => Array.from(String(s || ''), ch => HEX[HEX.indexOf(ch)]).join('');
-  const vai = (intero, entra) => location.assign(new URL('../gioca/' + (entra ? '?entra=1' : '') + '#' + pulito(intero), location.href).href);
+  // le impostazioni della rotellina arrivano al tavolo nell'indirizzo, come dalla home dell'app (prefDallaHome in script.js)
+  const K_PREF = 'libre-web-pref';
+  const leggiPref = () => { try { const p = JSON.parse(ls.get(K_PREF) || 'null'); return p && typeof p === 'object' ? p : null; } catch { return null; } };
+  const prefIndirizzo = () => { const p = leggiPref(); return p ? 'pref=' + encodeURIComponent(JSON.stringify(p)) : ''; };
+  const vai = (intero, entra) => { const q = [entra ? 'entra=1' : '', prefIndirizzo()].filter(Boolean).join('&'); location.assign(new URL('../gioca/' + (q ? '?' + q : '') + '#' + pulito(intero), location.href).href); };
 
   function quando(ms) {
     if (!ms) return '';
@@ -72,18 +77,21 @@
   // ---------- la home, come quella dell'app: scelte, «Mi unisco», l'ultima campagna o partita con «Continua» ----------
   const leggiMaster = () => { try { return JSON.parse(ls.get('libre-web-ultima-master') || 'null'); } catch { return null; } };
   let ultima = null;                 // quello che fa «Continua»
+  const telefono = window.matchMedia('(max-width: 520px)');
   function disegnaEroe() {
     const m = leggiMaster(), g = leggi()[0];
     const conduco = m && m.nome && (!g || (m.t || 0) >= (g.ultimo || 0));
     ultima = conduco ? { master: m } : g ? { partita: g } : null;
     const aperta = !$('boxPronto').hidden, unisco = !$('boxJoin').hidden;
-    $('eroe').hidden = !ultima || aperta || unisco;
+    // sul telefono, come nell'app: senza ancora niente il riquadro grande invita a creare la prima campagna
+    $('eroe').hidden = (!ultima && !telefono.matches) || aperta || unisco;
     $('scelte').hidden = aperta || unisco;
-    $('sottotitolo').hidden = aperta || unisco;
-    if (!ultima) return;
-    $('eroeSopra').textContent = conduco ? t('Ultima campagna') : t('Ultima partita');
-    $('eroeNome').textContent = conduco ? m.nome : (g.nome || t('Partita') + ' ' + g.codice.slice(0, 6));
+    $('sottotitolo').hidden = aperta;
+    $('eroeVai').textContent = ultima ? t('Continua') : t('Crea la campagna');
+    $('eroeSopra').textContent = !ultima ? t('Nessuna campagna ancora') : !conduco ? t('Ultima partita') : m.solo ? t('Ultima campagna (da solo)') : t('Ultima campagna');
+    $('eroeNome').textContent = !ultima ? t('La tua prima campagna') : conduco ? m.nome : (g.nome || t('Partita') + ' ' + g.codice.slice(0, 6));
   }
+  telefono.addEventListener('change', disegnaEroe);
   function unisco(si) {
     $('boxJoin').hidden = !si; disegnaEroe();
     (si ? $('codice') : $('apriUnisco')).focus();
@@ -104,24 +112,47 @@
     });
   }
   $('eroeVai').addEventListener('click', async () => {
-    if (!ultima) return;
+    if (!ultima) { window.LIBRE_MASTER.apri(); return; }
     if (ultima.partita) { vai(ultima.partita.intero || ultima.partita.codice, true); return; }
     const tipo = ultima.master.tipo === 'browser' ? 'browser' : 'disco';
     if (tipo === 'disco') await permessoCartella().catch(() => {});
-    window.LIBRE_MASTER.apri('&continua=' + tipo);
+    window.LIBRE_MASTER.apri('&continua=' + tipo, !!ultima.master.solo);
   });
-  window.LIBRE_HOME = { disegna: disegnaEroe, unisco };
+  window.LIBRE_HOME = { disegna: disegnaEroe, unisco, pref: prefIndirizzo };
 
-  $('nome').value = ls.get('uffa-name');
   $('entra').addEventListener('submit', ev => {
     ev.preventDefault();
     const m = $('codice').value.toLowerCase().match(/[a-f0-9]{64}(?:[a-f0-9]{32})?/);
     if (!m) { $('codiceErr').textContent = t('Il codice non va bene: un codice valido è lungo 96 caratteri (64 i vecchi), fatto di numeri e lettere da a a f; quello incollato ne ha {n}.', { n: ($('codice').value.match(/[a-f0-9]/gi) || []).length }); $('codice').focus(); return; }
-    const nome = $('nome').value.trim().replace(/\s+/g, ' ').slice(0, 40);
-    if (nome.length >= 2) ls.set('uffa-name', nome);
     const intero = pulito(m[0]);
     ls.set(K_CODICE, intero);
-    vai(intero, nome.length >= 2 || ls.get('uffa-name').length >= 2);
+    vai(intero, ls.get('uffa-name').length >= 2);     // il nome, se manca, lo chiede il tavolo (come nell'app)
   });
+
+  // ---------- la rotellina, come nell'app (solo quello che ha senso nel browser) ----------
+  const imp = $('impostazioni');
+  const temaScelto = () => { const v = ls.get('libre-tema'); return v === 'light' || v === 'dark' ? v : 'system'; };
+  function segna() {
+    const p = leggiPref() || {};
+    for (const b of $('impLingua').children) b.setAttribute('aria-pressed', String(b.dataset.v === lingua));
+    for (const b of $('impTema').children) b.setAttribute('aria-pressed', String(b.dataset.v === temaScelto()));
+    $('impCarat').checked = !!p.caratLibere; $('impSpareggio').checked = p.spareggioDes !== false; $('impFollia').checked = !!p.follia;
+  }
+  function ricorda(k, v) { const p = leggiPref() || {}; p[k] = v; p.t = Date.now(); ls.set(K_PREF, JSON.stringify(p)); }
+  $('ingranaggio').addEventListener('click', () => { segna(); imp.showModal(); });
+  $('impChiudi').addEventListener('click', () => imp.close());
+  imp.addEventListener('click', e => { if (e.target === imp) imp.close(); });
+  $('impLingua').addEventListener('click', e => { const v = e.target.dataset.v; if (v && v !== lingua) $('lingua').click(); segna(); });
+  $('impTema').addEventListener('click', e => {
+    const v = e.target.dataset.v; if (!v) return;
+    const r = document.documentElement, b = $('tema');
+    if (v === 'system') { r.removeAttribute('data-tema'); try { localStorage.removeItem('libre-tema'); } catch {} }
+    else { r.setAttribute('data-tema', v); ls.set('libre-tema', v); }
+    if (b) b.setAttribute('data-modo', v === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : v);
+    ricorda('tema', v); segna();
+  });
+  $('impCarat').addEventListener('change', e => ricorda('caratLibere', e.target.checked));
+  $('impSpareggio').addEventListener('change', e => ricorda('spareggioDes', e.target.checked));
+  $('impFollia').addEventListener('change', e => ricorda('follia', e.target.checked));
   applica();
 })();

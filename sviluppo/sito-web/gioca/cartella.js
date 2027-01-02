@@ -269,6 +269,7 @@
       for (const [k, v] of file) if (!v.b) await c.creaDir(k);
       return c;
     },
+    async nomiSalvati(id) { try { return (await tx('file', 'readonly', t => t.objectStore('file').getAllKeys(intervallo(id)))).map(k => String(k).slice(id.length + 1)); } catch { return []; } },
     async eliminaSalvata(id) { await tx(['file', 'campagne'], 'readwrite', t => { t.objectStore('file').delete(intervallo(id)); t.objectStore('campagne').delete(id); }); },
     /** Una campagna nuova, che si salva da sola nel browser. */
     nuovaNelBrowser: nome => nelBrowser(nome || 'Nuova campagna', []),
