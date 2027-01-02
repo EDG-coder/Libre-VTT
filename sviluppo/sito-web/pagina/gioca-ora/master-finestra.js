@@ -8,8 +8,8 @@
   let acceso = false, solo = false, aperta = false, tavolo = false;
   const lingua = () => document.documentElement.lang === 'en' ? 'en' : 'it';
   // prima del tavolo (scelta della campagna, codice) la testata del sito resta in alto; al tavolo è a tutta pagina
-  const misura = () => { const t = document.querySelector('.testa'); fin.style.top = tavolo || !t ? '0px' : Math.max(0, t.getBoundingClientRect().bottom) + 'px'; };
-  const mostra = si => { if (si) window.scrollTo(0, 0); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); fin.hidden = !si; document.body.classList.toggle('master-aperto', si); if (si) misura(); };
+  const misura = () => { const t = document.querySelector('.testa'); fin.style.top = tavolo || !t ? '0px' : t.offsetTop + t.offsetHeight + 'px'; };
+  const mostra = si => { if (si) window.scrollTo({ top: 0, behavior: 'instant' }); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); fin.hidden = !si; document.body.classList.toggle('master-aperto', si); if (si) misura(); };
   addEventListener('resize', () => { if (!fin.hidden) misura(); });
   function spegni() { frame.src = 'about:blank'; acceso = aperta = tavolo = false; }
   function apri(extra, daSolo) {
